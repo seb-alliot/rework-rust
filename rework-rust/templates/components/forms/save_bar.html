@@ -1,10 +1,10 @@
 {# The end of a form of settings: what saves it, or why it can't be. Its other
-   buttons go between its tags. #}
-{% component save_bar(label: string, refused: string, may_save: bool) %}
+   buttons go between its tags. `form`: the id of the form, when it isn't in it. #}
+{% component save_bar(label: string, refused: string, may_save: bool, form: string = "") %}
 <div class="save-bar">
     {% if may_save %}
         {% if body %}{{ body }}{% endif %}
-        {{ <button label={label} kind="submit" variant="primary" icon="check" /> }}
+        {{ <button label={label} kind="submit" variant="primary" icon="check" form={form} /> }}
     {% else %}
         <p>{{ refused }}</p>
     {% endif %}

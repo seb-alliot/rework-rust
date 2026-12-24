@@ -1,26 +1,38 @@
-//! `PATCH /api/dashboard/guilds/{guild_id}/tutoring/periods/{period_id}`: the
-//! tutor and the aims of a trial (`guild::tutoring::tutoring_changes::change`,
-//! which looks for the tutor, the pole and the modules offered).
+//! `POST /dashboard/{guild_id}/tutoring/{view}/details`: the tutor and the aims of a
+//! trial (`guild::tutoring::tutoring_changes::change`, which looks for the tutor and
+//! the pole).
+use runique::prelude::serde_json::{Value, json};
 use runique::{prelude::*, translation::t};
 
 use crate::{
     common::sent_values::cut,
     entities::testing_period,
-    formulaires::shared::{leave_labels_to_page, sent_in_camel_case},
+    formulaires::shared::{
+        leave_labels_to_page, sent_in_camel_case,
+        settings_parts::{id_sent, written},
+    },
 };
 
 const LONGEST_GRADE: usize = 80;
 
 #[form(
     schema = testing_period,
-    fields = [
-        unlock_feature_keys, mentor_id, planned_duration_days, target_grade, hierarchy_id
-    ]
+    fields = [mentor_id, planned_duration_days, target_grade, hierarchy_id]
 )]
 pub struct TutoringChanges;
 
 impl TutoringChanges {
     pub const NAME: &'static str = "period";
+
+    /// What the route reads.
+    pub fn body(&self) -> Value {
+        json!({
+            "mentorId": id_sent(&self.form, "mentor_id"),
+            "plannedDurationDays": written(&self.form, "planned_duration_days").parse::<i64>().ok(),
+            "targetGrade": id_sent(&self.form, "target_grade"),
+            "hierarchyId": id_sent(&self.form, "hierarchy_id"),
+        })
+    }
 }
 
 #[async_trait]
@@ -32,6 +44,7 @@ impl RuniqueForm for TutoringChanges {
             .max_i64(365, &why);
         days.set_required(true, Some(why.as_ref()));
         form.field(&days);
+        form.field(&TextField::plaintext("target_grade"));
         leave_labels_to_page(form);
         sent_in_camel_case::<Self>(form);
     }

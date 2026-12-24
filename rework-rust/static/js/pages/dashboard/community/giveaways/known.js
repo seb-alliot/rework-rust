@@ -1,10 +1,15 @@
 // What the page knows of the contests of the server: its settings, its
 // templates, its saved settings, and what the forms offer to pick.
-const root = document.getElementById('giveaways');
+export let known;
+export let said;
 
-export const api = root.dataset.api;
-export const known = JSON.parse(root.dataset.known);
-export const said = JSON.parse(root.dataset.said);
+/** Read again with each part of the page the server draws. */
+function read() {
+  const holder = document.getElementById('giveaway-known');
+  if (holder) [known, said] = [JSON.parse(holder.dataset.known), JSON.parse(holder.dataset.said)];
+}
+read();
+document.addEventListener('kotbo:replaced', read);
 
 /** What a contest may keep of the look for itself. */
 export const LOOK = [
@@ -46,13 +51,11 @@ export function freeName(pattern, names) {
   return pattern.replace('{n}', number);
 }
 
-/** The answer of the bot over what a server has without settings. */
-export function settingsIn(answer) {
-  return { ...known.untouched, ...(answer.defaults ?? known.ofTheBot ?? {}), ...answer.config, bonusEntries: answer.config.bonusEntries ?? [] };
-}
-
 /** A template waits for a real prize: it was made from saved settings. */
 export const awaitsPrize = (template) => known.prizesToSet.includes(template.prize);
 
-/** What the server answered when it refused, or `otherwise`. */
-export const whyNot = (error, otherwise) => (typeof error.reason === 'string' && error.reason) || otherwise;
+/** Empties what the page says of `form`, and sets what it says of a refusal without a reason. */
+export function startsAnew(form, otherwise) {
+  form.dataset.failed = otherwise;
+  form.dispatchEvent(new CustomEvent('kotbo:feedback', { bubbles: true, detail: {} }));
+}

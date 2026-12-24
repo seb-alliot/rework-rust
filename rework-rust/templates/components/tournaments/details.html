@@ -1,18 +1,19 @@
 {# What the tournament is, beside its format. `details`: a `Details` of
    `community/tournaments/studio/details.rs`. #}
-{% component tournament_details(details, is_started: bool, text) %}
+{% component tournament_details(details, is_started: bool, text, @csrf_token: string) %}
 {% <section_card title={text.trn_studio_details} icon="file-text"> %}
 <form class="stack"
       id="tournament-studio"
-      data-writes="{{ details.writes }}"
-      data-goes-to="{{ details.after }}"
-      {% if not is_started %}data-body='{"teamSize": 1, "voteMinutes": 0}'{% endif %}
-      {% if details.nulls %}data-nulls="{{ details.nulls }}"{% endif %}
-      data-instants="scheduledAt"
-      data-tells-why
+      method="post"
+      action="{{ details.sends }}"
+      hx-post="{{ details.sends }}"
+      hx-disabled-elt="button[form=tournament-studio][type=submit]"
+      data-asks-bot
       data-guards
       data-live-errors
       data-lobby-refused="{{ details.lobby_too_big }}">
+    <input type="hidden" name="runique_form" value="tournament_studio">
+    {% csrf %}
     {% <field id="studio-title" label={text.trn_field_title} required={true}> %}
     <input class="input"
            id="studio-title"
@@ -91,7 +92,7 @@
            id="studio-date"
            name="scheduledAt"
            type="datetime-local"
-           {% if details.scheduled_at %}data-instant="{{ details.scheduled_at }}"{% endif %}
+           value="{{ details.scheduled_at }}"
            aria-describedby="studio-date-help"
            {% if is_started %}disabled{% endif %}>
     {% </field> %}

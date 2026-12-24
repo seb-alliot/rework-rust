@@ -1,0 +1,76 @@
+{# What a restoration would change, read before it is confirmed. `address`: it answers
+   with `restore_preview`, asked as soon as this is on the page, and again after a
+   failure: the restoration stays possible without it. #}
+{% component restore_preview_waiting(address: string, text) %}
+<div class="restore-preview"
+     hx-get="{{ address }}"
+     hx-trigger="load"
+     hx-swap="outerHTML"
+     aria-busy="true">
+    <p role="status">{{ text.backups_preview_loading }}</p>
+    {{ <skeleton shape="line" /> }}
+    {{ <skeleton shape="line" /> }}
+</div>
+{% endcomponent restore_preview_waiting %}
+{# `preview`: `sections`, a list of `{label, summary, created, updated}`; `created`: names;
+   `updated`: a list of `{name, changes}`, `name` being `backups_preview_renamed` filled for
+   what changes name; `modules`: a list of `{name, summary}`; `members` and `messages`:
+   `backups_preview_members` and `backups_preview_messages` filled, or empty. Nothing at all
+   when it failed. #}
+{% component restore_preview(address: string, text, preview = "") %}
+<div class="restore-preview">
+    {% if not preview %}
+        {% <callout text={text.backups_preview_error} level="warning"> %}
+        <button class="btn btn-ghost btn-sm"
+                type="button"
+                hx-get="{{ address }}"
+                hx-target="closest .restore-preview"
+                hx-swap="outerHTML">
+            {{ <icon name="refresh-cw" size={14} /> }}{{ text.backups_preview_retry }}
+        </button>
+        {% </callout> %}
+    {% elif not preview.sections and not preview.modules and not preview.members and not preview.messages %}
+        <p class="restore-preview__none">{{ text.backups_preview_none }}</p>
+    {% else %}
+        <h3>{{ text.backups_preview_title }}</h3>
+        <div class="restore-preview__changes">
+            {% for section in preview.sections %}
+                <details>
+                    <summary>
+                        {{ <icon name="chevron-down" size={16} /> }}
+                        <b>{{ section.label }}</b>
+                        <span>{{ section.summary }}</span>
+                    </summary>
+                    <ul>
+                        {% for name in section.created %}
+                            <li>
+                                <b>{{ name }}</b> · {{ text.backups_preview_new }}
+                            </li>
+                        {% endfor %}
+                        {% for item in section.updated %}
+                            <li>
+                                <b>{{ item.name }}</b> · {{ item.changes }}
+                            </li>
+                        {% endfor %}
+                    </ul>
+                </details>
+            {% endfor %}
+            {% if preview.modules %}
+                <div class="restore-preview__modules">
+                    <p>{{ text.backups_preview_modules }}</p>
+                    <ul>
+                        {% for module in preview.modules %}
+                            <li>
+                                <span>{{ module.name }}</span><span>{{ module.summary }}</span>
+                            </li>
+                        {% endfor %}
+                    </ul>
+                </div>
+            {% endif %}
+            {% if preview.members %}<p>{{ preview.members }}</p>{% endif %}
+            {% if preview.messages %}<p>{{ preview.messages }}</p>{% endif %}
+        </div>
+        <p>{{ text.backups_preview_kept }}</p>
+    {% endif %}
+</div>
+{% endcomponent restore_preview %}

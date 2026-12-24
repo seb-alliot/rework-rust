@@ -15,6 +15,11 @@ pub struct ModeratorNote;
 impl ModeratorNote {
     /// The address names the member, not their profile: the handler finds it.
     pub const NAME: &'static str = "profile";
+
+    /// `None` to erase it.
+    pub fn note(&self) -> Option<String> {
+        self.cleaned::<String>(NOTE).filter(|note| !note.is_empty())
+    }
 }
 
 impl RuniqueForm for ModeratorNote {

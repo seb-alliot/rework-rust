@@ -1,8 +1,8 @@
 {# The window of a clan, new or edited. `fields`: a `Fields` of
-   `pages/dashboard/leveling/clans/clan_list.rs`; `writes`: where it is sent;
-   `says`: what is said once it is saved. A click around it doesn't close it
+   `pages/dashboard/leveling/clans/clan_list.rs`; `details`: its form, for the hidden
+   fields; `address`: where it is sent. A click around it doesn't close it
    (`data-keeps-open`, `clan_list.js`). #}
-{% component clan_form(id: string, title: string, writes: string, says: string, fields, text, name: string = "", description: string = "") %}
+{% component clan_form(id: string, title: string, address: string, fields, details, text, name: string = "", description: string = "") %}
 {% set footer -%}
     <button class="btn btn-ghost" type="button" data-closes>{{ text.clan_cancel_btn }}</button>
     <button class="btn btn-primary" type="submit" form="{{ id }}-form">{{ text.clan_save_btn }}</button>
@@ -11,11 +11,13 @@
     {% <modal id={id} title={title} description={text.clan_modal_desc} close_label={text.clan_cancel_btn} footer={footer}> %}
     <form class="stack"
           id="{{ id }}-form"
-          data-writes="{{ writes }}"
-          data-omits="description"
-          data-nulls="generalChannelId leaderRoleId"
-          data-says="{{ says }}"
-          data-tells-why>
+          method="post"
+          action="{{ address }}"
+          hx-post="{{ address }}"
+          hx-target="#clan-list"
+          data-asks-bot>
+        {% form.details.runique_form %}
+        {% form.details.csrf_token %}
         {% <field id={id ~ "-name"} label={text.clan_name_label}> %}
         <input class="input"
                id="{{ id }}-name"

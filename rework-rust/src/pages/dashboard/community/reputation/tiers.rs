@@ -10,7 +10,9 @@ use crate::pages::dashboard::shared::{
 };
 
 /// How far a new tier is from the highest.
-const STEP: i64 = 10;
+pub const STEP: i64 = 10;
+/// What the names of the texts of the tiers start with.
+pub const TEXTS: &str = "rep_tiers";
 
 #[derive(Serialize)]
 pub struct Tiers {
@@ -45,7 +47,7 @@ pub async fn load(visit: &Visit, answer: Answer) -> Tiers {
                 &[("roles", &refused.join(", "))],
             )
         }),
-        tiers: RoleTiers::of(answer.config.tiers, roles, STEP, "rep_tiers"),
+        tiers: RoleTiers::of(answer.config.tiers, roles, TEXTS),
         channels: keeping(channels.unwrap_or_default(), &[&channel_id], ""),
         channel_id,
         preview: answer.announcement.map(|words| Preview {

@@ -1,7 +1,7 @@
 {# The saved views of Analytics, under their button of the bar: each one is a
    link that puts its tab, its period and its filters back; the form saves those
-   of the moment (`declared_actions.js`). #}
-{% component saved_views(saved, text) %}
+   of the moment. #}
+{% component saved_views(saved, text, @csrf_token: string) %}
 <button class="btn btn-secondary btn-sm"
         type="button"
         popovertarget="anx-views">
@@ -24,9 +24,9 @@
             </a>
             {% if view.removes %}
                 <button class="saved-views__remove"
-                        type="button"
-                        data-writes="{{ view.removes }}"
-                        data-tells-why
+                        type="submit"
+                        form="analytics-change"
+                        formaction="{{ view.removes }}"
                         aria-label="{{ view.remove_label }}"
                         title="{{ view.remove_label }}">
                     {{ <icon name="x" size={14} /> }}
@@ -37,9 +37,13 @@
 </ul>
 {% endif %}
 <form class="saved-views__form"
-      data-writes="{{ saved.writes }}"
-      data-body="{{ saved.body }}"
-      data-tells-why>
+      method="post"
+      action="{{ saved.save_to }}"
+      hx-post="{{ saved.save_to }}"
+      hx-disabled-elt="find button">
+    <input type="hidden" name="runique_form" value="view">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <input type="hidden" name="payload" value="{{ saved.payload }}">
     <label class="sr-only" for="saved-view-name">{{ text.anx_views_name }}</label>
     <input class="input"
            id="saved-view-name"
@@ -48,7 +52,7 @@
            placeholder="{{ text.anx_views_name_placeholder }}"
            required>
     <label class="saved-views__share">
-        <input type="checkbox" name="shared">
+        <input type="checkbox" name="shared" value="true">
         {{ text.anx_views_share }}
     </label>
     <button class="btn btn-primary btn-sm" type="submit">{{ text.anx_views_save }}</button>

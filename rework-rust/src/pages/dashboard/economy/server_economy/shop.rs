@@ -1,7 +1,6 @@
 //! The shop of the server: what it sells, its codes, its orders and its
 //! settings.
 use chrono_tz::Tz;
-use runique::prelude::serde_json::json;
 use runique::prelude::*;
 
 use super::Known;
@@ -35,6 +34,12 @@ const REASONS: [(&str, &str); 19] = [
     ("too_many_codes", "ste_err_too_many_codes"),
     ("too_many_offers", "ste_err_too_many_offers"),
 ];
+
+/// What a refusal says, which our routes and the bot name by a code.
+pub fn explained(refusal: &str) -> String {
+    let known = REASONS.iter().find(|(code, _)| *code == refusal);
+    known.map_or_else(|| refusal.to_owned(), |(_, name)| text(name))
+}
 
 const USUAL_PERIOD: i64 = 30;
 const USUAL_XP: i64 = 500;
@@ -201,14 +206,13 @@ struct Item {
 struct Role {
     id: String,
     name: String,
+    color: String,
     /// The bot may give it.
     assignable: bool,
 }
 
 #[derive(Serialize)]
 pub struct ShopTab {
-    /// What the bot refuses, explained: `declared_actions.js` reads it.
-    reasons: String,
     pending_title: String,
     pending: Vec<PendingRow>,
     offers: Vec<OfferRow>,
@@ -227,6 +231,7 @@ struct PendingRow {
     title: String,
     people: String,
     note: Option<String>,
+    /// Where it is decided: `{decide}/approve` and `{decide}/refuse`.
     decide: String,
     refund: String,
 }
@@ -239,14 +244,14 @@ struct OfferRow {
     sales: String,
     is_role_out_of_reach: bool,
     is_on: bool,
-    writes: String,
+    /// Turns it on or off.
+    switch: String,
     delete: String,
     delete_question: String,
     edit: String,
-    /// The order of the offers once this one is moved; `None` at the ends.
-    up: Option<String>,
-    down: Option<String>,
-    reorder: String,
+    id: String,
+    up: String,
+    down: String,
 }
 
 #[derive(Serialize)]
@@ -254,7 +259,7 @@ struct CodeRow {
     code: String,
     details: String,
     is_on: bool,
-    writes: String,
+    switch: String,
     delete: String,
     delete_question: String,
     edit: String,
@@ -271,7 +276,7 @@ struct OrderRow {
 
 #[derive(Serialize)]
 struct SettingsForm {
-    writes: String,
+    saves: String,
     is_open: bool,
     channels: Vec<SelectOption>,
     log_channels: Vec<SelectOption>,
@@ -289,7 +294,7 @@ struct SettingsForm {
 #[derive(Serialize)]
 struct OfferForm {
     title: String,
-    writes: String,
+    saves: String,
     closes_to: String,
     kind: &'static str,
     kinds: Vec<SelectOption>,
@@ -312,10 +317,19 @@ struct OfferForm {
     stock: String,
     per_member: String,
     min_level: i64,
-    all_roles: Vec<Choice>,
+    all_roles: Vec<RoleBox>,
     required_roles: Vec<String>,
     needs_approval: bool,
     is_giftable: bool,
+}
+
+/// A box to check.
+#[derive(Serialize)]
+struct RoleBox {
+    id: String,
+    name: String,
+    /// `None` for a role without its own.
+    color: Option<String>,
 }
 
 #[derive(Serialize)]
@@ -327,15 +341,14 @@ struct KindHint {
 #[derive(Serialize)]
 struct CodeForm {
     title: String,
-    writes: String,
+    saves: String,
     closes_to: String,
     code: String,
     modes: Vec<SelectOption>,
-    is_amount: bool,
-    percent: String,
-    amount: String,
+    value: String,
     max_uses: String,
-    expires_at: Option<DateTime<Utc>>,
+    /// Its last day, as a field reads it; empty without one.
+    expires_at: String,
     offers: Vec<Choice>,
     picked: Vec<String>,
 }
@@ -344,9 +357,12 @@ struct CodeForm {
 struct Reader<'a> {
     answer: &'a Answer,
     address: &'a str,
-    /// The bot's own, which isn't that of the dashboard.
-    api: String,
     zone: Tz,
+}
+
+/// What a switch leads to.
+fn switched(is_on: bool) -> &'static str {
+    if is_on { "off" } else { "on" }
 }
 
 fn or_empty(value: Option<i64>) -> String {
@@ -357,7 +373,6 @@ impl ShopTab {
     /// `None` when it can't be read.
     pub async fn of(known: &Known<'_>, zone: Tz) -> Option<Self> {
         let guild_id = known.visit.guild_id();
-        let api = format!("/api/shop-admin/{guild_id}");
         let answer = read_answer::<Answer>(overview::read(
             known.visit.engine(),
             Own(known.visit.member.clone()),
@@ -366,19 +381,13 @@ impl ShopTab {
         let reader = Reader {
             answer: &answer,
             address: known.address,
-            api,
             zone,
         };
         let offer = known.asked.offer.as_deref();
         let code = known.asked.code.as_deref();
         let edited_offer = offer.and_then(|id| answer.offers.iter().find(|offer| offer.id == id));
         let edited_code = code.and_then(|id| answer.codes.iter().find(|code| code.id == id));
-        let reasons: HashMap<_, _> = REASONS
-            .into_iter()
-            .map(|(code, name)| (code, text(name)))
-            .collect();
         Some(Self {
-            reasons: json!(reasons).to_string(),
             pending_title: text_with(
                 "ste_shop_pending_title",
                 &[("count", &answer.pending.len().to_string())],
@@ -480,13 +489,7 @@ impl Reader<'_> {
         if offer.requires_approval {
             sales.push(text("ste_shop_needs_approval"));
         }
-        let swapped = |with: Option<usize>| {
-            let with = with.filter(|with| *with < offers.len())?;
-            let mut ids: Vec<_> = offers.iter().map(|offer| &offer.id).collect();
-            ids.swap(index, with);
-            Some(json!({ "ids": ids }).to_string())
-        };
-        let place = format!("{}/offers/{}", self.api, offer.id);
+        let place = format!("{}/offers/{}", self.address, offer.id);
         OfferRow {
             name: offer.name.clone(),
             category: offer.category.clone(),
@@ -497,17 +500,17 @@ impl Reader<'_> {
                     .role(&offer.role_id)
                     .is_some_and(|role| role.assignable),
             is_on: offer.enabled,
-            writes: format!("PATCH {place}"),
-            delete: format!("DELETE {place}"),
+            switch: format!("{place}/{}", switched(offer.enabled)),
+            delete: format!("{place}/delete"),
             delete_question: format!(
                 "{}\n\n{}",
                 text("ste_shop_offer_delete_title"),
                 text_with("ste_shop_offer_delete_confirm", &[("name", &offer.name)])
             ),
             edit: format!("{}?offer={}", self.address, offer.id),
-            up: swapped(index.checked_sub(1)),
-            down: swapped(Some(index + 1)),
-            reorder: format!("POST {}/offers/reorder", self.api),
+            id: offer.id.clone(),
+            up: format!("{place}/up"),
+            down: format!("{place}/down"),
         }
     }
 
@@ -534,13 +537,13 @@ impl Reader<'_> {
             let count = code.offer_ids.len().to_string();
             details.push(text_with("ste_shop_code_offers", &[("count", &count)]));
         }
-        let place = format!("{}/codes/{}", self.api, code.id);
+        let place = format!("{}/codes/{}", self.address, code.id);
         CodeRow {
             code: code.code.clone(),
             details: details.join(" · "),
             is_on: code.enabled,
-            writes: format!("PATCH {place}"),
-            delete: format!("DELETE {place}"),
+            switch: format!("{place}/{}", switched(code.enabled)),
+            delete: format!("{place}/delete"),
             delete_question: format!(
                 "{}\n\n{}",
                 text("ste_shop_code_delete_title"),
@@ -567,7 +570,7 @@ impl Reader<'_> {
             title: format!("{} · {price}", order.offer_name),
             people: self.people(order),
             note: order.note.clone().filter(|note| !note.is_empty()),
-            decide: format!("POST {}/orders/{}/decide", self.api, order.id),
+            decide: format!("{}/orders/{}", self.address, order.id),
             refund: text_with(
                 "ste_shop_refuse_desc",
                 &[("price", &price), ("name", &order.offer_name)],
@@ -614,7 +617,7 @@ impl Reader<'_> {
         };
         let written = |value: &Option<String>| value.clone().unwrap_or_default();
         SettingsForm {
-            writes: format!("PUT {}/settings", self.api),
+            saves: format!("{}/settings", self.address),
             is_open: settings.enabled,
             channels: channels(&settings.approval_channel_id),
             log_channels: channels(&settings.log_channel_id),
@@ -658,10 +661,11 @@ impl Reader<'_> {
             } else {
                 "ste_shop_offer_add"
             }),
-            writes: match edited {
-                Some(offer) => format!("PATCH {}/offers/{}", self.api, offer.id),
-                None => format!("POST {}/offers", self.api),
-            },
+            saves: format!(
+                "{}/offers/save/{}",
+                self.address,
+                edited.map_or("new", |offer| &offer.id)
+            ),
             closes_to: self.address.to_owned(),
             kind: kind_id,
             kinds: Kind::ALL
@@ -721,7 +725,17 @@ impl Reader<'_> {
                 roles.iter().map(named).collect(),
                 &required.iter().collect::<Vec<_>>(),
                 "@",
-            ),
+            )
+            .into_iter()
+            .map(|Choice { id, name }| RoleBox {
+                color: roles
+                    .iter()
+                    .find(|role| role.id == id && role.color != "#000000")
+                    .map(|role| role.color.clone()),
+                id,
+                name,
+            })
+            .collect(),
             required_roles: required.into_iter().flatten().collect(),
             needs_approval: edited.is_some_and(|offer| offer.requires_approval),
             is_giftable: edited.is_none_or(|offer| offer.giftable),
@@ -737,10 +751,11 @@ impl Reader<'_> {
             } else {
                 "ste_shop_code_add"
             }),
-            writes: match edited {
-                Some(code) => format!("PATCH {}/codes/{}", self.api, code.id),
-                None => format!("POST {}/codes", self.api),
-            },
+            saves: format!(
+                "{}/codes/save/{}",
+                self.address,
+                edited.map_or("new", |code| &code.id)
+            ),
             closes_to: self.address.to_owned(),
             code: edited.map(|code| code.code.clone()).unwrap_or_default(),
             modes: vec![
@@ -751,11 +766,12 @@ impl Reader<'_> {
                     picked: is_amount,
                 },
             ],
-            is_amount,
-            percent: or_empty(edited.map_or(Some(10), |code| code.percent_off)),
-            amount: or_empty(edited.and_then(|code| code.amount_off)),
+            value: or_empty(edited.map_or(Some(10), |code| code.percent_off.or(code.amount_off))),
             max_uses: or_empty(edited.and_then(|code| code.max_uses)),
-            expires_at: edited.and_then(|code| code.expires_at),
+            expires_at: edited
+                .and_then(|code| code.expires_at)
+                .map(|end| end.with_timezone(&self.zone).format("%Y-%m-%d").to_string())
+                .unwrap_or_default(),
             offers: self
                 .answer
                 .offers

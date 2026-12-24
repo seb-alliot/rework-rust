@@ -1,13 +1,21 @@
 {# `gains`: a `GainsTab` of `pages/dashboard/leveling/member_levels/gains.rs`;
    `gains.js` writes what `data-shows` asks. #}
-{% component level_gains(gains, api: string, may_manage: bool, text) %}
+{% component level_gains(gains, address: string, may_manage: bool, text) %}
+{% set gains_form = gains.form %}
+{% set held = gains_form.fields %}
 <form class="stack"
       id="gains"
-      data-writes="PATCH {{ api }}"
-      data-body='{"xpMultipliers": {}}'
-      data-lists="progressionBlacklistUserIds"
-      data-tells-why
+      method="post"
+      action="{{ address }}/gains"
+      hx-post="{{ address }}/gains"
+      hx-disabled-elt="find .save-bar button[type=submit]"
+      data-asks-bot
+      data-saved="{{ text.lv_toast_saved }}"
+      data-lists="progressionBlacklistUserIds xpMultipliers"
       data-guards>
+    {% form.gains_form.runique_form %}
+    {% form.gains_form.csrf_token %}
+    {% for error in gains_form.form_errors %}{{ <callout text={error} level="danger" /> }}{% endfor %}
     <fieldset class="stack settings-form"
               {% if not may_manage %}disabled{% endif %}>
         {% set modes -%}
@@ -44,10 +52,10 @@
                           data-is="advanced"
                           data-stays-sent
                           hidden>
-                    {{ <level_number id="xp-min" name="xpMin" label={text.lv_xp_min} value={gains.xp_min | str} /> }}
-                    {{ <level_number id="xp-max" name="xpMax" label={text.lv_xp_max} value={gains.xp_max | str} /> }}
-                    {{ <level_number id="cooldown" name="cooldownSeconds" label={text.lv_cooldown} value={gains.cooldown_seconds | str} /> }}
-                    {{ <level_number id="voice-xp" name="vocalXpPerMin" label={text.lv_vocal_xp} value={gains.vocal_xp_per_min | str} /> }}
+                    {{ <level_number id="xp-min" name="xpMin" label={text.lv_xp_min} field={held.xpMin} /> }}
+                    {{ <level_number id="xp-max" name="xpMax" label={text.lv_xp_max} field={held.xpMax} /> }}
+                    {{ <level_number id="cooldown" name="cooldownSeconds" label={text.lv_cooldown} field={held.cooldownSeconds} /> }}
+                    {{ <level_number id="voice-xp" name="vocalXpPerMin" label={text.lv_vocal_xp} field={held.vocalXpPerMin} /> }}
                 </fieldset>
             </div>
             <div class="stack">
@@ -62,7 +70,7 @@
                     > %}{{ <toggle
                         name="voiceRequireUnmuted"
                         label={text.lv_voice_require_unmuted}
-                        checked={gains.voice_require_unmuted}
+                        checked={held.voiceRequireUnmuted.value == "on"}
                     /> }}{% </settings_row> %}
                     {% <settings_row
                         label={text.lv_voice_require_undeafened}
@@ -70,7 +78,7 @@
                     > %}{{ <toggle
                         name="voiceRequireUndeafened"
                         label={text.lv_voice_require_undeafened}
-                        checked={gains.voice_require_undeafened}
+                        checked={held.voiceRequireUndeafened.value == "on"}
                     /> }}{% </settings_row> %}
                     {% <settings_row
                         label={text.lv_voice_ignore_afk}
@@ -78,7 +86,7 @@
                     > %}{{ <toggle
                         name="voiceIgnoreAfkChannel"
                         label={text.lv_voice_ignore_afk}
-                        checked={gains.voice_ignore_afk_channel}
+                        checked={held.voiceIgnoreAfkChannel.value == "on"}
                     /> }}{% </settings_row> %}
                 </div>
                 <div class="field level-short">
@@ -90,13 +98,13 @@
                            min="1"
                            max="25"
                            required
-                           value="{{ gains.voice_min_members }}"
-                           data-number
+                           value="{{ held.voiceMinMembers.value }}"
                            aria-describedby="voice-members-help">
                     <p class="field__hint"
                        id="voice-members-help"
                        data-shows="voiceMinMembers"
                        data-text="{{ text.lv_voice_min_members_hint }}"></p>
+                    {% if held.voiceMinMembers.error %}<p class="field__error">{{ held.voiceMinMembers.error }}</p>{% endif %}
                 </div>
             </div>
             <div class="stack">
@@ -109,7 +117,7 @@
                         id="daily-cap"
                         name="dailyXpCap"
                         label={text.lv_daily_cap_label}
-                        value={gains.daily_xp_cap | str}
+                        field={held.dailyXpCap}
                         hint={text.lv_daily_cap_hint}
                     /> }}
                 </div>
@@ -162,13 +170,13 @@
                                        name="lengthBonusThreshold"
                                        min="1"
                                        required
-                                       value="{{ gains.length_threshold }}"
-                                       data-number
+                                       value="{{ held.lengthBonusThreshold.value }}"
                                        aria-describedby="length-threshold-help">
                                 <p class="field__hint"
                                    id="length-threshold-help"
                                    data-shows="lengthBonusThreshold"
                                    data-text="{{ text.lv_length_bonus_threshold_hint }}"></p>
+                                {% if held.lengthBonusThreshold.error %}<p class="field__error">{{ held.lengthBonusThreshold.error }}</p>{% endif %}
                             </div>
                             <div class="field">
                                 <label class="field__label" for="length-most">{{ text.lv_length_bonus_max }}</label>
@@ -180,13 +188,13 @@
                                        max="10"
                                        step="{{ gains.length_step }}"
                                        required
-                                       value="{{ gains.length_most }}"
-                                       data-number
+                                       value="{{ held.lengthBonusMaxMultiplier.value }}"
                                        aria-describedby="length-most-help">
                                 <p class="field__hint"
                                    id="length-most-help"
                                    data-shows="lengthBonusMaxMultiplier"
                                    data-text="{{ text.lv_length_bonus_max_hint }}"></p>
+                                {% if held.lengthBonusMaxMultiplier.error %}<p class="field__error">{{ held.lengthBonusMaxMultiplier.error }}</p>{% endif %}
                             </div>
                         </fieldset>
                         <p class="level-note">
@@ -263,118 +271,127 @@
                     disabled={not may_manage}
                 /> }}{% </field> %}
             </div>
-            <div class="stack" data-multipliers>
-                <h3>{{ text.lv_multipliers_title }}</h3>
-                {% if may_manage %}
-                    <div class="level-adder">
-                        {% <field
-                            id="multiplier-role"
-                            label={text.lv_role}
-                        > %}{{ <searchable_select
-                            id="multiplier-role"
-                            name=""
-                            options={gains.free_roles}
-                            placeholder={text.lv_choose_role}
-                            show_id={false}
-                        /> }}{% </field> %}
-                        {% <field id="multiplier-times" label={text.lv_multiplier}> %}
-                        <input class="input"
-                               id="multiplier-times"
-                               type="number"
-                               min="0.1"
-                               max="10"
-                               step="0.1"
-                               value="1.5">
-                        {% </field> %}
-                        <button class="btn btn-secondary"
-                                type="button"
-                                data-adds-multiplier
-                                disabled
-                                data-needs-role="{{ text.common_reason_pick_role }}"
-                                data-needs-times="{{ text.common_reason_fill_field }}">{{ text.common_add }}</button>
-                    </div>
-                {% endif %}
-                <div class="table-scroll">
-                    <table class="table">
-                        <thead>
-                            <tr>
-                                <th scope="col">{{ text.lv_role }}</th>
-                                <th scope="col">{{ text.lv_multiplier }}</th>
-                                {% if may_manage %}<th scope="col">{{ text.lv_actions }}</th>{% endif %}
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {% for winner in gains.winners %}
-                                <tr class="level-winner">
-                                    <td>
-                                        <span class="level-winner__role">{{ <icon
-                                            name="trophy"
-                                            size={15}
-                                        /> }}{{ winner.role }} <small>{{ text.lv_winning_clan_badge }}</small></span>
-                                    </td>
-                                    <td>{{ winner.times }}x</td>
-                                    {% if may_manage %}<td class="table__quiet">{{ text.lv_auto_managed }}</td>{% endif %}
-                                </tr>
-                            {% endfor %}
-                            {% for multiplier in gains.multipliers %}
-                                <tr data-role="{{ multiplier.role_id }}">
-                                    <td {% if multiplier.is_gone %}class="is-gone" title="{{ text.lv_missing_ref_hint }}"{% endif %}>
-                                        {{ multiplier.role }}
-                                    </td>
-                                    <td>
-                                        {{ multiplier.times }}x
-                                        <input type="hidden"
-                                               name="xpMultipliers.{{ multiplier.role_id }}"
-                                               value="{{ multiplier.times }}"
-                                               data-number>
-                                    </td>
-                                    {% if may_manage %}
-                                        <td>
-                                            <button class="btn btn-ghost btn-sm btn-icon"
-                                                    type="button"
-                                                    data-drops
-                                                    aria-label="{{ text.common_delete }}"
-                                                    title="{{ text.common_delete }}">
-                                                {{ <icon name="trash-2" size={14} /> }}
-                                            </button>
-                                        </td>
-                                    {% endif %}
-                                </tr>
-                            {% endfor %}
-                            <tr class="level-none">
-                                <td colspan="3">{{ text.lv_no_multiplier }}</td>
-                            </tr>
-                        </tbody>
-                    </table>
-                </div>
-                <template>
-                    <tr>
-                        <td></td>
-                        <td>
-                            <span></span>
-                            <input type="hidden" data-number>
-                        </td>
-                        <td>
-                            <button class="btn btn-ghost btn-sm btn-icon"
-                                    type="button"
-                                    data-drops
-                                    aria-label="{{ text.common_delete }}"
-                                    title="{{ text.common_delete }}">
-                                {{ <icon name="trash-2" size={14} /> }}
-                            </button>
-                        </td>
-                    </tr>
-                </template>
-            </div>
+            {{ <xp_multipliers multipliers={gains.multipliers} address={address} may_manage={may_manage} text={text} /> }}
         </div>
         {% </section_card> %}
     </fieldset>
     {{ <level_save may_manage={may_manage} text={text} /> }}
 </form>
+{% if may_manage %}
+    {# Saves nothing: the server draws the list again, with one more. #}
+    <form id="multiplier-adding"
+          method="get"
+          action="{{ address }}/gains/multipliers"
+          hx-get="{{ address }}/gains/multipliers"
+          hx-include="#xp-multipliers [name=xpMultipliers]"
+          hx-target="#xp-multipliers"
+          hx-swap="outerHTML show:none"
+          novalidate
+          data-adds
+          hidden>
+    </form>
+{% endif %}
 {% endcomponent level_gains %}
-{# A whole number the bot always needs. #}
-{% component level_number(id: string, name: string, label: string, value: string, hint: string = "", min: string = "0", max: string = "") %}
-{% <field id={id} label={label} hint={hint}> %}
+{# The multipliers of the roles, saved with the form of the gains around them. The part
+   is drawn again with one more or one less; what adds one has its own form, after
+   that one. `multipliers`: a `Multipliers` of the same file. #}
+{% component xp_multipliers(multipliers, address: string, may_manage: bool, text) %}
+<div class="stack"
+     id="xp-multipliers"
+     hx-target="this"
+     hx-swap="outerHTML show:none">
+    <h3>{{ text.lv_multipliers_title }}</h3>
+    {% if may_manage %}
+        <div class="level-adder">
+            {% <field
+                id="multiplier-role"
+                label={text.lv_role}
+            > %}{{ <searchable_select
+                id="multiplier-role"
+                name="roleId"
+                options={multipliers.free_roles}
+                placeholder={text.lv_choose_role}
+                show_id={false}
+                form="multiplier-adding"
+            /> }}{% </field> %}
+            {% <field id="multiplier-times" label={text.lv_multiplier}> %}
+            <input class="input"
+                   id="multiplier-times"
+                   type="number"
+                   name="times"
+                   form="multiplier-adding"
+                   min="0.1"
+                   max="10"
+                   step="0.1"
+                   required
+                   value="1.5">
+            {% </field> %}
+            {% set needs = {"roleId": text.common_reason_pick_role, "times": text.common_reason_fill_field} %}
+            <button class="btn btn-secondary"
+                    type="submit"
+                    form="multiplier-adding"
+                    data-needs="{{ needs | json_encode }}"
+                    disabled>{{ text.common_add }}</button>
+        </div>
+    {% endif %}
+    <div class="table-scroll">
+        <table class="table">
+            <thead>
+                <tr>
+                    <th scope="col">{{ text.lv_role }}</th>
+                    <th scope="col">{{ text.lv_multiplier }}</th>
+                    {% if may_manage %}<th scope="col">{{ text.lv_actions }}</th>{% endif %}
+                </tr>
+            </thead>
+            <tbody>
+                {% for winner in multipliers.winners %}
+                    <tr class="level-winner">
+                        <td>
+                            <span class="level-winner__role">{{ <icon
+                                name="trophy"
+                                size={15}
+                            /> }}{{ winner.role }} <small>{{ text.lv_winning_clan_badge }}</small></span>
+                        </td>
+                        <td>{{ winner.times }}x</td>
+                        {% if may_manage %}<td class="table__quiet">{{ text.lv_auto_managed }}</td>{% endif %}
+                    </tr>
+                {% endfor %}
+                {% for multiplier in multipliers.rows %}
+                    <tr>
+                        <td {% if multiplier.is_gone %}class="is-gone" title="{{ text.lv_missing_ref_hint }}"{% endif %}>
+                            <input type="hidden"
+                                   name="xpMultipliers"
+                                   value="{{ multiplier.role_id }}:{{ multiplier.times }}">
+                            {{ multiplier.role }}
+                        </td>
+                        <td>{{ multiplier.times }}x</td>
+                        {% if may_manage %}
+                            <td>
+                                <button class="btn btn-ghost btn-sm btn-icon"
+                                        type="button"
+                                        hx-get="{{ address }}/gains/multipliers?removed={{ multiplier.role_id }}"
+                                        hx-include="#xp-multipliers [name=xpMultipliers]"
+                                        hx-disabled-elt="unset"
+                                        data-adds
+                                        aria-label="{{ text.common_delete }}"
+                                        title="{{ text.common_delete }}">
+                                    {{ <icon name="trash-2" size={14} /> }}
+                                </button>
+                            </td>
+                        {% endif %}
+                    </tr>
+                {% endfor %}
+                <tr class="level-none">
+                    <td colspan="3">{{ text.lv_no_multiplier }}</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endcomponent xp_multipliers %}
+{# A whole number the bot always needs. `field`: that of the form. #}
+{% component level_number(id: string, name: string, label: string, field, hint: string = "", min: string = "0", max: string = "") %}
+{% <field id={id} label={label} hint={hint} error={field.error or ""}> %}
 <input class="input"
        id="{{ id }}"
        type="number"
@@ -382,9 +399,8 @@
        min="{{ min }}"
        {% if max %}max="{{ max }}"{% endif %}
        required
-       value="{{ value }}"
-       data-number
-       {% if hint %}aria-describedby="{{ id }}-help"{% endif %}>
+       value="{{ field.value }}"
+       {% if hint or field.error %}aria-describedby="{{ id }}-help"{% endif %}>
 {% </field> %}
 {% endcomponent level_number %}
 {% component level_save(may_manage: bool, text) %}
@@ -407,3 +423,11 @@
     {% endif %}
 </div>
 {% endcomponent level_save %}
+{# `is_beside`: drawn again next to what htmx asked. #}
+{% component level_tabs(tabs, text, is_beside: bool = false) %}
+<div id="level-tabs"
+     hx-boost="true"
+     {% if is_beside %}hx-swap-oob="true"{% endif %}>
+    {{ <page_tabs label={text.lv_page_description} tabs={tabs} /> }}
+</div>
+{% endcomponent level_tabs %}

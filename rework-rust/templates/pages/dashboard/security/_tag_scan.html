@@ -1,0 +1,48 @@
+{# Who a rule, or all of them, touch today: three counts, then the members. `scan`: a
+   `Scan` of `pages/dashboard/security/tag_automod/scan.rs`. #}
+<div id="{{ scan.place }}">
+    {% if scan.has_failed %}
+        <p class="tam-note tam-note--warning">{{ scan.text.tam_wiz_prev_failed }}</p>
+    {% else %}
+        <div class="tam-tiles">
+            {% for count in scan.counts %}
+                <div class="tam-tile">
+                    <p class="tam-hint">{{ count.label }}</p>
+                    <p class="tam-tile__value">{{ count.value }}</p>
+                </div>
+            {% endfor %}
+        </div>
+        {% if scan.nobody %}
+            <p class="tam-note tam-note--info">{{ scan.nobody }}</p>
+        {% else %}
+            {% if scan.note %}<p class="tam-hint">{{ scan.note }}</p>{% endif %}
+            <ul class="tam-matches">
+                {% for member in scan.members %}
+                    <li class="tam-match">
+                        <img class="tam-match__avatar"
+                             src="{{ member.avatar }}"
+                             alt=""
+                             loading="lazy">
+                        <span class="tam-match__who"><b>{{ member.name }}</b><small>{{ member.about }}</small></span>
+                        {% if member.action %}<span class="tam-badge">{{ member.action }}</span>{% endif %}
+                    </li>
+                {% endfor %}
+            </ul>
+            {% if scan.more %}<p class="tam-hint">{{ scan.more }}</p>{% endif %}
+            {% if scan.applies and scan.applies.is_testing %}
+                <p class="tam-note tam-note--info">{{ scan.text.tam_scan_test_note }}</p>
+            {% endif %}
+        {% endif %}
+    {% endif %}
+</div>
+{% if scan.applies %}
+    <span id="tag-scan-applies" hx-swap-oob="true">
+        <button class="btn btn-primary"
+                type="submit"
+                form="tag-rescan-form"
+                {% if not scan.applies.is_testing %}data-confirms="{{ scan.applies.question }}" data-confirms-label="{{ scan.text.tam_scan_apply }}" data-confirms-tone="warning"{% endif %}
+                {% if not scan.applies.is_ready %}disabled{% endif %}>
+            {{ <icon name="play" size={15} /> }}{{ scan.text.tam_scan_apply }}
+        </button>
+    </span>
+{% endif %}

@@ -18,7 +18,7 @@ use crate::{
         sent_values::{cut, text},
     },
     entities::hugging_face_follow::{ActiveModel, Column, Entity},
-    guild::access::Own,
+    guild::access::{InGuild, Own},
 };
 
 const MOST_FOLLOWS: u64 = 25;
@@ -99,14 +99,35 @@ pub async fn save(
     Own(member): Own,
     request: http::Request<Body>,
 ) -> Result<Response, Failure> {
-    let db = &engine.db;
-    let guild_id = member.guild_id.as_str();
-    enter(db, &member, |rights| rights.can_configure).await?;
+    enter(&engine.db, &member, |rights| rights.can_configure).await?;
     let (sent, request) = match json_and_request(request).await {
         Ok(read) => read,
         Err(refusal) => return Ok(refusal),
     };
-    let Some((kind, target)) = target_in(&sent) else {
+    match change_followed(&engine, &member, &sent).await? {
+        Some(follow) => Ok(Json(follow).into_response()),
+        None => Ok(forward_to_bot(request).await),
+    }
+}
+
+/// The same for a page: `None` for one that isn't followed yet, which is the bot's.
+pub async fn change(
+    engine: &AEngine,
+    member: &InGuild,
+    sent: &Value,
+) -> Result<Option<Value>, Failure> {
+    enter(&engine.db, member, |rights| rights.can_configure).await?;
+    change_followed(engine, member, sent).await
+}
+
+async fn change_followed(
+    engine: &AEngine,
+    member: &InGuild,
+    sent: &Value,
+) -> Result<Option<Value>, Failure> {
+    let db = &engine.db;
+    let guild_id = member.guild_id.as_str();
+    let Some((kind, target)) = target_in(sent) else {
         return Err(wrong(&t("api.hugging_face_target_invalid")));
     };
 
@@ -125,17 +146,17 @@ pub async fn save(
             let most = MOST_FOLLOWS.to_string();
             return Err(wrong(&tf("api.hugging_face_too_many_follows", &[&most])));
         }
-        return Ok(forward_to_bot(request).await);
+        return Ok(None);
     }
 
-    let message = optional(&sent, "message")?.map(str::trim);
+    let message = optional(sent, "message")?.map(str::trim);
     let message = message.filter(|message| !message.is_empty());
     let row = ActiveModel {
         guild_id: Set(guild_id.to_string()),
         kind: Set(kind.to_string()),
         target: Set(target),
-        discord_channel_id: Set(optional(&sent, "discordChannelId")?.map(str::to_string)),
-        mention: Set(optional(&sent, "mention")?.and_then(mention_in)),
+        discord_channel_id: Set(optional(sent, "discordChannelId")?.map(str::to_string)),
+        mention: Set(optional(sent, "mention")?.and_then(mention_in)),
         message: Set(message.map(|message| cut(message, LONGEST_MESSAGE).to_string())),
         ..Default::default()
     };
@@ -146,6 +167,6 @@ pub async fn save(
         "Suivi Hugging Face {} \"{}\" ajouté/mis à jour.",
         follow.kind, follow.target
     );
-    written(&engine, &member, Service::HuggingFace, "Follow", &details).await;
-    Ok(Json(shown_hugging_face(&follow)).into_response())
+    written(engine, member, Service::HuggingFace, "Follow", &details).await;
+    Ok(Some(shown_hugging_face(&follow)))
 }

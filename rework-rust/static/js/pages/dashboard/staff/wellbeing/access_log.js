@@ -26,3 +26,22 @@ document.addEventListener('click', async ({ target }) => {
     takes.disabled = false;
   }
 });
+
+// Asked for, the access waits for someone else: the window is done.
+document.addEventListener('kotbo:says', ({ target }) => {
+  if (target.id !== 'wb-emergency-form') return;
+  target.closest('dialog').close();
+  target.reset();
+  target.querySelector('[data-member-search]').dispatchEvent(new Event('kotbo:clear'));
+});
+
+// The tab says how many accesses wait.
+document.addEventListener('kotbo:added', ({ target }) => {
+  if (target.id !== 'wb-access') return;
+  const tab = document.getElementById('tab-access');
+  const { waiting } = target.dataset;
+  let badge = tab?.querySelector('.tabs__count');
+  if (!waiting) return void badge?.remove();
+  badge ??= tab?.appendChild(Object.assign(document.createElement('span'), { className: 'tabs__count' }));
+  if (badge) badge.textContent = waiting;
+});

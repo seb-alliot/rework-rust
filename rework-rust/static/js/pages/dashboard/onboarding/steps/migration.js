@@ -1,15 +1,14 @@
 // What another bot left: the bots that are there, then what is taken over. All of it is
 // ticked at first; what the member unticks holds for the visit.
-import { notices } from 'kotbo/notices';
-import { send } from 'kotbo/send';
 import { celebratePhase } from 'kotbo/onboarding-rewards';
-import { attempt, filled, onScreen } from 'kotbo/onboarding-screens';
-import { server } from 'kotbo/onboarding-server';
-import { setup, wizard } from 'kotbo/onboarding-wizard';
+import { attempt, onScreen } from 'kotbo/onboarding-screens';
+import { sendForm, server } from 'kotbo/onboarding-server';
+import { wizard } from 'kotbo/onboarding-wizard';
 
 onScreen('migration', (root) => {
   const said = JSON.parse(root.querySelector('[data-findings]').dataset.said);
   const cards = [...root.querySelectorAll('[data-toggles]')];
+  const form = root.querySelector('[data-takes-over]');
   const dropped = new Set();
   const kept = () => cards.map((card) => card.dataset.toggles).filter((key) => !dropped.has(key));
 
@@ -18,13 +17,6 @@ onScreen('migration', (root) => {
     const isAnyKept = kept().length > 0;
     root.querySelector('[data-when-kept]').hidden = !isAnyKept;
     root.querySelector('[data-when-none-kept]').hidden = isAnyKept;
-  }
-
-  /** What the bot did, which isn't always all it was asked. */
-  function tellApplied({ applied = [], skipped = [] }) {
-    if (skipped.length) notices.warning(filled(said.mig_applied_partial, { applied: applied.length, skipped: skipped.length }));
-    else notices.success(filled(said.onb_migration_applied, { count: applied.length }));
-    if (applied.length) celebratePhase();
   }
 
   return {
@@ -37,7 +29,10 @@ onScreen('migration', (root) => {
         redraw();
       },
       'takes-over': () => attempt(async () => {
-        tellApplied(await send('POST', `${setup.api}/migration/apply`, { keys: kept() }) ?? {});
+        for (const proposal of form.querySelectorAll('[name="keys"]')) proposal.disabled = dropped.has(proposal.value);
+        // The server tells what the bot did, which isn't always all it was asked.
+        const { applied } = await sendForm(form) ?? {};
+        if (applied) celebratePhase();
         // The structure would offer to make again what was just taken over.
         await server.refresh().catch((error) => console.warn(error));
         wizard.complete('migration-findings');

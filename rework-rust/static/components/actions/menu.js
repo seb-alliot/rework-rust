@@ -24,6 +24,11 @@ document.addEventListener('click', ({ target }) => {
   target.closest('button.menu__item')?.closest('.menu[popover]')?.hidePopover();
 });
 
+// One that waits (`data-undo` of `swapped_forms.js`) keeps its click for itself.
+document.addEventListener('click', ({ target }) => {
+  target.closest('button.menu__item[data-undo]')?.closest('.menu[popover]')?.hidePopover();
+}, { capture: true });
+
 // It stays where it opened: a scrolled page would leave it behind.
 addEventListener('scroll', () => {
   for (const menu of document.querySelectorAll('.menu:popover-open')) menu.hidePopover();

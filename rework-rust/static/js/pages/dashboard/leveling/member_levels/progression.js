@@ -1,9 +1,12 @@
 // The curve of the levels, drawn as it is set: `components/member_levels/progression.html`.
 // It is counted as `level_curve.rs` and the bot do.
-import { notices } from 'kotbo/notices';
 
-const form = document.getElementById('progression');
-const { saved, earns, roles, text } = JSON.parse(form.dataset.drawn);
+// Those of the tab, drawn again when it is saved.
+let form;
+let saved;
+let earns;
+let roles;
+let text;
 const LIMITS = { baseXp: [1, 10_000], linearXp: [0, 10_000], exponent: [1, 4], maxLevel: [0, 1_000] };
 const USUAL = { baseXp: 100, linearXp: 200, exponent: 2, maxLevel: 0 };
 const FIELDS = { baseXp: 'curveBaseXp', linearXp: 'curveLinearXp', exponent: 'curveExponent', maxLevel: 'maxLevel' };
@@ -137,7 +140,7 @@ function drawMembers(stats, isEdited) {
 
 /** The rewards above the ceiling, which nobody gets. */
 function markRewards({ maxLevel }) {
-  for (const row of document.querySelectorAll('[data-rewards] tr[data-level]')) {
+  for (const row of document.querySelectorAll('#level-rewards tr[data-level]')) {
     const mark = row.querySelector('.level-unreachable');
     mark.hidden = !(maxLevel > 0 && Number(row.dataset.level) > maxLevel);
     mark.title = filled('lv_reward_unreachable_hint', { level: maxLevel });
@@ -156,7 +159,7 @@ function ask(curve, isEdited) {
   const now = ++turn;
   timer = setTimeout(async () => {
     const stats = await fetch(`${form.dataset.impact}?${query}`).then((response) => (response.ok ? response.json() : null)).catch(() => null);
-    if (now === turn) drawMembers(Array.isArray(stats?.distribution) ? stats : null, isEdited);
+    if (now === turn && form) drawMembers(Array.isArray(stats?.distribution) ? stats : null, isEdited);
   }, PATIENCE);
 }
 
@@ -168,21 +171,25 @@ function draw() {
   markRewards(curve);
   ask(curve, isEdited);
 }
-form.addEventListener('input', draw);
-document.addEventListener('kotbo:reward', draw);
-draw();
 
-form.addEventListener('click', ({ target }) => {
+document.addEventListener('input', ({ target }) => form && target.form === form && draw());
+
+document.addEventListener('click', ({ target }) => {
   const resets = target.closest('[data-resets]');
   if (!resets) return;
   for (const [name, value] of Object.entries(JSON.parse(resets.dataset.resets))) form.elements[name].value = value;
   form.elements.maxLevel.dispatchEvent(new Event('input', { bubbles: true }));
 });
 
-// How many levels the new curve moved, or that it couldn't.
-form.addEventListener('kotbo:written', ({ target, detail }) => {
-  if (target !== form) return;
-  const { resynced } = detail.answer ?? {};
-  if (resynced === null) notices.error(text.lv_toast_resync_failed);
-  else if (resynced > 0) notices.success(resynced === 1 ? text.lv_toast_resynced_one : filled('lv_toast_resynced', { count: number(resynced) }));
-});
+function start() {
+  const shown = document.getElementById('progression');
+  if (shown && shown !== form) {
+    ({ saved, earns, roles, text } = JSON.parse(shown.dataset.drawn));
+    asked = undefined;
+  }
+  form = shown;
+  if (form) draw();
+}
+start();
+// The tab, or its rewards alone, drawn again.
+document.addEventListener('kotbo:added', start);

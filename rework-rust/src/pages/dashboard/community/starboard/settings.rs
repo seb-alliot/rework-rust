@@ -13,7 +13,7 @@ use crate::pages::dashboard::{
         member_visit::Visit,
         number_limits::{Limits, ranged},
         role_tiers::{RoleTiers, names_of},
-        translated_texts::{text, text_with},
+        translated_texts::{Texts, text, text_with, texts},
     },
 };
 
@@ -26,7 +26,9 @@ const MOST_EMOJIS: u32 = 10;
 const MOST_THRESHOLDS: u32 = 25;
 const MOST_BLOCKED: u32 = 100;
 /// How far a new tier is from the highest.
-const TIER_STEP: i64 = 5;
+pub const TIER_STEP: i64 = 5;
+/// What the names of the texts of the tiers start with.
+pub const TIER_TEXTS: &str = "starboard_tiers";
 
 #[derive(Serialize)]
 pub struct Settings {
@@ -73,6 +75,15 @@ struct OwnThreshold {
     channel_id: String,
     name: String,
     value: i64,
+}
+
+/// A line just added, as `pages/dashboard/community/_channel_threshold_line.html`
+/// takes it.
+#[derive(Serialize)]
+pub struct NewThreshold {
+    own: OwnThresholds,
+    line: OwnThreshold,
+    text: Texts,
 }
 
 /// As `components/forms/picked_members.html` takes it.
@@ -129,7 +140,7 @@ pub async fn load(
                 &[("roles", &refused.join(", "))],
             )
         }),
-        tiers: RoleTiers::of(config.tiers.clone(), roles, TIER_STEP, "starboard_tiers"),
+        tiers: RoleTiers::of(config.tiers.clone(), roles, TIER_TEXTS),
         max_age: limits(DAYS, text("starboard_max_age_hint")),
         own_thresholds: OwnThresholds::of(&config, &channels),
         blocked: blocked(&config.blocked_user_ids, answer.blocked_members),
@@ -151,20 +162,40 @@ impl Preview {
     }
 }
 
+impl NewThreshold {
+    /// `threshold`: the one of the other channels, as it is written.
+    pub fn of(channel: &Choice, threshold: Option<i64>) -> Self {
+        Self {
+            own: OwnThresholds::with(Vec::new()),
+            line: OwnThreshold {
+                channel_id: channel.id.clone(),
+                name: channel.name.clone(),
+                value: threshold.unwrap_or(THRESHOLD.0),
+            },
+            text: texts(&[
+                "starboard_channel_threshold_input",
+                "starboard_channel_threshold_remove",
+            ]),
+        }
+    }
+}
+
 impl OwnThresholds {
     fn of(config: &Config, channels: &[Choice]) -> Self {
+        let rows = config.channel_thresholds.iter();
+        let rows = rows.map(|(id, value)| OwnThreshold {
+            name: named(Some(id), channels),
+            channel_id: id.clone(),
+            value: *value,
+        });
+        Self::with(rows.collect())
+    }
+
+    fn with(rows: Vec<OwnThreshold>) -> Self {
         let most = MOST_THRESHOLDS.to_string();
         let (min, max) = THRESHOLD;
         Self {
-            rows: config
-                .channel_thresholds
-                .iter()
-                .map(|(id, value)| OwnThreshold {
-                    name: named(Some(id), channels),
-                    channel_id: id.clone(),
-                    value: *value,
-                })
-                .collect(),
+            rows,
             hint: text_with("starboard_channel_thresholds_hint", &[("max", &most)]),
             most: MOST_THRESHOLDS,
             min,

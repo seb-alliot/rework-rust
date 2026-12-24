@@ -1,27 +1,31 @@
 {# The thread opened for a newcomer. `thread`: a `ThreadTab` of
    `pages/dashboard/communication/welcome_messages/thread.rs`; `example`: the
-   member its preview is written for. Three forms, saved one by one:
-   `thread_forms.js` checks the sequence and the menu before they leave, and
+   member its preview is written for. `emojis`: those its menu picks
+   from. Three forms, saved one by one: each only takes itself in the answer, the edits
+   of the others stay. `thread_forms.js` tells which roles replace one another, and
    `thread_menu_preview.js` draws the menu as it is set. #}
-{% component welcome_thread(thread, example, api: string, may_manage: bool, text) %}
+{% component welcome_thread(thread, emojis, example, address: string, may_manage: bool, text, @csrf_token: string) %}
 {% set refused = "" %}
 {% if not may_manage %}
     {% set refused = text.common_reason_no_permission %}
 {% endif %}
-{# Sent even when every row is gone. #}
-{% set no_steps = {"steps": []} %}
-{% set no_pages = {"pages": []} %}
 <div class="stack welcome-narrow"
      id="welcome-thread"
      data-texts="{{ thread.form_texts | json_encode }}">
+    <div data-feedback="welcome-thread-settings welcome-thread-steps welcome-thread-pages" hidden></div>
     <form class="stack"
           id="welcome-thread-settings"
           novalidate
-          data-writes="PATCH {{ api }}/welcome-thread"
-          data-nulls="channelId webhookAvatarUrl embedImageUrl embedThumbnailUrl"
-          data-says="{{ text.announcements_thread_config_saved_success }}"
-          data-tells-why
+          method="post"
+          action="{{ address }}/thread/save"
+          hx-post="{{ address }}/thread/save"
+          hx-target="this"
+          hx-select="#welcome-thread-settings"
+          hx-disabled-elt="find .save-bar button"
+          data-asks-bot
           data-guards>
+        <input type="hidden" name="runique_form" value="thread_settings">
+        {% csrf %}
         {% set switch -%}
             {{ <toggle name="enabled" label={text.announcements_thread_title} checked={thread.is_on} disabled={not may_manage} /> }}
         {%- endset %}
@@ -71,8 +75,7 @@
                             <label class="field__label" for="autoArchiveMinutes">{{ thread.archive.label }}</label>
                             <select class="input"
                                     id="autoArchiveMinutes"
-                                    name="autoArchiveMinutes"
-                                    data-number>
+                                    name="autoArchiveMinutes">
                                 {% for option in thread.archive.options %}
                                     <option value="{{ option.value }}"{% if option.picked %} selected{% endif %}>{{ option.label }}</option>
                                 {% endfor %}
@@ -102,9 +105,7 @@
                                        min="1"
                                        max="720"
                                        step="1"
-                                       value="{{ thread.idle_hours }}"
-                                       data-number
-                                       data-usual="48">
+                                       value="{{ thread.idle_hours }}">
                             </div>
                         </fieldset>
                     </div>
@@ -279,11 +280,16 @@
     <form class="stack"
           id="welcome-thread-steps"
           novalidate
-          data-writes="PUT {{ api }}/welcome-thread/steps"
-          data-body="{{ no_steps | json_encode }}"
-          data-says="{{ text.announcements_thread_sequence_saved_success }}"
-          data-tells-why
+          method="post"
+          action="{{ address }}/thread/steps/save"
+          hx-post="{{ address }}/thread/steps/save"
+          hx-target="this"
+          hx-select="#welcome-thread-steps"
+          hx-disabled-elt="find .save-bar button"
+          data-asks-bot
           data-guards>
+        <input type="hidden" name="runique_form" value="thread_steps">
+        {% csrf %}
         <fieldset class="settings-form"
                   data-rows
                   data-ends
@@ -294,17 +300,23 @@
                 <button class="btn btn-secondary btn-sm"
                         type="button"
                         data-adds
+                        hx-get="{{ address }}/thread/steps/new"
+                        hx-include="closest [data-rows]"
+                        hx-params="step"
+                        hx-target="#welcome-thread-step-rows"
+                        hx-select="unset"
+                        hx-swap="beforeend"
+                        hx-sync="this:queue all"
                         {% if refused %}title="{{ refused }}"{% endif %}>
                     {{ <icon name="plus" size={15} /> }}{{ text.common_add }}
                 </button>
             {%- endset %}
             {% <section_card title={text.announcements_thread_sequence_title} description={text.announcements_thread_sequence_desc} icon="list" actions={adds}> %}
-            <div class="stack">
+            <div class="stack" id="welcome-thread-step-rows">
                 <p class="welcome-off" data-shown-empty {% if thread.steps %}hidden{% endif %}>{{ text.announcements_thread_sequence_empty }}</p>
                 {% for step in thread.steps %}
                     {{ <welcome_thread_step step={step} sender={thread.sender} example={example} text={text} /> }}
                 {% endfor %}
-                <template>{{ <welcome_thread_step step={thread.blank_step} sender={thread.sender} example={example} text={text} /> }}</template>
             </div>
             {% </section_card> %}
         </fieldset>
@@ -322,12 +334,16 @@
     <form class="stack"
           id="welcome-thread-pages"
           novalidate
-          data-writes="PUT {{ api }}/welcome-thread/pages"
-          data-body="{{ no_pages | json_encode }}"
-          data-says="{{ text.announcements_thread_pages_saved_success }}"
-          data-tells-why
-          data-guards
-          data-channel-link="{{ thread.channel_link }}">
+          method="post"
+          action="{{ address }}/thread/pages/save"
+          hx-post="{{ address }}/thread/pages/save"
+          hx-target="this"
+          hx-select="#welcome-thread-pages"
+          hx-disabled-elt="find .save-bar button"
+          data-asks-bot
+          data-guards>
+        <input type="hidden" name="runique_form" value="menu_pages">
+        {% csrf %}
         <fieldset class="settings-form"
                   data-rows
                   data-ends
@@ -338,17 +354,23 @@
                 <button class="btn btn-secondary btn-sm"
                         type="button"
                         data-adds
+                        hx-get="{{ address }}/thread/pages/new"
+                        hx-include="closest [data-rows]"
+                        hx-params="page"
+                        hx-target="#welcome-thread-page-rows"
+                        hx-select="unset"
+                        hx-swap="beforeend"
+                        hx-sync="this:queue all"
                         {% if refused %}title="{{ refused }}"{% endif %}>
                     {{ <icon name="plus" size={15} /> }}{{ text.common_add }}
                 </button>
             {%- endset %}
             {% <section_card title={text.announcements_thread_pages_title} description={text.announcements_thread_pages_desc} icon="menu" actions={adds}> %}
-            <div class="stack">
+            <div class="stack" id="welcome-thread-page-rows">
                 <p class="welcome-off" data-shown-empty {% if thread.pages %}hidden{% endif %}>{{ text.announcements_thread_pages_empty }}</p>
                 {% for page in thread.pages %}
-                    {{ <welcome_thread_page page={page} thread={thread} text={text} /> }}
+                    {{ <welcome_thread_page page={page} thread={thread} emojis={emojis} text={text} /> }}
                 {% endfor %}
-                <template>{{ <welcome_thread_page page={thread.blank_page} thread={thread} text={text} /> }}</template>
             </div>
             {% </section_card> %}
         </fieldset>

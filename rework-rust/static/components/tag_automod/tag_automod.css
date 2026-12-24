@@ -90,7 +90,11 @@
 .tam-status--error { border-color: color-mix(in srgb, var(--error-color) 30%, transparent); background: color-mix(in srgb, var(--error-color) 10%, transparent); color: var(--error-color); }
 .tam-more { display: flex; justify-content: center; margin-top: 0.75rem; }
 
-/* The scan and the preview. */
+/* The scan and the preview: htmx marks their part while the bot goes through the
+   members. */
+.tam-waits { display: none; }
+.htmx-request > .tam-waits { display: block; }
+.htmx-request > .tam-waits + div { display: none; }
 .tam-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.5rem; margin-bottom: 0.75rem; }
 .tam-tile { padding: 0.625rem 0.75rem; border-radius: 0.75rem; background: var(--surface-container-low); }
 .tam-tile__value { color: var(--on-surface); font-size: 1.25rem; font-weight: 600; font-variant-numeric: tabular-nums; }

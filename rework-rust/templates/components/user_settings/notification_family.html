@@ -1,0 +1,41 @@
+{# Where a family of notifications reaches the member, saved as it is changed. `family`:
+   a `Family` of `pages/dashboard/general/user_settings/preferences.rs`; `here`: the
+   address of the page. The answer is this row. #}
+{% component notification_family(family, text, here: string, @csrf_token: string) %}
+<form class="us-grid__row"
+      role="row"
+      method="post"
+      action="{{ here }}/notifications/save"
+      hx-post="{{ here }}/notifications/save"
+      hx-target="this"
+      hx-swap="outerHTML"
+      hx-sync="this:replace"
+      data-submits-on-change
+      data-page-part
+      data-family="{{ family.category }}">
+    <input type="hidden" name="runique_form" value="preference">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <input type="hidden" name="category" value="{{ family.category }}">
+    <span class="us-grid__label" role="rowheader">
+        {{ <icon name={family.icon} size={14} /> }}
+        <span>{{ family.label }}</span>
+    </span>
+    <span role="cell">
+        {% set label = family.label ~ " · " ~ text.ntf_prefs_dashboard %}
+        {{ <toggle name="dashboard" label={label} checked={family.dashboard} /> }}
+    </span>
+    <span role="cell">
+        {% set label = family.label ~ " · " ~ text.ntf_prefs_dm %}
+        {{ <toggle name="dm" label={label} checked={family.dm} /> }}
+    </span>
+    <span role="cell">
+        {% set label = family.label ~ " · " ~ text.ntf_prefs_digest %}
+        {% set no_dm = not family.dm %}
+        {{ <toggle
+            name="digest"
+            label={label}
+            checked={family.digest}
+            disabled={no_dm} /> }}
+    </span>
+</form>
+{% endcomponent notification_family %}

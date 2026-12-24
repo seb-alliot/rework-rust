@@ -19,6 +19,8 @@ model! {
     },
     {
         guild_id: text [required],
+        // Guild of the network where the row was created.
+        origin_guild_id: text [nullable],
         channel_id: text [nullable, unique],
         // "CHANNEL", "DM", "THREAD"
         mode: text [default: "CHANNEL"],
@@ -51,6 +53,8 @@ model! {
         created_at: timestamp [auto_now],
         updated_at: timestamp [auto_now_update],
         closed_at: timestamp [nullable],
+        // Past closed periods, [{ from, to }] in ISO, the transcript may leave out.
+        closed_spans: json_binary [default: "[]"],
         // Premier message d'une autre personne que l'auteur : sert au délai de première réponse.
         first_response_at: timestamp [nullable],
         first_responder_id: text [nullable],
@@ -62,10 +66,20 @@ model! {
         priority: text [default: "NORMAL"],
         tags: array(text) [nullable, default: []],
         inactivity_alert_sent: bool [default: false],
+        // Time of the inactivity reminder: start of the automatic closing delay.
+        inactivity_alert_at: timestamp [nullable],
+        // One automatic answer per ticket, even if the opening is replayed.
+        ai_auto_reply_at: timestamp [nullable],
+        // GitHub issue created from this ticket.
+        github_issue_number: int [nullable],
+        github_issue_url: text [nullable],
         // Dernière relance du staff (membre resté sans réponse) et leur nombre :
         // une relance par attente, le compteur alimente les statistiques.
         staff_reminder_sent_at: timestamp [nullable],
         staff_reminder_count: int [default: 0],
+        // SLA alerts already sent, once per level.
+        sla_warned_at: timestamp [nullable],
+        sla_breached_at: timestamp [nullable],
         is_anonymous: bool [default: false],
         // Si relay sur serveur staff, l'ID du serveur staff
         staff_server_guild_id: text [nullable],
@@ -82,6 +96,8 @@ model! {
         reviewed_by_id: text [nullable],
         reviewed_by_name: text [nullable],
         reviewed_at: timestamp [nullable],
+        // Who already approved, when several approvals are required.
+        approved_by: array(text) [nullable, default: []],
         rejection_reason: text [nullable],
 
         // ── File d'attente (limite Discord atteinte) ──────────────────────────────
@@ -107,6 +123,23 @@ model! {
         deletion_locked_by_id: text [nullable],
         deletion_locked_by_name: text [nullable],
         deletion_lock_reason: text [nullable],
+
+        // Pause of the automations (`pausedUntil` null = no end).
+        paused: bool [default: false],
+        paused_until: timestamp [nullable],
+        paused_by_id: text [nullable],
+
+        // Closing request: the author confirms, or it closes after `closeRequestAutoHours`.
+        close_requested_at: timestamp [nullable],
+        close_requested_by_id: text [nullable],
+        close_request_reason: text [nullable],
+        close_request_auto_hours: int [nullable],
+        close_request_message_id: text [nullable],
+
+        // Internal note of the staff, never shown to the author.
+        staff_note: text [nullable],
+        staff_note_by_id: text [nullable],
+        staff_note_at: timestamp [nullable],
 
         // ── Humeur (Kotbo × AegisAI) ──────────────────────────────────────────────
         // Dernière émotion marquée de l'auteur et pic de toxicité de ses messages.
@@ -136,6 +169,7 @@ model! {
             (guild_id, status, created_at) as "tickets_guildId_status_createdAt_idx",
             (guild_id, user_id, status) as "tickets_guildId_userId_status_idx",
             (guild_id, status, inactivity_alert_sent) as "tickets_guildId_status_inactivityAlertSent_idx",
+            (close_requested_at) as "tickets_closeRequestedAt_idx",
             (guild_id, transcript_id) as "tickets_guildId_transcriptId_idx",
             (guild_id, closed_at) as "tickets_guildId_closedAt_idx",
             (guild_id, claimed_by_id, status) as "tickets_guildId_claimedById_status_idx",

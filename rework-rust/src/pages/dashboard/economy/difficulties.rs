@@ -1,9 +1,22 @@
 //! How hard a part of the game is: picking a level writes again what the server
-//! has.
-use runique::prelude::serde_json::Value;
-use runique::prelude::*;
+//! has, once the member has accepted what it changes.
+use runique::{
+    http::request::Request as Page,
+    prelude::{
+        serde_json::{Value, json},
+        *,
+    },
+};
 
-use crate::pages::dashboard::shared::translated_texts::{text, text_with};
+use super::page_writes::{Said, sent_with, written};
+use crate::{
+    common::response::Failure,
+    formulaires::economy::DifficultyPick,
+    pages::dashboard::shared::{
+        htmx_forms::asking,
+        translated_texts::{text, text_with},
+    },
+};
 
 /// How much a level changes each thing, in percent of the usual one: the bot
 /// applies the same (`rpgDifficultyPolicy.ts`).
@@ -80,18 +93,118 @@ pub fn level(id: &str) -> &'static Level {
         .unwrap_or(&LEVELS[USUAL])
 }
 
-/// A part of the game, and what the bot is asked to change it.
+/// A part of the game, and where a level picked for it is sent.
 pub struct Scale<'a> {
-    pub writes: String,
-    /// Sent with the level picked.
-    pub sent: Value,
+    pub address: String,
     pub saved: &'a str,
     pub advised: Option<&'a str>,
     /// Why; empty without an advice.
     pub advice: String,
-    /// For `components/economy/difficulties.js`: `explains`, `count`, `row`,
-    /// `protected` and `untouched`.
-    pub texts: Value,
+}
+
+/// The names of the texts that say what a level would change.
+pub struct Preview {
+    pub apply: &'static str,
+    pub explains: &'static str,
+    /// Holds `{count}`.
+    pub count: &'static str,
+    /// Holds `{name}`, `{before}` and `{after}`.
+    pub row: &'static str,
+    /// Holds `{count}`: what the level leaves alone.
+    pub protected: &'static str,
+    /// Said over the page once it is applied.
+    pub applied: &'static str,
+    /// Written on the page when nothing had to change, with `{count}`.
+    pub untouched: Option<&'static str>,
+}
+
+/// The rows shown of those a level changes: they don't all fit.
+const MOST_SHOWN: usize = 3;
+
+/// What became of a level picked.
+pub enum Picked {
+    /// The question to answer first.
+    Asks(Response),
+    /// It is applied, and this is said.
+    Done(Said),
+}
+
+/// Applies the level `request` picked, or says first what it would change. `scope`:
+/// what `route` reads beside the level.
+pub async fn pick<Answer>(
+    request: &Page,
+    preview: &Preview,
+    scope: Value,
+    route: impl Fn(Value) -> Answer,
+) -> Result<Picked, Failure>
+where
+    Answer: Future<Output = Result<Response, Failure>>,
+{
+    let sent = sent_with::<DifficultyPick>(request).await?;
+    let level = sent["difficulty"].as_str().unwrap_or_default();
+    let body = |is_preview: bool| {
+        let mut body = scope.clone();
+        body["difficulty"] = json!(level);
+        body["preview"] = json!(is_preview);
+        body
+    };
+    let planned = written(route(body(true))).await?;
+    let count_of = |name: &str| planned[name].as_i64().unwrap_or(0);
+    let updated = count_of("updated");
+    if updated > 0 && sent["confirmed"] != json!("on") {
+        return Ok(Picked::Asks(asking(
+            level,
+            &details(&planned, preview),
+            &text(preview.apply),
+        )));
+    }
+    written(route(body(false))).await?;
+    let said = Said::of(preview.applied);
+    Ok(Picked::Done(match preview.untouched {
+        Some(untouched) if updated == 0 => said.written_on_page(text_with(
+            untouched,
+            &[("count", &count_of("catalogItems").to_string())],
+        )),
+        _ => said.on_page("eco_toast_difficulty_applied"),
+    }))
+}
+
+/// What a level would change: how much, a few rows and what it leaves alone.
+fn details(planned: &Value, texts: &Preview) -> String {
+    let counted = |name: &str, count: &Value| {
+        let count = count.as_i64().unwrap_or(0);
+        (count > 0).then(|| text_with(name, &[("count", &count.to_string())]))
+    };
+    let amount = |value: &Value| match value {
+        Value::Object(figures) => figures.get("health").cloned().unwrap_or_default(),
+        value => value.clone(),
+    };
+    let rows = planned["preview"].as_array().cloned().unwrap_or_default();
+    // From the first to the last.
+    let gap = (rows.len().saturating_sub(1) as f64 / (MOST_SHOWN - 1) as f64).max(1.0);
+    let sample = (0..rows.len().min(MOST_SHOWN)).map(|at| {
+        let row = &rows[(at as f64 * gap).round() as usize];
+        text_with(
+            texts.row,
+            &[
+                ("before", &amount(&row["before"]).to_string()),
+                ("after", &amount(&row["after"]).to_string()),
+                ("name", row["name"].as_str().unwrap_or_default()),
+            ],
+        )
+    });
+    let explains = format!(
+        "{} {}",
+        text(texts.explains),
+        counted(texts.count, &planned["updated"]).unwrap_or_default()
+    );
+    let untouched = [&planned["protectedItems"], &planned["protectedDrops"]];
+    let untouched = untouched.into_iter().find(|count| !count.is_null());
+    std::iter::once(explains)
+        .chain(sample)
+        .chain(untouched.and_then(|count| counted(texts.protected, count)))
+        .collect::<Vec<_>>()
+        .join("\n")
 }
 
 /// What a level does there.
@@ -106,12 +219,10 @@ pub struct Effect {
 /// As `components/economy/difficulties.html` takes them.
 #[derive(Serialize)]
 pub struct Difficulties {
-    writes: String,
-    sent: String,
+    address: String,
     current: String,
     advice: String,
     levels: Vec<Difficulty>,
-    texts: String,
 }
 
 #[derive(Serialize)]
@@ -130,8 +241,7 @@ impl Difficulties {
     pub fn of(scale: Scale, effect_of: impl Fn(&Level) -> Effect) -> Self {
         let picked = level(scale.saved);
         Self {
-            writes: scale.writes,
-            sent: scale.sent.to_string(),
+            address: scale.address,
             current: text_with(
                 "eco_bestiary_difficulty_current",
                 &[("difficulty", &text(picked.name))],
@@ -157,7 +267,6 @@ impl Difficulties {
                     }
                 })
                 .collect(),
-            texts: scale.texts.to_string(),
         }
     }
 }

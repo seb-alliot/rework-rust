@@ -1,0 +1,177 @@
+{# `connection`: a `ConnectionPage` of `pages/dashboard/configuration/ai_connection/mod.rs`.
+   The dialog that is open, if any: a new key, the key just made with the keys
+   drawn again beside it, or what the MCP server last saw. #}
+{% set text = connection.text %}
+    {% if connection.editor %}
+    {% set editor = connection.editor %}
+    {% set key_form = editor.form %}
+    {% set create_footer -%}
+        <div class="ai-footer">
+            <p class="ai-small" data-summary="{{ editor.summary }}"></p>
+            <div class="ai-row">
+                <a class="btn btn-ghost" href="{{ connection.address }}" data-closes>{{ text.common_cancel }}</a>
+                <button class="btn btn-primary"
+                        type="submit"
+                        form="ai-new-key"
+                        data-needs-name="{{ text.common_reason_fill_field }}"
+                        data-needs-permission="{{ text.common_reason_select_one }}">
+                    {{ <icon name="key" size={15} /> }}<span>{{ text.mcp_btn_generate_key }}</span>
+                </button>
+            </div>
+        </div>
+    {%- endset %}
+    {% <modal
+        id="ai-create"
+        title={text.mcp_modal_create_title}
+        close_label={text.common_close}
+        description={text.mcp_create_intro}
+        size="lg"
+        footer={create_footer}
+        closes_to={connection.address}
+    > %}
+    <form id="ai-new-key"
+          class="ai-form"
+          method="post"
+          action="{{ connection.address }}"
+          hx-post="{{ connection.address }}"
+          hx-target="#ai-dialog"
+          hx-swap="innerHTML show:none"
+          hx-disabled-elt="#ai-create [type=submit]">
+        {% form.key_form.runique_form %}
+        {% form.key_form.csrf_token %}
+        {% for error in editor.form.form_errors %}{{ <callout text={error} level="danger" /> }}{% endfor %}
+        {% <field
+            id="id_key-name"
+            label={text.mcp_form_key_name}
+            hint={text.mcp_form_key_name_hint}
+            required={true}
+        > %}<div class="bare-fields">{% form.key_form.name %}</div>{% </field> %}
+        {# A quick choice fills the whole grid; it is refined after. #}
+        <div class="ai-stack ai-stack--tight">
+            <p class="ai-strong">{{ text.mcp_preset_label }}</p>
+            <div class="ai-presets">
+                {% for preset in editor.presets %}
+                    <button class="ai-preset"
+                            type="button"
+                            aria-pressed="false"
+                            data-ticks="{{ preset.ticks }}">
+                        {{ <icon name={preset.icon} size={16} /> }}
+                        <span><span class="ai-preset__label">{{ preset.label }}</span><span class="ai-preset__hint">{{ preset.hint }}</span></span>
+                    </button>
+                {% endfor %}
+            </div>
+        </div>
+        {% for section in editor.sections %}
+            <fieldset class="ai-section{% if section.is_write %} ai-section--write{% endif %}"
+                      data-section>
+                <div class="ai-section__head">
+                    <div>
+                        <legend class="ai-section__title">
+                            {{ <icon name={section.icon} size={15} /> }}{{ section.title }}<span class="ai-count" data-counts="{{ editor.count }}"></span>
+                        </legend>
+                        <p class="ai-small">{{ section.hint }}</p>
+                    </div>
+                    <button class="btn btn-ghost btn-sm"
+                            type="button"
+                            data-ticks-section
+                            data-all="{{ text.mcp_select_all }}"
+                            data-none="{{ text.mcp_deselect_all }}">
+                        {{ <icon name="check-square" size={14} /> }}<span>{{ text.mcp_select_all }}</span>
+                    </button>
+                </div>
+                <div class="ai-grid">
+                    {% for choice in section.choices %}
+                        {% set permission = choice.permission %}
+                        <label class="ai-permission">
+                            <input type="checkbox"
+                                   name="permissions"
+                                   value="{{ permission.value }}"
+                                   {% if choice.is_ticked %}checked{% endif %}>
+                            <span><span class="ai-permission__label">{{ permission.label }}</span><span class="ai-permission__hint">{{ permission.hint }}</span></span>
+                        </label>
+                    {% endfor %}
+                </div>
+            </fieldset>
+        {% endfor %}
+        {% if editor.permissions_error %}<p class="field__error">{{ editor.permissions_error }}</p>{% endif %}
+        <div data-write-warning hidden>
+            {{ <callout text={text.mcp_write_warning} level="danger" title={text.mcp_write_warning_title} /> }}
+        </div>
+    </form>
+    {% </modal> %}
+    {% elif connection.made %}
+    {% set made = connection.made %}
+    {% set made_footer -%}
+        <a class="btn btn-primary ai-done" href="{{ connection.address }}" data-closes>{{ text.mcp_modal_created_btn_done }}</a>
+    {%- endset %}
+    {% <modal
+        id="ai-create"
+        title={text.mcp_modal_created_title}
+        close_label={text.common_close}
+        footer={made_footer}
+        closes_to={connection.address}
+    > %}
+    <div class="ai-created">
+        {{ <callout text={text.mcp_modal_created_warning} level="warning" /> }}
+        <div class="ai-stack ai-stack--tight">
+            <p class="ai-label">
+                {{ <icon name="hash" size={12} /> }}{{ text.mcp_client_id_label }} <span class="ai-normal">{{ text.mcp_client_id_hint }}</span>
+            </p>
+            {{ <copy_row value={made.id} copy={text.mcp_btn_copy} copied={text.mcp_btn_copied} /> }}
+        </div>
+        <div class="ai-stack ai-stack--tight">
+            <p class="ai-label">
+                {{ <icon name="key" size={12} /> }}{{ text.mcp_client_secret_label }} <span class="ai-normal">{{ text.mcp_modal_created_secret_hint }}</span>
+            </p>
+            <div class="ai-highlight">
+                {{ <copy_row value={made.secret} copy={text.mcp_btn_copy} copied={text.mcp_btn_copied} /> }}
+            </div>
+        </div>
+        <div class="ai-stack ai-stack--tight">
+            <p class="ai-label">
+                {{ <icon name="globe" size={12} /> }}{{ text.mcp_modal_created_mcp_url_label }}
+            </p>
+            {{ <copy_row value={connection.endpoint} copy={text.mcp_btn_copy} copied={text.mcp_btn_copied} /> }}
+        </div>
+        {% if made.direct_url %}
+        <div class="ai-created__direct">
+            {% <callout text={text.mcp_modal_created_claude_notice} level="warning" title={text.mcp_direct_url_title}> %}{% </callout> %}
+            {{ <copy_row value={made.direct_url} copy={text.mcp_btn_copy} copied={text.mcp_btn_copied} /> }}
+        </div>
+        {% endif %}
+    </div>
+    {% </modal> %}
+    {% elif connection.logs is not none %}
+        {% <modal id="ai-logs" title={text.mcp_logs_modal_title} close_label={text.common_close} size="xl" closes_to={connection.address}> %}
+        <div id="ai-log-list" class="ai-stack">
+            <div class="ai-logs-head">
+                <p class="ai-quiet">{{ text.mcp_logs_subtitle }}</p>
+                <a class="btn btn-secondary btn-sm"
+                   href="{{ connection.address }}?logs=1"
+                   hx-get="{{ connection.address }}?logs=1"
+                   hx-target="#ai-log-list"
+                   hx-select="#ai-log-list"
+                   hx-swap="outerHTML show:none">{{ <icon name="refresh-cw" size={14} /> }}{{ text.mcp_logs_btn_refresh }}</a>
+            </div>
+            {% if not connection.logs %}
+                <div class="ai-logs-empty">{{ text.mcp_logs_empty }}</div>
+            {% else %}
+                {% for log in connection.logs %}
+                    <div class="ai-log ai-log--{{ log.level }}">
+                        <div class="ai-log__head">
+                            <div class="ai-log__what">
+                                <div class="ai-row">
+                                    <span class="ai-small">{{ log.time }}</span><span class="ai-log__level">{{ log.level }}</span><span class="ai-log__event">{{ log.event }}</span>
+                                </div>
+                                <p class="ai-log__request">{{ log.request }}</p>
+                            </div>
+                            <span class="ai-log__agent">{{ log.agent }}</span>
+                        </div>
+                        <pre class="ai-pre ai-log__data">{{ log.data }}</pre>
+                    </div>
+                {% endfor %}
+            {% endif %}
+        </div>
+        {% </modal> %}
+    {% endif %}
+    {% if connection.is_beside %}{% include "pages/dashboard/configuration/_ai_connection_keys.html" %}{% endif %}

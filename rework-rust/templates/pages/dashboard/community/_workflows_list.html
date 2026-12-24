@@ -1,0 +1,236 @@
+{# `workflows`: a `WorkflowsPage` of
+   `pages/dashboard/community/workflows/mod.rs`. The automations and the journal of
+   their runs: alone when htmx asks. #}
+{% set text = workflows.text %}
+{% set list = workflows.list %}
+<div class="wf-list"
+     id="wf-list"
+     data-page-part
+     hx-target="this"
+     hx-swap="outerHTML show:none">
+    {% if workflows.is_off %}
+        {{ <module_off title={text.mp_module_off_title} action={text.nav_modules} modules={workflows.modules} /> }}
+    {% elif not list %}
+        <div class="wf-error" role="alert">
+            {{ <icon name="alert-triangle" size={20} /> }}<span>{{ text.wf_error }}</span>
+        </div>
+    {% else %}
+        {{ <action_form id="wf-deeds" address={workflows.here} only_htmx={true} hidden={true} /> }}
+        <div class="wf-bar" data-wf-filters>
+            <div class="wf-filters"
+                 role="group"
+                 aria-label="{{ text.wf_page_title }}">
+                {% for filter in list.filters %}
+                    <button class="wf-filter{% if loop.first %} is-on{% endif %}"
+                            type="button"
+                            data-wf-state="{{ filter.value }}"
+                            aria-pressed="{% if loop.first %}true{% else %}false{% endif %}">{{ filter.label }}</button>
+                {% endfor %}
+            </div>
+            <label class="wf-search">
+                {{ <icon name="search" size={14} /> }}
+                <input class="input input--sm"
+                       id="wf-search"
+                       type="search"
+                       autocomplete="off"
+                       placeholder="{{ text.wf_search_placeholder }}"
+                       aria-label="{{ text.wf_search_placeholder }}">
+            </label>
+        </div>
+        {% if not list.shown %}
+            <div class="wf-none">
+                <span class="wf-none__icon">{{ <icon name="workflow" size={24} /> }}</span>
+                <div>
+                    <p class="wf-strong">{{ text.wf_empty_title }}</p>
+                    <p class="wf-quiet">{{ text.wf_empty_desc }}</p>
+                </div>
+                {% if workflows.may_configure %}
+                    {% include "pages/dashboard/community/_workflows_gallery.html" %}
+                {% endif %}
+            </div>
+        {% else %}
+            <div class="wf-none" data-wf-none hidden>
+                <span class="wf-none__icon">{{ <icon name="workflow" size={24} /> }}</span>
+                <div>
+                    <p class="wf-strong">{{ text.wf_no_result }}</p>
+                    <p class="wf-quiet">{{ text.wf_try_other }}</p>
+                </div>
+            </div>
+            <div class="wf-cards"
+                 data-wf-cards
+                 data-shares-texts
+                 data-copied="{{ text.wf_share_copied }}"
+                 data-failed="{{ text.wf_error }}">
+                {% for workflow in list.shown %}
+                    <article class="wf-card"
+                             data-state="{% if workflow.enabled %}active{% else %}inactive{% endif %}"
+                             data-words="{{ workflow.words }}">
+                        <div class="wf-card__head">
+                            <div class="wf-card__who">
+                                <h3 class="wf-card__name">{{ workflow.name }}</h3>
+                                <p class="wf-card__trigger{% if not workflow.is_known %} is-unknown{% endif %}">
+                                    {{ <icon name={workflow.icon} size={11} /> }}{{ workflow.sentence }}
+                                </p>
+                                {% if workflow.description %}<p class="wf-card__description">{{ workflow.description }}</p>{% endif %}
+                            </div>
+                            {% if workflow.is_orphaned %}
+                                <span class="wf-pill wf-pill--warning">{{ text.wf_status_module_paused }}</span>
+                            {% elif workflow.enabled %}
+                                <span class="wf-pill wf-pill--success">{{ text.wf_status_active }}</span>
+                            {% else %}
+                                <span class="wf-pill">{{ text.wf_status_paused }}</span>
+                            {% endif %}
+                        </div>
+                        {% if workflow.is_orphaned %}
+                            <p class="wf-notice">
+                                {{ <icon name="alert-triangle" size={11} /> }}<span>{{ text.wf_module_paused_hint }}</span>
+                            </p>
+                        {% elif workflow.is_silent %}
+                            <p class="wf-notice">
+                                {{ <icon
+                                    name="alert-triangle"
+                                    size={11}
+                                /> }}<span><strong>{{ text.wf_never_started }}</strong> {{ text.wf_never_started_hint }}</span>
+                            </p>
+                        {% endif %}
+                        <div class="wf-card__stats">
+                            <span>{{ workflow.runs }}</span>
+                            {% if workflow.success %}<span class="wf-ok">{{ workflow.success }}</span>{% endif %}
+                            <span class="wf-card__last">{{ workflow.last }}</span>
+                        </div>
+                        {% if workflow.last_error %}
+                            <div class="wf-card__error">
+                                <p>{{ workflow.last_error }}</p>
+                                <a href="{{ workflow.failures }}#wf-runs"
+                                   hx-get="{{ workflow.failures }}"
+                                   hx-target="#wf-runs"
+                                   hx-select="#wf-runs"
+                                   hx-replace-url="true"
+                                   data-shows-failures>{{ text.wf_show_failures }}</a>
+                            </div>
+                        {% endif %}
+                        {% if workflows.may_configure or workflows.may_delete %}
+                            <div class="wf-card__actions">
+                                {% if workflows.may_configure %}
+                                    <a class="wf-action wf-action--main"
+                                       href="{{ workflows.here }}?edit={{ workflow.id }}"
+                                       data-edits="{{ workflow.id }}">{{ <icon name="pen" size={12} /> }}{{ text.wf_edit }}</a>
+                                    <button class="wf-action"
+                                            type="submit"
+                                            form="wf-deeds"
+                                            formaction="{{ workflows.here }}/{{ workflow.id }}/duplicate">{{ text.wf_duplicate }}</button>
+                                    <button class="wf-action"
+                                            type="button"
+                                            data-shares="{{ workflow.id }}"
+                                            title="{{ text.wf_share_hint }}">{{ text.wf_share }}</button>
+                                    <button class="wf-action"
+                                            type="submit"
+                                            form="wf-deeds"
+                                            formaction="{{ workflows.here }}/{{ workflow.id }}/{% if workflow.enabled %}pause{% else %}activate{% endif %}">
+                                        {% if workflow.enabled %}
+                                            {{ text.wf_pause }}
+                                        {% else %}
+                                            {{ text.wf_activate }}
+                                        {% endif %}
+                                    </button>
+                                {% endif %}
+                                {% if workflows.may_delete %}
+                                    <button class="wf-action wf-action--delete"
+                                            type="submit"
+                                            form="wf-deeds"
+                                            formaction="{{ workflows.here }}/{{ workflow.id }}/remove"
+                                            data-confirms="{{ text.wf_delete_confirm }}"
+                                            data-confirms-tone="danger"
+                                            aria-label="{{ text.wf_delete }}"
+                                            title="{{ text.wf_delete }}">
+                                        {{ <icon name="trash" size={13} /> }}
+                                    </button>
+                                {% endif %}
+                            </div>
+                        {% endif %}
+                    </article>
+                {% endfor %}
+            </div>
+        {% endif %}
+        {# ── The journal ── #}
+        {% set runs = list.runs %}
+        <section class="wf-runs stack" id="wf-runs">
+            <div class="wf-runs__head">
+                <div>
+                    <h2 class="wf-title">{{ text.wf_executions }}</h2>
+                    {% if runs.rows %}<p class="wf-quiet">{{ text.wf_executions_hint }}</p>{% endif %}
+                </div>
+                <form class="wf-runs__filters"
+                      action="{{ workflows.here }}#wf-runs"
+                      hx-get="{{ workflows.here }}"
+                      hx-trigger="submit, change"
+                      hx-target="#wf-runs"
+                      hx-select="#wf-runs"
+                      hx-replace-url="true"
+                      hx-sync="this:replace">
+                    <select class="input input--sm"
+                            id="wf-run-status"
+                            name="run_status"
+                            aria-label="{{ text.wf_exec_filter_status }}">
+                        <option value="">{{ text.wf_exec_filter_status_all }}</option>
+                        {% for status in runs.statuses %}
+                            <option value="{{ status.value }}"{% if status.picked %} selected{% endif %}>{{ status.label }}</option>
+                        {% endfor %}
+                    </select>
+                    <select class="input input--sm wf-runs__workflow"
+                            id="wf-run-workflow"
+                            name="run_workflow"
+                            aria-label="{{ text.wf_exec_filter_workflow }}">
+                        <option value="">{{ text.wf_exec_filter_workflow_all }}</option>
+                        {% for each in runs.workflows %}
+                            <option value="{{ each.value }}"{% if each.picked %} selected{% endif %}>{{ each.label }}</option>
+                        {% endfor %}
+                    </select>
+                </form>
+            </div>
+            {% if not runs.rows %}
+                <p class="wf-quiet">
+                    {% if runs.is_filtered %}
+                        {{ text.wf_executions_empty_filtered }}
+                    {% else %}
+                        {{ text.wf_executions_empty }}
+                    {% endif %}
+                </p>
+            {% else %}
+                <ul class="wf-runs__list stack" id="wf-runs-list">
+                    {% for run in runs.rows %}
+                        <li>
+                            <button class="wf-run"
+                                    type="button"
+                                    data-replays="{{ run.id }}"
+                                    data-workflow="{{ run.workflow_id }}">
+                                <span class="wf-pill wf-pill--{{ run.tone }}">{{ run.status }}</span>
+                                <span class="wf-run__name">{{ run.name }}</span>
+                                {% if run.resume %}<span class="wf-run__resume">{{ run.resume }}</span>{% endif %}
+                                <span class="wf-run__date">{{ run.started }}</span>
+                                {{ <icon name="chevron-right" size={12} /> }}
+                                {% if run.error %}
+                                    <span class="wf-run__error">
+                                        {% if run.failed_step %}<strong>{{ run.failed_step }}</strong>{% endif %}
+                                    {{ run.error }}</span>
+                                {% endif %}
+                            </button>
+                        </li>
+                    {% endfor %}
+                </ul>
+                <div id="wf-runs-more"{% if not runs.more %} hidden{% endif %}>
+                    {% if runs.more %}
+                        <a class="wf-more"
+                           href="{{ runs.more }}"
+                           hx-get="{{ runs.more }}"
+                           hx-target="#wf-runs-list"
+                           hx-select="#wf-runs-list > li"
+                           hx-select-oob="#wf-runs-more"
+                           hx-swap="beforeend"
+                           hx-disabled-elt="this">{{ text.wf_exec_load_more }}</a>
+                    {% endif %}
+                </div>
+            {% endif %}
+        </section>
+    {% endif %}
+</div>

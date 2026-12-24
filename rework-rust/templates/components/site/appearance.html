@@ -1,8 +1,9 @@
 {# The look of a community site. `appearance`: an `Appearance` of
-   `pages/dashboard/community/site/appearance.rs`; `api`: the site's API.
+   `pages/dashboard/community/site/appearance.rs`; `address`: where the forms go;
+   `here`: the address of the tab; `api`: the site's API, which images are sent to.
    `site/appearance.js` redraws the preview at each change and keeps the
-   settings the form sends; `site/images.js` runs the library of images. #}
-{% component site_appearance(appearance, api: string, text) %}
+   settings the form sends; `site/images.js` sends the images of the library. #}
+{% component site_appearance(appearance, address: string, here: string, api: string, text, @csrf_token: string) %}
 {% set look = appearance.look %}
 {% set templates = appearance.templates %}
 {# ── Templates ───────────────────────────────────────────────────────────── #}
@@ -11,41 +12,61 @@
     {% if templates.undo_title %}
         {% <callout text={text.ste_gal_undo_banner_desc} title={templates.undo_title}> %}
         <button class="btn btn-primary btn-sm"
-                type="button"
-                data-writes="POST {{ api }}/templates/keep"
-                data-tells-why>{{ text.ste_gal_keep }}</button>
+                type="submit"
+                form="st-template-deeds"
+                formaction="{{ address }}/templates/applied/keep">{{ text.ste_gal_keep }}</button>
         <button class="btn btn-ghost btn-sm"
-                type="button"
-                data-writes="POST {{ api }}/templates/undo"
+                type="submit"
+                form="st-template-deeds"
+                formaction="{{ address }}/templates/applied/undo"
                 data-confirms-label="{{ text.ste_gal_undo }}"
                 data-confirms-tone="danger"
-                data-confirms="{{ templates.undo_question }}"
-                data-says="{{ text.ste_gal_undone }}"
-                data-tells-why>
+                data-confirms="{{ templates.undo_question }}">
             {{ <icon name="rotate-ccw" size={15} /> }}{{ text.ste_gal_undo }}
         </button>
         {% </callout> %}
     {% endif %}
     <div class="st-templates__links">
-        <a class="btn btn-primary" href="{{ templates.browse_href }}">{{ <icon name="layout-template" size={15} /> }}{{ text.ste_gal_browse }}</a>
-        <a class="btn btn-secondary" href="{{ templates.share_href }}">{{ <icon name="send" size={15} /> }}{{ text.ste_gal_share }}</a>
+        <a class="btn btn-primary"
+           href="{{ templates.browse_href }}"
+           hx-get="{{ templates.browse_href }}"
+           hx-target="#site-dialog"
+           hx-select="#site-dialog"
+           hx-swap="outerHTML show:none"
+           hx-replace-url="true">{{ <icon name="layout-template" size={15} /> }}{{ text.ste_gal_browse }}</a>
+        <a class="btn btn-secondary"
+           href="{{ templates.share_href }}"
+           hx-get="{{ templates.share_href }}"
+           hx-target="#site-dialog"
+           hx-select="#site-dialog"
+           hx-swap="outerHTML show:none"
+           hx-replace-url="true">{{ <icon name="send" size={15} /> }}{{ text.ste_gal_share }}</a>
     </div>
 </div>
 {% </section_card> %}
-<div class="st-look">
+{{ <action_form id="st-template-deeds" address={address ~ "/templates"} only_htmx={true} asks_bot={true} hidden={true} /> }}
+{# Saved, only its own part is drawn again: the menu keeps what is written in it. #}
+<div class="st-look" id="st-look">
+    <link rel="stylesheet"
+          href="{{ look.preview.font_sheet }}"
+          data-site-fonts>
     <form class="stack st-look__form"
           data-look
           data-themes="{{ look.themes }}"
-          data-writes="PATCH {{ api }}"
-          data-says="{{ text.ste_appearance_saved }}"
-          data-tells-why
-          data-guards
-          data-nulls="customCss logoUrl bannerUrl faviconUrl">
+          method="post"
+          action="{{ address }}/look/save"
+          hx-post="{{ address }}/look/save"
+          hx-target="#st-look"
+          hx-select="#st-look"
+          hx-disabled-elt="find .st-look__end button"
+          data-asks-bot
+          data-guards>
+        <input type="hidden" name="runique_form" value="site_look">
+        {% csrf %}
         <input type="hidden" name="theme" value="{{ look.theme }}">
         <input type="hidden"
                name="themeSettings"
-               value="{{ look.settings }}"
-               data-json>
+               value="{{ look.settings }}">
         {# ── Theme ───────────────────────────────────────────────────────────── #}
         {% <section_card title={text.ste_theme} description={text.ste_theme_desc} icon="palette"> %}
         <div class="st-themes">
@@ -233,7 +254,7 @@
             </div>
         </aside>
     </div>
-    {{ <site_menu menu={appearance.menu} api={api} text={text} /> }}
+    {{ <site_menu menu={appearance.menu} address={address} text={text} /> }}
     {# ── The site's library of images ────────────────────────────────────────── #}
     {% <modal id="st-images" title={text.ste_assets_title} description={text.ste_assets_subtitle} close_label={text.common_close} size="lg"> %}
     <div data-images data-api="{{ api }}/assets">
@@ -251,39 +272,45 @@
                    multiple
                    aria-label="{{ text.ste_assets_upload }}">
         </div>
-        <div data-images-empty{% if appearance.assets %} hidden{% endif %}>
-            {% <empty_state title={text.ste_assets_empty} description={text.ste_assets_empty_desc} icon="image"> %}
-            <button class="btn btn-secondary btn-sm" type="button" data-uploads>
-                {{ <icon name="upload" size={15} /> }}{{ text.ste_assets_upload }}
-            </button>
-            {% </empty_state> %}
-        </div>
-        <ul class="st-images">
-            {% for image in appearance.assets %}
-                <li data-image="{{ image.id }}">
-                    <button class="st-image" type="button" data-url="{{ image.url }}">
-                        <img src="{{ image.url }}" alt="" loading="lazy">
-                        <span class="st-image__said">{{ image.said }}</span>
-                    </button>
-                    <button class="st-image__remove"
-                            type="button"
-                            aria-label="{{ text.common_delete }}"
-                            data-removes>×</button>
-                </li>
-            {% endfor %}
-        </ul>
-        <template>
-            <li>
-                <button class="st-image" type="button">
-                    <img alt="" loading="lazy">
-                    <span class="st-image__said"></span>
+        <div id="st-image-list"
+             hx-get="{{ here }}"
+             hx-trigger="kotbo:image-sent"
+             hx-target="this"
+             hx-select="#st-image-list"
+             hx-sync="this:replace">
+            {% if appearance.assets %}
+                <ul class="st-images">
+                    {% for image in appearance.assets %}
+                        <li>
+                            <button class="st-image" type="button" data-url="{{ image.url }}">
+                                <img src="{{ image.url }}" alt="" loading="lazy">
+                                <span class="st-image__said">{{ image.said }}</span>
+                            </button>
+                            <button class="st-image__remove"
+                                    type="submit"
+                                    form="st-image-deeds"
+                                    formaction="{{ address }}/images/{{ image.id }}/delete"
+                                    aria-label="{{ text.common_delete }}">×</button>
+                        </li>
+                    {% endfor %}
+                </ul>
+            {% else %}
+                {% <empty_state title={text.ste_assets_empty} description={text.ste_assets_empty_desc} icon="image"> %}
+                <button class="btn btn-secondary btn-sm" type="button" data-uploads>
+                    {{ <icon name="upload" size={15} /> }}{{ text.ste_assets_upload }}
                 </button>
-                <button class="st-image__remove"
-                        type="button"
-                        aria-label="{{ text.common_delete }}"
-                        data-removes>×</button>
-            </li>
-        </template>
+                {% </empty_state> %}
+            {% endif %}
+        </div>
+        {{ <action_form
+            id="st-image-deeds"
+            address={address ~ "/images"}
+            target="#st-image-list"
+            select="#st-image-list"
+            only_htmx={true}
+            asks_bot={true}
+            hidden={true}
+        /> }}
     </div>
     {% </modal> %}
 {% endcomponent site_appearance %}

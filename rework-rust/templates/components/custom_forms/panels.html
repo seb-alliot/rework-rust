@@ -1,5 +1,5 @@
 {# `list`: a `PanelList` of `pages/dashboard/moderation/custom_forms/panels.rs`. #}
-{% component recruitment_panels(list, server: string, may_manage: bool, text) %}
+{% component recruitment_panels(list, address: string, may_manage: bool, text, @csrf_token: string) %}
 <section class="recruitment-panels" aria-labelledby="recruitment-panels">
     <header>
         <div>
@@ -35,10 +35,10 @@
                     {% if may_manage %}
                         <span>{{ <button label={text.common_edit} variant="ghost" size="sm" icon="pencil" icon_only={true} opens={"panel-" ~ panel.id} /> }}
                             <button class="btn btn-ghost btn-sm btn-icon"
-                                    type="button"
-                                    data-writes="DELETE {{ server }}/recruitment/panels/{{ panel.id }}"
+                                    type="submit"
+                                    form="forms-changes"
+                                    formaction="{{ address }}/panels/{{ panel.id }}/delete"
                                     data-confirms="{{ text.rpan_delete_title }}&#10;{{ text.rpan_delete_desc }}"
-                                    data-tells-why
                                     aria-label="{{ text.common_delete }}">
                                 {{ <icon name="trash" size={15} /> }}
                             </button>
@@ -51,23 +51,30 @@
 </section>
 {% if may_manage %}
     {% if list.has_forms %}
-        {{ <recruitment_panel_dialog id="panel-new" title={text.rpan_new} writes={"POST " ~ server ~ "/recruitment/panels"} draft={list.new} text={text} /> }}
+        {{ <recruitment_panel_dialog id="panel-new" title={text.rpan_new} sends={address ~ "/panels"} draft={list.new} text={text} /> }}
     {% endif %}
     {% for panel in list.panels %}
         {{ <recruitment_panel_dialog
             id={"panel-" ~ panel.id}
             title={text.rpan_edit}
             name={panel.title}
-            writes={"PATCH " ~ server ~ "/recruitment/panels/" ~ panel.id}
+            sends={address ~ "/panels/" ~ panel.id}
             draft={panel.draft}
             text={text}
         /> }}
     {% endfor %}
 {% endif %}
 {% endcomponent recruitment_panels %}
-{% component recruitment_panel_dialog(id: string, title: string, writes: string, draft, text, name: string = "") %}
+{% component recruitment_panel_dialog(id: string, title: string, sends: string, draft, text, name: string = "", @csrf_token: string) %}
 {% <modal id={id} title={title} close_label={text.common_close}> %}
-<form class="stack" data-writes="{{ writes }}" data-tells-why>
+<form class="stack"
+      method="post"
+      action="{{ sends }}"
+      hx-post="{{ sends }}"
+      hx-disabled-elt="find button[type=submit]"
+      data-asks-bot>
+    {% csrf %}
+    <input type="hidden" name="runique_form" value="status_panel">
     {% <field id={id ~ "-name"} label={text.rpan_field_title} required={true}> %}
     <input class="input"
            id="{{ id }}-name"
@@ -84,7 +91,7 @@
         label={text.rpan_field_channel}
     > %}{{ <searchable_select
         id={id ~ "-channel"}
-        name="channelId"
+        name="channel_id"
         options={draft.channels}
         value={draft.channel_id}
         placeholder={text.rpan_field_channel}
@@ -97,7 +104,7 @@
         label={text.rpan_field_forms}
     > %}{{ <multi_select
         id={id ~ "-forms"}
-        name="formIds"
+        name="forms"
         options={draft.forms}
         values={draft.form_ids}
         no_results={text.member_search_no_results}

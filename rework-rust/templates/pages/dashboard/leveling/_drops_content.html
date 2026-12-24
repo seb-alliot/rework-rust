@@ -1,0 +1,121 @@
+{# `drops`: a `DropsPage` of `pages/dashboard/leveling/drops/mod.rs`. What its forms
+   change: alone when htmx asks. #}
+<div id="drops-page"
+     data-page-part
+     hx-target="this"
+     hx-swap="outerHTML show:none">
+    {% set text = drops.text %}
+    {% set settings = drops.settings %}
+    {% set may_manage = drops.may_manage %}
+    {{ <page_header title={text.drop_page_title} description={text.drop_page_desc} /> }}
+    {% if drops.is_off %}
+        {{ <module_off title={text.mp_module_off_title} action={text.nav_modules} modules={drops.modules} /> }}
+    {% elif not settings %}
+        {{ <callout text={text.common_error_occurred} level="danger" /> }}
+    {% else %}
+        {% if settings.abandoned %}
+            {{ <callout text={text.drop_abandoned_claims_desc} level="warning" title={settings.abandoned} /> }}
+        {% endif %}
+        {% if settings.is_paused %}
+            {% <callout text={text.drop_paused_desc} level="warning" title={text.drop_paused_title}> %}
+            {% if may_manage %}
+                {% set resume = drops.here ~ "/module/resume?history=" ~ settings.history.kind %}
+                {% <action_form address={resume} asks_bot={true}> %}
+                    <button class="btn btn-primary btn-sm" type="submit">
+                        {{ <icon name="power" size={14} /> }}{{ text.drop_paused_action }}
+                    </button>
+                {% </action_form> %}
+            {% endif %}
+            {% </callout> %}
+        {% endif %}
+        <div class="drops"
+             id="drops"
+             data-state="{{ settings.state | json_encode }}">
+            <button class="btn btn-secondary btn-sm drops__status-opener"
+                    type="button"
+                    data-opens="drops-status-modal">
+                {{ <icon name="list" size={15} /> }}{{ text.drop_status_title }}
+            </button>
+            <div class="drops__main">
+                {{ <tabs label={text.drop_tabs_label} tabs={drops.tabs} active="global" /> }}
+                <form class="stack"
+                      id="drops-form"
+                      method="post"
+                      action="{{ drops.here }}"
+                      hx-post="{{ drops.here }}"
+                      hx-disabled-elt="find .save-bar button[type=submit]"
+                      novalidate
+                      data-saved="{{ text.drop_save_success }}"
+                      data-guards
+                      data-unsaved="{{ drops.unsaved }}"
+                      data-unsaved-leave="{{ text.banner_unsaved_leave }}"
+                      data-version="{{ settings.version | json_encode }}">
+                    {% csrf %}
+                    {# What `try_form` reads to know the form was sent. #}
+                    <input type="hidden" name="runique_form" value="drops_editor">
+                    {# The parts to save: `settings.js` leaves out those left as they were. #}
+                    {% for tab in drops.tabs %}
+                        <input type="hidden" name="edited" value="{{ tab.id }}" data-unsent>
+                    {% endfor %}
+                    <div class="stack"
+                         id="panel-global"
+                         role="tabpanel"
+                         aria-labelledby="tab-global">
+                        {{ <drop_global_form form={settings.global} may_manage={may_manage} text={text} /> }}
+                        {% <section_card title={text.drop_history_heading} description={text.drop_history_desc} icon="clock"> %}
+                        {{ <drop_history history={settings.history} text={text} /> }}
+                        {% </section_card> %}
+                    </div>
+                    {% for kind in settings.kinds %}
+                        <div class="stack"
+                             id="panel-{{ kind.kind }}"
+                             role="tabpanel"
+                             aria-labelledby="tab-{{ kind.kind }}"
+                             hidden>
+                            {{ <drop_kind_form form={kind} address={drops.here} is_rpg_on={settings.state.isRpgOn} may_manage={may_manage} text={text} /> }}
+                            <div data-preview-place></div>
+                        </div>
+                    {% endfor %}
+                    {{ <edits_bar may_save={may_manage} text={text} /> }}
+                </form>
+            </div>
+            <aside class="drops__side" aria-label="{{ text.drop_status_title }}">
+                <details class="drops-side" data-fold="status" open>
+                    <summary>
+                        <span class="drops-fold__title">{{ <icon
+                            name="list"
+                            size={15}
+                        /> }}{{ text.drop_status_title }}</span>{{ <icon
+                            name="chevron-down"
+                            size={13}
+                        /> }}
+                        </summary>
+                        <div data-status-place>
+                            {{ <drop_status kinds={settings.kinds} is_on={settings.state.isOn} may_manage={may_manage} text={text} /> }}
+                        </div>
+                    </details>
+                    <div data-preview-place>
+                        <details class="drops-side"
+                                 id="drops-preview-fold"
+                                 data-fold="preview"
+                                 open
+                                 hidden>
+                            <summary>
+                                <span class="drops-fold__text"><span class="drops-fold__title">{{ <icon
+                                    name="eye"
+                                    size={15}
+                                /> }}{{ text.drop_preview_heading }}</span><span class="drops-fold__hint">{{ text.drop_preview_desc }}</span></span>{{ <icon
+                                    name="chevron-down"
+                                    size={13}
+                                /> }}
+                                </summary>
+                                {{ <drop_preview text={text} /> }}
+                            </details>
+                        </div>
+                    </aside>
+                </div>
+                {% <modal id="drops-status-modal" title={text.drop_status_title} close_label={text.common_close}> %}
+                <div data-status-place></div>
+                {% </modal> %}
+            {% endif %}
+</div>

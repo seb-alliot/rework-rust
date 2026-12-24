@@ -1,0 +1,68 @@
+{# `welcome`: a `WelcomePage` of `pages/dashboard/communication/welcome_messages/mod.rs`.
+   What the tabs and the forms change: alone when htmx asks. #}
+<div id="welcome"
+     data-page-part
+     hx-target="this"
+     hx-swap="outerHTML show:none">
+    {% set text = welcome.text %}
+    {% set may_manage = welcome.may_manage %}
+    {{ <page_header title={text.announcements_page_title} description={text.announcements_page_desc} /> }}
+    {% if welcome.is_off %}
+        {{ <module_off title={text.mp_module_off_title} action={text.nav_modules} modules={welcome.modules} /> }}
+    {% else %}
+        <div class="stack welcome">
+            <div data-feedback="welcome-message-form welcome-auto-roles" hidden></div>
+            <div hx-boost="true">{{ <page_tabs label={text.announcements_page_title} tabs={welcome.tabs} /> }}</div>
+            <section class="welcome-guide">
+                <h2>{{ <icon name="info" size={16} /> }}{{ welcome.guide.title }}</h2>
+                <p>{{ welcome.guide.description }}</p>
+                {% if welcome.guide.words %}
+                    <ul>
+                        {% for word in welcome.guide.words %}
+                            <li>
+                                <code>{{ word.code }}</code> : {{ word.means }}
+                            </li>
+                        {% endfor %}
+                    </ul>
+                {% endif %}
+            </section>
+            {% if welcome.message %}
+                {{ <welcome_message
+                    form={welcome.message}
+                    example={welcome.example}
+                    address={welcome.address}
+                    may_manage={may_manage}
+                    text={text}
+                /> }}
+            {% elif welcome.auto_roles %}
+                {{ <welcome_auto_roles
+                    auto={welcome.auto_roles}
+                    address={welcome.address}
+                    may_manage={may_manage}
+                    text={text}
+                /> }}
+            {% elif welcome.thread %}
+                {{ <welcome_thread
+                    thread={welcome.thread}
+                    emojis={welcome.emojis}
+                    example={welcome.example}
+                    address={welcome.address}
+                    may_manage={may_manage}
+                    text={text}
+                /> }}
+            {% elif welcome.experiments %}
+                {{ <welcome_experiments
+                    tests={welcome.experiments}
+                    address={welcome.address}
+                    text={text}
+                /> }}
+            {% else %}
+                {% <section_card flush={true}> %}
+                {% <empty_state title={text.common_error} icon="alert-triangle"> %}
+                {{ <button label={text.common_retry} href="?" variant="primary" icon="refresh-cw" /> }}
+                {% </empty_state> %}
+                {% </section_card> %}
+            {% endif %}
+        </div>
+    {% endif %}
+</div>

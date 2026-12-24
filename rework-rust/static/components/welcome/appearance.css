@@ -1,0 +1,8 @@
+.welcome-look { display: grid; gap: 1.5rem; }
+.welcome-look legend { padding: 0; }
+.welcome-look__background { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; }
+.welcome-look__rows { display: grid; justify-items: start; gap: 0.5rem; }
+.welcome-look__text { display: flex; align-items: flex-start; gap: 0.5rem; width: 100%; }
+.welcome-look__text textarea { height: 5rem; flex: 1; resize: none; }
+.welcome-look__button { display: grid; grid-template-columns: 4.5rem minmax(0, 1fr) minmax(0, 1.6fr) auto; align-items: center; gap: 0.5rem; width: 100%; }
+@media (max-width: 480px) { .welcome-look__button { grid-template-columns: 4.5rem minmax(0, 1fr); } }

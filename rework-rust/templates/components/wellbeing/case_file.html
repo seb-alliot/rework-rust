@@ -1,15 +1,39 @@
 {# A case opened. `file`: a `CaseFile` of
    `pages/dashboard/staff/wellbeing/case_file.rs`. What it holds waits in
-   `template`s: `open_case.js` shows it unless the page is kept discreet. #}
+   `template`s: `open_case.js` shows it unless the page is kept discreet.
+   Its buttons send the hidden forms at its end; `open_case.js` reads the case
+   again after a write. #}
+{# A form of the case, whose fields and buttons are its body or name its `id`.
+   `name`: that of the Runique form. `on_change`: sent as its field changes. #}
+{% component wb_deed(address: string, name: string, id: string = "", class: string = "", on_change: bool = false, hidden: bool = false, sync: string = "closest [data-file]:drop", @csrf_token: string) %}
+<form {% if id %}id="{{ id }}"{% endif %}
+      {% if class %}class="{{ class }}"{% endif %}
+      method="post"
+      action="{{ address }}"
+      hx-post="{{ address }}"
+      hx-sync="{{ sync }}"
+      hx-disabled-elt="{% if id %}[form={{ id }}]{% else %}find button[type=submit]{% endif %}"
+      data-asks-bot
+      {% if on_change %}data-submits-on-change{% endif %}
+      {% if hidden %}hidden{% endif %}>
+    <input type="hidden" name="runique_form" value="{{ name }}">
+    {% csrf %}
+    {% if body %}{{ body }}{% endif %}
+</form>
+{% endcomponent wb_deed %}
 {% component wb_case_choices(label: string, sets: string, choices, may_write: bool) %}
 <div class="wb-choices">
     <p class="wb-label">{{ label }}</p>
     <div class="wb-choices__group" role="group" aria-label="{{ label }}">
         {% for choice in choices %}
             <button class="wb-choice wb-choice--{{ choice.tone }}"
+                    {% if choice.is_picked %}
                     type="button"
-                    data-sets="{{ sets }}"
-                    data-code="{{ choice.code }}"
+                    {% elif choice.code == "CLOSED" %}
+                    type="button" data-does="ask-why-closed"
+                    {% else %}
+                    type="submit" form="wb-case-change" name="{{ sets }}" value="{{ choice.code }}"
+                    {% endif %}
                     aria-pressed="{{ choice.is_picked }}"
                     {% if not may_write %}disabled{% endif %}>
                 {% if choice.is_picked %}{{ <icon name="check" size={12} /> }}{% endif %}
@@ -19,11 +43,13 @@
     </div>
 </div>
 {% endcomponent wb_case_choices %}
-{% component wb_case_file(file, text) %}
+{% component wb_case_file(file, text, @csrf_token: string) %}
 <article class="wb-file__case stack"
          data-file="{{ file.id }}"
          data-status="{{ file.status.code }}"
          data-severity="{{ file.severity.code }}"
+         data-here="{{ file.here }}"
+         data-zone="{{ file.zone }}"
          data-printed-under="{{ file.printed_under }}">
     <header class="wb-file__head">
         <div class="wb-file__titles">
@@ -64,10 +90,9 @@
             </label>
             {% if file.sends_resources %}
                 <button class="btn btn-secondary btn-sm"
-                        type="button"
-                        data-does="send-resources"
-                        data-says="{{ text.toast_wb_resources_sent }}"
-                        data-failed="{{ text.toast_wb_resources_send_failed }}">
+                        type="submit"
+                        form="wb-case-deeds"
+                        formaction="{{ file.here }}/resources">
                     {{ <icon name="heart" size={15} /> }}{{ text.wb_send_resources }}
                 </button>
             {% endif %}
@@ -99,8 +124,10 @@
                 {% for tag in file.tags %}
                     {% if file.may_write %}
                         <button class="wb-tag wb-tag--choice"
-                                type="button"
-                                data-tag="{{ tag.id }}"
+                                type="submit"
+                                form="wb-case-tags"
+                                name="{% if tag.is_picked %}removed{% else %}tagIds{% endif %}"
+                                value="{{ tag.id }}"
                                 aria-pressed="{{ tag.is_picked }}">{{ tag.label }}</button>
                     {% else %}
                         <span class="wb-tag">{{ tag.label }}</span>
@@ -124,9 +151,9 @@
         {% <callout text={text.wb_purge_date_desc} level={level} title={file.erased.title}> %}
         {% if file.may_write %}
             <button class="btn btn-secondary btn-sm"
-                    type="button"
-                    data-does="extend"
-                    data-says="{{ text.toast_wb_case_extended }}">
+                    type="submit"
+                    form="wb-case-deeds"
+                    formaction="{{ file.here }}/extend">
                 {{ <icon name="clock" size={15} /> }}{{ text.wb_extend }}
             </button>
         {% endif %}
@@ -139,7 +166,7 @@
     {% if file.stages %}
         <div class="wb-stage">
             <label class="wb-label" for="wb-case-stage">{{ text.wb_stage_label }}</label>
-            <select class="input" id="wb-case-stage" data-stage>
+            <select class="input" id="wb-case-stage" name="stage" form="wb-case-stage-set">
                 <option value="">{{ text.wb_stage_none }}</option>
                 {% for stage in file.stages %}
                     <option value="{{ stage.id }}"{% if stage.is_picked %} selected{% endif %}>{{ stage.label }}</option>
@@ -185,5 +212,19 @@
         </template>
     </div>
     {{ <wb_case_content file={file} text={text} /> }}
+    {% if file.may_write %}
+        {% set changes = file.here ~ "/change" %}
+        {{ <action_form id="wb-case-deeds" address={file.here} only_htmx={true} asks_bot={true} sync="closest [data-file]:drop" disables="[form=wb-case-deeds]" hidden={true} /> }}
+        {{ <wb_deed id="wb-case-change" name="case_change" address={changes} hidden={true} /> }}
+        {{ <wb_deed id="wb-case-stage-set" name="case_change" address={changes} on_change={true} hidden={true} /> }}
+        {{ <wb_deed id="wb-case-assignee" name="case_change" address={changes} on_change={true} hidden={true} /> }}
+        {{ <wb_deed id="wb-case-review" name="case_change" address={changes} on_change={true} hidden={true} /> }}
+        {% <wb_deed id="wb-case-tags" name="case_change" address={changes} hidden={true}> %}
+        <input type="hidden" name="shown" value="tagIds">
+        {% for tag in file.tags %}
+            {% if tag.is_picked %}<input type="hidden" name="tagIds" value="{{ tag.id }}">{% endif %}
+        {% endfor %}
+        {% </wb_deed> %}
+    {% endif %}
 </article>
 {% endcomponent wb_case_file %}

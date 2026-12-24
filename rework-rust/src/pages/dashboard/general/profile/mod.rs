@@ -13,8 +13,11 @@ pub(in crate::pages) mod saved;
 mod staff_activity;
 mod staff_overview;
 mod texts;
+pub mod writes;
 
-use runique::{axum::extract::rejection::PathRejection, prelude::*};
+use runique::{
+    axum::extract::rejection::PathRejection, http::request::Request as Page, prelude::*,
+};
 
 use self::{
     api_keys::ApiKeys,
@@ -37,8 +40,9 @@ use crate::{
     pages::dashboard::{
         layout::page_frame,
         shared::{
+            htmx_forms::is_from_htmx,
             measures::PageTab,
-            member_visit::Visit,
+            member_visit::{Visit, render_page},
             page_links::{home_of, link_to},
             translated_texts::{Texts, text, texts},
         },
@@ -46,6 +50,8 @@ use crate::{
 };
 
 const TEMPLATE: &str = "pages/dashboard/general/profile.html";
+/// What its tabs and its forms change, for htmx.
+const PART: &str = "pages/dashboard/general/_profile_content.html";
 const PATH: &str = "/profile";
 
 const STAFF_OVERVIEW: &str = "staff_overview";
@@ -84,6 +90,8 @@ struct ProfilePage {
     community: Option<Community>,
     rank_card: Option<RankCard>,
     api_keys: Option<ApiKeys>,
+    /// Where the forms are sent.
+    here: String,
     text: Texts,
 }
 
@@ -91,8 +99,20 @@ pub async fn profile(
     Extension(engine): Extension<AEngine>,
     in_path: Result<Path<InPath>, PathRejection>,
     visit: Visit,
+    request: Page,
 ) -> Result<Response, Failure> {
-    let InPath { first, second } = in_path.map(|Path(in_path)| in_path).unwrap_or_default();
+    let asked = in_path.map(|Path(in_path)| in_path).unwrap_or_default();
+    show(&engine, &visit, request, asked, None).await
+}
+
+/// `fresh_key`: the API key just made, shown this once.
+async fn show(
+    engine: &AEngine,
+    visit: &Visit,
+    request: Page,
+    InPath { first, second }: InPath,
+    fresh_key: Option<&str>,
+) -> Result<Response, Failure> {
     // Only a Discord id names someone else: anything else is a tab.
     let (asked_member, asked_tab) = match first {
         Some(first) if is_member_id(&first) => (Some(first), second),
@@ -105,8 +125,8 @@ pub async fn profile(
 
     let staff_file = format!("/api/dashboard/users/{member_id}/profile?guildId={id}");
     let (shell, zone, staff) = tokio::join!(
-        page_frame::load(&engine, &visit.member, PATH),
-        visit.timezone(&engine),
+        page_frame::load(engine, &visit.member, PATH),
+        visit.timezone(engine),
         visit.ask_bot_at::<StaffAnswer>(&staff_file),
     );
     let Some((shell, _)) = shell? else {
@@ -177,7 +197,7 @@ pub async fn profile(
             if staff.guild_id == id {
                 Some(visit.member.clone())
             } else {
-                let there = visit.member.on_other_server(&engine, &staff.guild_id);
+                let there = visit.member.on_other_server(engine, &staff.guild_id);
                 there.await.ok()
             }
         }
@@ -245,10 +265,23 @@ pub async fn profile(
         api_keys: staff
             .as_ref()
             .filter(|_| active == API_KEYS && has_keys)
-            .map(|answer| ApiKeys::of(&answer.api_keys, &answer.staff_member.guild_id, &zone)),
+            .map(|answer| {
+                ApiKeys::of(
+                    &answer.api_keys,
+                    &answer.staff_member.guild_id,
+                    fresh_key,
+                    &zone,
+                )
+            }),
+        here: link_to(id, PATH),
         text: texts(texts::TEXTS),
     };
-    Ok(visit.show(TEMPLATE, &shell, "profile", &page).await)
+    let (template, shell) = if is_from_htmx(&request.headers) {
+        (PART, None)
+    } else {
+        (TEMPLATE, Some(&shell))
+    };
+    Ok(render_page(request, template, shell, "profile", &page))
 }
 
 /// A Discord id, as the Svelte dashboard tells it from a tab.

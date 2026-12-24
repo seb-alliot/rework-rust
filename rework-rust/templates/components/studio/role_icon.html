@@ -1,0 +1,133 @@
+{# The icon of a role: a shape and its layers, moved, sized and turned on the preview by
+   `role_icon.js`, then put on a role, made an emoji or downloaded. `studio`: `icons`, the
+   address of the file of the icons; `emojis_address`, which takes a new emoji;
+   `role_icon_address`, which puts an image on a role; `roles`, `{id, name, color}`. #}
+{% component studio_role_icon(studio, text) %}
+{% set steps = [{"value": "icons", "label": text.studio_step_icons}, {"value": "shape", "label": text.studio_step_shape}, {"value": "layers", "label": text.studio_step_layers, "of": "count"}] %}
+{% set shapes = [["none", text.studio_shape_none], ["circle", text.studio_shape_circle], ["rounded", text.studio_shape_rounded], ["flower", text.studio_shape_flower], ["seal", text.studio_shape_seal], ["scallop", text.studio_shape_scallop], ["shield", text.studio_shape_shield], ["crest", text.studio_shape_crest], ["shieldWide", text.studio_shape_shield_wide], ["shieldRound", text.studio_shape_shield_round], ["banner", text.studio_shape_banner], ["hexagon", text.studio_shape_hexagon], ["diamond", text.studio_shape_diamond], ["star", text.studio_shape_star], ["triangle", text.studio_shape_triangle]] %}
+{% set said = {"unrendered": text.studio_render_failed, "failed": text.studio_failed, "too_heavy": text.studio_too_big, "not_image": text.studio_not_image, "role_done": text.studio_role_done, "emoji_done": text.studio_emoji_done, "image": text.studio_layer_image} %}
+<div class="studio-tool" data-role-image="{{ studio.role_icon_address }}" data-emojis="{{ studio.emojis_address }}" data-icons="{{ studio.icons }}" data-texts="{{ said | json_encode }}">
+    <section class="section-card studio-tool__settings">
+        {{ <studio_steps label={text.studio_tab_role} steps={steps} first="icons" /> }}
+        <div class="studio-tool__scroller">
+            <div class="studio-fields" data-shown-when="step=icons">
+                <div class="studio-layers__adds">
+                    {{ <studio_check path="adds" label={text.studio_multi_icons} /> }}
+                    <div>
+                        <button class="btn btn-secondary btn-sm" type="button" data-adds-text>{{ <icon name="plus" size={15} /> }}{{ text.studio_add_text }}</button>
+                        <label class="btn btn-secondary btn-sm">{{ text.studio_add_image }}<input class="sr-only" type="file" accept="image/*" data-adds-image></label>
+                    </div>
+                </div>
+                {{ <studio_icon_picker text={text} /> }}
+            </div>
+            <div class="studio-fields" data-shown-when="step=shape" hidden>
+                <div class="studio-tiles studio-tiles--shapes" role="group" aria-label="{{ text.studio_shape_type }}">
+                    {% for shape in shapes %}
+                        <button class="studio-tile" type="button" title="{{ shape[1] }}" aria-label="{{ shape[1] }}" aria-pressed="false" data-shape="{{ shape[0] }}">
+                            {%- if shape[0] == "none" %}<span>{{ shape[1] }}</span>{% else %}<svg viewBox="0 0 256 256" aria-hidden="true"></svg>{% endif -%}
+                        </button>
+                    {% endfor %}
+                </div>
+                <div class="studio-fields studio-fields--apart" data-has-shape>
+                    <div data-shown-when="shape.type=rounded">{{ <studio_range path="shape.radius" label={text.studio_label_radius} least="0" most="100" /> }}</div>
+                    {{ <studio_check path="freeSize" label={text.studio_shape_free} /> }}
+                    <div class="studio-fields" data-shown-when="freeSize">
+                        {{ <studio_range path="shape.width" label={text.studio_shape_width} least="30" most="130" /> }}
+                        {{ <studio_range path="shape.height" label={text.studio_shape_height} least="30" most="130" /> }}
+                    </div>
+                    <div data-shown-when="freeSize=false">{{ <studio_range path="shapeSize" label={text.studio_shape_size} least="30" most="130" /> }}</div>
+                    {{ <studio_range path="shape.rotation" label={text.studio_layer_rotation} least="-180" most="180" /> }}
+                    {{ <studio_fill path="shape.fill" label={text.studio_shape_fill} text={text} /> }}
+                    <div class="studio-pair">
+                        {{ <studio_color_field path="shape.stroke" label={text.studio_border_color} text={text} /> }}
+                        {{ <studio_range path="shape.strokeWidth" label={text.studio_border_width} least="0" most="16" /> }}
+                    </div>
+                </div>
+            </div>
+            <div class="studio-fields" data-shown-when="step=layers" hidden>
+                <ul class="studio-layers" data-layers></ul>
+                <template data-layer-row>
+                    <li>
+                        <button type="button" data-picks></button>
+                        <button type="button" aria-label="{{ text.studio_layer_up }}" data-moves="1">↑</button>
+                        <button type="button" aria-label="{{ text.studio_layer_down }}" data-moves="-1">↓</button>
+                        <button type="button" aria-label="{{ text.studio_layer_duplicate }}" data-doubles>⧉</button>
+                        <button type="button" aria-label="{{ text.studio_layer_remove }}" data-removes>✕</button>
+                    </li>
+                </template>
+                <p class="studio-none" data-shown-when="count=0" hidden>{{ text.studio_layers_empty }}</p>
+                <div class="studio-fields studio-fields--apart" data-shown-when="selected" hidden>{{ <studio_layer_fields text={text} /> }}</div>
+            </div>
+        </div>
+    </section>
+    <div class="studio-tool__side">
+        {% <section_card title={text.studio_preview}> %}
+        {# The boxes over the final image only serve to take hold of a layer. #}
+        <div class="studio-canvas">
+            <div data-canvas>
+                <img alt="{{ text.studio_preview }}" width="256" height="256" draggable="false" data-preview hidden>
+                <i class="studio-canvas__guide studio-canvas__guide--x" data-guide="x" hidden></i>
+                <i class="studio-canvas__guide studio-canvas__guide--y" data-guide="y" hidden></i>
+            </div>
+            <template data-layer-box>
+                <div class="studio-box" role="button" tabindex="0">
+                    <span class="studio-box__corner" data-holds="resize"></span>
+                    <span class="studio-box__corner" data-holds="resize"></span>
+                    <span class="studio-box__corner" data-holds="resize"></span>
+                    <span class="studio-box__corner" data-holds="resize"></span>
+                    <span class="studio-box__stem"></span>
+                    <span class="studio-box__turn" data-holds="rotate"></span>
+                </div>
+            </template>
+        </div>
+        <div class="studio-canvas__tools">
+            <button class="btn btn-secondary btn-sm" type="button" data-selected="center">{{ text.studio_center }}</button>
+            <button class="btn btn-secondary btn-sm" type="button" data-selected="double">{{ text.studio_layer_duplicate }}</button>
+            <button class="btn btn-danger btn-sm" type="button" data-selected="remove">{{ text.studio_layer_remove }}</button>
+            <span class="studio-hint">{{ text.studio_edit_hint }}</span>
+        </div>
+        {# As beside a name on Discord, 20 pixels wide. #}
+        <div class="studio-named" data-named><img alt="" width="20" height="20" data-preview hidden><span>Captain Astro</span></div>
+        {% </section_card> %}
+        {% <section_card title={text.studio_export}> %}
+        <div class="studio-fields">
+            <label class="studio-field">
+                <b>{{ text.studio_pick_role }}</b>
+                <select class="input" data-role>
+                    <option value="">—</option>
+                    {% for role in studio.roles %}<option value="{{ role.id }}" data-color="{{ role.color }}">{{ role.name }}</option>{% endfor %}
+                </select>
+            </label>
+            <button class="btn btn-primary btn-md btn-full" type="button" data-applies disabled>{{ text.studio_apply_role }}</button>
+            <p class="studio-hint">{{ text.studio_role_requirement }}</p>
+            <div class="studio-named-emoji">
+                <input class="input" type="text" maxlength="32" value="role_icon" placeholder="{{ text.studio_emoji_name }}" aria-label="{{ text.studio_emoji_name }}" data-emoji-name>
+                <button class="btn btn-secondary btn-md" type="button" data-sends-emoji disabled>{{ text.studio_send_emoji }}</button>
+            </div>
+            <button class="btn btn-secondary btn-md btn-full" type="button" data-downloads>{{ <icon name="copy" size={15} /> }}{{ text.studio_download_png }}</button>
+        </div>
+        {% </section_card> %}
+    </div>
+</div>
+{% endcomponent studio_role_icon %}
+{# Those of the layer picked. #}
+{% component studio_layer_fields(text) %}
+<div class="studio-fields" data-shown-when="selected.kind=text">
+    <label class="studio-field"><span>{{ text.studio_text_content }}</span><input class="input" type="text" maxlength="6" data-path="selected.text"></label>
+    {{ <studio_font path="selected.font" label={text.studio_label_font} /> }}
+</div>
+<div data-shown-when="selected.kind=icon|text">{{ <studio_fill path="selected.fill" label={text.studio_layer_color} text={text} /> }}</div>
+{{ <studio_range path="selected.size" label={text.studio_layer_size} least="16" most="256" /> }}
+<div class="studio-pair">
+    {{ <studio_range path="selected.x" label={text.studio_layer_x} least="-128" most="128" /> }}
+    {{ <studio_range path="selected.y" label={text.studio_layer_y} least="-128" most="128" /> }}
+</div>
+{{ <studio_range path="selected.rotation" label={text.studio_layer_rotation} least="-180" most="180" /> }}
+{{ <studio_range path="selected.opacity" label={text.studio_layer_opacity} least="0" most="100" /> }}
+<div class="studio-fields" data-shown-when="selected.kind=icon">
+    {{ <studio_range path="selected.strokeWidth" label={text.studio_layer_stroke} least="0.5" most="4" step="0.25" /> }}
+    {{ <studio_check path="selected.filled" label={text.studio_layer_filled} /> }}
+</div>
+{{ <studio_shadow enabled="selected.shadow" path="selected.shadowStyle" text={text} most="32" /> }}
+{{ <studio_check path="selected.flipX" label={text.studio_layer_flip} /> }}
+{% endcomponent studio_layer_fields %}

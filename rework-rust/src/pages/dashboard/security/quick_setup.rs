@@ -1,12 +1,19 @@
 //! `/dashboard/{guild_id}/security/quick-setup`: the protection levels, which
 //! set the AutoMod filters and the anti-raid thresholds at once, as
 //! `SecurityQuickSetup.svelte` and `AutomodPresetPicker.svelte`. A level only
-//! writes its own fields (`AUTOMOD_PRESETS` of `@kotbo/shared`): both PATCH
-//! leave the others as they are.
-use runique::prelude::serde_json::{Map, Value, json};
-use runique::prelude::*;
+//! writes its own fields (`AUTOMOD_PRESETS` of `@kotbo/shared`), the others stay
+//! as they are.
+use runique::{
+    http::request::Request as Page,
+    prelude::{
+        serde_json::{Map, Value, json},
+        *,
+    },
+};
 
+use super::answers::{blank, done, from_bot};
 use crate::common::response::Failure;
+use crate::formulaires::security::ProtectionLevel;
 use crate::guild::access::Own;
 use crate::guild::automod;
 use crate::guild::raid_protection;
@@ -14,13 +21,16 @@ use crate::pages::dashboard::shared::route_answers::read_answer;
 use crate::pages::dashboard::{
     layout::page_frame,
     shared::{
-        member_visit::Visit,
+        htmx_forms::{is_from_htmx, refused, saved, saying_failed, why_refused},
+        member_visit::{OwnVisit, Visit, render_page},
         page_links::link_to,
         translated_texts::{Texts, text, text_with, texts},
     },
 };
 
 const TEMPLATE: &str = "pages/dashboard/security/quick_setup.html";
+/// The levels, which their form brings back.
+const PARTS: &str = "pages/dashboard/security/_quick_setup.html";
 const PATH: &str = "/security/quick-setup";
 const MODULE: &str = "automod";
 /// The switches a level counts: `AUTOMOD_FILTER_TOTAL`.
@@ -143,7 +153,8 @@ struct Answer {
 struct QuickSetupPage {
     is_off: bool,
     modules: String,
-    server: String,
+    /// This page, where its form is sent.
+    here: String,
     may_manage: bool,
     /// `None` when the bot doesn't answer.
     setup: Option<Setup>,
@@ -167,9 +178,6 @@ struct Card {
     description: String,
     is_recommended: bool,
     is_active: bool,
-    /// What choosing it writes, each value as JSON.
-    filters: Vec<(String, String)>,
-    raid: Vec<(String, String)>,
     tiles: Tiles,
 }
 
@@ -184,9 +192,69 @@ struct Tiles {
 pub async fn quick_setup(
     Extension(engine): Extension<AEngine>,
     visit: Visit,
+    request: Page,
 ) -> Result<Response, Failure> {
+    show(&engine, &visit, request).await
+}
+
+/// `POST /security/quick-setup`: sets the filters and the anti-raid.
+pub async fn save_level(
+    Extension(engine): Extension<AEngine>,
+    OwnVisit(visit): OwnVisit,
+    request: Page,
+) -> Result<Response, Failure> {
+    raid_protection::settings::check_write(&engine.db, &visit.member).await?;
+    let page = link_to(visit.guild_id(), PATH);
+    let answer = match write(&engine, &visit, &request).await {
+        Ok(answer) => answer,
+        Err(why) => return Ok(refused(&request, why, &page).await),
+    };
+    // Saved, but Discord doesn't have it.
+    let warning = answer.get("syncWarning").and_then(Value::as_str);
+    if !is_from_htmx(&request.headers) {
+        if let Some(warning) = warning {
+            runique::error!(request.notices => warning);
+            return Ok(done(&request, None, &page).await);
+        }
+        return Ok(done(&request, Some("am_toast_saved"), &page).await);
+    }
+    let parts = show(&engine, &visit, request).await?;
+    Ok(match warning {
+        Some(warning) => saying_failed(parts, warning),
+        None => saved(parts),
+    })
+}
+
+/// Writes the level picked: the bot saves the filters, which it copies to
+/// Discord's AutoMod, and answers them.
+async fn write(engine: &AEngine, visit: &Visit, request: &Page) -> Result<Value, Failure> {
+    let levels = levels();
+    let mut form = request.form::<ProtectionLevel>(ProtectionLevel::NAME);
+    form.offer(&levels.each_ref().map(|level| level.id));
+    let form = match ValidationForm::try_form(form, request).await {
+        Ok(form) => form,
+        Err(form) => return Err(why_refused(form.forms())),
+    };
+    let picked = form.level();
+    let Some(level) = levels.into_iter().find(|level| level.id == picked) else {
+        return Err(Failure::refused(
+            StatusCode::BAD_REQUEST,
+            &text("save_failed"),
+        ));
+    };
+    let answer = visit
+        .send_to_bot(Method::PATCH, "/automod", &level.filters)
+        .await
+        .map_err(from_bot)?;
+    let raid = level.raid.as_object().cloned().unwrap_or_default();
+    raid_protection::settings::change(engine, &visit.member, raid).await?;
+    Ok(answer)
+}
+
+/// The page, or its levels for htmx.
+async fn show(engine: &AEngine, visit: &Visit, mut request: Page) -> Result<Response, Failure> {
     let (shell, filters, raid) = tokio::join!(
-        page_frame::load(&engine, &visit.member, PATH),
+        page_frame::load(engine, &visit.member, PATH),
         read_answer::<Answer>(automod::filters::read(visit.engine(), visit.member.clone())),
         read_answer::<Answer>(raid_protection::settings::read(
             visit.engine(),
@@ -214,12 +282,20 @@ pub async fn quick_setup(
     let page = QuickSetupPage {
         is_off,
         modules: link_to(id, "/modules"),
-        server: format!("/api/dashboard/guilds/{id}"),
+        here: link_to(id, PATH),
         may_manage,
         setup,
         text: texts(TEXTS),
     };
-    Ok(visit.show(TEMPLATE, &shell, "quick_setup", &page).await)
+    let form = blank::<ProtectionLevel>(&request, ProtectionLevel::NAME);
+    request.context.insert("level_form", &form);
+    let is_parts = is_from_htmx(&request.headers) && page.setup.is_some();
+    let (template, shell) = if is_parts {
+        (PARTS, None)
+    } else {
+        (TEMPLATE, Some(&shell))
+    };
+    Ok(render_page(request, template, shell, "quick_setup", &page))
 }
 
 fn setup_of(filters: &Map<String, Value>, raid: &Map<String, Value>, detail: String) -> Setup {
@@ -234,14 +310,6 @@ fn setup_of(filters: &Map<String, Value>, raid: &Map<String, Value>, detail: Str
     let active = levels
         .iter()
         .position(|level| holds(&level.filters, filters) && holds(&level.raid, raid));
-    let written = |values: &Value| -> Vec<(String, String)> {
-        values
-            .as_object()
-            .into_iter()
-            .flatten()
-            .map(|(key, value)| (key.clone(), value.to_string()))
-            .collect()
-    };
     let cards = levels
         .iter()
         .enumerate()
@@ -252,8 +320,6 @@ fn setup_of(filters: &Map<String, Value>, raid: &Map<String, Value>, detail: Str
             description: text(&format!("am_preset_{}_desc", level.id)),
             is_recommended: level.is_recommended,
             is_active: active == Some(index),
-            filters: written(&level.filters),
-            raid: written(&level.raid),
             tiles: tiles(
                 level.filters.as_object().unwrap_or(&Map::new()),
                 level.raid.as_object().unwrap_or(&Map::new()),

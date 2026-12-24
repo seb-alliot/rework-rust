@@ -1,46 +1,61 @@
 //! The Discord role of each tier: made, given and removed by the bot.
-use runique::prelude::serde_json::{Value, json};
-use runique::prelude::*;
+use runique::{http::request::Request as Page, prelude::*};
 
 use super::{
     answer::{Overview, RoleSync, Tier},
     safe_color,
 };
-use crate::pages::dashboard::shared::{
-    form_choices::Choice,
-    translated_texts::{Texts, number, text, text_with, texts},
+use crate::{
+    formulaires::prestige::{TierRoleLink, TierRoleSwitches},
+    pages::dashboard::shared::{
+        form_choices::Choice,
+        translated_texts::{number, text, text_with},
+    },
 };
-
-/// What `tier_roles.js` says of the pass that gives the roles.
-const SAID: &[&str] = &[
-    "prg_roles_sync_started",
-    "prg_roles_sync_finished",
-    "prg_roles_sync_finished_partial",
-    "prg_roles_sync_progress",
-    "prg_roles_err_failed",
-    "prg_save_error",
-];
 
 #[derive(Serialize)]
 pub struct TierRoles {
-    gives: bool,
-    is_exclusive: bool,
+    switches: TierRoleSwitches,
+    /// The form of each row: they all send a role.
+    link: TierRoleLink,
+    /// The tiers that have such a row, those that are gone included, and as an
+    /// address writes them.
+    linkable: Vec<(String, String)>,
     /// Nothing to make when every tier has its role.
     has_bare_tiers: bool,
     provision_said: String,
     has_linked_roles: bool,
     delete_said: String,
     delete_asks: String,
-    sync: RoleSync,
+    sync: Sync,
     /// Asked before the pass, when it has members to go through.
     sync_asks: String,
     tiers: Vec<TierRow>,
     roles: Vec<Choice>,
     orphans: Vec<Orphan>,
     orphans_said: String,
-    /// Why the bot refused, by code.
-    reasons: Value,
-    said: Texts,
+}
+
+/// How far the pass that gives the roles went, while it runs.
+#[derive(Serialize)]
+pub struct Sync {
+    pub is_running: bool,
+    progress: String,
+}
+
+impl Sync {
+    pub fn of(sync: &RoleSync) -> Self {
+        Self {
+            is_running: sync.running,
+            progress: text_with(
+                "prg_roles_sync_progress",
+                &[
+                    ("done", &number(sync.done)),
+                    ("total", &number(sync.pending)),
+                ],
+            ),
+        }
+    }
 }
 
 #[derive(Serialize)]
@@ -84,7 +99,7 @@ pub fn bare_tiers(overview: &Overview, roles: Option<&[Choice]>) -> usize {
         .count()
 }
 
-pub fn load(overview: &Overview, roles: Option<&[Choice]>) -> TierRoles {
+pub fn load(overview: &Overview, roles: Option<&[Choice]>, request: &Page) -> TierRoles {
     let Overview {
         config,
         ladder,
@@ -106,8 +121,14 @@ pub fn load(overview: &Overview, roles: Option<&[Choice]>) -> TierRoles {
         })
         .collect();
     TierRoles {
-        gives: config.tier_roles_enabled,
-        is_exclusive: config.tier_roles_exclusive,
+        switches: config.form(request, TierRoleSwitches::NAME),
+        link: request.form(TierRoleLink::NAME),
+        linkable: ladder
+            .iter()
+            .map(|tier| &tier.key)
+            .chain(orphans.iter().map(|orphan| &orphan.key))
+            .map(|key| (key.clone(), urlencoding::encode(key).into_owned()))
+            .collect(),
         has_bare_tiers: bare > 0,
         provision_said: if bare == 0 {
             text_with(
@@ -124,7 +145,7 @@ pub fn load(overview: &Overview, roles: Option<&[Choice]>) -> TierRoles {
             text_with("prg_roles_delete_desc", &[("count", &linked.to_string())])
         },
         delete_asks: delete_question(linked, members),
-        sync: overview.tier_role_sync,
+        sync: Sync::of(&overview.tier_role_sync),
         sync_asks: if members > 0 {
             format!(
                 "{}\n\n{}",
@@ -159,16 +180,20 @@ pub fn load(overview: &Overview, roles: Option<&[Choice]>) -> TierRoles {
             &[("count", &orphans.len().to_string())],
         ),
         orphans,
-        reasons: json!({
-            "missing_manage_roles": text("prg_roles_err_permission"),
-            "role_limit": text("prg_roles_err_limit"),
-            "guild_unavailable": text("prg_roles_err_guild"),
-            "tier_roles_disabled": text("prg_roles_err_disabled"),
-            "no_tier_roles": text("prg_roles_err_none"),
-            "no_members": text("prg_roles_err_no_members"),
-        }),
-        said: texts(SAID),
     }
+}
+
+/// Why the bot refused to touch the roles, by the word it uses in `error`.
+pub fn reason_of(error: Option<&str>) -> String {
+    text(match error {
+        Some("missing_manage_roles") => "prg_roles_err_permission",
+        Some("role_limit") => "prg_roles_err_limit",
+        Some("guild_unavailable") => "prg_roles_err_guild",
+        Some("tier_roles_disabled") => "prg_roles_err_disabled",
+        Some("no_tier_roles") => "prg_roles_err_none",
+        Some("no_members") => "prg_roles_err_no_members",
+        _ => "prg_roles_err_failed",
+    })
 }
 
 /// What deleting the roles does, said before it is done.

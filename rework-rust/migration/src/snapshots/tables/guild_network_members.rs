@@ -18,6 +18,7 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
                     .col(ColumnDef::new(Alias::new("role")).string().not_null().default("MEMBER"))
                     .col(ColumnDef::new(Alias::new("addedById")).string().not_null())
                     .col(ColumnDef::new(Alias::new("addedAt")).date_time().not_null().default(Expr::current_timestamp()))
+                    .col(ColumnDef::new(Alias::new("localGroups")).array(ColumnType::Text).not_null().default("{}"))
                     .to_owned()
             )
             .await?;

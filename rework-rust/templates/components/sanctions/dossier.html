@@ -1,16 +1,17 @@
 {# The dossier of a sanction, opened with the page: who and what in its column, its
    report beside, read or written. `dossier`: a `Dossier` of
    `pages/dashboard/security/sanctions/dossier.rs`; `api`: that of the server. Needs
-   `sanctions.css`, `modal.js` and `report_form.js`. #}
+   `sanctions.css`, `modal.js` and `report_form.js`. With `dossier.removes`, it is in
+   the sanctions page: what it sends goes with the form `sc-actions`, through htmx. #}
 {% component sanction_dossier(dossier, api: string, text) %}
 {% set dossier_actions -%}
     {% if dossier.mode == "view" %}
         {% if dossier.edits %}
-            <a class="btn btn-primary" href="{{ dossier.edits }}">{{ <icon name="edit-3" size={15} /> }}{{ text.sc_edit_report }}</a>
+            <a class="btn btn-primary" href="{{ dossier.edits }}"{% if dossier.removes %} hx-boost="true"{% endif %}>{{ <icon name="edit-3" size={15} /> }}{{ text.sc_edit_report }}</a>
         {% endif %}
     {% elif dossier.mode == "edit" %}
         <button class="btn btn-primary" type="submit" form="sc-report-form">{{ text.sc_update_report }}</button>
-        <a class="btn btn-ghost" href="{{ dossier.cancels }}">{{ text.common_cancel }}</a>
+        <a class="btn btn-ghost" href="{{ dossier.cancels }}"{% if dossier.removes %} hx-boost="true"{% endif %}>{{ text.common_cancel }}</a>
     {% else %}
         <button class="btn btn-primary"
                 type="submit"
@@ -19,15 +20,14 @@
             {{ text.sc_finalize_report }}
         </button>
     {% endif %}
-    {% if dossier.may_delete %}
+    {% if dossier.may_delete and dossier.removes %}
         <button class="btn btn-danger"
-                type="button"
-                data-writes="DELETE {{ api }}/sanctions/{{ dossier.id }}"
+                type="submit"
+                form="sc-actions"
+                formaction="{{ dossier.removes }}"
                 data-confirms="{{ text.sc_confirm_deletion }}&#10;&#10;{{ dossier.deletes }}"
                 data-confirms-word="{{ dossier.delete_word }}"
-                data-goes-to="{{ dossier.closes_to }}"
-                data-says="{{ text.sc_infraction_deleted }}"
-                data-tells-why>
+                data-confirms-tone="danger">
             {{ <icon name="trash-2" size={15} /> }}{{ text.fiche_sanction_delete }}
         </button>
     {% endif %}
@@ -119,13 +119,21 @@
             {% set form = dossier.form %}
             <form class="section-card stack sc-report-form"
                   id="sc-report-form"
-                  data-writes="{{ form.writes }}"
-                  data-lists="evidenceLinks"
-                  data-instants="incidentAt"
-                  data-nulls="additionalNotes"
-                  {% if form.is_new %} data-body='{"sanctionId": "{{ dossier.id }}"}'{% else %} data-says="{{ text.sc_report_updated }}"{% endif %}
-                  data-goes-to="{{ dossier.cancels }}"
-                  data-tells-why
+                  {% if dossier.sends %}
+                      method="post"
+                      action="{{ dossier.sends }}"
+                      hx-post="{{ dossier.sends }}"
+                      hx-include="#sc-actions"
+                      data-asks-bot
+                  {% else %}
+                      data-writes="{{ form.writes }}"
+                      data-lists="evidenceLinks"
+                      data-instants="incidentAt"
+                      data-nulls="additionalNotes"
+                      {% if form.is_new %} data-body='{"sanctionId": "{{ dossier.id }}"}'{% else %} data-says="{{ text.sc_report_updated }}"{% endif %}
+                      data-goes-to="{{ dossier.cancels }}"
+                      data-tells-why
+                  {% endif %}
                   data-select-rule="{{ text.sc_select_rule }}"
                   data-add-proof="{{ text.sc_add_proof_link }}"
                   data-fill="{{ text.sc_fill_required }}">
@@ -163,7 +171,9 @@
                             {% for picked in form.rules %}
                                 <label class="sc-rule">
                                     <input type="checkbox"
+                                           name="rules"
                                            value="{{ picked.rule.id }}"
+                                           data-unsent
                                            data-rule="{{ picked.rule.kept }}"
                                            data-rule-label="{{ picked.rule.label }}"
                                            data-rule-icon="{{ picked.rule.icon }}"
@@ -176,8 +186,10 @@
                             {% endfor %}
                             {% for rule in form.gone_rules %}
                                 <input type="checkbox"
+                                       name="rules"
                                        hidden
                                        checked
+                                       data-unsent
                                        value="{{ rule.id }}"
                                        data-rule="{{ rule.kept }}"
                                        data-rule-label="{{ rule.label }}"

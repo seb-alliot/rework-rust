@@ -16,6 +16,18 @@ pub struct LinkedAccount;
 
 impl LinkedAccount {
     pub const NAME: &'static str = "link";
+
+    /// Says whose account it is linked to: the address names them.
+    pub fn of_member(&mut self, user_id: &str) {
+        self.add_value(FIRST, user_id);
+    }
+
+    /// The account written, which `clean` may have put first, with the reason.
+    pub fn sent_to(&self, user_id: &str) -> (String, String) {
+        let [first, second, reason] =
+            [FIRST, SECOND, "reason"].map(|name| self.cleaned::<String>(name).unwrap_or_default());
+        (if first == user_id { second } else { first }, reason)
+    }
 }
 
 #[async_trait]

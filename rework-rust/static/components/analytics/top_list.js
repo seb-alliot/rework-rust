@@ -14,7 +14,11 @@ document.addEventListener('click', ({ target }) => {
   }
 });
 
-for (const whole of document.querySelectorAll('[data-top-whole]')) {
+const dressed = new WeakSet();
+
+function dress(whole) {
+  if (dressed.has(whole)) return;
+  dressed.add(whole);
   const rows = [...whole.querySelectorAll('.top-row')];
   const search = whole.querySelector('[data-top-search]');
   const none = whole.querySelector('[data-top-none]');
@@ -48,3 +52,7 @@ for (const whole of document.querySelectorAll('[data-top-whole]')) {
   }
   show();
 }
+
+const dressAll = (within) => within.querySelectorAll('[data-top-whole]').forEach(dress);
+dressAll(document);
+document.addEventListener('kotbo:added', ({ target }) => dressAll(target));

@@ -1,43 +1,47 @@
 {# Where the cell sends who needs help: numbers, links, a word about each, sent
    to a member in one click from a case. A resource may be for one language;
    without any, it is for everyone. `resource`: a `Resource` of
-   `pages/dashboard/staff/wellbeing/saved.rs`. #}
-{% component wb_resource(resource, languages, text) %}
-<div class="wb-resource" data-resource>
+   `pages/dashboard/staff/wellbeing/saved.rs`; `at`: its number in the list. #}
+{% component wb_resource(resource, at: integer, languages, text) %}
+{% set start = "resources_" ~ at ~ "_" %}
+<div class="wb-resource" data-line>
+    <input type="hidden" name="resources" value="{{ at }}">
     <div class="wb-resource__head">
         <input class="input"
-               name="label"
+               name="{{ start }}label"
+               data-names-line
                value="{{ resource.label }}"
                maxlength="80"
                aria-label="{{ text.wb_resources_label }}"
                placeholder="{{ text.wb_resources_label }}">
         <button class="btn btn-ghost btn-sm"
                 type="button"
-                data-does="resource-remove">
+                data-does="line-remove"
+                aria-label="{{ text.wb_resources_remove | replace(from="{name}", to=resource.label) }}">
             {{ <icon name="trash" size={15} /> }}
         </button>
     </div>
     <input class="input"
-           name="phone"
+           name="{{ start }}phone"
            value="{{ resource.phone or "" }}"
            maxlength="30"
            aria-label="{{ text.wb_resources_phone }}"
            placeholder="{{ text.wb_resources_phone }}">
     <input class="input"
-           name="url"
+           name="{{ start }}url"
            type="url"
            value="{{ resource.url or "" }}"
            maxlength="300"
            aria-label="{{ text.wb_resources_url }}"
            placeholder="{{ text.wb_resources_url }}">
     <input class="input"
-           name="description"
+           name="{{ start }}description"
            value="{{ resource.description or "" }}"
            maxlength="200"
            aria-label="{{ text.wb_resources_description }}"
            placeholder="{{ text.wb_resources_description }}">
     <select class="input"
-            name="locale"
+            name="{{ start }}locale"
             aria-label="{{ text.wb_resources_locale }}">
         <option value="">{{ text.wb_resources_locale_all }}</option>
         {% for language in languages %}
@@ -48,16 +52,25 @@
     </select>
 </div>
 {% endcomponent wb_resource %}
-{# `help`: the `Help` of `pages/dashboard/staff/wellbeing/resources.rs`. `api`:
-   the address of the cell on the server. #}
-{% component wb_resources(help, api: string, text) %}
-<section class="wb-block"
-         id="wb-resources"
-         data-api="{{ api }}/resources"
-         data-most="{{ help.most }}"
-         data-saved="{{ text.toast_wb_resources_saved }}"
-         data-failed="{{ text.toast_wb_resources_save_failed }}"
-         data-removes="{{ text.wb_resources_remove }}">
+{# `help`: the `Help` of `pages/dashboard/staff/wellbeing/resources.rs`. `here`:
+   the address of the page. The lines are added by the server and saved with
+   their form: the route takes the whole list. #}
+{% component wb_resources(help, here: string, text, @csrf_token: string) %}
+<form class="wb-block"
+      id="wb-resources"
+      method="post"
+      action="{{ here }}/resources/save"
+      hx-post="{{ here }}/resources/save"
+      hx-target="this"
+      hx-swap="outerHTML"
+      hx-sync="this:drop"
+      hx-disabled-elt="find button[type=submit]"
+      novalidate
+      data-most="{{ help.most }}"
+      data-removes="{{ text.wb_resources_remove }}">
+    <input type="hidden" name="runique_form" value="help_resources">
+    {% csrf %}
+    <input type="hidden" name="resources" value="">
     <div>
         <h3>
             {{ <icon name="heart" size={16} /> }}{{ text.wb_resources_title }}
@@ -68,36 +81,52 @@
         {% <empty_state title={text.wb_resources_empty} icon="heart"> %}
         <button class="btn btn-secondary btn-sm"
                 type="button"
-                data-does="resource-add">{{ text.wb_resources_add }}</button>
+                data-adds
+                hx-get="{{ here }}/resources/line"
+                hx-include="[name='resources']"
+                hx-target="#wb-resources-lines"
+                hx-swap="beforeend"
+                hx-sync="#wb-resources-lines:queue all">{{ text.wb_resources_add }}</button>
         {% </empty_state> %}
     </div>
     <div class="wb-block__halves"
-         data-resources
+         id="wb-resources-lines"
          {% if not help.resources %}hidden{% endif %}>
         {% for resource in help.resources %}
-            {{ <wb_resource resource={resource} languages={help.languages} text={text} /> }}
+            {{ <wb_resource resource={resource} at={loop.index0} languages={help.languages} text={text} /> }}
         {% endfor %}
     </div>
-    <template data-blank>{{ <wb_resource resource={help.blank} languages={help.languages} text={text} /> }}</template>
     <div class="wb-block__foot">
-        <button class="btn btn-ghost" type="button" data-does="resource-add">
+        <button class="btn btn-ghost"
+                type="button"
+                data-adds
+                hx-get="{{ here }}/resources/line"
+                hx-include="[name='resources']"
+                hx-target="#wb-resources-lines"
+                hx-swap="beforeend"
+                hx-sync="#wb-resources-lines:queue all">
             {{ <icon name="plus" size={15} /> }}{{ text.wb_resources_add }}
         </button>
-        <button class="btn btn-primary" type="button" data-does="resources-save">{{ text.wb_resources_save }}</button>
+        <button class="btn btn-primary" type="submit">{{ text.wb_resources_save }}</button>
     </div>
     <p class="wb-note">{{ text.wb_resources_locale_hint }}</p>
-</section>
+</form>
 {% endcomponent wb_resources %}
 {# The message the cell leaves in a channel, with its buttons to write to the
    cell, to write without a name, and to see the resources. Its text is picked
    among the bot's own, shown as the bot posts them, or written by the cell.
    `panel`: the `Panel` of `pages/dashboard/staff/wellbeing/resources.rs`. #}
-{% component wb_report_panel(panel, api: string, text) %}
-<section class="wb-block"
-         id="wb-panel"
-         data-api="{{ api }}/report-panel"
-         data-posted="{{ text.toast_wb_panel_posted }}"
-         data-failed="{{ text.toast_wb_update_failed }}">
+{% component wb_report_panel(panel, here: string, text, @csrf_token: string) %}
+<form class="wb-block"
+      id="wb-panel"
+      method="post"
+      action="{{ here }}/panel"
+      hx-post="{{ here }}/panel"
+      hx-sync="this:drop"
+      hx-disabled-elt="find button[type=submit]"
+      data-asks-bot>
+    <input type="hidden" name="runique_form" value="help_panel">
+    {% csrf %}
     <div>
         <h3>
             {{ <icon name="message-square" size={16} /> }}{{ text.wb_panel_title }}
@@ -109,6 +138,9 @@
     {% else %}
         {% if panel.texts %}
             <div class="wb-panel__texts">
+                {% for written in panel.texts %}
+                    {% if loop.first %}<input type="hidden" name="template" value="{{ written.id }}">{% endif %}
+                {% endfor %}
                 <p class="wb-label">{{ text.wb_panel_template }}</p>
                 <div class="wb-reasons wb-reasons--row"
                      role="group"
@@ -131,6 +163,7 @@
                               name="text"
                               rows="5"
                               maxlength="{{ panel.longest }}"
+                              disabled
                               aria-label="{{ text.wb_panel_custom_label }}"></textarea>
                     <p class="wb-note">{{ text.wb_panel_custom_hint }}</p>
                 </div>
@@ -147,15 +180,15 @@
         <div class="wb-panel__post">
             <label class="wb-panel__channel">
                 <span class="wb-label">{{ text.wb_panel_channel }}</span>
-                <select class="input" name="channel">
+                <select class="input" name="channelId">
                     <option value="">{{ text.wb_panel_channel_ph }}</option>
                     {% for channel in panel.channels %}<option value="{{ channel.id }}">{{ channel.name }}</option>{% endfor %}
                 </select>
             </label>
-            <button class="btn btn-primary" type="button" data-does="panel-post" disabled>
+            <button class="btn btn-primary" type="submit" disabled>
                 {{ <icon name="send" size={15} /> }}{{ text.wb_panel_publish }}
             </button>
         </div>
     {% endif %}
-</section>
+</form>
 {% endcomponent wb_report_panel %}

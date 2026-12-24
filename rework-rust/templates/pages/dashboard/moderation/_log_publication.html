@@ -1,0 +1,118 @@
+{# Where the bot writes its logs: `logs.publication`, the `Publication` of
+   `pages/dashboard/moderation/discord_logs/event_routing.rs`. #}
+{% set content = logs.publication %}
+<form class="stack"
+      method="post"
+      action="{{ content.action }}"
+      hx-post="{{ content.action }}"
+      hx-disabled-elt="find button[type=submit]"
+      data-saved="{{ text.audit_saved }}"
+      data-unsaved="{{ content.unsaved }}"
+      data-unsaved-leave="{{ text.banner_unsaved_leave }}"
+      data-guards>
+    {% for error in content.form.form_errors %}{{ <callout text={error} level="danger" /> }}{% endfor %}
+    {# Every field is written: the first brings the token, the last the trap for robots. #}
+    {% <section_card title={text.lg_page_title} icon="settings"> %}
+    <div class="field-pair">
+        {% <field id="id_log_places-log_channel_id" label={text.lg_default_channel}> %}
+        <div class="searchable-select bare-fields">{% form.content.log_channel_id %}</div>
+        <p class="field__hint" id="log-channel-help">{{ text.lg_default_channel_desc }}</p>
+        {% </field> %}
+        <div class="field">
+            {% form.content.ignored_channels %}
+            <p class="field__hint" id="log-ignored-help">{{ text.lg_ignored_channels_desc }}</p>
+        </div>
+    </div>
+    <div class="form-buttons">
+        {{ <button label={text.common_save} kind="submit" variant="primary" size="sm" icon="check" /> }}
+    </div>
+    {% </section_card> %}
+</form>
+{% if content.rights %}
+    {% <section_card flush={true}> %}{{ <role_rights rights={content.rights} /> }}{% </section_card> %}
+{% endif %}
+<div class="log-intro">
+    <div>
+        <h2>{{ text.lg_per_event_config }}</h2>
+        <p>{{ text.lg_per_event_desc }}</p>
+    </div>
+</div>
+{% if not content.events %}
+    {% <section_card flush={true}> %}{{ <empty_state title={logs.failure} icon="list" /> }}{% </section_card> %}
+{% else %}
+    {% set events = content.events %}
+    <div class="stack" data-event-routing>
+        <div class="routing-filters">
+            <p role="status">
+                <b data-summary="{{ events.summary }}"></b><span data-dedicated="{{ events.dedicated }}" hidden></span>
+            </p>
+            <input class="input"
+                   type="search"
+                   data-searches
+                   placeholder="{{ text.lg_routing_search_ph }}"
+                   aria-label="{{ text.lg_routing_search }}">
+            <div class="filters"
+                 role="group"
+                 aria-label="{{ text.lg_routing_filter }}">
+                <button class="filters__link"
+                        type="button"
+                        data-shows="all"
+                        aria-current="true">
+                    {{ text.lg_filter_all }}<span class="filters__count"></span>
+                </button>
+                <button class="filters__link" type="button" data-shows="on">
+                    {{ text.lg_filter_on }}<span class="filters__count"></span>
+                </button>
+                <button class="filters__link" type="button" data-shows="off">
+                    {{ text.lg_filter_off }}<span class="filters__count"></span>
+                </button>
+                <button class="filters__link" type="button" data-shows="dedicated">
+                    {{ text.lg_filter_dedicated }}<span class="filters__count"></span>
+                </button>
+            </div>
+        </div>
+        <template data-channels>
+            {% for channel in content.channels %}<option value="{{ channel.id }}">{{ channel.name }}</option>{% endfor %}
+        </template>
+        {# The buttons that try a kind of event send this one: nothing is drawn again. #}
+        {{ <action_form id="log-tests" address={content.action ~ "/events"} target="this" swap="none" asks_bot={true} hidden={true} /> }}
+        <form class="stack"
+              method="post"
+              action="{{ content.action }}/events"
+              hx-post="{{ content.action }}/events"
+              hx-disabled-elt="find button[type=submit]:not([form])"
+              data-asks-bot
+              data-saved="{{ text.lg_events_saved }}"
+              data-unsaved="{{ content.unsaved }}"
+              data-unsaved-leave="{{ text.banner_unsaved_leave }}"
+              data-guards>
+            {% form.events.runique_form %}{% form.events.csrf_token %}
+            <div class="log-halves">
+                {% for group in events.groups %}
+                    <div data-events>
+                        {% set actions -%}
+                            <button class="btn btn-ghost btn-sm" type="button" data-turns="on">{{ text.lg_cat_enable_all }}</button>
+                            <button class="btn btn-ghost btn-sm" type="button" data-turns="off">{{ text.lg_cat_disable_all }}</button>
+                        {%- endset %}
+                        {% <section_card title={group.label} icon={group.icon} actions={actions} flush={true}> %}
+                        <p class="routing-count" data-count="{{ group.count }}"></p>
+                        <ul class="routing">
+                            {% for event in group.events %}
+                                {{ <log_event_row event={event} usual={events.usual} tests={content.action ~ "/events/" ~ event.kind ~ "/test"} text={text} /> }}
+                            {% endfor %}
+                        </ul>
+                        {% </section_card> %}
+                    </div>
+                {% endfor %}
+            </div>
+            <div data-no-match hidden>
+                {% <section_card flush={true}> %}{{ <empty_state
+                    title={text.lg_no_match}
+                    description={text.lg_no_match_hint}
+                    icon="search-x"
+                /> }}{% </section_card> %}
+            </div>
+            {{ <save_bar label={text.common_save} refused={text.common_reason_no_permission} may_save={true} /> }}
+        </form>
+    </div>
+{% endif %}

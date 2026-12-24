@@ -6,21 +6,44 @@ const KEY = 'kotbo.analytics.chart';
 const DRAWN = ['step', 'view', 'smooth', 'forecast'];
 const SWIPE = 50;
 
-for (const hero of document.querySelectorAll('.chart-card__hero')) {
+const WINDOW = '[data-sheet-window]';
+
+function swipeMeasures(hero) {
+  if (hero.dataset.isDressed !== undefined) return;
+  hero.dataset.isDressed = '';
   let start;
   hero.addEventListener('touchstart', ({ touches }) => { start = touches[0].clientX; }, { passive: true });
   hero.addEventListener('touchend', ({ changedTouches }) => {
     const moved = changedTouches[0].clientX - start;
     const next = moved < -SWIPE ? hero.dataset.swipeAfter : moved > SWIPE ? hero.dataset.swipeBefore : '';
-    if (next) location.assign(next);
+    if (!next) return;
+    if (hero.closest(WINDOW)) hero.dispatchEvent(new CustomEvent('sheet:open', { bubbles: true, detail: { address: next } }));
+    else location.assign(next);
   });
 }
+document.querySelectorAll('.chart-card__hero').forEach(swipeMeasures);
+document.addEventListener('kotbo:added', ({ target }) => target.querySelectorAll('.chart-card__hero').forEach(swipeMeasures));
 
 function lastDrawn() {
   try {
     return JSON.parse(localStorage.getItem(KEY) ?? '{}');
   } catch {
     return {};
+  }
+}
+
+/** Remembers how the address draws the card. */
+function keepDrawn(params) {
+  const drawn = {
+    step: params.get('step') ?? 'auto',
+    view: params.get('view') ?? 'line',
+    smooth: params.get('smooth') === '1',
+    forecast: params.get('forecast') === '1',
+  };
+  try {
+    localStorage.setItem(KEY, JSON.stringify(drawn));
+  } catch {
+    // No storage, as in private browsing: kept for the visit.
   }
 }
 
@@ -37,17 +60,12 @@ function followChart() {
     if (DRAWN.some((name) => params.has(name))) location.replace(`${location.pathname}?${params}`);
     return;
   }
-  const drawn = {
-    step: params.get('step') ?? 'auto',
-    view: params.get('view') ?? 'line',
-    smooth: params.get('smooth') === '1',
-    forecast: params.get('forecast') === '1',
-  };
-  try {
-    localStorage.setItem(KEY, JSON.stringify(drawn));
-  } catch {
-    // No storage, as in private browsing: kept for the visit.
-  }
+  keepDrawn(params);
 }
 
-if (document.querySelector('[data-keeps-chart]')) followChart();
+// The address of the page says nothing of a card in a window over it.
+if ([...document.querySelectorAll('[data-keeps-chart]')].some((card) => !card.closest(WINDOW))) followChart();
+// Drawn again by htmx, at the address picked.
+document.addEventListener('kotbo:added', ({ target }) => {
+  if (target.querySelector('[data-keeps-chart]') && !target.closest(WINDOW)) keepDrawn(new URLSearchParams(location.search));
+});

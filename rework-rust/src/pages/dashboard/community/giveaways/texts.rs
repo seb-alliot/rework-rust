@@ -94,6 +94,8 @@ pub const TEXTS: &[&str] = &[
     "giv_cfg_participation_desc",
     "giv_cfg_participation_title",
     "giv_cfg_preset_apply",
+    "giv_cfg_preset_confirm_delete_desc",
+    "giv_cfg_preset_confirm_delete_title",
     "giv_cfg_preset_delete",
     "giv_cfg_preset_has_template",
     "giv_cfg_preset_name_label",

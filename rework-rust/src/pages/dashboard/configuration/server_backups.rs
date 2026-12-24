@@ -1,26 +1,36 @@
 //! `/dashboard/{guild_id}/backups`: the copies of the server's roles, channels
 //! and settings. What is being written is in the address (`?new=1`, `?import=1`).
-use runique::{axum::extract::rejection::QueryRejection, prelude::*};
+use runique::{
+    axum::extract::rejection::QueryRejection,
+    http::request::Request as Page,
+    prelude::{
+        serde_json::{Value, json},
+        *,
+    },
+    success,
+};
 
 use crate::common::response::Failure;
+use crate::formulaires::server_backups::{ImportedBackup, MESSAGES, NewBackup, PARTS};
 use crate::guild::backups;
-use crate::pages::dashboard::shared::route_answers::read_long_answer;
+use crate::pages::dashboard::shared::route_answers::{
+    path_with, read_long_answer, read_long_answer_or_say,
+};
 use crate::pages::dashboard::{
     layout::page_frame,
     shared::{
-        form_choices::SelectOption,
-        member_visit::Visit,
+        htmx_forms::{check_action, is_from_htmx, moved_to, refused, saying},
+        member_visit::{Visit, render_page},
         page_links::link_to,
+        refusal_texts,
         translated_texts::{Texts, day, decimal, number, text, text_with, texts},
     },
 };
 
 const TEMPLATE: &str = "pages/dashboard/configuration/server_backups.html";
+/// What the buttons and the form change, for htmx.
+const PART: &str = "pages/dashboard/configuration/_server_backups_content.html";
 const PATH: &str = "/backups";
-/// The bot's own limit.
-const LONGEST_NAME: u32 = 100;
-const DAYS_OF_MESSAGES: [u32; 7] = [1, 3, 7, 15, 30, 60, 90];
-const USUAL_DAYS: u32 = 15;
 
 const TEXTS: &[&str] = &[
     "backups_create_modal_title",
@@ -31,12 +41,10 @@ const TEXTS: &[&str] = &[
     "backups_empty_title",
     "backups_export_btn",
     "backups_field_desc",
-    "backups_field_desc_ph",
     "backups_field_file",
     "backups_field_include",
     "backups_field_name",
     "backups_field_name_optional",
-    "backups_field_name_ph",
     "backups_import_modal_title",
     "backups_import_section_btn",
     "backups_import_section_desc",
@@ -49,27 +57,22 @@ const TEXTS: &[&str] = &[
     "backups_page_title",
     "backups_preset_badge",
     "backups_restore_btn",
-    "backups_restore_toast",
     "common_cancel",
     "common_delete",
     "common_error_occurred",
     "common_reason_no_permission",
 ];
 
-/// What a new backup holds besides the messages, by the bot's names.
-const PARTS: [(&str, &str); 6] = [
-    ("includeMembers", "backups_opt_members"),
-    ("includeRoles", "backups_opt_roles"),
-    ("includeChannels", "backups_opt_channels"),
-    ("includeEmojis", "backups_opt_emojis"),
-    ("includeStickers", "backups_opt_stickers"),
-    ("includeKotbo", "backups_opt_kotbo"),
-];
-
 #[derive(Default, Deserialize)]
 pub struct Asked {
     new: Option<String>,
     import: Option<String>,
+}
+
+/// The form that was refused, drawn again with what it says.
+enum Sent {
+    New(NewBackup),
+    Import(ImportedBackup),
 }
 
 /// A backup, as the bot answers it. Its content, which can be heavy, isn't read.
@@ -104,12 +107,12 @@ struct Backup {
 struct BackupsPage {
     may_manage: bool,
     address: String,
+    /// Of the exports, which the browser downloads from the bot.
     api: String,
     /// `None` when the bot doesn't answer.
     backups: Option<Vec<Card>>,
-    form: Option<Form>,
-    is_importing: bool,
-    longest_name: u32,
+    editor: Option<Editor>,
+    import: Option<ImportedBackup>,
     text: Texts,
 }
 
@@ -135,28 +138,153 @@ struct Fact {
     label: String,
 }
 
+/// The backup being asked for.
 #[derive(Serialize)]
-struct Form {
+struct Editor {
+    form: NewBackup,
+    has_messages: bool,
     parts: Vec<Part>,
-    days: Vec<SelectOption>,
 }
 
 #[derive(Serialize)]
 struct Part {
     name: &'static str,
     label: String,
+    is_held: bool,
 }
 
 pub async fn backups(
     Extension(engine): Extension<AEngine>,
     asked: Result<Query<Asked>, QueryRejection>,
     visit: Visit,
+    request: Page,
 ) -> Result<Response, Failure> {
     let Query(asked) = asked.unwrap_or_default();
+    show(&engine, &visit, request, &asked, None).await
+}
+
+/// `POST /backups`: the bot reads the server on Discord and copies it.
+pub async fn create_backup(
+    Extension(engine): Extension<AEngine>,
+    visit: Visit,
+    request: Page,
+) -> Result<Response, Failure> {
+    let asked = Asked {
+        new: Some(String::new()),
+        import: None,
+    };
+    let sent = request.form::<NewBackup>(NewBackup::NAME);
+    let mut form = match ValidationForm::try_form(sent, &request).await {
+        Ok(form) => form.into_form(),
+        Err(form) => return show(&engine, &visit, request, &asked, Some(Sent::New(form))).await,
+    };
+    if let Err(refusal) = visit.send_to_bot(Method::POST, PATH, &form.body()).await {
+        form.forms_mut().errors.push(refusal_texts::why(refusal));
+        return show(&engine, &visit, request, &asked, Some(Sent::New(form))).await;
+    }
+    done(&engine, &visit, request, None).await
+}
+
+/// `POST /backups/import`: an exported copy, which the bot checks then keeps.
+pub async fn import_backup(
+    Extension(engine): Extension<AEngine>,
+    visit: Visit,
+    request: Page,
+) -> Result<Response, Failure> {
+    let asked = Asked {
+        new: None,
+        import: Some(String::new()),
+    };
+    let sent = request.form::<ImportedBackup>(ImportedBackup::NAME);
+    let form = match ValidationForm::try_form(sent, &request).await {
+        Ok(form) => form.into_form(),
+        Err(form) => {
+            return show(&engine, &visit, request, &asked, Some(Sent::Import(form))).await;
+        }
+    };
+    let path = format!("{PATH}/import");
+    if let Err(refusal) = visit.send_to_bot(Method::POST, &path, &form.body()).await {
+        // The form stays as it is: the browser would forget the file it picked.
+        let failure = Failure::refused(refusal.status, &refusal_texts::why(refusal));
+        let page = format!("{}?import=1", link_to(visit.guild_id(), PATH));
+        return Ok(refused(&request, failure, &page).await);
+    }
+    done(&engine, &visit, request, None).await
+}
+
+/// `POST /backups/{backup_id}/{change}`: `restore`, which the bot does, or
+/// `delete`.
+pub async fn change_backup(
+    Extension(engine): Extension<AEngine>,
+    visit: Visit,
+    request: Page,
+) -> Result<Response, Failure> {
+    check_action(&request).await?;
+    let id = request.get_path("backup_id").unwrap_or_default();
+    let (changed, said) = match request.get_path("change") {
+        Some("restore") => {
+            let path = format!("{PATH}/{}/restore", urlencoding::encode(id));
+            let answer = visit.send_to_bot(Method::POST, &path, &json!({})).await;
+            let changed = answer
+                .map(|_| ())
+                .map_err(|refusal| Failure::refused(refusal.status, &refusal_texts::why(refusal)));
+            (changed, Some(text("backups_restore_toast")))
+        }
+        Some("delete") => {
+            let remove = backups::remove(
+                visit.engine(),
+                visit.member.clone(),
+                path_with("backup_id", id)?,
+            );
+            let changed = read_long_answer_or_say::<Value>(remove)
+                .await
+                .map(|_| ())
+                .map_err(|why| Failure::refused(StatusCode::BAD_REQUEST, &why));
+            (changed, None)
+        }
+        _ => return Ok(StatusCode::NOT_FOUND.into_response()),
+    };
+    if let Err(failure) = changed {
+        let page = link_to(visit.guild_id(), PATH);
+        return Ok(refused(&request, failure, &page).await);
+    }
+    done(&engine, &visit, request, said).await
+}
+
+/// The backups as they are then, with what there is to say.
+async fn done(
+    engine: &AEngine,
+    visit: &Visit,
+    request: Page,
+    said: Option<String>,
+) -> Result<Response, Failure> {
+    let address = link_to(visit.guild_id(), PATH);
+    if !is_from_htmx(&request.headers) {
+        if let Some(said) = said {
+            success!(request.notices => said);
+        }
+        return Ok(Redirect::to(&address).into_response());
+    }
+    let part = show(engine, visit, request, &Asked::default(), None).await?;
+    let part = moved_to(part, &address);
+    Ok(match said {
+        Some(said) => saying(part, &said),
+        None => part,
+    })
+}
+
+/// The page, or its part for htmx. `sent`: what was refused.
+async fn show(
+    engine: &AEngine,
+    visit: &Visit,
+    request: Page,
+    asked: &Asked,
+    sent: Option<Sent>,
+) -> Result<Response, Failure> {
     let (shell, backups, zone) = tokio::join!(
-        page_frame::load(&engine, &visit.member, PATH),
+        page_frame::load(engine, &visit.member, PATH),
         read_long_answer::<Vec<Backup>>(backups::read(visit.engine(), visit.member.clone())),
-        visit.timezone(&engine),
+        visit.timezone(engine),
     );
     let Some((shell, _)) = shell? else {
         return Ok(StatusCode::NOT_FOUND.into_response());
@@ -164,6 +292,21 @@ pub async fn backups(
     let zone = zone?;
     let id = visit.guild_id();
     let may_write = backups.is_some();
+    let (sent_new, sent_import) = match sent {
+        Some(Sent::New(form)) => (Some(form), None),
+        Some(Sent::Import(form)) => (None, Some(form)),
+        None => (None, None),
+    };
+    let import = (may_write && asked.import.is_some()).then(|| {
+        sent_import.unwrap_or_else(|| request.form::<ImportedBackup>(ImportedBackup::NAME))
+    });
+    let editor = (may_write && asked.new.is_some()).then(|| {
+        Editor::around(sent_new.unwrap_or_else(|| {
+            let mut form = request.form::<NewBackup>(NewBackup::NAME);
+            form.show_usual();
+            form
+        }))
+    });
     let page = BackupsPage {
         may_manage: visit.member.access.can_manage_settings(),
         address: link_to(id, PATH),
@@ -177,12 +320,16 @@ pub async fn backups(
                 })
                 .collect()
         }),
-        is_importing: may_write && asked.import.is_some(),
-        form: (may_write && asked.new.is_some()).then(Form::empty),
-        longest_name: LONGEST_NAME,
+        import,
+        editor,
         text: texts(TEXTS),
     };
-    Ok(visit.show(TEMPLATE, &shell, "backups", &page).await)
+    let (template, shell) = if is_from_htmx(&request.headers) {
+        (PART, None)
+    } else {
+        (TEMPLATE, Some(&shell))
+    };
+    Ok(render_page(request, template, shell, "backups", &page))
 }
 
 impl Backup {
@@ -243,27 +390,19 @@ impl Backup {
     }
 }
 
-impl Form {
-    fn empty() -> Self {
+impl Editor {
+    fn around(form: NewBackup) -> Self {
         Self {
+            has_messages: form.holds(MESSAGES),
             parts: PARTS
                 .iter()
-                .map(|(name, label)| Part {
+                .map(|(name, _, label)| Part {
                     name,
                     label: text(label),
+                    is_held: form.holds(name),
                 })
                 .collect(),
-            days: DAYS_OF_MESSAGES
-                .iter()
-                .map(|days| SelectOption {
-                    value: days.to_string(),
-                    label: text_with(
-                        "backups_messages_days_option",
-                        &[("count", &days.to_string())],
-                    ),
-                    picked: *days == USUAL_DAYS,
-                })
-                .collect(),
+            form,
         }
     }
 }

@@ -1,0 +1,25 @@
+{# `logs`: a `DiscordLogsPage` of `pages/dashboard/moderation/discord_logs/mod.rs`.
+   What the tabs, the filters and the forms change: alone when htmx asks. #}
+{% set text = logs.text %}
+{% if logs.is_off %}
+    {{ <module_off title={text.mp_module_off_title} action={text.nav_modules} modules={logs.modules} /> }}
+{% else %}
+    <div class="stack"
+         id="discord-logs"
+         data-page-part
+         hx-target="this"
+         hx-swap="outerHTML show:none">
+        <div hx-boost="true">{{ <page_tabs label={text.lg_page_title} tabs={logs.tabs} /> }}</div>
+        {% if logs.journal %}
+            {{ <journal_table table={logs.journal} /> }}
+        {% elif logs.changes %}
+            {% include "pages/dashboard/moderation/_structural_changes.html" %}
+        {% elif logs.publication %}
+            {% include "pages/dashboard/moderation/_log_publication.html" %}
+        {% elif logs.automod %}
+            <div class="stack" hx-boost="true">{{ <automod_triggers content={logs.automod} text={text} /> }}</div>
+        {% else %}
+            {% <section_card flush={true}> %}{{ <empty_state title={logs.failure} icon="list" /> }}{% </section_card> %}
+        {% endif %}
+    </div>
+{% endif %}

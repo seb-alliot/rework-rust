@@ -31,6 +31,8 @@ model! {
         // ID du salon/thread associé
         discord_channel_id: text [nullable],
         is_temp_channel: bool [default: true],
+        // "The call starts" DM sent; back to null when the date changes.
+        start_notified_at: timestamp [nullable],
 
         created_at: timestamp [auto_now],
         updated_at: timestamp [auto_now_update],

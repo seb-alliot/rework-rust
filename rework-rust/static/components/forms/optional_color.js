@@ -9,7 +9,7 @@ function show(field) {
   reset.hidden = !picked.value;
 }
 
-for (const field of document.querySelectorAll('.optional-color')) {
+function dress(field) {
   const [color, picked, reset] = partsOf(field);
   color.addEventListener('input', () => {
     picked.value = color.value;
@@ -22,4 +22,7 @@ for (const field of document.querySelectorAll('.optional-color')) {
     field.dispatchEvent(new Event('change', { bubbles: true }));
   });
 }
+document.querySelectorAll('.optional-color').forEach(dress);
+// A form htmx replaced.
+document.addEventListener('kotbo:replaced', ({ target }) => target.querySelectorAll('.optional-color').forEach(dress));
 document.addEventListener('kotbo:filled', ({ target }) => target.querySelectorAll('.optional-color').forEach(show));

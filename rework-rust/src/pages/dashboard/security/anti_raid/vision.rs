@@ -94,8 +94,6 @@ pub struct Panel {
     lists: Vec<ListRow>,
     can_create: bool,
     create_placeholder: String,
-    /// What to say once a list is made, read in the answer.
-    created: String,
     /// The list opened, with its images; `None` before one is.
     opened: Option<Opened>,
 }
@@ -149,6 +147,8 @@ struct ListRow {
 
 #[derive(Serialize)]
 struct Opened {
+    /// As in the address: `server` for the server's catalog.
+    id: String,
     /// `null` for the server's catalog, as the bot takes it.
     list_id: String,
     title: String,
@@ -163,7 +163,8 @@ struct ImageCard {
     thumb: String,
     origin: String,
     is_allowed: bool,
-    flip: String,
+    /// The status its button gives it.
+    flip: &'static str,
     flip_label: String,
 }
 
@@ -260,7 +261,6 @@ impl Panel {
             } else {
                 "vis_max_lists"
             }),
-            created: text_with("vis_list_created", &[("name", "{list.name}")]),
             lists: overview
                 .lists
                 .iter()
@@ -289,6 +289,7 @@ impl Panel {
                     } else {
                         json!(id).to_string()
                     },
+                    id,
                 }
             }),
         }
@@ -386,7 +387,7 @@ impl ImageCard {
             ),
             name: image.filename.unwrap_or_else(|| text("vis_unnamed")),
             thumb: image.thumb.unwrap_or_default(),
-            flip: json!({ "status": if is_allowed { "BLOCKED" } else { "ALLOWED" } }).to_string(),
+            flip: if is_allowed { "BLOCKED" } else { "ALLOWED" },
             flip_label: text(if is_allowed { "vis_ban" } else { "vis_allow" }),
             is_allowed,
             id: image.id,

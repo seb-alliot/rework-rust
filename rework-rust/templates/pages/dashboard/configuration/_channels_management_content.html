@@ -1,0 +1,48 @@
+{# `channels`: a `ChannelsPage` of
+   `pages/dashboard/configuration/channels_management/mod.rs`. What the tabs, the
+   buttons and the forms change: alone when htmx asks. #}
+{% set text = channels.text %}
+{% set may_manage = channels.may_manage %}
+{% set home = channels.home %}
+{% set forms = channels.forms %}
+<div id="channels-management"
+     data-page-part
+     hx-target="this"
+     hx-swap="outerHTML show:none">
+{{ <page_header title={text.cm_page_label} description={text.cm_page_description} /> }}
+{% if channels.is_off %}
+    {{ <module_off title={text.mp_module_off_title} action={text.nav_modules} modules={channels.modules} /> }}
+{% else %}
+    <div class="stack channels"
+         data-reasons="{{ channels.reasons | json_encode }}"
+         hx-boost="true">
+        {{ <page_tabs label={text.cm_page_label} tabs={channels.tabs} /> }}
+        {% if channels.by_channel %}
+            {{ <channel_list list={channels.by_channel} home={home} forms={forms} may_manage={may_manage} text={text} /> }}
+        {% elif channels.auto_threads or channels.thread_panels %}
+            {% if channels.auto_threads %}
+                {{ <auto_threads threads={channels.auto_threads} forms={forms} unsaved={channels.unsaved} may_manage={may_manage} text={text} /> }}
+            {% else %}
+                {{ <channels_unread title={text.cm_config_load_failed} retry={text.common_refresh} address={channels.address} /> }}
+            {% endif %}
+            {% if channels.thread_panels %}
+                {{ <thread_panels panels={channels.thread_panels} forms={forms} unsaved={channels.unsaved} may_manage={may_manage} text={text} /> }}
+            {% else %}
+                {{ <channels_unread title={text.cm_config_load_failed} retry={text.common_refresh} address={channels.address} /> }}
+            {% endif %}
+        {% elif channels.pinned %}
+            {{ <pinned_messages pinned={channels.pinned} home={home} address={channels.address} forms={forms} unsaved={channels.unsaved} may_manage={may_manage} text={text} /> }}
+        {% elif channels.counters %}
+            {{ <server_counters counters={channels.counters} home={home} address={channels.address} forms={forms} unsaved={channels.unsaved} may_manage={may_manage} text={text} /> }}
+        {% elif channels.temp_voice %}
+            {{ <temp_voice temp={channels.temp_voice} home={home} address={channels.address} forms={forms} unsaved={channels.unsaved} may_manage={may_manage} text={text} /> }}
+        {% elif channels.access %}
+            {{ <access_requests access={channels.access} address={channels.address} forms={forms} may_manage={may_manage} text={text} /> }}
+        {% elif channels.honeypot %}
+            {{ <honeypot_settings honeypot={channels.honeypot} address={channels.address} forms={forms} may_manage={may_manage} text={text} /> }}
+        {% else %}
+            {{ <channels_unread title={text.cm_config_load_failed} retry={text.common_refresh} address={channels.address} /> }}
+        {% endif %}
+    </div>
+{% endif %}
+</div>

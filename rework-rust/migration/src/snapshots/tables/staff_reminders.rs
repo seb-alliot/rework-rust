@@ -19,6 +19,8 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
                     .col(ColumnDef::new(Alias::new("message")).string().not_null())
                     .col(ColumnDef::new(Alias::new("targetTime")).date_time().not_null())
                     .col(ColumnDef::new(Alias::new("fired")).boolean().not_null().default(false))
+                    .col(ColumnDef::new(Alias::new("repeat")).string().null())
+                    .col(ColumnDef::new(Alias::new("repeatFrom")).date_time().null())
                     .col(ColumnDef::new(Alias::new("createdAt")).date_time().not_null().default(Expr::current_timestamp()))
                     .col(ColumnDef::new(Alias::new("updatedAt")).date_time().not_null().default(Expr::current_timestamp()))
                     .col(ColumnDef::new(Alias::new("taskId")).string().null())

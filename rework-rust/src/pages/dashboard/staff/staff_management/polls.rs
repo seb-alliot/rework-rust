@@ -1,7 +1,6 @@
 //! What the staff is asked. Votes weigh; the results wait for the member's own,
 //! not to sway it.
 use chrono_tz::Tz;
-use runique::prelude::serde_json::json;
 use runique::prelude::*;
 
 use super::{
@@ -15,6 +14,8 @@ use crate::pages::dashboard::shared::translated_texts::{
 };
 
 const OPEN: &str = "open";
+/// Where a new poll is shown.
+pub const OPEN_ONES: &str = "filter=open";
 const CLOSED: &str = "closed";
 
 /// As `components/staff/polls.html` takes it.
@@ -50,9 +51,8 @@ struct End {
 
 #[derive(Serialize)]
 struct Choice {
+    id: String,
     text: String,
-    /// What a vote for it sends.
-    vote: String,
     is_mine: bool,
     /// Its share, once shown.
     share: Option<Share>,
@@ -67,11 +67,6 @@ struct Share {
 
 pub fn open(polls: &[Poll]) -> usize {
     polls.iter().filter(|poll| !poll.is_closed()).count()
-}
-
-/// Where a new poll is shown.
-pub fn open_ones(guild_id: &str) -> String {
-    address(guild_id, Tab::Polls, &[("filter", OPEN)])
 }
 
 impl PollList {
@@ -147,8 +142,8 @@ impl Card {
                         0.0
                     };
                     Choice {
+                        id: option.id.clone(),
                         text: option.text.clone(),
-                        vote: json!({ "pollId": poll.id, "optionId": option.id }).to_string(),
                         is_mine: mine.is_some_and(|vote| vote.option_id == option.id),
                         share: is_shown.then(|| Share {
                             label: percent(part.round(), 0),

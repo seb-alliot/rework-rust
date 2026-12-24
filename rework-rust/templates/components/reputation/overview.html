@@ -8,18 +8,18 @@
     {% <callout
         title={text.rep_advice_no_tiers_title}
         text={text.rep_advice_no_tiers_desc}
-    > %}{{ <button
+    > %}<div hx-boost="true" hx-replace-url="true">{{ <button
         label={text.rep_advice_no_tiers_action}
         href={overview.tiers}
         icon="award"
         size="sm"
-    /> }}{% </callout> %}
+    /> }}</div>{% </callout> %}
 {% endif %}
 {% if overview.is_quiet %}
     {{ <callout title={text.rep_advice_quiet_title} text={text.rep_advice_quiet_desc} /> }}
 {% endif %}
 {% set periods -%}
-    {{ <filters label={text.rep_period_label} filters={overview.periods} /> }}
+    <div hx-boost="true" hx-replace-url="true">{{ <filters label={text.rep_period_label} filters={overview.periods} /> }}</div>
 {%- endset %}
 {% <section_card title={text.rep_ranking_title} icon="crown" actions={periods}> %}
 {% if overview.ranking %}
@@ -36,6 +36,7 @@
                 <b>+{{ one.points }}</b>
             <span class="reputation-ranking__buttons"><a class="btn btn-ghost btn-sm btn-icon"
    href="{{ one.history }}"
+   hx-boost="true" hx-replace-url="true"
    aria-label="{{ one.history_label }}"
    title="{{ one.history_label }}">{{ <icon name="clock" size={15} /> }}</a>
             {% if may_manage %}

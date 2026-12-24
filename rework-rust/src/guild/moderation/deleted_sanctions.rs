@@ -1,9 +1,7 @@
 //! `GET /api/dashboard/guilds/{guild_id}/sanctions/deleted`: the sanctions
 //! deleted that can still be restored, the latest first. For administrators
-//! only: the bin is there against an abuse of power.
-//!
-//! Deleting and restoring stay with the bot, which names the member on
-//! Discord.
+//! only: the bin is there against an abuse of power. `sanction_changes.rs` fills
+//! it and empties it.
 use runique::prelude::serde_json::{Value, json};
 use runique::prelude::*;
 

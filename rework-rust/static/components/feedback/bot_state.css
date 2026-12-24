@@ -1,0 +1,8 @@
+/* Under the top bar, and under the bars of the pages that stick there: their buttons
+   stay within reach. */
+.bot-state { position: sticky; top: 3.5rem; z-index: 9; }
+.bot-state .instance-blocked-banner { position: static; flex-wrap: wrap; align-items: center; }
+.bot-state .instance-blocked-banner > div { flex: 1; min-width: 0; }
+.bot-state__retry { flex: none; padding: 0.375rem 0.75rem; border: 1px solid color-mix(in srgb, var(--error-color) 30%, transparent); border-radius: 0.5rem; background: color-mix(in srgb, var(--error-color) 15%, transparent); color: #fee2e2; font: inherit; font-weight: 600; cursor: pointer; transition: background-color 0.15s ease; }
+.bot-state__retry:hover { background: color-mix(in srgb, var(--error-color) 25%, transparent); }
+.bot-state__retry:focus-visible { outline: 2px solid #fca5a5; outline-offset: 2px; }

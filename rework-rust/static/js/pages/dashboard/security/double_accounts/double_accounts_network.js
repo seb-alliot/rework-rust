@@ -4,10 +4,6 @@
 const SVG = 'http://www.w3.org/2000/svg';
 const [WIDTH, HEIGHT, CX, CY] = [800, 500, 400, 250];
 
-const root = document.querySelector('[data-network]');
-const svg = root.querySelector('.da-network__svg');
-const tip = root.querySelector('[data-tip]');
-const { nodes: shownNodes, links } = JSON.parse(root.querySelector('[data-network-data]').textContent);
 const say = (text, values) => text.replace(/\{(\w+)\}/g, (_, key) => values[key] ?? '');
 const made = (tag, attributes = {}, parent = null) => {
   const element = document.createElementNS(SVG, tag);
@@ -21,6 +17,13 @@ const html = (tag, className, text) => {
   if (text !== undefined) element.textContent = text;
   return element;
 };
+
+// The map shown, `null` out of its tab.
+let root = null;
+let svg;
+let tip;
+let shownNodes = [];
+let links = [];
 
 let nodes = [];
 let byId = new Map();
@@ -151,6 +154,8 @@ function render() {
 }
 
 function tick() {
+  // Another tab took its place.
+  if (!root.isConnected) running = false;
   if (!running) return;
   step();
   render();
@@ -168,19 +173,35 @@ function start() {
   }
 }
 
-svg.addEventListener('pointermove', (event) => {
+function drag(event) {
   if (!dragged) return;
   const box = svg.getBoundingClientRect();
   dragged.x = ((event.clientX - box.left) / box.width) * WIDTH;
   dragged.y = ((event.clientY - box.top) / box.height) * HEIGHT;
   dragged.vx = 0;
   dragged.vy = 0;
-});
-for (const type of ['pointerup', 'pointercancel', 'pointerleave']) svg.addEventListener(type, () => { dragged = null; });
-root.querySelector('[data-reorganize]').addEventListener('click', start);
-// The layout stops while the tab is hidden, and goes on when it comes back.
+}
+
+/** Draws the map of `within`, a tab just shown. */
+function open(within) {
+  const found = within.querySelector('[data-network]');
+  if (!found || found === root) return;
+  root = found;
+  dragged = null;
+  svg = root.querySelector('.da-network__svg');
+  tip = root.querySelector('[data-tip]');
+  ({ nodes: shownNodes, links } = JSON.parse(root.querySelector('[data-network-data]').textContent));
+  svg.addEventListener('pointermove', drag);
+  for (const type of ['pointerup', 'pointercancel', 'pointerleave']) svg.addEventListener(type, () => { dragged = null; });
+  root.querySelector('[data-reorganize]').addEventListener('click', start);
+  start();
+}
+
+// The layout stops while the page is hidden, and goes on when it comes back.
 document.addEventListener('visibilitychange', () => {
-  running = !document.hidden && nodes.length > 0;
-  if (running) requestAnimationFrame(tick);
+  const isGoing = running;
+  running = !document.hidden && nodes.length > 0 && Boolean(root?.isConnected);
+  if (running && !isGoing) requestAnimationFrame(tick);
 });
-start();
+document.addEventListener('kotbo:added', ({ target }) => open(target));
+open(document);

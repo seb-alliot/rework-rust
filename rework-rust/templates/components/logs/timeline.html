@@ -1,0 +1,107 @@
+{# What happened, day by day. `days`: a list of `{key, title, count, more, entries}`,
+   `count` with its unit, `more` being `lgj_show_more` filled when it has over six entries,
+   those after the sixth hidden until then. `more`: `{address, label}`, `lgj_more_days`
+   filled, for the days before, or none; it answers with this component again.
+   An entry: `{id, address, is_on, time, actor, verb, target, detail, module, color,
+   module_href, module_label, channel, is_sensitive, is_undone}`; `address` answers with its
+   `log_detail`; `actor` and a member as a target: `{name, avatar_url, handle, boost}`,
+   `boost` being what `booster_badge` takes; `target.kind`: `member`, `role`, with its
+   `color`, or another. #}
+{% component logs_days(days, more, text) %}
+<div class="logs-days">
+    <div class="logs-card" hx-target="#log-detail" hx-swap="innerHTML show:none" hx-replace-url="false">
+        {% for day in days %}
+            <section class="logs-day" data-logs-day>
+                <h3 class="logs-day__title"><b>{{ day.title }}</b><span>{{ day.count }}</span></h3>
+                <ul class="logs-day__entries">
+                    {% for entry in day.entries %}
+                        {% set is_folded = loop.index > 6 %}
+                        {{ <log_entry entry={entry} is_folded={is_folded} text={text} /> }}
+                    {% endfor %}
+                </ul>
+                {% if day.more %}<button class="logs-day__more" type="button" data-unfolds-day>{{ day.more }}</button>{% endif %}
+            </section>
+        {% endfor %}
+    </div>
+    {% if more %}
+        {# The days before take its place. #}
+        <div class="logs-days__next" data-page-part>
+            {{ <logs_skeleton label={text.lgj_loading_sr} /> }}
+            <button class="btn btn-primary btn-md"
+                    type="button"
+                    hx-get="{{ more.address }}"
+                    hx-target="closest .logs-days__next"
+                    hx-swap="outerHTML show:none"
+                    hx-replace-url="false"
+                    hx-disabled-elt="this"
+                    data-more-days><span class="logs-spin" aria-hidden="true"></span>{{ <icon name="chevron-down" size={16} /> }}{{ more.label }}</button>
+        </div>
+    {% endif %}
+</div>
+{% endcomponent logs_days %}
+{% component log_entry(entry, is_folded: bool, text) %}
+<li class="logs-entry{% if entry.is_undone %} logs-entry--undone{% endif %}" {% if is_folded %}data-folded hidden{% endif %}>
+    <button class="logs-entry__main" type="button" hx-get="{{ entry.address }}" aria-pressed="{{ entry.is_on }}" data-log-entry="{{ entry.id }}">
+        <span class="logs-entry__time">{{ entry.time }}</span>
+        {{ <log_avatar name={entry.actor.name} avatar_url={entry.actor.avatar_url or ""} /> }}
+        <span class="logs-entry__text">
+            <span class="logs-entry__line">
+                <b>{{ entry.actor.name }}</b> <span>· {{ entry.verb }}</span>
+                {% if entry.target %}
+                    <span aria-hidden="true">→</span>
+                    {% if entry.target.kind == "member" %}{{ <log_avatar name={entry.target.name} avatar_url={entry.target.avatar_url or ""} size="xs" /> }}{% endif %}
+                    <b>{{ entry.target.name }}</b>
+                {% endif %}
+            </span>
+            {% if entry.detail %}<span class="logs-entry__detail">{{ entry.detail }}</span>{% endif %}
+            <span class="logs-entry__under">
+                <span>{{ entry.time }}</span>
+                <span><i class="logs-dot" data-style="background: {{ entry.color }};" aria-hidden="true"></i>{{ entry.module }}</span>
+                {{ <log_tags entry={entry} text={text} /> }}
+            </span>
+        </span>
+        <span class="logs-entry__tags">{{ <log_tags entry={entry} text={text} /> }}</span>
+    </button>
+    {% if entry.target and entry.target.kind == "member" %}
+        <span class="logs-about"><span>{{ entry.target.handle or entry.target.name }}</span>{% if entry.target.boost %}{{ <booster_badge step={entry.target.boost.step} title={entry.target.boost.title} size={14} /> }}{% endif %}</span>
+    {% elif entry.target and entry.target.kind == "role" %}
+        <span class="logs-about logs-about--role"><i class="logs-dot" data-style="background: {{ entry.target.color }};" aria-hidden="true"></i><span>{{ entry.target.name }}</span></span>
+    {% elif entry.channel %}
+        <span class="logs-about"><span>{{ entry.channel }}</span></span>
+    {% else %}
+        <span class="logs-about logs-about--none" aria-hidden="true"></span>
+    {% endif %}
+    {% if entry.module_href %}
+        <a class="logs-module" href="{{ entry.module_href }}" aria-label="{{ entry.module_label }}" data-style="--module: {{ entry.color }};"><span>{{ entry.module }}</span>{{ <icon name="arrow-up-right" size={14} /> }}</a>
+    {% else %}
+        <span class="logs-module" data-style="--module: {{ entry.color }};"><span>{{ entry.module }}</span></span>
+    {% endif %}
+</li>
+{% endcomponent log_entry %}
+{% component log_tags(entry, text) %}
+{% if entry.is_undone %}<span class="logs-tag">{{ text.lgj_tag_undone }}</span>{% endif %}
+{% if entry.is_sensitive %}<span class="logs-tag logs-tag--warning">{{ text.lgj_tag_sensitive }}</span>{% endif %}
+{% endcomponent log_tags %}
+{# The picture of a member at the height of a line, the first letter of the name without one.
+   `size`: `xs`, `sm`, `md` or `lg`. #}
+{% component log_avatar(name: string, avatar_url: string = "", size: string = "md") %}
+{% if avatar_url %}
+    <img class="logs-avatar logs-avatar--{{ size }}" src="{{ avatar_url }}" alt="" loading="lazy" crossorigin="anonymous">
+{% else %}
+    <span class="logs-avatar logs-avatar--{{ size }}" aria-hidden="true">{{ name[:1] | upper }}</span>
+{% endif %}
+{% endcomponent log_avatar %}
+{# Shown in the place of what is being asked for (`data-page-part`). #}
+{% component logs_skeleton(label: string) %}
+<div class="logs-skeleton logs-card">
+    <span class="sr-only">{{ label }}</span>
+    <i class="logs-skeleton__title" aria-hidden="true"></i>
+    {% for line in [62, 48, 70, 40, 56, 66] %}
+        <div aria-hidden="true">
+            <i class="logs-skeleton__time"></i><i class="logs-skeleton__avatar"></i>
+            <span><i data-style="width: {{ line }}%;"></i><i data-style="width: {{ 28 + loop.index0 * 5 }}%;"></i></span>
+            <i class="logs-skeleton__module"></i>
+        </div>
+    {% endfor %}
+</div>
+{% endcomponent logs_skeleton %}

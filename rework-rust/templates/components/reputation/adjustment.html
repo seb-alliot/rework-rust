@@ -1,17 +1,25 @@
 {# Points given to a member, or taken: `adjustment.js` fills it with the one it is
    opened for, or lets them be looked for. `adjustment`: an `Adjustment` of
-   `pages/dashboard/community/reputation/mod.rs`. #}
-{% component reputation_adjustment(adjustment, api: string, text) %}
+   `pages/dashboard/community/reputation/mod.rs`. `target` and `select_oob`: the ids of
+   what the points change, when it isn't the whole part; the rest keeps its edits.
+   `changes_sheet`: it is in the sheet of a member. #}
+{% component reputation_adjustment(adjustment, address: string, text, target: string = "", select_oob: string = "", changes_sheet: bool = false, @csrf_token: string) %}
 {% set said = {"anyone": text.rep_adjust_subtitle, "add": text.rep_adjust_submit_add, "remove": text.rep_adjust_submit_remove, "addHint": text.rep_adjust_add_hint, "removeHint": text.rep_adjust_remove_hint} %}
 <dialog class="modal modal--sm"
         id="reputation-adjustment"
         aria-labelledby="reputation-adjustment-title"
-        data-changes-parts
         data-said="{{ said | json_encode }}">
-    <form data-writes="POST {{ api }}/adjustments"
-          data-nulls="reason"
-          data-tells-why
+    <form method="post"
+          action="{{ address }}"
+          hx-post="{{ address }}"
+          {% if target %}hx-target="{{ target }}" hx-select="{{ target }}"{% endif %}
+          {% if select_oob %}hx-select-oob="{{ select_oob }}"{% endif %}
+          hx-disabled-elt="find [type=submit]"
+          {% if changes_sheet %}data-changes-sheet{% endif %}
+          data-asks-bot
           data-live-errors>
+        <input type="hidden" name="runique_form" value="points_adjustment">
+        {% csrf %}
         <header class="modal__header">
             <div class="modal__titles">
                 <h2 class="modal__title" id="reputation-adjustment-title">{{ text.rep_adjust_title }}</h2>
@@ -36,7 +44,7 @@
                     placeholder={text.rep_adjust_member_placeholder}
                 /> }}{% </field> %}
             </div>
-            {{ <segmented name="direction" label={text.rep_adjust_direction_label} options={adjustment.directions} value="add" unsent={true} /> }}
+            {{ <segmented name="direction" label={text.rep_adjust_direction_label} options={adjustment.directions} value="add" /> }}
             {% <field id="adjusted-amount" label={text.rep_adjust_amount_label} hint={text.rep_adjust_add_hint}> %}
             <input class="input ranged-number"
                    id="adjusted-amount"
@@ -47,7 +55,6 @@
                    step="1"
                    required
                    value="1"
-                   data-number
                    data-refused="{{ adjustment.refused }}"
                    aria-describedby="adjusted-amount-help">
             {% </field> %}

@@ -2,10 +2,19 @@
 {% component management_channels(page, content) %}
 {% set text = page.text %}
 {% set unset = text.mcr_none_placeholder %}
+{% set settings_form = page.forms.settings %}
+{% set section_form = page.forms.section %}
 <form class="stack"
-      data-writes="PATCH {{ page.api }}/settings"
-      data-tells-why
+      id="management-settings"
+      method="post"
+      action="{{ page.forms.settings_address }}"
+      hx-post="{{ page.forms.settings_address }}"
+      hx-disabled-elt="find button[type=submit]"
+      data-saved="{{ text.nset_saved }}"
+      data-unsaved="{{ page.unsaved }}"
+      data-unsaved-leave="{{ text.banner_unsaved_leave }}"
       data-guards>
+    {% form.settings_form.runique_form %}{% form.settings_form.csrf_token %}
     {% <section_card title={text.mcr_discord_channels} description={text.mcr_global_settings_desc} flush={true}> %}
     {% for setting in content.settings %}
         {% set choices = content.channel_choices %}
@@ -82,7 +91,8 @@
                 <ul class="management-list">
                     {% for feature in group.items %}
                         <li {% if feature.is_opened %}id="opened"{% endif %}>
-                            <a href="{{ feature.href }}{% if not feature.is_opened %}#opened{% endif %}"
+                            <a hx-boost="true"
+                               href="{{ feature.href }}{% if not feature.is_opened %}#opened{% endif %}"
                                aria-expanded="{{ feature.is_opened }}"><span>{{ feature.name }}</span><small>{{ feature.summary }}</small>
                                 {% if feature.is_opened %}
                                     {{ <icon name="chevron-up" size={14} /> }}
@@ -92,17 +102,22 @@
                             </a>
                             {% if feature.is_opened %}
                                 {% set opened = content.opened %}
-                                <form data-writes="{{ opened.writes }}"
-                                      data-body="{{ opened.body | json_encode }}"
-                                      data-nulls="channelId notificationRoleId"
-                                      data-tells-why
+                                <form id="management-section"
+                                      method="post"
+                                      action="{{ page.forms.section_address }}"
+                                      hx-post="{{ page.forms.section_address }}"
+                                      hx-disabled-elt="find button[type=submit]"
+                                      data-saved="{{ text.nset_saved }}"
+                                      data-unsaved="{{ page.unsaved }}"
+                                      data-unsaved-leave="{{ text.banner_unsaved_leave }}"
                                       data-guards>
+                                    {% form.section_form.runique_form %}{% form.section_form.csrf_token %}
                                     {% <settings_row
                                         label={text.mcr_col_main_channel}
                                         label_for="feature-channel"
                                     > %}{{ <searchable_select
                                         id="feature-channel"
-                                        name="channelId"
+                                        name="channel_id"
                                         options={content.channel_choices}
                                         value={opened.channel}
                                         placeholder={unset}
@@ -114,7 +129,7 @@
                                         label_for="feature-role"
                                     > %}{{ <searchable_select
                                         id="feature-role"
-                                        name="notificationRoleId"
+                                        name="notification_role_id"
                                         options={content.role_choices}
                                         value={opened.role}
                                         placeholder={unset}
@@ -126,7 +141,7 @@
                                             label={text.mn_method_channel_label}
                                             description={text.mn_method_channel_desc}
                                         > %}{{ <toggle
-                                            name="notifyViaDiscordChannel"
+                                            name="notify_in_channel"
                                             label={text.mn_method_channel_label}
                                             checked={opened.alerts.in_channel}
                                         /> }}{% </settings_row> %}
@@ -134,7 +149,7 @@
                                             label={text.mn_method_dm_label}
                                             description={text.mn_method_dm_desc}
                                         > %}{{ <toggle
-                                            name="notifyViaDM"
+                                            name="notify_by_message"
                                             label={text.mn_method_dm_label}
                                             checked={opened.alerts.by_message}
                                         /> }}{% </settings_row> %}
@@ -146,7 +161,7 @@
                                         <input class="input management-select"
                                                type="url"
                                                id="feature-webhook"
-                                               name="metadata.webhookUrl"
+                                               name="webhook_url"
                                                value="{{ opened.alerts.webhook }}"
                                                placeholder="https://discord.com/api/webhooks/..."
                                                autocomplete="off">

@@ -1,0 +1,24 @@
+{# What crosses the page in winter: Santa in his sleigh, every 3 minutes, who drops gifts
+   and answers a click, and the fireworks of New Year's Eve. `winter_sky.js` puts them
+   there. `secret`: the address that unlocks the secret achievement of who clicks the
+   sleigh, empty for who isn't signed in. The page shows it only to who keeps the
+   seasonal look and the animations. #}
+{% component winter_sky(text, secret: string = "") %}
+<div class="winter-sky"
+     data-winter-sky
+     data-secret="{{ secret }}"
+     data-caught="{{ text.seasonal_sleigh_caught }}"
+     aria-hidden="true">
+    <template data-flies="sleigh">
+        <div class="winter-sky__sleigh">
+            <div class="winter-sky__flip">
+                <span data-stars>{{ <pixel_star_trail /> }}</span>
+                <button class="winter-sky__body" type="button" tabindex="-1"><span>{{ <pixel_sleigh /> }}</span></button>
+            </div>
+            <span class="winter-sky__says" hidden>{{ text.seasonal_santa_hohoho }}</span>
+        </div>
+    </template>
+    <template data-flies="gift"><div class="winter-sky__gift">{{ <pixel_gift /> }}</div></template>
+    <template data-flies="burst"><div class="winter-sky__burst">{{ <pixel_firework /> }}</div></template>
+</div>
+{% endcomponent winter_sky %}

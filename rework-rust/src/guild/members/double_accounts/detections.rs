@@ -1,5 +1,6 @@
-//! `/detections/{user_id}/link`, `/dismiss` and `/restore`: what the staff
-//! decides about a member suspected of being another one's second account.
+//! What the staff decides about a member suspected of being another one's second
+//! account, from the page of the double accounts; `/detections/{user_id}/restore`
+//! takes a dismissal back.
 use runique::prelude::serde_json::{Value, json};
 use runique::{prelude::*, utils::aliases::ADb};
 
@@ -12,81 +13,70 @@ use super::{
 };
 use crate::{
     cache::shared_with_bot::forget_server_at_once,
-    common::{
-        db::now, format::is_discord_id, request::JsonBody, response::Failure, sent_values::text,
-    },
+    common::{db::now, format::is_discord_id, response::Failure},
     entities::{linked_account::LinkedAccountType, member_profile as profile},
-    guild::{access::Own, network::data_server},
+    guild::{
+        access::{InGuild, Own},
+        network::data_server,
+    },
 };
 
-const USUAL_REASON: &str = "Lié depuis le dashboard (détection).";
+const REASON: &str = "Lié depuis le dashboard (détection).";
 
-/// `POST /detections/{user_id}/link`: `{ altUserId, reason? }`. The detection
-/// was right: both accounts are one member's, and neither is suspected anymore.
+/// Refuses those who may not decide about a detection.
+pub async fn check_detection_decision(db: &ADb, member: &InGuild) -> Result<(), Failure> {
+    enter(db, member, Doing::Writing).await
+}
+
+/// The detection was right: `user_id` and `other` are one member's, and neither is
+/// suspected anymore. Whoever calls it has gone through
+/// [`check_detection_decision`].
 pub async fn link(
-    Extension(engine): Extension<AEngine>,
-    Own(member): Own,
-    Path(MemberInPath { user_id }): Path<MemberInPath>,
-    JsonBody(body): JsonBody,
-) -> Result<Response, Failure> {
+    engine: &AEngine,
+    member: &InGuild,
+    user_id: &str,
+    other: &str,
+) -> Result<(), Failure> {
     let db = &engine.db;
-    enter(db, &member, Doing::Writing).await?;
     let data_id = data_server(db, &member.guild_id).await;
-
-    let other = text(body.get("altUserId"));
-    let reason = match text(body.get("reason")) {
-        "" => USUAL_REASON,
-        given => given,
-    };
     if other.is_empty() {
         return Err(refused("api.detection_alt_missing"));
     }
-    if !is_discord_id(&user_id) || !is_discord_id(other) {
+    if !is_discord_id(user_id) || !is_discord_id(other) {
         return Err(refused("api.member_id_invalid"));
     }
 
-    if let Some(pair) = Pair::of(&user_id, other) {
+    if let Some(pair) = Pair::of(user_id, other) {
         let linking = Linking {
             pair: &pair,
             kind: LinkedAccountType::Automatic,
-            reason,
+            reason: REASON,
             metadata: None,
         };
-        pairing::link(db, &member, &data_id, linking).await?;
+        pairing::link(db, member, &data_id, linking).await?;
     }
-    if let Err(error) = suspect(db, &data_id, &[user_id.as_str(), other], false).await {
+    if let Err(error) = suspect(db, &data_id, &[user_id, other], false).await {
         tracing::warn!(%error, "soupçon non levé après la liaison");
     }
-    forget_server_at_once(&engine, &member.guild_id).await;
-    Ok(succeeded())
+    forget_server_at_once(engine, &member.guild_id).await;
+    Ok(())
 }
 
-/// `POST /detections/{user_id}/dismiss`: the detection was wrong.
-pub async fn dismiss(
-    Extension(engine): Extension<AEngine>,
-    Own(member): Own,
-    Path(MemberInPath { user_id }): Path<MemberInPath>,
-) -> Result<Response, Failure> {
+/// The detection was wrong. Whoever calls it has gone through
+/// [`check_detection_decision`].
+pub async fn dismiss(engine: &AEngine, member: &InGuild, user_id: &str) -> Result<(), Failure> {
     let db = &engine.db;
-    enter(db, &member, Doing::Writing).await?;
     let data_id = data_server(db, &member.guild_id).await;
     let server = Server {
         own: &member.guild_id,
         data: &data_id,
     };
 
-    suspect(db, &data_id, &[user_id.as_str()], false).await?;
+    suspect(db, &data_id, &[user_id], false).await?;
     let moderator_id = &member.session.user_id;
-    decisions::decided(
-        db,
-        server,
-        &[user_id.as_str()],
-        Decision::Dismissed,
-        moderator_id,
-    )
-    .await;
-    forget_server_at_once(&engine, &member.guild_id).await;
-    Ok(succeeded())
+    decisions::decided(db, server, &[user_id], Decision::Dismissed, moderator_id).await;
+    forget_server_at_once(engine, &member.guild_id).await;
+    Ok(())
 }
 
 /// `POST /detections/{user_id}/restore`: the dismissal was a mistake.

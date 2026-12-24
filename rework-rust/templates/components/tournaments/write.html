@@ -1,14 +1,13 @@
-{# A button that writes at once. `write`: a `Write` of
+{# A button that writes at once, with the form of the sheet. `write`: a `Write` of
    `community/tournaments/sheet.rs`. #}
 {% component tournament_write(write, icon: string, variant: string = "ghost", icon_only: bool = false) %}
 <button class="btn btn-{{ variant }} btn-sm{% if icon_only %} btn-icon{% endif %}"
-        type="button"
-        data-writes="{{ write.writes }}"
-        data-body="{{ write.body }}"
+        type="submit"
+        form="tournament-deeds"
+        formaction="{{ write.sends }}"
         data-confirms-label="{{ write.confirm_label }}"
         data-confirms-tone="{{ write.tone }}"
         {% if write.confirms %}data-confirms="{{ write.confirms }}"{% endif %}
-        data-tells-why
         {% if icon_only %}aria-label="{{ write.label }}" title="{{ write.label }}"{% endif %}>
     {{ <icon name={icon} size={15} /> }}
     {% if not icon_only %}{{ write.label }}{% endif %}

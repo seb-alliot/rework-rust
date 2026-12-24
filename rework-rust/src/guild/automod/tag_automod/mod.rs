@@ -66,6 +66,16 @@ async fn enter(db: &ADb, member: &InGuild, doing: Doing) -> Result<(), Failure> 
     }
 }
 
+/// Refuses who may not write the settings nor the rules.
+pub async fn check_write(db: &ADb, member: &InGuild) -> Result<(), Failure> {
+    enter(db, member, Doing::Writing).await
+}
+
+/// Refuses who may not remove a rule.
+pub async fn check_removal(db: &ADb, member: &InGuild) -> Result<(), Failure> {
+    enter(db, member, Doing::Removing).await
+}
+
 /// The bot keeps the settings and the rules in memory, and tells the pages
 /// open.
 fn tell_changed(guild_id: &str) {

@@ -1,37 +1,27 @@
 //! The widget tab: the member's card on their Discord profile, and the staff
 //! who have one. Pushing a card to Discord stays with the bot.
-use runique::prelude::*;
+use runique::prelude::{serde_json::Value, *};
 
 use crate::{
     common::response::Failure,
     entities::widget_subscription::{Column, Entity},
+    guild::preferences,
     pages::dashboard::shared::{
         member_visit::Visit,
+        route_answers::read_answer,
         translated_texts::{Texts, day, number, text, texts},
     },
 };
 
 /// What the script says.
 const SAID: &[&str] = &[
-    "pwp_activate_failed",
     "pwp_copied",
     "pwp_copy_failed",
     "pwp_copying",
-    "pwp_disable_failed",
-    "pwp_disabled",
     "pwp_hide",
-    "pwp_refresh_all_done",
-    "pwp_refresh_all_failed",
-    "pwp_refresh_all_partial",
-    "pwp_refreshed",
     "pwp_script_copied",
     "pwp_script_copy_failed",
     "pwp_show",
-    "pwp_sync_failed",
-    "pwp_synced",
-    "pwp_token_rotate_failed",
-    "pwp_token_rotated",
-    "pulse_refresh_error",
 ];
 
 /// A member of the staff whose card is on.
@@ -67,6 +57,17 @@ impl Widget {
             .iter()
             .find(|card| card.user_id == visit.member.session.user_id);
         let is_active = mine.is_some_and(|card| card.enabled);
+        let token = match mine.and_then(|card| card.token.clone()) {
+            Some(token) => token,
+            // A card made before the tokens existed gets its own when it is read.
+            None if is_active => {
+                let read = preferences::widget::read(visit.engine(), visit.member.clone());
+                let answer = read_answer::<Value>(read).await.unwrap_or_default();
+                let token = answer["mySubscription"]["token"].as_str();
+                token.unwrap_or_default().to_string()
+            }
+            None => String::new(),
+        };
         Ok(Self {
             is_active,
             state: text(if is_active {
@@ -75,7 +76,7 @@ impl Widget {
                 "pwp_inactive"
             }),
             count: number(cards.len() as i64),
-            token: mine.and_then(|card| card.token.clone()).unwrap_or_default(),
+            token,
             has_cards: !cards.is_empty(),
             subscribers: cards
                 .iter()

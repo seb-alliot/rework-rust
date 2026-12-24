@@ -15,11 +15,6 @@
     <link rel="stylesheet" href='{% static "components/forms/field.css" %}'>
 {% endblock styles %}
 {% block content %}
-    {% set text = log.text %}
-    {{ <page_header title={text.ctv_activity_log} description={log.description} /> }}
-    {% if log.table %}
-        {{ <journal_table table={log.table} /> }}
-    {% else %}
-        {% <section_card flush={true}> %}{{ <empty_state title={text.home_no_data} icon="history" /> }}{% </section_card> %}
-    {% endif %}
+    {{ <page_header title={log.text.ctv_activity_log} description={log.description} /> }}
+        {% include "pages/dashboard/moderation/_activity_log_content.html" %}
 {% endblock content %}

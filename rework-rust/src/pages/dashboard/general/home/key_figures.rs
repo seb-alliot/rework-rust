@@ -54,7 +54,7 @@ struct Sanctions {
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 struct Sanction {
-    target_name: Option<String>,
+    target_tag: Option<String>,
     #[serde(rename = "type")]
     kind: String,
 }
@@ -164,7 +164,7 @@ pub fn sanctions(analytics: Option<&Analytics>, item: &Item, guild_id: &str) -> 
     };
     let recent = recent_sanctions.iter().map(|sanction| Line {
         title: sanction
-            .target_name
+            .target_tag
             .clone()
             .filter(|name| !name.is_empty())
             .unwrap_or_else(|| text("home_member")),

@@ -7,19 +7,13 @@ use super::{
     choice_cards::{Card, Described, cards},
     temp_voice::FALLBACKS,
 };
+use crate::formulaires::channels_management::{MOST_ROLES, OVERFLOWS, RESPONDERS};
 use crate::pages::dashboard::shared::{
     form_choices::{self, Choice, SelectOption, keeping},
     member_visit::Visit,
     translated_texts::{text, text_with},
 };
 
-/// The most roles a menu of Discord offers.
-const MOST_ROLES: usize = 25;
-
-const RESPONDERS: [(&str, &str); 2] = [
-    ("OWNER", "cm_ar_responders_owner"),
-    ("OWNER_AND_STAFF", "cm_ar_responders_owner_staff"),
-];
 const NOTIFIED: [Described; 3] = [
     (
         "VOICE",
@@ -32,12 +26,6 @@ const NOTIFIED: [Described; 3] = [
         "cm_ar_notify_dedicated",
         &["cm_ar_notify_dedicated_hint"],
     ),
-];
-const OVERFLOWS: [(&str, &str); 4] = [
-    ("ASK", "cm_ar_reservation_overflow_ask"),
-    ("NOTHING", "cm_ar_reservation_overflow_nothing"),
-    ("MOVE", "cm_ar_reservation_overflow_move"),
-    ("DISCONNECT", "cm_ar_reservation_overflow_disconnect"),
 ];
 
 #[derive(Serialize)]

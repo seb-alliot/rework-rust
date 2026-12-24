@@ -2,18 +2,19 @@
    `MessageForm` of `pages/dashboard/communication/welcome_messages/messages.rs`;
    `example`: the member its preview is written for. `message_form.js` fills
    the message with a ready one and draws it as Discord will show it. #}
-{% component welcome_message(form, example, api: string, may_manage: bool, text) %}
-{% set nulls = form.channel %}
-{% if form.image %}
-    {% set nulls = nulls ~ " " ~ form.image.address %}
-{% endif %}
+{% component welcome_message(form, example, address: string, may_manage: bool, text, @csrf_token: string) %}
+{% set saves = address ~ "/" ~ form.saved_at ~ "/save" %}
 <form class="stack welcome-narrow"
+      id="welcome-message-form"
       novalidate
-      data-writes="PATCH {{ api }}/announcement"
-      data-nulls="{{ nulls }}"
-      data-says="{{ text.announcements_config_saved_success }}"
-      data-tells-why
+      method="post"
+      action="{{ saves }}"
+      hx-post="{{ saves }}"
+      hx-disabled-elt="find .save-bar button"
+      data-asks-bot
       data-guards>
+    <input type="hidden" name="runique_form" value="{{ form.name }}">
+    {% csrf %}
     {% set switch -%}
         {{ <toggle name={form.switch} label={form.title} checked={form.is_on} disabled={not may_manage} /> }}
     {%- endset %}
@@ -25,7 +26,8 @@
     <fieldset class="settings-form stack"
               data-when="{{ form.switch }}"
               data-is="on"
-              {% if not form.is_on %}hidden disabled{% endif %}>
+              data-stays-sent
+              {% if not form.is_on %}hidden{% endif %}>
         <fieldset class="settings-form stack" {% if not may_manage %}disabled{% endif %}>
             <div class="field-pair">
                 {% <field id="welcome-channel" label={text.announcements_broadcast_channel}> %}
@@ -74,7 +76,8 @@
                     <fieldset class="settings-form"
                               data-when="{{ form.image.switch }}"
                               data-is="on"
-                              {% if not form.image.is_on %}hidden disabled{% endif %}>
+                              data-stays-sent
+                              {% if not form.image.is_on %}hidden{% endif %}>
                         <div class="field">
                             <label class="field__label" for="welcome-image">{{ form.image.url_label }}</label>
                             <input class="input"

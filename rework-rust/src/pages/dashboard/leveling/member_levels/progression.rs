@@ -1,6 +1,6 @@
 //! What each level asks for, and the roles it gives.
 use runique::prelude::serde_json::{Value, json};
-use runique::prelude::*;
+use runique::{http::request::Request as Page, prelude::*};
 
 use super::{
     answer::{Answer, Clans, Config, RoleResync},
@@ -8,10 +8,16 @@ use super::{
     step_of,
     steps::{Slider, names},
 };
-use crate::pages::dashboard::shared::{
-    form_choices::{self, Choice},
-    member_visit::Visit,
-    translated_texts::{Texts, text, text_with, texts},
+use crate::{
+    formulaires::{
+        leveling::{LevelSteps, RoleReward},
+        shared::settings_parts::{ON, written},
+    },
+    pages::dashboard::shared::{
+        form_choices::{self, Choice},
+        member_visit::Visit,
+        translated_texts::{Texts, number, text, text_with, texts},
+    },
 };
 
 /// What `progression.js` writes.
@@ -31,9 +37,6 @@ const DRAWN: &[&str] = &[
     "lv_estimate_under_a_day",
     "lv_estimate_years",
     "lv_reward_unreachable_hint",
-    "lv_toast_resync_failed",
-    "lv_toast_resynced",
-    "lv_toast_resynced_one",
     "lv_unknown_role",
 ];
 
@@ -45,16 +48,16 @@ const ACTIVITIES: [(&str, &str); 3] = [
 ];
 const USUAL_ACTIVITY: &str = "30";
 
+/// The field of the bonus of the clan.
+const RATE: &str = "clanRewardXpBoostRate";
+
 /// The length of a common message, for the bonus of the long ones.
 const COMMON_LENGTH: f64 = 100.0;
 
 #[derive(Serialize)]
 pub struct Progression {
-    base_xp: i64,
-    linear_xp: i64,
-    exponent: String,
+    form: LevelSteps,
     exponent_step: &'static str,
-    max_level: i64,
     pace: Slider,
     steepness: Slider,
     /// The fields of the usual curve.
@@ -62,12 +65,43 @@ pub struct Progression {
     drawn: Drawn,
     activities: Vec<Activity>,
     activity: &'static str,
-    resync: RoleResync,
+    resync: Resync,
     /// `None` when the bot doesn't answer.
     boost: Option<Boost>,
     stacks_rewards: bool,
-    rewards: Vec<RewardRow>,
+    rewards: Rewards,
+}
+
+/// The roles the levels give, each saved alone.
+#[derive(Serialize)]
+pub struct Rewards {
+    form: RoleReward,
+    rows: Vec<RewardRow>,
     roles: Vec<Choice>,
+}
+
+/// The roles left to put right after a change of the curve.
+#[derive(Serialize)]
+pub struct Resync {
+    is_shown: bool,
+    pub is_running: bool,
+    title: String,
+    progress: String,
+}
+
+impl Resync {
+    pub fn of(resync: &RoleResync) -> Self {
+        let pending = number(resync.pending);
+        Self {
+            is_shown: resync.pending > 0,
+            is_running: resync.running,
+            title: text_with("lv_role_resync_title", &[("count", &pending)]),
+            progress: text_with(
+                "lv_role_resync_progress",
+                &[("done", &number(resync.done)), ("total", &pending)],
+            ),
+        }
+    }
 }
 
 /// What `progression.js` draws the curve with.
@@ -99,20 +133,27 @@ struct Activity {
 struct Boost {
     is_open: bool,
     is_on: bool,
+    rate_error: String,
     rate: String,
     rate_step: &'static str,
     winners: String,
 }
 
 #[derive(Serialize)]
-struct RewardRow {
+pub struct RewardRow {
     id: String,
     level: i64,
     role: String,
     is_gone: bool,
 }
 
-pub async fn load(visit: &Visit, answer: &Answer) -> Progression {
+/// `sent`: the form that was refused.
+pub async fn load(
+    visit: &Visit,
+    answer: &Answer,
+    request: &Page,
+    sent: Option<LevelSteps>,
+) -> Progression {
     let config = &answer.config;
     let (roles, clans, resync) = tokio::join!(
         form_choices::roles(visit),
@@ -120,30 +161,9 @@ pub async fn load(visit: &Visit, answer: &Answer) -> Progression {
         visit.ask_bot::<RoleResync>("/leveling/role-resync"),
     );
     let known = roles.as_deref();
-    let mut rewards: Vec<RewardRow> = answer
-        .rewards
-        .iter()
-        .map(|reward| {
-            let role = known.and_then(|roles| roles.iter().find(|role| role.id == reward.role_id));
-            RewardRow {
-                id: reward.id.clone(),
-                level: reward.level,
-                role: role.map_or_else(
-                    || text_with("lv_unknown_role", &[("id", &reward.role_id)]),
-                    |role| role.name.clone(),
-                ),
-                is_gone: known.is_some() && role.is_none(),
-            }
-        })
-        .collect();
-    rewards.sort_by_key(|reward| reward.level);
     let names_of_roles = known.unwrap_or_default().iter();
     Progression {
-        base_xp: config.curve_base_xp,
-        linear_xp: config.curve_linear_xp,
-        exponent: config.curve_exponent.to_string(),
         exponent_step: step_of(config.curve_exponent),
-        max_level: config.max_level,
         pace: Slider {
             steps: json!(PACE_STEPS),
             names: names("lv_curve_pace"),
@@ -177,11 +197,41 @@ pub async fn load(visit: &Visit, answer: &Answer) -> Progression {
             })
             .collect(),
         activity: USUAL_ACTIVITY,
-        resync: resync.unwrap_or_default(),
-        boost: clans.as_ref().map(|clans| Boost::of(clans, known)),
-        stacks_rewards: config.stack_rewards,
-        rewards,
-        roles: roles.unwrap_or_default(),
+        resync: Resync::of(&resync.unwrap_or_default()),
+        boost: clans
+            .as_ref()
+            .map(|clans| Boost::of(clans, known, sent.as_ref())),
+        rewards: rewards(answer, known, request),
+        stacks_rewards: sent.as_ref().map_or(config.stack_rewards, |sent| {
+            written(sent.forms(), "stackRewards") == ON
+        }),
+        form: sent.unwrap_or_else(|| config.form(request, LevelSteps::NAME)),
+    }
+}
+
+/// `known`: the roles of the server, `None` when Discord doesn't answer.
+pub fn rewards(answer: &Answer, known: Option<&[Choice]>, request: &Page) -> Rewards {
+    let mut rows: Vec<RewardRow> = answer
+        .rewards
+        .iter()
+        .map(|reward| {
+            let role = known.and_then(|roles| roles.iter().find(|role| role.id == reward.role_id));
+            RewardRow {
+                id: reward.id.clone(),
+                level: reward.level,
+                role: role.map_or_else(
+                    || text_with("lv_unknown_role", &[("id", &reward.role_id)]),
+                    |role| role.name.clone(),
+                ),
+                is_gone: known.is_some() && role.is_none(),
+            }
+        })
+        .collect();
+    rows.sort_by_key(|reward| reward.level);
+    Rewards {
+        form: request.form(RoleReward::NAME),
+        rows,
+        roles: known.unwrap_or_default().to_vec(),
     }
 }
 
@@ -206,7 +256,7 @@ impl Earned {
 }
 
 impl Boost {
-    fn of(clans: &Clans, roles: Option<&[Choice]>) -> Self {
+    fn of(clans: &Clans, roles: Option<&[Choice]>, sent: Option<&LevelSteps>) -> Self {
         let winners: Vec<String> = clans
             .winners()
             .map(|clan| {
@@ -223,8 +273,16 @@ impl Boost {
             .collect();
         Self {
             is_open: clans.clans_enabled,
-            is_on: clans.clan_reward_xp_boost,
-            rate: clans.clan_reward_xp_boost_rate.to_string(),
+            is_on: sent.map_or(clans.clan_reward_xp_boost, |sent| {
+                written(sent.forms(), "clanRewardXpBoost") == ON
+            }),
+            rate: sent.map_or_else(
+                || clans.clan_reward_xp_boost_rate.to_string(),
+                |sent| written(sent.forms(), RATE).to_string(),
+            ),
+            rate_error: sent
+                .and_then(|sent| sent.forms().errors().remove(RATE))
+                .unwrap_or_default(),
             rate_step: step_of(clans.clan_reward_xp_boost_rate),
             winners: if !winners.is_empty() {
                 winners.join(", ")

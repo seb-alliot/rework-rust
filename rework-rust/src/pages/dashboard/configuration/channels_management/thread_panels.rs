@@ -1,18 +1,30 @@
 //! The messages whose buttons open a thread: one form for a panel, whose buttons
 //! have a form of their own. The address says which one is edited (`?panel=`).
-use runique::prelude::*;
+use runique::prelude::{
+    serde_json::{Map, Value, from_value, json},
+    *,
+};
 
 use super::{
-    Asked,
-    auto_threads::{Addresses, NEW, Picker, archives, listed, picked},
+    Asked, Tab,
+    auto_threads::{Addresses, Picker, archives, draft_options, listed, picked},
     choice_cards::{Card, Described, cards},
+    rows::{RowState, Which},
+    thread_drafts::with_settings,
 };
 use crate::{
-    common::format::is_discord_id,
-    guild::{access::Own, channels::thread_panels::overview},
+    formulaires::channels_management::{BUTTON_LIMITS, ButtonLimits, SLOW_MODES},
+    guild::{
+        access::Own,
+        channels::{
+            thread_drafts::{self, Draft, Making},
+            thread_panels::{buttons, overview},
+        },
+    },
     pages::dashboard::shared::{
         form_choices::{self, Choice, SelectOption, channel_name, keeping},
         member_visit::Visit,
+        page_links::link_to,
         route_answers::read_answer,
         translated_texts::{number, text, text_with},
     },
@@ -25,22 +37,6 @@ struct Limits {
     title: u32,
     description: u32,
     buttons: u32,
-    label: u32,
-    emoji: u32,
-    /// The questions of a form, one less when it offers tags.
-    questions: u32,
-    question: u32,
-    example: u32,
-    answer: u32,
-    thread_name: u32,
-    first_message: u32,
-    roles: u32,
-    tags: u32,
-    offered_tags: u32,
-    open: u32,
-    /// In minutes.
-    cooldown: u32,
-    claim_days: u32,
 }
 
 const LIMITS: Limits = Limits {
@@ -48,20 +44,6 @@ const LIMITS: Limits = Limits {
     title: 256,
     description: 2000,
     buttons: 10,
-    label: 80,
-    emoji: 64,
-    questions: 4,
-    question: 45,
-    example: 100,
-    answer: 4000,
-    thread_name: 100,
-    first_message: 2000,
-    roles: 25,
-    tags: 5,
-    offered_tags: 25,
-    open: 50,
-    cooldown: 7 * 24 * 60,
-    claim_days: 365,
 };
 
 const TARGETS: [Described; 3] = [
@@ -74,10 +56,6 @@ const STYLES: [(&str, &str); 4] = [
     ("secondary", "tp_style_secondary"),
     ("success", "tp_style_success"),
     ("danger", "tp_style_danger"),
-];
-/// In seconds, those Discord takes.
-const SLOW_MODES: [i64; 14] = [
-    0, 5, 10, 15, 30, 60, 120, 300, 600, 900, 1800, 3600, 7200, 21_600,
 ];
 const NAME_MARKS: &str = "{title} {user} {username} {count} {date}";
 const MESSAGE_MARKS: &str = "{user} {title} {answers} {count}";
@@ -107,8 +85,10 @@ struct Tag {
 #[derive(Clone, Deserialize, Serialize)]
 #[serde(rename_all(deserialize = "camelCase"))]
 struct Panel {
-    /// `None` until it is saved.
     id: Option<String>,
+    /// Not saved yet: `id` is the one of its draft.
+    #[serde(skip_deserializing)]
+    is_draft: bool,
     channel_id: Option<String>,
     name: String,
     enabled: bool,
@@ -122,6 +102,26 @@ struct Panel {
     message_id: Option<String>,
     #[serde(default)]
     stats: Stats,
+}
+
+impl Panel {
+    fn drafted(draft: Draft) -> Option<Self> {
+        let usual = Map::from_iter([
+            ("name".to_string(), json!("")),
+            ("enabled".to_string(), json!(true)),
+            ("title".to_string(), json!("")),
+            ("description".to_string(), json!("")),
+            ("color".to_string(), json!("#5865f2")),
+            ("buttons".to_string(), json!([])),
+        ]);
+        let panel: Self = with_settings(usual, &draft)?;
+        Some(Self {
+            id: Some(draft.id),
+            is_draft: true,
+            buttons: draft.rows.into_iter().map(Button::drafted).collect(),
+            ..panel
+        })
+    }
 }
 
 #[derive(Clone, Default, Deserialize, Serialize)]
@@ -187,6 +187,15 @@ impl Default for Button {
     }
 }
 
+impl Button {
+    /// One that may still be written.
+    fn drafted(row: Value) -> Self {
+        let id = row["id"].as_str().unwrap_or_default().to_string();
+        let button: Self = from_value(row).unwrap_or_default();
+        Self { id, ..button }
+    }
+}
+
 #[derive(Clone, Deserialize, Serialize)]
 #[serde(default, rename_all(deserialize = "camelCase"))]
 struct Question {
@@ -213,35 +222,43 @@ impl Default for Question {
 
 #[derive(Serialize)]
 pub struct ThreadPanels {
+    /// Where a new one is started, unless too many already are.
     new: String,
+    is_full: bool,
     picker: Picker,
     /// `None` when the server has none yet.
     edited: Option<Edited>,
 }
 
+/// The panel that is edited, with what its buttons pick from.
 #[derive(Serialize)]
-struct Edited {
+pub struct Edited {
     settings: Panel,
     status: String,
-    /// Where it is once it is created or deleted.
-    opens: String,
-    leaves: String,
+    /// Where all of them are changed, and what follows: the one shown.
+    list: String,
+    shown: String,
     delete_text: String,
-    published: String,
     channels: Vec<Choice>,
     roles: Vec<Choice>,
     forums: Vec<Choice>,
     /// The tags of each forum, by its id.
     tags: Vec<ForumTags>,
+    /// The new ones of a saved panel, which aren't in it yet, are in their place.
     buttons: Vec<ButtonForm>,
-    new_button: ButtonForm,
-    new_question: Question,
+    /// Whether they aren't those it was last saved with.
+    has_changed_rows: bool,
+    /// Where one more comes from, and where they are changed.
+    buttons_at: String,
     too_many_buttons: String,
+    /// Whether too many new ones already are drafts.
+    has_all_drafts: bool,
     name_hint: String,
     message_hint: String,
     /// The number of the next thread.
     next: i64,
     limits: Limits,
+    button_limits: ButtonLimits,
 }
 
 #[derive(Serialize)]
@@ -250,11 +267,14 @@ struct ForumTags {
     tags: Vec<Choice>,
 }
 
+/// A button, in a form of its own.
 #[derive(Serialize)]
-struct ButtonForm {
-    /// Ends the ids and the names of its fields.
-    key: String,
+pub struct ButtonForm {
+    state: RowState,
     settings: Button,
+    questions: Vec<QuestionForm>,
+    /// Where one more question comes from, and where they are changed.
+    questions_at: String,
     styles: Vec<SelectOption>,
     targets: Vec<Card>,
     archives: Vec<SelectOption>,
@@ -264,40 +284,62 @@ struct ButtonForm {
     has_forum: bool,
 }
 
+/// A question of a button, in a form of its own.
+#[derive(Serialize)]
+pub struct QuestionForm {
+    state: RowState,
+    /// The id of its button.
+    button: String,
+    settings: Question,
+}
+
 pub async fn load(visit: &Visit, here: &str, asked: &Asked) -> Option<ThreadPanels> {
-    let (answer, channels, roles) = tokio::join!(
+    let Extension(engine) = visit.engine();
+    let (answer, channels, roles, drafts, added) = tokio::join!(
         read_answer::<Answer>(overview::read(visit.engine(), Own(visit.member.clone()))),
         form_choices::text_channels(visit),
         form_choices::roles(visit),
+        thread_drafts::all(&engine, &visit.member, Making::Panel),
+        thread_drafts::all(&engine, &visit.member, Making::Button),
     );
     let Answer { panels, forums } = answer?;
-    let saved: Vec<_> = panels
-        .iter()
+    let drafts = drafts.ok()?.into_iter().filter_map(Panel::drafted);
+    let drafts: Vec<Panel> = drafts.collect();
+    // Those of a panel that was removed would hold a place nobody sees.
+    let (added, lost): (Vec<Draft>, Vec<Draft>) = added
+        .ok()?
+        .into_iter()
+        .partition(|draft| panels.iter().any(|panel| panel.id == draft.panel_id));
+    for draft in lost {
+        let forgotten = thread_drafts::forget(&engine, &visit.member, Making::Button, &draft.id);
+        forgotten.await.ok()?;
+    }
+    let has_all_drafts = added.len() >= thread_drafts::MOST;
+    let listed_ones = || panels.iter().chain(&drafts);
+    let saved: Vec<_> = listed_ones()
         .flat_map(|panel| [&panel.channel_id, &panel.log_channel_id])
         .collect();
     let channels = keeping(channels.unwrap_or_default(), &saved, "");
-    let edited = if asked.panel.as_deref() == Some(NEW) {
-        Some(Panel {
-            id: None,
-            channel_id: asked.channel.clone().filter(|id| is_discord_id(id)),
-            name: text("tp_default_name"),
-            enabled: true,
-            title: text("tp_default_title"),
-            description: text("tp_default_description"),
-            color: "#5865f2".to_string(),
-            image_url: None,
-            log_channel_id: None,
-            buttons: vec![Button::default()],
-            message_id: None,
-            stats: Stats::default(),
-        })
-    } else {
-        panels
-            .iter()
-            .find(|panel| panel.id == asked.panel)
-            .or(panels.first())
-            .cloned()
-    };
+    // The last one started comes back first, unless another one is asked for.
+    let mut edited = listed_ones()
+        .find(|panel| panel.id == asked.panel)
+        .or(drafts.last())
+        .or(panels.first())
+        .cloned();
+    let mut has_changed_rows = false;
+    if let Some(panel) = edited.as_mut().filter(|panel| !panel.is_draft) {
+        let id = panel.id.as_deref().unwrap_or_default();
+        has_changed_rows = buttons::have_changed(&engine, &visit.member, id)
+            .await
+            .ok()?;
+        let added = added.into_iter().filter(|draft| draft.panel_id == panel.id);
+        for draft in added {
+            let ids = panel.buttons.iter().map(|button| button.id.clone());
+            let at = draft.place_among(&ids.collect::<Vec<_>>());
+            let new = draft.rows.into_iter().map(Button::drafted);
+            panel.buttons.splice(at..at, new);
+        }
+    }
     let at = Addresses {
         here,
         name: "panel",
@@ -311,19 +353,39 @@ pub async fn load(visit: &Visit, here: &str, asked: &Asked) -> Option<ThreadPane
             picked: edited.as_ref().is_some_and(|edited| edited.id == panel.id),
         })
         .collect();
-    if edited.as_ref().is_some_and(|edited| edited.id.is_none()) {
-        options.push(SelectOption::of(NEW, "tp_new_panel", true));
-    }
+    let named = drafts.iter().map(|draft| (&draft.id, &draft.name));
+    let shown = edited.as_ref().and_then(|edited| edited.id.as_deref());
+    options.extend(draft_options("tp_new_panel", named, shown));
     Some(ThreadPanels {
-        new: at.new_one(
+        is_full: drafts.len() >= thread_drafts::MOST,
+        new: at.start(
+            "panels",
             edited
                 .as_ref()
                 .and_then(|edited| edited.channel_id.as_deref()),
         ),
         picker: at.picker(options),
-        edited: edited
-            .map(|edited| Edited::of(edited, forums, channels, roles.unwrap_or_default(), &at)),
+        edited: edited.map(|edited| Edited {
+            has_all_drafts: has_all_drafts && !edited.is_draft,
+            has_changed_rows,
+            ..Edited::of(edited, forums, channels, roles.unwrap_or_default(), &at)
+        }),
     })
+}
+
+/// What to say once the panel `id` is published.
+pub async fn published(visit: &Visit, id: &str) -> String {
+    let (answer, channels) = tokio::join!(
+        read_answer::<Answer>(overview::read(visit.engine(), Own(visit.member.clone()))),
+        form_choices::text_channels(visit),
+    );
+    let mut panels = answer.map(|answer| answer.panels).into_iter().flatten();
+    let channel = panels
+        .find(|panel| panel.id.as_deref() == Some(id))
+        .and_then(|panel| panel.channel_id)
+        .map(|id| channel_name(&id, &channels.unwrap_or_default()))
+        .unwrap_or_default();
+    text_with("tp_published", &[("channel", &channel)])
 }
 
 impl Edited {
@@ -334,6 +396,7 @@ impl Edited {
         roles: Vec<Choice>,
         at: &Addresses,
     ) -> Self {
+        let buttons_at = buttons_list(at.here, settings.id.as_deref().unwrap_or_default());
         let tags: Vec<ForumTags> = forums
             .iter()
             .map(|forum| ForumTags {
@@ -379,31 +442,34 @@ impl Edited {
             .unwrap_or_default();
         Self {
             status: status(&settings, &channel),
-            opens: at.of("{panel.id}"),
-            leaves: at.first(),
+            list: format!("{}/panels", at.here),
+            shown: at.shown(settings.id.as_deref()),
             delete_text: format!(
                 "{}\n\n{}",
                 text("tp_delete_title"),
                 text_with("tp_delete_desc", &[("name", &settings.name)])
             ),
-            published: text_with("tp_published", &[("channel", &channel)]),
             roles: keeping(roles, &role_ids.iter().collect::<Vec<_>>(), ""),
             buttons: settings
                 .buttons
                 .iter()
-                .enumerate()
-                .map(|(index, button)| ButtonForm::of(index.to_string(), button.clone(), &tags))
+                .map(|button| {
+                    let state = RowState::of(&buttons_at, &button.id);
+                    ButtonForm::of(state, button.clone(), &tags)
+                })
                 .collect(),
-            new_button: ButtonForm::of("NEW".to_string(), Button::default(), &tags),
-            new_question: Question::default(),
+            has_changed_rows: false,
+            buttons_at,
             too_many_buttons: text_with(
                 "tp_err_buttons_too_many",
                 &[("max", &LIMITS.buttons.to_string())],
             ),
+            has_all_drafts: false,
             name_hint: text_with("tp_placeholders", &[("list", NAME_MARKS)]),
             message_hint: text_with("tp_placeholders", &[("list", MESSAGE_MARKS)]),
             next: settings.stats.total + 1,
             limits: LIMITS,
+            button_limits: BUTTON_LIMITS,
             channels,
             forums,
             tags,
@@ -425,7 +491,8 @@ impl Tag {
 }
 
 impl ButtonForm {
-    fn of(key: String, settings: Button, tags: &[ForumTags]) -> Self {
+    fn of(state: RowState, settings: Button, tags: &[ForumTags]) -> Self {
+        let questions_at = format!("{}/questions", state.address());
         let forum = tags
             .iter()
             .find(|forum| settings.target_channel_id.as_ref() == Some(&forum.id));
@@ -456,10 +523,109 @@ impl ButtonForm {
                 &saved.iter().collect::<Vec<_>>(),
                 "",
             ),
-            key,
+            questions: QuestionForm::all(&settings.fields, &questions_at, state.key()),
+            questions_at,
+            state,
             settings,
         }
     }
+}
+
+impl QuestionForm {
+    fn all(questions: &[Question], list: &str, button: &str) -> Vec<Self> {
+        let questions = questions.iter().map(|question| Self {
+            state: RowState::of(list, &question.id),
+            button: button.to_string(),
+            settings: question.clone(),
+        });
+        questions.collect()
+    }
+}
+
+/// Where the buttons of the panel `id` are changed.
+pub fn buttons_address(visit: &Visit, id: &str) -> String {
+    let here = link_to(visit.guild_id(), &Tab::AutoThread.path());
+    buttons_list(&here, id)
+}
+
+fn buttons_list(here: &str, id: &str) -> String {
+    format!("{here}/panels/{}/buttons", urlencoding::encode(id))
+}
+
+/// The same for the questions of the button `id` of the list `buttons`.
+pub fn questions_address(buttons: &str, id: &str) -> String {
+    format!("{buttons}/{}/questions", urlencoding::encode(id))
+}
+
+/// What a panel starts with, and what another one starts as.
+pub fn usual_button() -> Value {
+    json!({
+        "label": text("tp_default_button"),
+        "titleLabel": text("tp_default_title_label"),
+    })
+}
+
+/// The button to draw.
+pub enum Shown {
+    /// The one that has this id, saved or not.
+    Saved(String),
+    /// The one sent, refused.
+    Sent(Value, RowState),
+}
+
+/// A button of the panel `panel_id`, and what it is drawn with.
+pub async fn one_button(
+    visit: &Visit,
+    panel_id: &str,
+    shown: Shown,
+) -> Option<(ButtonForm, Edited)> {
+    let here = link_to(visit.guild_id(), &Tab::AutoThread.path());
+    let asked = Asked {
+        panel: Some(panel_id.to_string()),
+        ..Asked::default()
+    };
+    let mut edited = load(visit, &here, &asked).await?.edited?;
+    // Without this one, the first is opened.
+    if edited.settings.id.as_deref() != Some(panel_id) {
+        return None;
+    }
+    let button = match shown {
+        Shown::Saved(id) => {
+            let mut buttons = edited.buttons.iter();
+            let at = buttons.position(|button| button.settings.id == id)?;
+            edited.buttons.swap_remove(at)
+        }
+        Shown::Sent(row, state) => {
+            let sent: Button = from_value(row).unwrap_or_default();
+            ButtonForm::of(state, sent, &edited.tags)
+        }
+    };
+    Some((button, edited))
+}
+
+/// One of the questions `rows`, or another, and what it is drawn with.
+pub fn one_question(
+    list: &str,
+    button: String,
+    which: Which,
+    rows: &[Value],
+) -> (QuestionForm, ButtonLimits) {
+    let (state, row) = match which {
+        Which::New => (RowState::added(list), None),
+        Which::At(at) => {
+            let row = rows.get(at);
+            let id = row.and_then(|row| row["id"].as_str()).unwrap_or_default();
+            (RowState::of(list, id), row.cloned())
+        }
+        Which::Sent(row, state) => (state, Some(row)),
+    };
+    let settings = row.and_then(|row| from_value(row).ok()).unwrap_or_default();
+    let question = QuestionForm {
+        state,
+        button,
+        settings,
+    };
+    (question, BUTTON_LIMITS)
 }
 
 fn slow_mode(seconds: i64) -> String {
@@ -478,7 +644,7 @@ fn status(panel: &Panel, channel: &str) -> String {
     } else {
         text("tp_status_unpublished")
     };
-    if panel.id.is_none() {
+    if panel.is_draft {
         return place;
     }
     let threads = text_with(

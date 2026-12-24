@@ -1,0 +1,61 @@
+{# `starboard`: a `StarboardPage` of
+   `pages/dashboard/community/starboard/mod.rs`. What the tabs and the forms
+   change: alone when htmx asks. #}
+<div id="starboard"
+     data-page-part
+     data-changes-with="starboard_updated"
+     hx-target="this"
+     hx-swap="outerHTML show:none">
+    {% set text = starboard.text %}
+    {% set address = starboard.address %}
+    {{ <page_header title={text.starboard_page_title} description={text.starboard_page_desc} /> }}
+    {% if starboard.is_off %}
+        {{ <module_off title={text.mp_module_off_title} action={text.nav_modules} modules={starboard.modules} /> }}
+    {% elif not starboard.status %}
+        {% <section_card flush={true}> %}{% <empty_state
+            title={text.starboard_load_error}
+            icon="star"
+        > %}{{ <button
+            label={text.starboard_retry}
+            href="?"
+            size="sm"
+            icon="refresh-cw"
+        /> }}{% </empty_state> %}{% </section_card> %}
+    {% else %}
+        <div class="stack">
+            <div id="starboard-tabs" data-live-part="starboard_updated" hx-boost="true" hx-replace-url="true">
+                {{ <page_tabs label={text.starboard_tabs_label} tabs={starboard.tabs} /> }}
+            </div>
+            <div class="beside">
+                <div class="stack">
+                    {% if starboard.overview %}
+                        <div class="stack"
+                             id="starboard-messages"
+                             data-live-part="starboard_updated">
+                            {{ <starboard_overview overview={starboard.overview} address={address} text={text} /> }}
+                        </div>
+                    {% elif starboard.entries %}
+                        <div class="stack"
+                             id="starboard-messages"
+                             data-live-part="starboard_updated">
+                            {{ <starboard_entries entries={starboard.entries} address={address} text={text} /> }}
+                        </div>
+                    {% elif starboard.settings %}
+                        {{ <starboard_settings settings={starboard.settings} address={address} may_manage={starboard.may_manage} text={text} /> }}
+                    {% endif %}
+                </div>
+                <aside id="starboard-status"
+                       data-live-part="starboard_updated"
+                       aria-label="{{ text.starboard_status_title }}">
+                    {% <section_card
+                        title={text.starboard_status_title}
+                        icon="list"
+                    > %}{{ <birthday_status_panel rows={starboard.status} /> }}{% </section_card> %}
+                </aside>
+            </div>
+        </div>
+        {% if not starboard.settings %}
+            {{ <action_form id="starboard-deeds" address={address ~ "/entries"} only_htmx={true} asks_bot={true} hidden={true} /> }}
+        {% endif %}
+    {% endif %}
+</div>

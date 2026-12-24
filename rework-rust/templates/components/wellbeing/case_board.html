@@ -1,15 +1,116 @@
 {# The cases in columns: open, the steps the cell added, watched, closed.
    `board`: a `Board` of `pages/dashboard/staff/wellbeing/case_board.rs`.
-   `case_board.js` fills the columns from the lines of the list, and writes
-   what a card dragged to another column changes. #}
-{% component wb_case_board(board, tags, api: string, text) %}
+   `case_board.js` fills the columns from the lines of the list, and sends
+   `wb-board-move` when a card is dragged to another column. #}
+{% component wb_board_columns(board, here: string, text, @csrf_token: string) %}
+<div class="wb-board__columns" id="wb-board-columns">
+    {% for column in board.columns %}
+        <section class="wb-column"
+                 aria-label="{{ column.label }}"
+                 data-column
+                 {% if column.is_stage %} data-stage-column="{{ column.id }}"{% else %} data-status-column="{{ column.id }}"{% endif %}>
+            <header class="wb-column__head">
+                <span class="wb-column__name" data-column-name>{{ <badge label={column.label} tone={column.tone} /> }}</span>
+                <span class="wb-column__tools">
+                    <span class="wb-note" data-column-count>0</span>
+                    {% if board.may_write and column.is_stage %}
+                        <button class="btn btn-ghost btn-sm"
+                                type="button"
+                                data-does="stage-rename"
+                                aria-label="{{ text.wb_board_stage_rename }}">
+                            {{ <icon name="pencil" size={15} /> }}
+                        </button>
+                        <button class="btn btn-ghost btn-sm"
+                                type="submit"
+                                form="wb-board-deeds"
+                                formaction="{{ here }}/columns/{{ column.id }}/remove"
+                                data-confirms="{{ text.wb_board_stage_remove_q | replace(from="{name}", to=column.label) }}&#10;{{ text.wb_board_stage_remove_warn }}"
+                                data-confirms-label="{{ text.wb_board_stage_remove_confirm }}"
+                                data-confirms-tone="danger"
+                                aria-label="{{ text.wb_board_stage_remove }}">
+                            {{ <icon name="trash" size={15} /> }}
+                        </button>
+                    {% endif %}
+                </span>
+                {% if board.may_write and column.is_stage %}
+                    {% set renames = here ~ "/columns/" ~ column.id %}
+                    {% <wb_step_form address={renames} class="wb-column__rename" does="stage-renamed"> %}
+                        <label class="sr-only" for="wb-stage-rename-{{ column.id }}">{{ text.wb_board_stage_rename }}</label>
+                        <input class="input"
+                               id="wb-stage-rename-{{ column.id }}"
+                               name="label"
+                               maxlength="40"
+                               value="{{ column.label }}">
+                        <button class="btn btn-ghost btn-sm"
+                                type="submit"
+                                aria-label="{{ text.wb_board_stage_rename }}">
+                            {{ <icon name="check" size={15} /> }}
+                        </button>
+                    {% </wb_step_form> %}
+                {% endif %}
+            </header>
+            <div data-column-empty hidden>
+                {% if column.is_stage %}<p class="wb-note">{{ text.wb_board_stage_hint }}</p>{% endif %}
+                <p class="wb-column__none">
+                    {% if board.may_write %}
+                        {{ text.wb_board_drop_here }}
+                    {% else %}
+                        {{ text.wb_board_empty }}
+                    {% endif %}
+                </p>
+            </div>
+            <ul class="wb-column__cases" data-column-cases>
+            </ul>
+        </section>
+    {% endfor %}
+    {% if board.may_add %}
+        <section class="wb-column wb-column--new">
+            <button class="wb-column__add" type="button" data-does="stage-new">
+                <span aria-hidden="true">+</span>{{ text.wb_board_stage_add }}<small>{{ text.wb_board_stage_add_hint }}</small>
+            </button>
+            {% set adds = here ~ "/columns/new" %}
+            {% <wb_step_form address={adds} class="wb-column__new" does="stage-new"> %}
+                <label class="wb-label" for="wb-stage-new">{{ text.wb_board_stage_new_label }}</label>
+                <input class="input"
+                       id="wb-stage-new"
+                       name="label"
+                       maxlength="40"
+                       required
+                       placeholder="{{ text.wb_board_stage_new_ph }}">
+                <div>
+                    <button class="btn btn-ghost btn-sm"
+                            type="button"
+                            data-does="stage-new-leave">{{ text.common_cancel }}</button>
+                    <button class="btn btn-primary btn-sm" type="submit">
+                        {{ <icon name="plus" size={15} /> }}{{ text.wb_board_stage_add }}
+                    </button>
+                </div>
+            {% </wb_step_form> %}
+        </section>
+    {% endif %}
+</div>
+{% endcomponent wb_board_columns %}
+{# A form of a step: its name. #}
+{% component wb_step_form(address: string, class: string, does: string, @csrf_token: string) %}
+<form class="{{ class }}"
+      method="post"
+      action="{{ address }}"
+      hx-post="{{ address }}"
+      hx-target="#wb-board-columns"
+      hx-swap="outerHTML"
+      hx-sync="#wb-board:drop"
+      hx-disabled-elt="find button[type=submit]"
+      data-{{ does }}
+      hidden>
+    <input type="hidden" name="runique_form" value="board_step">
+    {% csrf %}
+    {{ body }}
+</form>
+{% endcomponent wb_step_form %}
+{% component wb_case_board(board, tags, here: string, text, @csrf_token: string) %}
 <section class="wb-board"
          id="wb-board"
-         data-api="{{ api }}"
-         data-update-failed="{{ text.toast_wb_update_failed }}"
-         data-saved="{{ text.toast_wb_board_saved }}"
-         data-removes-label="{{ text.wb_board_stage_remove_confirm }}"
-         data-removes="{{ text.wb_board_stage_remove_q }}&#10;{{ text.wb_board_stage_remove_warn }}"
+         data-here="{{ here }}"
          {% if board.may_write %}data-may-write{% endif %}
          hidden>
     <div class="wb-board__tools">
@@ -26,86 +127,30 @@
         {% endif %}
         <p class="wb-note">{{ text.wb_board_hint }}</p>
     </div>
-    <div class="wb-board__columns">
-        {% for column in board.columns %}
-            <section class="wb-column"
-                     aria-label="{{ column.label }}"
-                     data-column
-                     {% if column.is_stage %} data-stage-column="{{ column.id }}"{% else %} data-status-column="{{ column.id }}"{% endif %}>
-                <header class="wb-column__head">
-                    <span class="wb-column__name" data-column-name>{{ <badge label={column.label} tone={column.tone} /> }}</span>
-                    <span class="wb-column__tools">
-                        <span class="wb-note" data-column-count>0</span>
-                        {% if board.may_write and column.is_stage %}
-                            <button class="btn btn-ghost btn-sm"
-                                    type="button"
-                                    data-does="stage-rename"
-                                    aria-label="{{ text.wb_board_stage_rename }}">
-                                {{ <icon name="pencil" size={15} /> }}
-                            </button>
-                            <button class="btn btn-ghost btn-sm"
-                                    type="button"
-                                    data-does="stage-remove"
-                                    aria-label="{{ text.wb_board_stage_remove }}">
-                                {{ <icon name="trash" size={15} /> }}
-                            </button>
-                        {% endif %}
-                    </span>
-                    {% if board.may_write and column.is_stage %}
-                        <form class="wb-column__rename" data-stage-renamed hidden>
-                            <label class="sr-only" for="wb-stage-rename-{{ column.id }}">{{ text.wb_board_stage_rename }}</label>
-                            <input class="input"
-                                   id="wb-stage-rename-{{ column.id }}"
-                                   name="label"
-                                   maxlength="40"
-                                   value="{{ column.label }}">
-                            <button class="btn btn-ghost btn-sm"
-                                    type="submit"
-                                    aria-label="{{ text.wb_board_stage_rename }}">
-                                {{ <icon name="check" size={15} /> }}
-                            </button>
-                        </form>
-                    {% endif %}
-                </header>
-                <div data-column-empty hidden>
-                    {% if column.is_stage %}<p class="wb-note">{{ text.wb_board_stage_hint }}</p>{% endif %}
-                    <p class="wb-column__none">
-                        {% if board.may_write %}
-                            {{ text.wb_board_drop_here }}
-                        {% else %}
-                            {{ text.wb_board_empty }}
-                        {% endif %}
-                    </p>
-                </div>
-                <ul class="wb-column__cases" data-column-cases>
-                </ul>
-            </section>
-        {% endfor %}
-        {% if board.may_add %}
-            <section class="wb-column wb-column--new">
-                <button class="wb-column__add" type="button" data-does="stage-new">
-                    <span aria-hidden="true">+</span>{{ text.wb_board_stage_add }}<small>{{ text.wb_board_stage_add_hint }}</small>
-                </button>
-                <form class="wb-column__new" data-stage-new hidden>
-                    <label class="wb-label" for="wb-stage-new">{{ text.wb_board_stage_new_label }}</label>
-                    <input class="input"
-                           id="wb-stage-new"
-                           name="label"
-                           maxlength="40"
-                           required
-                           placeholder="{{ text.wb_board_stage_new_ph }}">
-                    <div>
-                        <button class="btn btn-ghost btn-sm"
-                                type="button"
-                                data-does="stage-new-leave">{{ text.common_cancel }}</button>
-                        <button class="btn btn-primary btn-sm" type="submit">
-                            {{ <icon name="plus" size={15} /> }}{{ text.wb_board_stage_add }}
-                        </button>
-                    </div>
-                </form>
-            </section>
-        {% endif %}
-    </div>
+    {{ <wb_board_columns board={board} here={here} text={text} /> }}
+    {% if board.may_write %}
+        {{ <action_form
+            id="wb-board-deeds"
+            address={here}
+            only_htmx={true}
+            target="#wb-board-columns"
+            swap="outerHTML"
+            sync="#wb-board:drop"
+            disables="[form=wb-board-deeds]"
+            hidden={true}
+        /> }}
+        <form id="wb-board-move"
+              method="post"
+              hx-post="{{ here }}"
+              hx-sync="#wb-board:drop"
+              data-asks-bot
+              hidden>
+            <input type="hidden" name="runique_form" value="case_change">
+            {% csrf %}
+            <div data-changes></div>
+            <button type="submit"></button>
+        </form>
+    {% endif %}
     <template data-card>
         <li>
             <button class="wb-card" type="button">

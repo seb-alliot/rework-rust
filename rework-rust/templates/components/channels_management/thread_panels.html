@@ -1,18 +1,19 @@
 {# `panels`: a `ThreadPanels`. One panel is edited at a time, and one of its buttons. #}
-{% component thread_panels(panels, api: string, may_manage: bool, text) %}
+{% component thread_panels(panels, forms, unsaved: string, may_manage: bool, text) %}
 {% set edited = panels.edited %}
 {% set actions -%}
-    {% if may_manage %}{{ <button label={text.tp_add_panel} href={panels.new} size="sm" icon="plus" /> }}{% endif %}
+    {% if may_manage %}{{ <start_draft address={panels.new} label={text.tp_add_panel} size="sm" is_full={panels.is_full} text={text} /> }}{% endif %}
 {%- endset %}
+<div id="thread-panels" data-page-part>
 {% <section_card title={text.tp_title} description={text.tp_desc} icon="message-square" actions={actions}> %}
 {% if not edited %}
     {% <empty_state title={text.tp_empty_title} description={text.tp_empty_desc} icon="message-square"> %}
     {% if may_manage %}
-        {{ <button label={text.tp_add_first_panel} href={panels.new} variant="primary" icon="plus" /> }}
+        {{ <start_draft address={panels.new} label={text.tp_add_first_panel} variant="primary" text={text} /> }}
     {% endif %}
     {% </empty_state> %}
 {% else %}
-    {% set settings = edited.settings %}{% set limits = edited.limits %}{% set address = api ~ "/auto-thread/panels" %}
+    {% set settings = edited.settings %}{% set limits = edited.limits %}{% set panel_address = edited.list ~ edited.shown %}
     {% set refusals = {"name_required": text.tp_err_name_required, "title_required": text.tp_err_title_required, "buttons_required": text.tp_err_buttons_required, "buttons_too_many": edited.too_many_buttons, "button_label_required": text.tp_err_button_label_required, "fields_too_many": text.tp_err_fields_too_many, "field_label_required": text.tp_err_field_label_required, "forum_channel_required": text.tp_err_forum_channel_required, "image_url_invalid": text.tp_err_image_url_invalid} %}
     <div class="stack">
         {{ <thread_picker picker={panels.picker} name="panel" other="config" label={text.tp_select_label} /> }}
@@ -34,24 +35,42 @@
                 {% for tag in forum.tags %}<option value="{{ tag.id }}">{{ tag.name }}</option>{% endfor %}
             </template>
         {% endfor %}
-        <form class="stack"
-              id="thread-panel"
-              data-writes="{% if settings.id %}PUT {{ address }}/{{ settings.id }}{% else %}POST {{ address }}{% endif %}"
-              {% if not settings.id %}data-is-new data-goes-to="{{ edited.opens }}"{% endif %}
+        {# Of the buttons in the form below: the one that publishes the panel, which draws
+           the panels alone, then the one that removes it. #}
+        {{ <action_form id="panel-publish" address={panel_address} target="#thread-panels" select="#thread-panels" disables="button[form=panel-publish]:not([disabled])" asks_bot={true} hidden={true} /> }}
+        {{ <action_form id="panel-delete" address={panel_address} disables="button[form=panel-delete]:not([disabled])" sync={"#thread-panel:queue all" if settings.is_draft else ""} asks_bot={true} hidden={true} /> }}
+        {# Empty: its buttons have forms of their own in the middle of its fields, which are in
+           the part after it and name it. #}
+        <form id="thread-panel"
+              method="post"
+              action="{{ panel_address }}"
+              hx-post="{{ panel_address }}"
+              {# Saved alone, it leaves what is being written in the rules. #}
+              {% if settings.is_draft %}data-is-new{% else %}hx-target="#thread-panels" hx-select="#thread-panels"{% endif %}
+              hx-disabled-elt="button[form=thread-panel]:not([disabled])"
+              data-asks-bot
+              data-sends-body
+              data-takes-rows
+              data-saved="{{ text.nset_saved }}"
+              data-unsaved="{{ unsaved }}"
+              data-unsaved-leave="{{ text.banner_unsaved_leave }}"
               data-nulls="imageUrl logChannelId"
               data-needs-one="channelId"
               data-needs-one-text="{{ text.tp_err_channel_required }}"
-              data-warns-if="publishError"
-              data-warning="{publishError}"
-              data-warning-tone="error"
               data-refusals="{{ refusals | json_encode }}"
-              data-tells-why
               data-guards
               novalidate
               data-count="{{ edited.next }}"
               data-example-title="{{ text.tp_preview_title }}"
               data-example-user="{{ text.tp_preview_user }}"
               data-example-username="{{ text.tp_preview_username }}">
+            {% set settings_form = forms.settings %}{% form.settings_form.runique_form %}{% form.settings_form.csrf_token %}
+            <input type="hidden" name="changes" value="{}" data-unsent>
+        </form>
+        <div class="stack" data-part-of="thread-panel">
+            {% if settings.is_draft and may_manage %}
+                {{ <keeps_draft form="thread-panel" address={edited.list ~ "/" ~ settings.id ~ "/keep" ~ edited.shown} within="[data-part-of]" /> }}
+            {% endif %}
             <fieldset class="stack settings-form"
                       {% if not may_manage %}disabled{% endif %}>
                 <div class="edited-title">
@@ -60,7 +79,7 @@
                         <p class="field__hint">{{ edited.status }}</p>
                     </div>
                     <label>
-                        {{ <toggle name="enabled" label={text.at_enabled} checked={settings.enabled} /> }}<span data-when="enabled"
+                        {{ <toggle form="thread-panel" name="enabled" label={text.at_enabled} checked={settings.enabled} /> }}<span data-when="enabled"
       data-is="*"
       {% if not settings.enabled %}hidden{% endif %}>{{ text.at_state_on }}</span><span data-when="enabled"
       data-is=""
@@ -78,7 +97,7 @@
                                 {% <field
                                     id="panel-channel"
                                     label={text.tp_channel_label}
-                                > %}{{ <searchable_select
+                                > %}{{ <searchable_select form="thread-panel"
                                     id="panel-channel"
                                     name="channelId"
                                     options={edited.channels}
@@ -89,7 +108,7 @@
                                     show_id={false}
                                 /> }}{% </field> %}
                                 {% <field id="panel-name" label={text.tp_name_label} hint={text.tp_name_hint}> %}
-                                <input class="input"
+                                <input form="thread-panel" class="input"
                                        id="panel-name"
                                        type="text"
                                        name="name"
@@ -98,7 +117,7 @@
                                        aria-describedby="panel-name-help">
                                 {% </field> %}
                                 {% <field id="panel-title" label={text.tp_embed_title_label}> %}
-                                <input class="input"
+                                <input form="thread-panel" class="input"
                                        id="panel-title"
                                        type="text"
                                        name="title"
@@ -106,7 +125,7 @@
                                        value="{{ settings.title }}">
                                 {% </field> %}
                                 {% <field id="panel-color" label={text.tp_color_label}> %}
-                                <input class="color-input"
+                                <input form="thread-panel" class="color-input"
                                        id="panel-color"
                                        type="color"
                                        name="color"
@@ -115,9 +134,9 @@
                                 {% <field
                                     id="panel-description"
                                     label={text.tp_embed_description_label}
-                                > %}<textarea class="input" id="panel-description" name="description" rows="3" maxlength="{{ limits.description }}">{{ settings.description }}</textarea>{% </field> %}
+                                > %}<textarea form="thread-panel" class="input" id="panel-description" name="description" rows="3" maxlength="{{ limits.description }}">{{ settings.description }}</textarea>{% </field> %}
                                 {% <field id="panel-image" label={text.tp_image_label} hint={text.tp_image_hint}> %}
-                                <input class="input"
+                                <input form="thread-panel" class="input"
                                        id="panel-image"
                                        type="url"
                                        name="imageUrl"
@@ -132,27 +151,25 @@
                                 <span class="step-number">2</span>{{ text.tp_step_buttons }}
                             </h4>
                             <p class="field__hint">{{ text.tp_step_buttons_desc }}</p>
-                            <div data-rows
+                            {{ <row_changes id="panel-buttons-changes" part="panel-buttons" address={edited.buttons_at} /> }}
+                            <div id="panel-buttons"
+                                 data-rows
                                  data-panel-buttons
                                  data-most="{{ limits.buttons }}"
-                                 data-least="1"
-                                 data-ends>
+                                 data-ends
+                                 {# Until the panel is saved with them. #}
+                                 {% if edited.has_changed_rows %}data-rows-changed{% endif %}>
                                 <div class="button-chips">
                                     <span role="group"
                                           aria-label="{{ text.tp_step_buttons }}"
                                           data-chips
                                           data-unnamed="{{ text.tp_unnamed_button }}"></span>
-                                    <button class="btn btn-ghost btn-sm"
-                                            type="button"
-                                            data-adds
-                                            title="{{ edited.too_many_buttons }}">
-                                        {{ <icon name="plus" size={14} /> }}{{ text.tp_add_button }}
-                                    </button>
+                                    {{ <add_panel_button edited={edited} text={text} /> }}
                                 </div>
                                 {% for button in edited.buttons %}
-                                    {{ <panel_button button={button} edited={edited} is_first={loop.first} text={text} /> }}
+                                    {{ <panel_button button={button} edited={edited} form={forms.button} question_form={forms.question} is_first={loop.first} unsaved={unsaved} text={text} /> }}
                                 {% endfor %}
-                                <template>{{ <panel_button button={edited.new_button} edited={edited} is_first={true} text={text} /> }}</template>
+                                <span id="panel-buttons-end" hidden></span>
                             </div>
                         </section>
                         <section>
@@ -163,7 +180,7 @@
                             {% <field
                                 id="panel-logs"
                                 label={text.tp_log_channel_label}
-                            > %}{{ <searchable_select
+                            > %}{{ <searchable_select form="thread-panel"
                                 id="panel-logs"
                                 name="logChannelId"
                                 options={edited.channels}
@@ -198,29 +215,48 @@
             </fieldset>
             {% if may_manage %}
                 <div class="save-bar">
-                    {% if settings.id %}
+                    {% if not settings.is_draft %}
                         <button class="btn btn-danger"
-                                type="button"
-                                data-writes="DELETE {{ address }}/{{ settings.id }}"
-                                data-goes-to="{{ edited.leaves }}"
-                                data-tells-why
+                                type="submit"
+                                form="panel-delete"
+                                formaction="{{ edited.list }}/{{ settings.id }}/delete{{ edited.shown }}"
+                                data-confirms-tone="danger"
                                 data-confirms="{{ edited.delete_text }}">
                             {{ <icon name="trash-2" size={15} /> }}{{ text.common_delete }}
                         </button>
                     {% else %}
-                        {{ <button label={text.common_delete} href={edited.leaves} variant="danger" icon="trash-2" /> }}
+                        <button class="btn btn-danger"
+                                type="submit"
+                                form="panel-delete"
+                                formaction="{{ edited.list }}/{{ settings.id }}/delete{{ edited.shown }}">
+                            {{ <icon name="trash-2" size={15} /> }}{{ text.common_delete }}
+                        </button>
                     {% endif %}
                     <span class="save-bar__space"></span>
                     <button class="btn btn-ghost"
-                            type="button"
-                            data-reverts
+                            {% if settings.is_draft %}
+                                type="submit"
+                                form="panel-delete"
+                                formaction="{{ edited.list }}/{{ settings.id }}/delete{{ edited.shown }}"
+                            {% else %}
+                                type="button"
+                                form="thread-panel"
+                                data-reverts
+                            {% endif %}
                             data-shown-edited
                             hidden>{{ text.common_cancel }}</button>
                     <button class="btn btn-secondary"
-                            type="button"
-                            {% if settings.id %} data-writes="POST {{ address }}/{{ settings.id }}/publish" data-needs-saved title="{{ text.tp_publish_unsaved }}"{% else %} disabled title="{{ text.tp_publish_save_first }}"{% endif %}
-                            data-tells-why
-                            data-says="{{ edited.published }}">
+                            {% if not settings.is_draft %}
+                                type="submit"
+                                form="panel-publish"
+                                formaction="{{ edited.list }}/{{ settings.id }}/publish{{ edited.shown }}"
+                                data-needs-saved
+                                title="{{ text.tp_publish_unsaved }}"
+                            {% else %}
+                                type="button"
+                                disabled
+                                title="{{ text.tp_publish_save_first }}"
+                            {% endif %}>
                         {{ <icon name="send" size={15} /> }}
                         {% if settings.message_id %}
                             {{ text.tp_republish }}
@@ -230,28 +266,72 @@
                     </button>
                     <button class="btn btn-primary"
                             type="submit"
+                            form="thread-panel"
                             data-needs-edits
                             title="{{ text.tp_nothing_to_save }}">
                         {{ <icon name="check" size={15} /> }}{{ text.common_save }}
                     </button>
                 </div>
             {% endif %}
-        </form>
+        </div>
     </div>
 {% endif %}
 {% </section_card> %}
+</div>
 {% endcomponent thread_panels %}
-{# `button`: a `ButtonForm`. Those that aren't shown are sent too. #}
-{% component panel_button(button, edited, is_first: bool, text) %}
-{% set settings = button.settings %}{% set limits = edited.limits %}{% set key = button.key %}
-<fieldset class="own-item stack"
-          data-row
-          data-item="buttons"
-          {% if not is_first %}hidden{% endif %}>
-    <input type="hidden" name="id" value="{{ settings.id }}">
+{# One more button for the panel `edited`: a draft of its own when the panel is saved,
+   unless too many already are. `is_apart`: it comes with a row, whose saving may free
+   a place or take the last one. #}
+{% component add_panel_button(edited, text, is_apart: bool = false) %}
+<button class="btn btn-ghost btn-sm"
+        id="panel-button-add"
+        type="button"
+        data-adds
+        {% if is_apart %}hx-swap-oob="true"{% endif %}
+        hx-post="{{ edited.buttons_at }}/new/add"
+        hx-include="#panel-buttons-changes"
+        hx-target="#panel-buttons-end"
+        hx-swap="beforebegin"
+        hx-sync="this:drop"
+        {% if edited.has_all_drafts %}
+            disabled
+            data-full
+            title="{{ text.cm_drafts_full }}"
+        {% else %}
+            title="{{ edited.too_many_buttons }}"
+        {% endif %}>
+    {{ <icon name="plus" size={14} /> }}{{ text.tp_add_button }}
+</button>
+{% endcomponent add_panel_button %}
+{# `button`: a `ButtonForm`, a row of the list; `edited`: the `Edited` it picks from;
+   `form` and `question_form`: those of Runique it and its questions are sent as. Its
+   form is empty: its questions have forms of their own in the middle of its fields,
+   which are around it and name it. `kept_rows.js` saves it as it is changed. #}
+{% component panel_button(button, edited, form, question_form, is_first: bool, unsaved: string, text) %}
+{% set settings = button.settings %}{% set limits = edited.button_limits %}{% set key = button.state.key %}{% set own = "panel-button-" ~ key %}
+<div class="own-item stack"
+     data-row
+     data-keeps-row
+     {# One that isn't in its panel yet is a draft, kept with its questions. #}
+     {% if button.state.is_new %}data-in-draft{% endif %}
+     data-part-of="{{ own }}"
+     {% if not is_first %}hidden{% endif %}>
+    <form id="{{ own }}"
+          method="post"
+          action="{{ button.state.address }}"
+          hx-post="{{ button.state.address }}"
+          hx-target="closest [data-row]"
+          hx-swap="outerHTML"
+          hx-disabled-elt="button[form={{ own }}]:not([disabled])"
+          data-asks-bot
+          data-saved="{{ text.nset_saved }}"
+          data-guards
+          data-unsaved="{{ unsaved }}"
+          data-unsaved-leave="{{ text.banner_unsaved_leave }}"
+          novalidate>{% form.form.runique_form %}{% form.form.csrf_token %}</form>
     <div class="field-pair">
         {% <field id={"label-" ~ key} label={text.tp_button_label}> %}
-        <input class="input"
+        <input form="panel-button-{{ key }}" class="input"
                id="label-{{ key }}"
                type="text"
                name="label"
@@ -259,7 +339,7 @@
                value="{{ settings.label }}">
         {% </field> %}
         {% <field id={"emoji-" ~ key} label={text.tp_button_emoji} hint={text.tp_button_emoji_hint}> %}
-        <input class="input"
+        <input form="panel-button-{{ key }}" class="input"
                id="emoji-{{ key }}"
                type="text"
                name="emoji"
@@ -268,9 +348,9 @@
                data-or-null
                aria-describedby="emoji-{{ key }}-help">
         {% </field> %}
-        {{ <options id={"style-" ~ key} name="style" label={text.tp_button_style} options={button.styles} /> }}
+        {{ <options form={own} id={"style-" ~ key} name="style" label={text.tp_button_style} options={button.styles} /> }}
     </div>
-    {{ <choice_cards name={"target-" ~ key} field="target" label={text.tp_target_legend} options={button.targets} value={settings.target} /> }}
+    {{ <choice_cards form={own} name="target" label={text.tp_target_legend} options={button.targets} value={settings.target} /> }}
     <fieldset class="settings-form"
               data-when="target"
               data-is="forum"
@@ -278,7 +358,7 @@
         {% <field
             id={"forum-" ~ key}
             label={text.tp_forum_label}
-        > %}{{ <searchable_select
+        > %}{{ <searchable_select form={own}
             id={"forum-" ~ key}
             name="targetChannelId"
             options={edited.forums}
@@ -297,7 +377,7 @@
             id={"place-" ~ key}
             label={text.tp_target_channel_label}
             hint={text.tp_target_channel_hint}
-        > %}{{ <searchable_select
+        > %}{{ <searchable_select form={own}
             id={"place-" ~ key}
             name="targetChannelId"
             options={edited.channels}
@@ -311,7 +391,7 @@
     <h5>{{ text.tp_form_title }}</h5>
     <div class="field-pair">
         {% <field id={"title-" ~ key} label={text.tp_title_label_label}> %}
-        <input class="input"
+        <input form="panel-button-{{ key }}" class="input"
                id="title-{{ key }}"
                type="text"
                name="titleLabel"
@@ -319,7 +399,7 @@
                value="{{ settings.title_label }}">
         {% </field> %}
         {% <field id={"title-example-" ~ key} label={text.tp_title_placeholder_label}> %}
-        <input class="input"
+        <input form="panel-button-{{ key }}" class="input"
                id="title-example-{{ key }}"
                type="text"
                name="titlePlaceholder"
@@ -327,17 +407,25 @@
                value="{{ settings.title_placeholder }}">
         {% </field> %}
     </div>
+    {{ <row_changes id={"questions-changes-" ~ key} part={"questions-" ~ key} address={button.questions_at} /> }}
     <div class="stack"
+         id="questions-{{ key }}"
          data-rows
          data-questions
          data-ends
+         {% if edited.has_changed_rows %}data-rows-changed{% endif %}
          data-allowed="{{ limits.questions }}">
-        {% for question in settings.fields %}
-            {{ <panel_question question={question} key={key ~ "-" ~ loop.index0} limits={limits} text={text} /> }}
+        {% for question in button.questions %}
+            {{ <panel_question question={question} limits={limits} form={question_form} unsaved={unsaved} text={text} /> }}
         {% endfor %}
-        <template>{{ <panel_question question={edited.new_question} key={key ~ "-NEW"} limits={limits} text={text} /> }}</template>
         <div>
-            <button class="btn btn-secondary btn-sm" type="button" data-adds>
+            <button class="btn btn-secondary btn-sm"
+                    type="button"
+                    data-adds
+                    hx-get="{{ button.questions_at }}/new"
+                    hx-target="closest div"
+                    hx-swap="beforebegin"
+                    hx-sync="this:drop">
                 {{ <icon name="plus" size={14} /> }}<span data-left="{{ text.tp_add_field }}"></span>
             </button>
         </div>
@@ -345,7 +433,7 @@
     <h5>{{ text.tp_thread_title }}</h5>
     <div class="field-pair">
         {% <field id={"thread-" ~ key} label={text.tp_name_template_label} hint={edited.name_hint}> %}
-        <input class="input"
+        <input form="panel-button-{{ key }}" class="input"
                id="thread-{{ key }}"
                type="text"
                name="nameTemplate"
@@ -363,12 +451,12 @@
             id={"starter-" ~ key}
             label={text.tp_starter_label}
             hint={edited.message_hint}
-        > %}<textarea class="input" id="starter-{{ key }}" name="starterMessage" rows="3" maxlength="{{ limits.first_message }}" placeholder="{{ text.tp_starter_placeholder }}" aria-describedby="starter-{{ key }}-help">{{ settings.starter_message }}</textarea>{% </field> %}
+        > %}<textarea form="panel-button-{{ key }}" class="input" id="starter-{{ key }}" name="starterMessage" rows="3" maxlength="{{ limits.first_message }}" placeholder="{{ text.tp_starter_placeholder }}" aria-describedby="starter-{{ key }}-help">{{ settings.starter_message }}</textarea>{% </field> %}
         {% <field
             id={"mentions-" ~ key}
             label={text.tp_mention_roles_label}
             hint={text.tp_mention_roles_hint}
-        > %}{{ <multi_select
+        > %}{{ <multi_select form={own}
             id={"mentions-" ~ key}
             name="mentionRoleIds"
             options={edited.roles}
@@ -379,7 +467,7 @@
             most={limits.roles}
         /> }}{% </field> %}
         {% <field id={"archive-" ~ key} label={text.tp_archive_label}> %}
-        <select class="input"
+        <select form="panel-button-{{ key }}" class="input"
                 id="archive-{{ key }}"
                 name="archiveMinutes"
                 data-number>
@@ -389,7 +477,7 @@
         </select>
         {% </field> %}
         {% <field id={"slow-" ~ key} label={text.tp_slowmode_label}> %}
-        <select class="input" id="slow-{{ key }}" name="slowmodeSeconds" data-number>
+        <select form="panel-button-{{ key }}" class="input" id="slow-{{ key }}" name="slowmodeSeconds" data-number>
             {% for option in button.slow_modes %}
                 <option value="{{ option.value }}"{% if option.picked %} selected{% endif %}>{{ option.label }}</option>
             {% endfor %}
@@ -399,7 +487,7 @@
     <h5>{{ text.tp_rules_title }}</h5>
     <div class="field-pair">
         {% <field id={"open-" ~ key} label={text.tp_max_open_label} hint={text.tp_zero_unlimited}> %}
-        <input class="input"
+        <input form="panel-button-{{ key }}" class="input"
                id="open-{{ key }}"
                type="number"
                name="maxOpenPerMember"
@@ -410,10 +498,10 @@
                aria-describedby="open-{{ key }}-help">
         {% </field> %}
         {% <field id={"wait-" ~ key} label={text.tp_cooldown_label} hint={text.tp_zero_none}> %}
-        <input class="input"
+        <input form="panel-button-{{ key }}" class="input"
                id="wait-{{ key }}"
                type="number"
-               name="cooldownSeconds"
+               name="cooldownMinutes"
                min="0"
                max="{{ limits.cooldown }}"
                step="1"
@@ -422,7 +510,7 @@
                aria-describedby="wait-{{ key }}-help">
         {% </field> %}
         {% <field id={"claim-" ~ key} label={text.tp_claim_label} hint={text.tp_claim_hint}> %}
-        <input class="input"
+        <input form="panel-button-{{ key }}" class="input"
                id="claim-{{ key }}"
                type="number"
                name="claimAfterDays"
@@ -436,7 +524,7 @@
             id={"allowed-" ~ key}
             label={text.tp_allowed_roles_label}
             hint={text.tp_allowed_roles_hint}
-        > %}{{ <multi_select
+        > %}{{ <multi_select form={own}
             id={"allowed-" ~ key}
             name="allowedRoleIds"
             options={edited.roles}
@@ -455,7 +543,7 @@
         {% <settings_row
             label={text.tp_join_requests_label}
             description={text.tp_join_requests_hint}
-        > %}{{ <toggle
+        > %}{{ <toggle form={own}
             name="joinRequests"
             label={text.tp_join_requests_label}
             checked={settings.join_requests}
@@ -478,7 +566,7 @@
                 id={"tags-" ~ key}
                 label={text.tp_forced_tags_label}
                 hint={text.tp_forced_tags_hint}
-            > %}{{ <multi_select
+            > %}{{ <multi_select form={own}
                 id={"tags-" ~ key}
                 name="forumTagIds"
                 options={button.tags}
@@ -491,7 +579,7 @@
                 id={"offered-" ~ key}
                 label={text.tp_choice_tags_label}
                 hint={text.tp_choice_tags_hint}
-            > %}{{ <multi_select
+            > %}{{ <multi_select form={own}
                 id={"offered-" ~ key}
                 name="forumChoiceTagIds"
                 options={button.tags}
@@ -501,7 +589,7 @@
                 most={limits.offered_tags}
             /> }}{% </field> %}
             {% <field id={"resolved-" ~ key} label={text.tp_resolved_tag_label} hint={text.tp_resolved_tag_hint}> %}
-            <select class="input"
+            <select form="panel-button-{{ key }}" class="input"
                     id="resolved-{{ key }}"
                     name="resolvedTagId"
                     data-or-null
@@ -515,28 +603,68 @@
             {% </field> %}
         </div>
     </fieldset>
+    {{ <row_refusal state={button.state} /> }}
     <div class="line line--spread">
+        {% if not button.state.is_new %}
+            <span class="line">
+                <button class="btn btn-ghost btn-sm"
+                        type="submit"
+                        form="panel-buttons-changes"
+                        formaction="{{ button.state.address }}/up"
+                        data-moves="up">
+                    {{ <icon name="arrow-left" size={14} /> }}{{ text.tp_move_left }}
+                </button>
+                <button class="btn btn-ghost btn-sm"
+                        type="submit"
+                        form="panel-buttons-changes"
+                        formaction="{{ button.state.address }}/down"
+                        data-moves="down">
+                    {{ <icon name="arrow-right" size={14} /> }}{{ text.tp_move_right }}
+                </button>
+            </span>
+        {% endif %}
         <span class="line">
-            <button class="btn btn-ghost btn-sm" type="button" data-moves="up">
-                {{ <icon name="arrow-left" size={14} /> }}{{ text.tp_move_left }}
+            <button class="btn btn-danger btn-sm"
+                    type="submit"
+                    form="panel-buttons-changes"
+                    formaction="{{ button.state.address }}/delete"
+                    {% if not button.state.is_new %}
+                        data-confirms="{{ text.tp_remove_button }}"
+                        data-confirms-tone="danger"
+                    {% endif %}
+                    title="{{ text.tp_err_buttons_required }}">
+                {{ <icon name="trash-2" size={14} /> }}{{ text.tp_remove_button }}
             </button>
-            <button class="btn btn-ghost btn-sm" type="button" data-moves="down">
-                {{ <icon name="arrow-right" size={14} /> }}{{ text.tp_move_right }}
-            </button>
+            {{ <button label={text.common_save} kind="submit" variant="primary" size="sm" icon="check" form={own} /> }}
         </span>
-        <button class="btn btn-danger btn-sm"
-                type="button"
-                data-removes
-                title="{{ text.tp_err_buttons_required }}">
-            {{ <icon name="trash-2" size={14} /> }}{{ text.tp_remove_button }}
-        </button>
     </div>
-</fieldset>
+</div>
 {% endcomponent panel_button %}
-{# A question of the form a button opens. #}
-{% component panel_question(question, key: string, limits, text) %}
-<fieldset class="own-item question" data-row data-item="fields">
-    <input type="hidden" name="id" value="{{ question.id }}">
+{# A question of the form a button opens. `question`: a `QuestionForm`, a row of the
+   list; `form`: the one of Runique it is sent as. As a naming rule, it is saved as it is
+   changed. #}
+{% component panel_question(question, limits, form, unsaved: string, text) %}
+{% set state = question.state %}{% set button = question.button %}{% set key = button ~ "-" ~ state.key %}{% set settings = question.settings %}
+<form class="own-item question"
+      id="panel-question-{{ key }}"
+      method="post"
+      action="{{ state.address }}"
+      hx-post="{{ state.address }}"
+      hx-target="this"
+      hx-swap="outerHTML"
+      hx-disabled-elt="#panel-question-{{ key }} button[type=submit]:not([disabled])"
+      data-row
+      data-keeps-row
+      {% if state.is_new %}data-unkept{% endif %}
+      data-asks-bot
+      data-saved="{{ text.nset_saved }}"
+      data-guards
+      data-unsaved="{{ unsaved }}"
+      data-unsaved-leave="{{ text.banner_unsaved_leave }}"
+      novalidate>
+    {% form.form.runique_form %}{% form.form.csrf_token %}
+    {# What the Enter key sends: the browser takes the first button. #}
+    <button type="submit" hidden></button>
     <div class="field-pair">
         <div class="field">
             <label class="field__label"
@@ -547,7 +675,7 @@
                    type="text"
                    name="label"
                    maxlength="{{ limits.question }}"
-                   value="{{ question.label }}">
+                   value="{{ settings.label }}">
         </div>
         {% <field id={"question-example-" ~ key} label={text.tp_field_placeholder}> %}
         <input class="input"
@@ -555,13 +683,13 @@
                type="text"
                name="placeholder"
                maxlength="{{ limits.example }}"
-               value="{{ question.placeholder }}">
+               value="{{ settings.placeholder }}">
         {% </field> %}
         {% <field id={"question-style-" ~ key} label={text.tp_field_style}> %}
         <select class="input" id="question-style-{{ key }}" name="style">
-            <option value="short"{% if question.style == "short" %} selected{% endif %}>{{ text.tp_field_short }}</option>
+            <option value="short"{% if settings.style == "short" %} selected{% endif %}>{{ text.tp_field_short }}</option>
             <option value="paragraph"
-                    {% if question.style != "short" %}selected{% endif %}>{{ text.tp_field_paragraph }}</option>
+                    {% if settings.style != "short" %}selected{% endif %}>{{ text.tp_field_paragraph }}</option>
         </select>
         {% </field> %}
         {% <field id={"question-length-" ~ key} label={text.tp_field_max_length}> %}
@@ -571,34 +699,51 @@
                name="maxLength"
                min="1"
                max="{{ limits.answer }}"
-               value="{{ question.max_length }}"
+               value="{{ settings.max_length }}"
                data-number>
         {% </field> %}
     </div>
     <div class="line line--spread">
         <label class="line">
-            {{ <toggle name="required" label={text.tp_field_required} checked={question.required} /> }}{{ text.tp_field_required }}
+            {{ <toggle name="required" label={text.tp_field_required} checked={settings.required} /> }}{{ text.tp_field_required }}
         </label>
         <span class="line">
+            {% if not state.is_new %}
+                <button class="btn btn-ghost btn-sm btn-icon"
+                        data-changes-row
+                        type="submit"
+                        form="questions-changes-{{ button }}"
+                        formaction="{{ state.address }}/up"
+                        data-moves="up"
+                        aria-label="{{ text.tp_move_up }}">
+                    {{ <icon name="arrow-up" size={14} /> }}
+                </button>
+                <button class="btn btn-ghost btn-sm btn-icon"
+                        data-changes-row
+                        type="submit"
+                        form="questions-changes-{{ button }}"
+                        formaction="{{ state.address }}/down"
+                        data-moves="down"
+                        aria-label="{{ text.tp_move_down }}">
+                    {{ <icon name="arrow-down" size={14} /> }}
+                </button>
+            {% endif %}
             <button class="btn btn-ghost btn-sm btn-icon"
-                    type="button"
-                    data-moves="up"
-                    aria-label="{{ text.tp_move_up }}">
-                {{ <icon name="arrow-up" size={14} /> }}
-            </button>
-            <button class="btn btn-ghost btn-sm btn-icon"
-                    type="button"
-                    data-moves="down"
-                    aria-label="{{ text.tp_move_down }}">
-                {{ <icon name="arrow-down" size={14} /> }}
-            </button>
-            <button class="btn btn-ghost btn-sm btn-icon"
-                    type="button"
-                    data-removes
+                    data-changes-row
+                    {% if state.is_new %}
+                        type="button"
+                        data-removes
+                    {% else %}
+                        type="submit"
+                        form="questions-changes-{{ button }}"
+                        formaction="{{ state.address }}/delete"
+                    {% endif %}
                     aria-label="{{ text.tp_field_remove }}">
                 {{ <icon name="trash-2" size={14} /> }}
             </button>
+            {{ <button label={text.common_save} kind="submit" variant="primary" size="sm" icon="check" icon_only={true} /> }}
         </span>
     </div>
-</fieldset>
+    {{ <row_refusal state={state} /> }}
+</form>
 {% endcomponent panel_question %}

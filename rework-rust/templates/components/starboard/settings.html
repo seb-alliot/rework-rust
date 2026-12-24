@@ -1,15 +1,18 @@
 {# `settings`: a `Settings` of `pages/dashboard/community/starboard/settings.rs`. #}
-{% component starboard_settings(settings, api: string, may_manage: bool, text) %}
+{% component starboard_settings(settings, address: string, may_manage: bool, text, @csrf_token: string) %}
 {% set config = settings.config %}
 <form class="stack"
-      data-writes="PATCH {{ api }}"
-      data-body='{"channelThresholds": {}, "tiers": []}'
-      data-nulls="channelId"
-      data-lists="upvoteEmojis downvoteEmojis blockedUserIds"
-      data-tells-why
+      id="starboard-rules"
+      method="post"
+      action="{{ address }}/rules"
+      hx-post="{{ address }}/rules"
+      hx-disabled-elt="find .save-bar button[type=submit]"
+      data-asks-bot
       data-guards
       data-live-errors
-      data-version="{{ config | json_encode }}">
+      data-settings-version="{{ config | json_encode }}">
+    <input type="hidden" name="runique_form" value="starboard">
+    {% csrf %}
     <fieldset class="stack settings-form"
               {% if not may_manage %}disabled{% endif %}>
         {% <section_card title={text.starboard_section_publication_title} description={text.starboard_section_publication_desc} icon="send"> %}
@@ -203,7 +206,7 @@
                 {% if settings.refused %}
                     {{ <callout title={text.starboard_tiers_unmanageable_title} text={settings.refused} level="warning" /> }}
                 {% endif %}
-                {{ <role_tiers tiers={settings.tiers} may_manage={may_manage} /> }}
+                {{ <role_tiers tiers={settings.tiers} adds={address ~ "/roles/new"} may_manage={may_manage} /> }}
             </div>
         </div>
         {% </section_card> %}
@@ -222,7 +225,7 @@
                     <b>{{ text.starboard_channel_thresholds_label }}</b>
                     <p class="field__hint">{{ settings.own_thresholds.hint }}</p>
                 </div>
-                {{ <channel_thresholds own={settings.own_thresholds} channels={settings.channels} may_manage={may_manage} text={text} /> }}
+                {{ <channel_thresholds own={settings.own_thresholds} channels={settings.channels} adds={address ~ "/thresholds/new"} may_manage={may_manage} text={text} /> }}
             </div>
             <div class="starboard-part">
                 <div>
@@ -272,28 +275,35 @@
     {{ <edits_bar may_save={may_manage} text={text} /> }}
 </form>
 {% endcomponent starboard_settings %}
-{# The channels with a threshold of their own: `channel_thresholds.js` adds one,
-   from the threshold of the others. `own`: an `OwnThresholds` of the same file. #}
-{% component channel_thresholds(own, channels, may_manage: bool, text) %}
+{# The channels with a threshold of their own, saved with the form: the bot takes
+   them all at once. `adds` gives the line of the one picked, with the threshold of
+   the others. `own`: an `OwnThresholds` of the same file. #}
+{% component channel_thresholds(own, channels, adds: string, may_manage: bool, text) %}
 <div class="channel-thresholds"
      data-channel-thresholds
      data-most="{{ own.most }}">
-    <ul>
+    <ul id="channel-thresholds">
         {% for row in own.rows %}
             {{ <channel_threshold own={own} channel_id={row.channel_id} name={row.name} value={row.value} may_manage={may_manage} text={text} /> }}
         {% endfor %}
     </ul>
     {% if may_manage %}
-        <template>{{ <channel_threshold own={own} channel_id="" name="" value={own.min} may_manage={true} text={text} /> }}</template>
         <div class="channel-thresholds__adder">
             <select class="input"
+                    name="new_threshold_channel"
+                    data-unsent
                     aria-label="{{ text.starboard_channel_threshold_add_label }}">
                 <option value="">{{ text.starboard_channel_threshold_pick }}</option>
                 {% for channel in channels %}<option value="{{ channel.id }}">{{ channel.name }}</option>{% endfor %}
             </select>
             <button class="btn btn-secondary btn-sm"
                     type="button"
-                    data-adds-threshold
+                    hx-get="{{ adds }}"
+                    hx-include="previous select, #threshold"
+                    hx-target="#channel-thresholds"
+                    hx-swap="beforeend"
+                    hx-disabled-elt="this"
+                    data-adds
                     disabled>
                 {{ <icon name="plus" size={15} /> }}{{ text.starboard_channel_threshold_add }}
             </button>
@@ -304,23 +314,21 @@
 {% component channel_threshold(own, channel_id: string, name: string, value: integer, may_manage: bool, text) %}
 <li data-row data-channel="{{ channel_id }}">
     <span>{{ name }}</span>
+    <input type="hidden" name="own_threshold_channel" value="{{ channel_id }}">
     <input class="input"
            type="number"
-           name="channelThresholds.{{ channel_id }}"
+           name="own_threshold"
            min="{{ own.min }}"
            max="{{ own.max }}"
            step="1"
            required
            value="{{ value }}"
-           data-number
            data-refused="{{ own.refused }}"
-           data-label="{{ text.starboard_channel_threshold_input }}"
            aria-label="{{ text.starboard_channel_threshold_input | replace(from='{name}', to=name) }}">
     {% if may_manage %}
         <button class="btn btn-ghost btn-sm btn-icon"
                 type="button"
                 data-removes-threshold
-                data-label="{{ text.starboard_channel_threshold_remove }}"
                 aria-label="{{ text.starboard_channel_threshold_remove | replace(from='{name}', to=name) }}">
             {{ <icon name="x" size={14} /> }}
         </button>

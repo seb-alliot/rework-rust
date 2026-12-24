@@ -60,22 +60,31 @@ pub async fn read(
     let notes: Vec<Value> = notes
         .iter()
         .map(|note| {
-            json!({
-                "id": note.id,
-                "guildId": note.guild_id,
-                "staffUserId": note.staff_user_id,
-                "authorUserId": note.author_user_id,
-                "content": note.content,
-                "title": note.title,
-                "category": note.category,
-                "warningId": note.warning_id,
-                "createdAt": iso_date(&note.created_at),
-                "updatedAt": iso_date(&note.updated_at),
-                "author": authors.get(&note.author_user_id).map(rows::staff_member),
-            })
+            let mut shown = shown(note);
+            shown["author"] = authors
+                .get(&note.author_user_id)
+                .map(rows::staff_member)
+                .into();
+            shown
         })
         .collect();
     Ok(Json(json!({ "notes": notes })).into_response())
+}
+
+/// A note under the names the database gives its columns.
+pub(in crate::guild) fn shown(note: &note::Model) -> Value {
+    json!({
+        "id": note.id,
+        "guildId": note.guild_id,
+        "staffUserId": note.staff_user_id,
+        "authorUserId": note.author_user_id,
+        "content": note.content,
+        "title": note.title,
+        "category": note.category,
+        "warningId": note.warning_id,
+        "createdAt": iso_date(&note.created_at),
+        "updatedAt": iso_date(&note.updated_at),
+    })
 }
 
 #[derive(Deserialize)]

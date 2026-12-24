@@ -152,9 +152,44 @@ pub async fn create(
     Own(member): Own,
     JsonBody(body): JsonBody,
 ) -> Result<Response, Failure> {
+    let entered = enter(&engine.db, &member, Doing::Writing).await?;
+    let (workflow, warnings) = add(&engine, &member, entered, Sent::read(&body)?).await?;
+    let answer = json!({ "workflow": whole(&workflow), "warnings": warnings });
+    Ok((StatusCode::CREATED, Json(answer)).into_response())
+}
+
+/// A copy of a workflow, turned off, under the name `named` makes of its own.
+pub async fn duplicate(
+    engine: &AEngine,
+    member: &InGuild,
+    workflow_id: &str,
+    named: impl FnOnce(&str) -> String,
+) -> Result<(), Failure> {
     let db = &engine.db;
-    let entered = enter(db, &member, Doing::Writing).await?;
-    let sent = Sent::read(&body)?;
+    let entered = enter(db, member, Doing::Writing).await?;
+    let copied = workflow::Entity::find_by_id(workflow_id)
+        .filter(workflow::Column::GuildId.eq(entered.data_id.as_str()))
+        .one(db)
+        .await?
+        .ok_or_else(not_found)?;
+    let sent = Sent::read(&json!({
+        "name": named(&copied.name),
+        "description": copied.description,
+        "enabled": false,
+        "graph": copied.graph,
+    }))?;
+    add(engine, member, entered, sent).await?;
+    Ok(())
+}
+
+/// Writes a new workflow once the bot accepted its graph, with what it warns about.
+async fn add(
+    engine: &AEngine,
+    member: &InGuild,
+    entered: Entered,
+    sent: Sent,
+) -> Result<(workflow::Model, Vec<Value>), Failure> {
+    let db = &engine.db;
     let accepted =
         checked_by_bot::accepted(&member.guild_id, &sent.graph, entered.author.as_deref()).await?;
     let Trigger { kind, event } = accepted.trigger;
@@ -171,11 +206,10 @@ pub async fn create(
     }
     .insert(db)
     .await?;
-    forget_server_at_once(&engine, &member.guild_id).await;
+    forget_server_at_once(engine, &member.guild_id).await;
     let details = format!("« {} » sur {}.", workflow.name, workflow.trigger_type);
-    note(db, &member, "Création workflow", &details).await;
-    let answer = json!({ "workflow": whole(&workflow), "warnings": accepted.warnings });
-    Ok((StatusCode::CREATED, Json(answer)).into_response())
+    note(db, member, "Création workflow", &details).await;
+    Ok((workflow, accepted.warnings))
 }
 
 /// `PUT /workflows/{workflow_id}`
@@ -233,16 +267,27 @@ pub async fn switch(
     Path(WorkflowInPath { workflow_id }): Path<WorkflowInPath>,
     JsonBody(body): JsonBody,
 ) -> Result<Response, Failure> {
-    let db = &engine.db;
-    let entered = enter(db, &member, Doing::Writing).await?;
     let enabled = body.get("enabled") == Some(&Value::Bool(true));
+    turn(&engine, &member, &workflow_id, enabled).await?;
+    Ok(done())
+}
+
+/// Turns a workflow on or off.
+pub async fn turn(
+    engine: &AEngine,
+    member: &InGuild,
+    workflow_id: &str,
+    enabled: bool,
+) -> Result<(), Failure> {
+    let db = &engine.db;
+    let entered = enter(db, member, Doing::Writing).await?;
     let changed = workflow::Entity::update_many()
         .set(workflow::ActiveModel {
             enabled: Set(enabled),
             updated_at: Set(now()),
             ..Default::default()
         })
-        .filter(workflow::Column::Id.eq(workflow_id.as_str()))
+        .filter(workflow::Column::Id.eq(workflow_id))
         .filter(workflow::Column::GuildId.eq(entered.data_id))
         .exec(db)
         .await?;
@@ -250,16 +295,16 @@ pub async fn switch(
         return Err(not_found());
     }
     if !enabled {
-        forget_sweep(db, &workflow_id).await?;
+        forget_sweep(db, workflow_id).await?;
     }
-    forget_server_at_once(&engine, &member.guild_id).await;
+    forget_server_at_once(engine, &member.guild_id).await;
     let details = if enabled {
         "Workflow activé."
     } else {
         "Workflow désactivé."
     };
-    note(db, &member, "Bascule workflow", details).await;
-    Ok(done())
+    note(db, member, "Bascule workflow", details).await;
+    Ok(())
 }
 
 /// `DELETE /workflows/{workflow_id}`: its executions go with it.
@@ -268,20 +313,26 @@ pub async fn remove(
     Own(member): Own,
     Path(WorkflowInPath { workflow_id }): Path<WorkflowInPath>,
 ) -> Result<Response, Failure> {
+    delete(&engine, &member, &workflow_id).await?;
+    Ok(done())
+}
+
+/// Deletes a workflow, with its executions.
+pub async fn delete(engine: &AEngine, member: &InGuild, workflow_id: &str) -> Result<(), Failure> {
     let db = &engine.db;
-    let entered = enter(db, &member, Doing::Removing).await?;
+    let entered = enter(db, member, Doing::Removing).await?;
     let removed = workflow::Entity::delete_many()
-        .filter(workflow::Column::Id.eq(workflow_id.as_str()))
+        .filter(workflow::Column::Id.eq(workflow_id))
         .filter(workflow::Column::GuildId.eq(entered.data_id))
         .exec(db)
         .await?;
     if removed.rows_affected == 0 {
         return Err(not_found());
     }
-    forget_server_at_once(&engine, &member.guild_id).await;
+    forget_server_at_once(engine, &member.guild_id).await;
     let details = format!("Workflow {workflow_id} supprimé.");
-    note(db, &member, "Suppression workflow", &details).await;
-    Ok(done())
+    note(db, member, "Suppression workflow", &details).await;
+    Ok(())
 }
 
 /// What the editor saves.

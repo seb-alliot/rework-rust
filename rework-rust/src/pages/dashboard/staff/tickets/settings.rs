@@ -1,10 +1,11 @@
 //! The settings of the tickets: one section at a time, beside the list of them,
-//! under what a member still lacks to open one. The bot puts back its usual
-//! value for each field it isn't sent: the form sends them all.
+//! under what a member still lacks to open one. The route puts back the usual
+//! value of each field it isn't sent: the form sends them all.
 use runique::prelude::serde_json::{Map, Value, json};
 use runique::prelude::*;
 
 use super::{PATH, Rights};
+use crate::common::crypto::{hex, random_bytes};
 use crate::guild::staff_server;
 use crate::guild::tickets;
 use crate::pages::dashboard::shared::route_answers::read_answer;
@@ -150,11 +151,7 @@ pub struct Settings {
     categories: Vec<Choice>,
     roles: Vec<Choice>,
     kinds: Vec<Kind>,
-    /// The kind a new one starts from.
-    new_kind: Kind,
     profiles: Vec<Profile>,
-    new_profile: Profile,
-    new_question: Question,
     staff_server: Option<StaffServer>,
     spaces: Vec<Space>,
     types_item: NavItem,
@@ -226,8 +223,11 @@ struct StaffServer {
     categories: Vec<Choice>,
 }
 
+/// A line of the profiles the staff answers under.
 #[derive(Serialize)]
-struct Profile {
+pub struct Profile {
+    /// Its number among the lines of the form.
+    at: usize,
     id: String,
     name: String,
     avatar_url: String,
@@ -235,9 +235,11 @@ struct Profile {
 
 /// A kind of ticket, its own button of the panel.
 #[derive(Serialize)]
-struct Kind {
-    /// What tells its fields from those of the others.
-    key: String,
+pub struct Kind {
+    /// Its number among the lines of the form.
+    at: usize,
+    /// Just asked for: its window opens.
+    is_new: bool,
     values: Map<String, Value>,
     picks: HashMap<&'static str, Vec<Choice>>,
     missing: Vec<&'static str>,
@@ -245,7 +247,9 @@ struct Kind {
 }
 
 #[derive(Serialize)]
-struct Question {
+pub struct Question {
+    /// Its number among those of its kind.
+    at: usize,
     id: String,
     label: String,
     placeholder: String,
@@ -379,7 +383,6 @@ pub async fn load(visit: &Visit, rights: &Rights, asked: Asked) -> Option<Settin
         .as_ref()
         .map(|server| server.categories.as_slice());
     let kinds = kinds_of(&config, &lists, staff_categories);
-    let new_kind = Kind::of("NEW", &Map::new(), 0, &lists, staff_categories);
     let profiles = config
         .get("ticketReplyProfiles")
         .and_then(Value::as_array)
@@ -387,7 +390,9 @@ pub async fn load(visit: &Visit, rights: &Rights, asked: Asked) -> Option<Settin
         .unwrap_or_default()
         .iter()
         .filter_map(Value::as_object)
-        .map(|profile| Profile {
+        .enumerate()
+        .map(|(at, profile)| Profile {
+            at,
             id: string(profile, "id"),
             name: string(profile, "name"),
             avatar_url: string(profile, "avatarUrl"),
@@ -422,21 +427,7 @@ pub async fn load(visit: &Visit, rights: &Rights, asked: Asked) -> Option<Settin
         categories: categories.unwrap_or_default(),
         roles: roles.unwrap_or_default(),
         kinds,
-        new_kind,
         profiles,
-        new_profile: Profile {
-            id: String::new(),
-            name: String::new(),
-            avatar_url: String::new(),
-        },
-        new_question: Question {
-            id: String::new(),
-            label: String::new(),
-            placeholder: String::new(),
-            style: "SHORT".to_string(),
-            required: true,
-            choices: String::new(),
-        },
         staff_server,
         spaces,
         types_item: NavItem {
@@ -596,12 +587,12 @@ fn kinds_of(
         ] {
             former.insert(to.into(), Value::from(string(config, from)));
         }
-        return vec![Kind::of("t0", &former, 0, lists, staff_categories)];
+        return vec![Kind::of(0, &former, lists, staff_categories)];
     }
     saved
         .into_iter()
         .enumerate()
-        .map(|(at, kind)| Kind::of(&format!("t{at}"), kind, at, lists, staff_categories))
+        .map(|(at, kind)| Kind::of(at, kind, lists, staff_categories))
         .collect()
 }
 
@@ -609,11 +600,82 @@ fn cut(text: &str, longest: usize) -> String {
     text.chars().take(longest).collect()
 }
 
+/// What a kind or a profile is known by, for one that has none yet.
+fn new_id<const N: usize>() -> String {
+    random_bytes::<N>().map_or_else(String::new, |bytes| hex(&bytes))
+}
+
+impl Settings {
+    /// The line `at` of the kinds, as `saved` in it.
+    pub fn kind_at(&self, at: usize, saved: &Map<String, Value>) -> Kind {
+        let lists = Lists {
+            channels: Some(&self.channels),
+            categories: Some(&self.categories),
+            roles: Some(&self.roles),
+        };
+        let staff = self.staff_server.as_ref();
+        let staff_categories = staff.map(|server| server.categories.as_slice());
+        Kind::of(at, saved, &lists, staff_categories)
+    }
+
+    /// One more, the `place`th, in the category `category_id` of the settings.
+    pub fn new_kind(&self, at: usize, place: usize, category_id: &str) -> Kind {
+        let label = text_with(
+            "e1_tickets_default_ticket_label",
+            &[("index", &place.to_string())],
+        );
+        let mut saved = Map::new();
+        saved.insert("label".into(), Value::from(label));
+        saved.insert("categoryId".into(), Value::from(category_id));
+        Kind {
+            is_new: true,
+            ..self.kind_at(at, &saved)
+        }
+    }
+
+    /// The same kind as `sent`, under a name that says so.
+    pub fn copy_of(&self, at: usize, mut sent: Map<String, Value>) -> Kind {
+        let suffix = text("tkc2_type_copy_suffix");
+        let label = format!("{} {suffix}", string(&sent, "label"));
+        sent.insert("label".into(), Value::from(cut(label.trim(), 80)));
+        sent.remove("id");
+        self.kind_at(at, &sent)
+    }
+}
+
+impl Profile {
+    pub fn new(at: usize) -> Self {
+        Self {
+            at,
+            id: new_id::<6>(),
+            name: String::new(),
+            avatar_url: String::new(),
+        }
+    }
+}
+
+impl Question {
+    /// One more, the `place`th of its kind.
+    pub fn new(at: usize, place: usize) -> Self {
+        Self {
+            at,
+            id: format!("field_{}", new_id::<4>()),
+            label: text_with(
+                "e1_tickets_default_question_label",
+                &[("index", &place.to_string())],
+            ),
+            placeholder: String::new(),
+            style: "SHORT".to_string(),
+            required: true,
+            choices: String::new(),
+        }
+    }
+}
+
 impl Kind {
     fn of(
-        key: &str,
-        saved: &Map<String, Value>,
         at: usize,
+        saved: &Map<String, Value>,
         lists: &Lists,
         staff_categories: Option<&[Choice]>,
     ) -> Self {
@@ -623,13 +685,15 @@ impl Kind {
         let mut put = |name: &str, value: Value| {
             values.insert(name.into(), value);
         };
-        // A new one gets its id and its name where it is added.
-        let is_new = key == "NEW";
-        put("id", Value::from(trimmed("id")));
+        let id = trimmed("id");
+        put(
+            "id",
+            Value::from(if id.is_empty() { new_id::<16>() } else { id }),
+        );
         let label = trimmed("label");
         put(
             "label",
-            Value::from(if label.is_empty() && !is_new {
+            Value::from(if label.is_empty() {
                 text_with(
                     "e1_tickets_default_ticket_label",
                     &[("index", &(at + 1).to_string())],
@@ -698,7 +762,7 @@ impl Kind {
                     .unwrap_or(true),
             ),
         );
-        // Read as JSON by the form: `null` follows the server.
+        // Sent as JSON: `null` follows the server.
         for name in ["lockUntilClaim", "requireApproval"] {
             let shown = match saved.get(name) {
                 Some(Value::Bool(true)) => "true",
@@ -757,6 +821,7 @@ impl Kind {
                 let id = string(field, "id").trim().to_string();
                 let style = string(field, "style");
                 Question {
+                    at: number,
                     // An empty one would be twice in the form of Discord, which
                     // then refuses it whole.
                     id: if id.is_empty() {
@@ -777,7 +842,8 @@ impl Kind {
             })
             .collect();
         Self {
-            key: key.to_string(),
+            at,
+            is_new: false,
             values,
             picks,
             missing,
@@ -816,10 +882,7 @@ fn script_texts() -> String {
         "formOne": left("e1_tickets_badge_form_with_questions_one", &["count"]),
         "formMany": left("e1_tickets_badge_form_with_questions_other", &["count"]),
         "direct": text("e1_tickets_badge_direct_creation"),
-        "typeLabel": left("e1_tickets_default_ticket_label", &["index"]),
-        "copySuffix": text("tkc2_type_copy_suffix"),
         "modalTitle": text("tkc2_type_modal_title"),
-        "questionLabel": left("e1_tickets_default_question_label", &["index"]),
         "emptyQuestion": left("e1_tickets_err_empty_question", &["index", "type"]),
         "inherit": left("e1_tickets_type_inherit", &["value"]),
         "enabled": text("e1_tickets_type_enabled"),
@@ -837,8 +900,6 @@ fn script_texts() -> String {
         "noticeText": text("tn_default_text"),
         "noticeTitle": text("tn_preview_title"),
         "noticeCountdown": left("tn_preview_countdown", &["seconds"]),
-        "setupCreated": left("e1_tickets_setup_created", &["names"]),
-        "setupNothing": text("e1_tickets_setup_nothing"),
     })
     .to_string()
 }

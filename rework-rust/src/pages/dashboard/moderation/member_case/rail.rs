@@ -332,8 +332,6 @@ pub struct Action {
     asks: String,
     /// `{reason}` and `{duration}` are written by the script.
     about: String,
-    done: String,
-    unrecorded: String,
 }
 
 impl Action {
@@ -372,8 +370,6 @@ impl Action {
             is_danger: matches!(value, "KICK" | "BAN"),
             asks: text_with(asks, &[("name", name)]),
             about: text(about),
-            done: text_with("mcm_action_done", &[("action", value)]),
-            unrecorded: text_with("mcm_action_record_failed", &[("action", value)]),
         })
         .collect()
     }

@@ -20,5 +20,9 @@ document.addEventListener('click', ({ target }) => {
 document.addEventListener('keyup', ({ target }) => {
   if (target.closest?.('#wb [role="tab"]')) stepAside();
 });
+// What is above the tabs was drawn again.
+document.addEventListener('kotbo:added', ({ target }) => {
+  if (target.id === 'wb-above') stepAside();
+});
 // The page came back on a tab it was asked for: its address forgets it.
 if (new URLSearchParams(location.search).has('tab')) history.replaceState(history.state, '', location.pathname);

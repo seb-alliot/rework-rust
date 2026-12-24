@@ -1,0 +1,87 @@
+{# `network`: a `NetworkPage` of `pages/dashboard/integrations/server_network.rs`.
+   Alone when htmx asks. #}
+<div id="network"
+     class="network"
+     data-page-part
+     hx-target="this"
+     hx-swap="outerHTML show:none">
+    {% set text = network.text %}
+    {% set address = network.address %}
+    {{ <page_header title={text.nav_network} description={network.description} /> }}
+    {% if network.failure %}
+        {% <section_card> %}
+        <p class="network__failure">{{ network.failure }}</p>
+        <a class="btn btn-secondary btn-sm" href="{{ address }}" hx-get="{{ address }}">{{ text.common_retry }}</a>
+        {% </section_card> %}
+    {% elif not network.content.group %}
+        {% <section_card> %}
+        <form class="network__form"
+              method="post"
+              action="{{ address }}"
+              hx-post="{{ address }}"
+              hx-disabled-elt="find button">
+            <input type="hidden" name="runique_form" value="network">
+            {% csrf %}
+            <input class="input"
+                   name="name"
+                   required
+                   placeholder="{{ text.network_name_ph }}"
+                   aria-label="{{ text.a11y_network_name }}">
+            {{ <button label={text.network_create} kind="submit" variant="primary" /> }}
+        </form>
+        {% </section_card> %}
+    {% else %}
+        {% set group = network.content.group %}
+        {% set count -%}
+            {{ <badge label={group.count} tone="primary" /> }}
+        {%- endset %}
+        {% <section_card title={group.name} icon="network" actions={count}> %}
+        <ul class="network__servers">
+            {% for server in group.servers %}
+                <li>
+                    {{ <server_icon name={server.name} icon_url={server.icon_url or ""} /> }}
+                    <b>{{ server.name }}</b>
+                    {% if server.is_main %}
+                        {{ <badge label={server.role} tone="primary" /> }}
+                    {% else %}
+                        {{ <badge label={server.role} /> }}
+                    {% endif %}
+                    {% if server.removal %}
+                        <button class="btn btn-ghost btn-sm"
+                                type="submit"
+                                form="network-removal"
+                                formaction="{{ address }}/guilds/{{ server.id }}/remove"
+                                {% if server.removal.question %}
+                                data-confirms="{{ server.removal.question }}"
+                                data-confirms-label="{{ server.removal.label }}"
+                                data-confirms-tone="danger"
+                                {% endif %}>{{ server.removal.label }}</button>
+                    {% endif %}
+                </li>
+            {% endfor %}
+        </ul>
+        {{ <action_form id="network-removal" address={address} only_htmx={true} hidden={true} /> }}
+        {% if not group.can_edit %}
+            <p class="network__note">{{ text.network_primary_only }}</p>
+        {% elif group.others %}
+            <form class="network__form"
+                  method="post"
+                  action="{{ address }}/guilds"
+                  hx-post="{{ address }}/guilds"
+                  hx-disabled-elt="find button"
+                  data-asks-bot>
+                <input type="hidden" name="runique_form" value="attached_server">
+                {% csrf %}
+                <select class="input"
+                        name="targetGuildId"
+                        required
+                        aria-label="{{ text.a11y_network_link_server }}">
+                    <option value="">{{ text.network_pick_server }}</option>
+                    {% for server in group.others %}<option value="{{ server.id }}">{{ server.name }}</option>{% endfor %}
+                </select>
+                {{ <button label={text.network_attach} kind="submit" /> }}
+            </form>
+        {% endif %}
+        {% </section_card> %}
+    {% endif %}
+</div>

@@ -1,14 +1,15 @@
 {# The items of the game: `items`, an `ItemsTab` of
    `pages/dashboard/economy/server_economy/items.rs`. #}
-{% component economy_items(items, currency, address: string, may_manage: bool, text) %}
+{% component economy_items(items, currency, address: string, may_manage: bool, text, @csrf_token: string) %}
 {% set actions -%}
     {% if may_manage %}
-        {{ <button label={text.eco_create_item_btn} href={address ~ "?new=1"} variant="primary" size="sm" icon="plus" /> }}
+        <div hx-boost="true">{{ <button label={text.eco_create_item_btn} href={items.adds} variant="primary" size="sm" icon="plus" /> }}</div>
     {% endif %}
 {%- endset %}
 {% <section_card title={text.eco_shop_title} icon="package" actions={actions}> %}
 <div class="stack">
     {{ <difficulties
+        id="difficulty"
         difficulty={items.difficulty}
         title={text.eco_shop_difficulty_title}
         description={text.eco_shop_difficulty_desc}
@@ -27,7 +28,7 @@
             icon="refresh-cw"
         /> }}{% </empty_state> %}
     {% else %}
-        {{ <filters label={text.eco_tab_items} filters={items.list.filters} /> }}
+        <div hx-boost="true">{{ <filters label={text.eco_tab_items} filters={items.list.filters} /> }}</div>
         {% if not items.list.items %}{{ <empty_state title={text.eco_no_items} icon="package" /> }}{% endif %}
         <ul class="economy-items">
             {% for item in items.list.items %}
@@ -49,7 +50,7 @@
                     <footer>
                         <span class="economy-price">{{ <currency currency={currency} /> }}{{ item.price }} {{ currency.name }}</span>
                         {% if item.own %}
-                            <span class="economy-actions">{{ <button
+                            <span class="economy-actions" hx-boost="true">{{ <button
                                 label={text.eco_btn_edit}
                                 href={item.own.edit}
                                 variant="ghost"
@@ -58,10 +59,11 @@
                                 icon_only={true}
                             /> }}
                                 <button class="btn btn-ghost btn-sm btn-icon"
-                                        type="button"
-                                        data-writes="{{ item.own.delete }}"
+                                        type="submit"
+                                        form="economy-action"
+                                        formaction="{{ item.own.delete }}"
                                         data-confirms="{{ text.eco_delete_item_confirm }}"
-                                        data-tells-why
+                                        data-confirms-tone="danger"
                                         aria-label="{{ text.eco_confirm_delete_btn }}"
                                         title="{{ text.eco_confirm_delete_btn }}">
                                     {{ <icon name="trash-2" size={15} /> }}
@@ -79,15 +81,11 @@
 {% </section_card> %}
 {% endcomponent economy_items %}
 {# One item. `form`: an `ItemForm` of the same file. Each kind has its own fields. #}
-{% component item_form(form, address: string, text) %}
-<form class="stack"
-      data-writes="{{ form.writes }}"
-      data-body="{{ form.kept }}"
-      data-goes-to="{{ address }}"
-      data-tells-why
-      data-guards
-      data-live-errors>
-    {% <section_card title={form.title} icon="package"> %}
+{% component item_form(form, address: string, text, @csrf_token: string) %}
+{% <modal id="edits-item-form" title={form.title} close_label={text.common_close} size="md" closes_to={address}> %}
+<div data-feedback="item-form" hidden></div>
+{% <sent_form name="item_details" address={form.saves} id="item-form" checks={true}> %}
+    {% <section_card> %}
     <div class="stack">
         <div class="economy-named">
             <div class="field">
@@ -154,7 +152,6 @@
                 name="hpBonus"
                 label={text.eco_hp_bonus}
                 value={form.health}
-                may_lower={true}
             /> }}{% </item_part> %}
             {% <item_part kinds="SCROLL" kind={form.kind}> %}
             <div class="stack">
@@ -177,7 +174,6 @@
                            id="item-tier"
                            type="number"
                            name="enchantTier"
-                           data-number
                            required
                            min="1"
                            max="{{ form.highest_tier }}"
@@ -256,18 +252,16 @@
         </div>
         {% </section_card> %}
         <div class="form-buttons">
+            <button class="btn btn-ghost" type="button" data-closes>{{ text.eco_btn_cancel }}</button>
             {{ <button
-                label={text.eco_btn_cancel}
-                href={address}
-                variant="ghost"
-            /> }}{{ <button
                 label={text.eco_btn_save}
                 kind="submit"
                 variant="primary"
                 icon="check"
             /> }}
         </div>
-    </form>
+    {% </sent_form> %}
+{% </modal> %}
 {% endcomponent item_form %}
 {# The fields of some kinds of items only. #}
 {% component item_part(kinds: string, kind: string) %}
@@ -287,7 +281,6 @@
        id="{{ id }}"
        type="number"
        name="{{ name }}"
-       data-number
        required
        {% if not may_lower %}min="0"{% endif %}
        value="{{ value }}"

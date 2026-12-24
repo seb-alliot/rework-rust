@@ -15,54 +15,5 @@
     {% <page_header title={text.mb_page_title} description={text.mb_page_desc}> %}
     {{ <menu id="export" label={members.export.label} items={members.export.items} icon="download" /> }}
     {% </page_header> %}
-    <form class="member-search" role="search" data-submits-on-change>
-        <input class="input member-search__text"
-               type="search"
-               name="q"
-               value="{{ members.query }}"
-               placeholder="{{ text.mb_search_placeholder }}"
-               aria-label="{{ text.mb_search_placeholder }}">
-        {% for select in members.selects %}{{ <filter_select select={select} /> }}{% endfor %}
-        {% if members.reset %}
-            {{ <button label={text.mb_reset_filters} href={members.reset} icon="rotate-ccw" size="sm" variant="ghost" /> }}
-        {% endif %}
-    </form>
-    {% if not members.found %}
-        {% <section_card flush={true}> %}{{ <empty_state title={text.mb_error_load} icon="users" /> }}{% </section_card> %}
-    {% else %}
-        <p class="member-search__summary">{{ members.found.summary }}</p>
-        {% if members.found.members %}
-            <ul class="member-grid">
-                {% for member in members.found.members %}
-                    <li>
-                        {{ <member_card member={member} text={text} /> }}
-                    </li>
-                {% endfor %}
-            </ul>
-        {% else %}
-            {% <section_card flush={true}> %}{{ <empty_state
-                title={text.mb_no_result}
-                description={text.mb_no_result_desc}
-                icon="users"
-            /> }}{% </section_card> %}
-        {% endif %}
-        {% if members.found.position %}
-            <nav class="member-pages" aria-label="{{ members.found.count }}">
-                <p>{{ members.found.count }}</p>
-                {% if members.found.previous %}
-                    <a class="btn btn-secondary btn-sm btn-icon"
-                       href="{{ members.found.previous }}"
-                       rel="prev"
-                       aria-label="←">{{ <icon name="chevron-left" size={15} /> }}</a>
-                {% endif %}
-                <span>{{ members.found.position }}</span>
-                {% if members.found.next %}
-                    <a class="btn btn-secondary btn-sm btn-icon"
-                       href="{{ members.found.next }}"
-                       rel="next"
-                       aria-label="→">{{ <icon name="chevron-right" size={15} /> }}</a>
-                {% endif %}
-            </nav>
-        {% endif %}
-    {% endif %}
+    {% include "pages/dashboard/moderation/_member_list_content.html" %}
 {% endblock content %}

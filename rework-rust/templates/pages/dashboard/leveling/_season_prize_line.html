@@ -1,0 +1,6 @@
+{# `line`: a `NewLine` of `pages/dashboard/leveling/seasons/writes.rs`. #}
+{% set from = line.text.sea_reward_rank_label %}
+{% if line.list == "tiers" %}
+    {% set from = line.text.sea_tier_xp_label %}
+{% endif %}
+{{ <season_prize_fields form={line.form} row={line.row} from={from} text={line.text} /> }}

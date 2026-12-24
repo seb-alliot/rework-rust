@@ -1,0 +1,202 @@
+{# `site`: a `SitePage` of `pages/dashboard/community/site/mod.rs`. What the tabs and
+   the forms change: alone when htmx asks. #}
+<div id="server-site"
+     data-page-part
+     hx-target="this"
+     hx-swap="outerHTML show:none">
+    {% set text = site.text %}
+    {% <page_header title={text.nav_site} description={text.ste_page_desc}> %}
+    {% if site.site_url %}
+        <a class="btn btn-ghost btn-sm"
+           id="st-open-site"
+           href="{{ site.site_url }}"
+           target="_blank"
+           rel="noopener">{{ <icon name="external-link" size={15} /> }}{{ text.ste_open_site }}</a>
+    {% endif %}
+    {% </page_header> %}
+    <div class="stack st-page"
+         data-site
+         data-api="{{ site.api }}"
+         data-here="{{ site.here }}"
+         data-tab="{{ site.tab }}"
+         data-reasons="{{ site.reasons }}"
+         data-failed="{{ text.ste_err_generic }}"
+         data-copied="{{ text.ste_link_copied }}">
+        {% if site.is_off %}
+            {{ <module_off title={text.mp_module_off_title} action={text.nav_modules} modules={site.modules} /> }}
+        {% elif site.state == "missing" %}
+            {% <section_card> %}{% <empty_state
+                title={text.ste_load_error}
+                icon="alert-circle"
+            > %}<a class="btn btn-secondary btn-sm" href="">{{ <icon
+                name="refresh-cw"
+                size={15}
+            /> }}{{ text.common_retry }}</a>{% </empty_state> %}{% </section_card> %}
+        {% elif site.state == "none" %}
+            {% <section_card> %}{{ <empty_state title={text.ste_no_site} description={text.ste_no_site_desc} icon="globe" /> }}{% </section_card> %}
+            {# ── No site yet: Kotbo composes one from the server ─────────────────────── #}
+        {% elif site.state == "composing" %}
+            <form method="post"
+                  hx-post="{{ site.address }}/instant"
+                  hx-trigger="load"
+                  data-asks-bot
+                  hidden>
+                {% form.action_form.runique_form %}{% form.action_form.csrf_token %}
+            </form>
+            <div class="st-composing" role="status" aria-live="polite">
+                <p class="st-strong">{{ text.ste_instant_composing }}</p>
+                <p class="st-quiet">{{ text.ste_instant_composing_desc }}</p>
+                <div class="st-composing__bones" aria-hidden="true">
+                    <span></span><span></span>
+                </div>
+            </div>
+            {# ── Composing failed: an address and a kind of community ────────────────── #}
+        {% elif site.state == "wizard" %}
+            {% set wizard = site.wizard %}
+            {% <section_card title={text.ste_create_title} description={text.ste_create_desc} icon="globe"> %}
+            <form class="st-wizard"
+                  method="post"
+                  action="{{ site.address }}/new"
+                  hx-post="{{ site.address }}/new"
+                  hx-disabled-elt="find [data-creates]"
+                  data-asks-bot
+                  data-site-wizard
+                  data-base="{{ wizard.base_url }}"
+                  data-too-short="{{ text.ste_err_slug_short }}"
+                  data-too-long="{{ text.ste_err_slug_long }}"
+                  data-invalid="{{ text.ste_err_slug_invalid }}"
+                  data-reserved="{{ text.ste_err_slug_reserved }}">
+                <input type="hidden" name="runique_form" value="new_site">
+                {% csrf %}
+                <div class="field">
+                    <label class="field__label" for="st-slug">{{ text.ste_create_address }}</label>
+                    <input class="input st-mono"
+                           id="st-slug"
+                           name="slug"
+                           maxlength="40"
+                           value="{{ wizard.slug }}"
+                           aria-describedby="st-slug-help"
+                           autocomplete="off"
+                           required>
+                    <p class="field__hint" id="st-slug-help" data-slug-help>
+                        {{ wizard.base_url }}
+                        {% if wizard.slug %}
+                            {{ wizard.slug }}
+                        {% else %}
+                            …
+                        {% endif %}
+                    </p>
+                </div>
+                <fieldset class="st-kinds">
+                    <legend>{{ text.ste_create_type }}</legend>
+                    <div class="st-kinds__list">
+                        {% for kind in wizard.kinds %}
+                            <label class="st-kind">
+                                <input type="radio"
+                                       name="template"
+                                       value="{{ kind.key }}"
+                                       {% if loop.first %}checked{% endif %}>
+                                <span class="st-kind__icon" data-style="--accent: {{ kind.accent }};">{{ <icon name={kind.icon} size={20} /> }}</span>
+                                <span class="st-kind__text"><span class="st-kind__name">{{ kind.label }}</span><span class="st-kind__description">{{ kind.description }}</span></span>
+                            </label>
+                        {% endfor %}
+                    </div>
+                </fieldset>
+                <p class="st-quiet">{{ text.ste_create_note }}</p>
+                <div class="st-end">
+                    <button class="btn btn-primary"
+                            type="submit"
+                            title="{{ text.ste_reason_slug_missing }}"
+                            data-creates>
+                        {{ <icon name="plus" size={16} /> }}{{ text.ste_create_button }}
+                    </button>
+                </div>
+            </form>
+            {% </section_card> %}
+        {% else %}
+            {# ── An MCP agent editing the site: filled by `site/agent_banner.js` ─────── #}
+            {% set agent = site.agent %}
+            <div class="st-agent"
+                 id="st-agent"
+                 role="status"
+                 hidden
+                 hx-preserve="true"
+                 data-agent
+                 data-site-id="{{ agent.site_id }}"
+                 {% if agent.may_manage %}data-may-manage{% endif %}
+                 data-active="{{ agent.active }}"
+                 data-since="{{ agent.since }}"
+                 data-interrupted="{{ agent.interrupted }}"
+                 data-zone="{{ agent.zone }}">
+                <span class="st-agent__dot" aria-hidden="true"></span>
+                <div class="st-agent__text">
+                    <p class="st-strong" data-agent-title></p>
+                    <p class="st-small" data-agent-detail></p>
+                </div>
+                <button class="btn btn-danger btn-sm"
+                        type="submit"
+                        form="st-agent-deeds"
+                        formaction="{{ site.address }}/agent/interrupt"
+                        hidden
+                        data-agent-interrupts>
+                    {{ <icon name="x-circle" size={15} /> }}{{ text.ste_agent_interrupt }}
+                </button>
+                <button class="btn btn-secondary btn-sm"
+                        type="submit"
+                        form="st-agent-deeds"
+                        formaction="{{ site.address }}/agent/allow"
+                        hidden
+                        data-agent-allows>{{ text.ste_agent_allow }}</button>
+                {{ <action_form
+                    id="st-agent-deeds"
+                    address={site.address ~ "/agent"}
+                    only_htmx={true}
+                    asks_bot={true}
+                    disables="#st-agent button"
+                    hidden={true}
+                /> }}
+            </div>
+            {% if site.is_unplugged %}
+                {{ <callout text={text.ste_module_off_desc} level="warning" title={text.ste_module_off_title} /> }}
+            {% endif %}
+            {% if site.suspended %}
+                {{ <callout text={site.suspended} level="danger" title={text.ste_suspended_title} /> }}
+            {% endif %}
+            <div hx-boost="true">{{ <page_tabs label={text.nav_site} tabs={site.tabs} /> }}</div>
+            <div class="stack" data-site-content>
+                {% if site.overview %}
+                    {{ <site_overview overview={site.overview} address={site.address} here={site.here} text={text} /> }}
+                {% endif %}
+                {% if site.content %}
+                    {{ <site_content content={site.content} address={site.address} text={text} /> }}
+                {% endif %}
+                {% if site.appearance %}
+                    {{ <site_appearance appearance={site.appearance} address={site.address} here={site.here} api={site.api} text={text} /> }}
+                {% endif %}
+                {% if site.growth %}
+                    {{ <site_growth growth={site.growth} address={site.address} text={text} /> }}
+                {% endif %}
+                {% if site.settings %}
+                    {{ <site_settings settings={site.settings} address={site.address} text={text} /> }}
+                {% endif %}
+            </div>
+        {% endif %}
+    </div>
+    {% if site.state == "shown" %}
+        {# What the address opens over the tab, drawn alone: what is written in the tab stays. #}
+        <div id="site-dialog">
+            {% if site.gallery %}
+                {{ <site_gallery gallery={site.gallery} address={site.address} text={text} /> }}
+            {% endif %}
+            {% if site.growth %}
+                {% set votes = site.growth.votes %}
+                {% if votes and votes.form %}
+                    {{ <site_vote_dialog vote={votes.form} address={site.address} here={site.here} text={text} /> }}
+                {% endif %}
+                {% if site.growth.forum.form %}
+                    {{ <site_category_dialog category={site.growth.forum.form} address={site.address} here={site.here} text={text} /> }}
+                {% endif %}
+            {% endif %}
+        </div>
+    {% endif %}
+</div>

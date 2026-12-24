@@ -1,7 +1,6 @@
 //! The texts the templates read.
 pub const TEXTS: &[&str] = &[
     "common_retry",
-    "innerHTML",
     "member_search_clear",
     "member_search_no_results",
     "news_back_to_list",
@@ -72,10 +71,6 @@ pub const TEXTS: &[&str] = &[
     "news_table_col_category",
     "news_table_col_pubdate",
     "news_table_col_status",
-    "news_toast_config_deleted",
-    "news_toast_config_saved",
     "reaction_roles_delete_tooltip",
     "reaction_roles_edit_button_title",
-    "replace",
-    "replaceChildren",
 ];

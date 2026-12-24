@@ -1,7 +1,8 @@
 {# `variant`: `primary`, `secondary`, `ghost` or `danger`; `size`: `md` or
    `sm`. A link with `href`. `kind`: the button's `type`. `opens`: the id of
-   the `modal` it opens. With `icon_only`, the label is only read out. #}
-{% component button(label: string, variant: string = "secondary", size: string = "md", icon: string = "", href: string = "", kind: string = "button", opens: string = "", icon_only: bool = false, full: bool = false, disabled: bool = false) %}
+   the `modal` it opens. With `icon_only`, the label is only read out. `form`: the id of
+   the form it sends, when it isn't in it. #}
+{% component button(label: string, variant: string = "secondary", size: string = "md", icon: string = "", href: string = "", kind: string = "button", opens: string = "", icon_only: bool = false, full: bool = false, disabled: bool = false, form: string = "") %}
 {% set classes = "btn btn-" ~ variant ~ " btn-" ~ size %}
 {% if icon_only %}
     {% set classes = classes ~ " btn-icon" %}
@@ -19,6 +20,7 @@
 {% else %}
     <button class="{{ classes }}"
             type="{{ kind }}"
+            {% if form %}form="{{ form }}"{% endif %}
             {% if opens %}data-opens="{{ opens }}" aria-haspopup="dialog"{% endif %}
             {% if icon_only %}aria-label="{{ label }}"{% endif %}
             {% if disabled %}disabled{% endif %}>

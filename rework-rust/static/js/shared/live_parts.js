@@ -57,8 +57,9 @@ const setBusy = (isOn) => {
   }
 };
 
-/** Shows the parts as they are at `address`. */
-export async function show(address = location.href, { isAsked = true } = {}) {
+/** Shows the parts as they are at `address`, which becomes the one of the page unless it
+    `keepsAddress`: those of a window over it. */
+export async function show(address = location.href, { isAsked = true, keepsAddress = false } = {}) {
   const now = ++turn;
   if (isAsked) setBusy(true);
   try {
@@ -67,7 +68,7 @@ export async function show(address = location.href, { isAsked = true } = {}) {
     const settings = document.querySelector('form[data-version]');
     const version = settings && content.querySelector('form[data-version]')?.dataset.version;
     if (version && version !== settings.dataset.version && !isEdited(settings) && !isBusy()) return location.reload();
-    if (new URL(address, location.href).href !== location.href) history.replaceState(null, '', address);
+    if (!keepsAddress && new URL(address, location.href).href !== location.href) history.replaceState(null, '', address);
     put(content);
   } catch {
     // What the member asked for opens the usual way; the rest can wait.
@@ -105,6 +106,8 @@ async function addMore(link) {
 
 document.addEventListener('click', (event) => {
   const link = event.target.closest(`${PARTS} a[href]`);
+  // `hx-boost`: htmx already asked for it.
+  if (event.defaultPrevented) return;
   if (!link || link.target || event.ctrlKey || event.metaKey || event.shiftKey) return;
   const url = new URL(link.href);
   if (url.origin !== location.origin || url.pathname !== location.pathname) return;

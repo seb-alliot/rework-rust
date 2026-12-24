@@ -1,0 +1,45 @@
+{# A color, as `FormColorPicker` of `@kotbo/ui`: a button that shows it opens a window,
+   shared by all of them: the page holds one `color_window`. `value`: `#rrggbb`, or
+   nothing; sent as `name`, or held for `path` by `components/studio/bound_fields.js`.
+   `color_picker.js` sends `input` and `change` from the hidden field. #}
+{% component color_picker(text, label: string = "", name: string = "", value: string = "", path: string = "", id: string = "", disabled: bool = false) %}
+<span class="color-picker" data-color-picked>
+    <input type="hidden" value="{{ value }}" {% if name %}name="{{ name }}"{% endif %} {% if path %}data-path="{{ path }}"{% endif %} {% if disabled %}disabled{% endif %} data-is-color>
+    <button class="color-picker__button" type="button" {% if id %}id="{{ id }}"{% endif %} {% if label %}aria-label="{{ label }}"{% endif %} aria-haspopup="dialog" {% if disabled %}disabled{% endif %} data-picks-color>
+        <span class="color-picker__swatch" data-style="background: {{ value or "transparent" }};"></span>
+        <span class="color-picker__code" data-none="{{ text.fcp_none }}">{{ value or text.fcp_none }}</span>
+        {{ <icon name="chevron-down" size={16} /> }}
+    </button>
+</span>
+{% endcomponent color_picker %}
+{# Once by page, outside of any form. #}
+{% component color_window(text) %}
+{% set presets = ["#5865F2", "#57F287", "#FEE75C", "#EB459E", "#ED4245", "#1ABC9C", "#3498DB", "#9B59B6", "#E67E22", "#95A5A6", "#2C3E50", "#FFFFFF"] %}
+{% set footer -%}
+    <button class="btn btn-ghost btn-md" type="button" data-closes>{{ text.common_cancel }}</button>
+    <button class="btn btn-primary btn-md" type="button" data-applies-color>{{ text.ppan_apply }}</button>
+{%- endset %}
+{% <modal id="color-window" title={text.fcp_title} close_label={text.common_close} size="sm" footer={footer}> %}
+<div class="color-window">
+    <div class="color-window__preview" data-color-part="preview">
+        <span class="color-window__code" data-color-part="code"></span>
+        <span class="color-window__said">{{ text.fcp_preview }}</span>
+    </div>
+    <div class="color-window__pad" role="slider" tabindex="0" aria-label="{{ text.fcp_pad }}" aria-valuemin="0" aria-valuemax="100" data-color-part="pad"><span></span></div>
+    <input class="color-window__hue" type="range" min="0" max="359" step="1" aria-label="{{ text.fcp_hue }}" data-color-part="hue">
+    <div class="color-window__line">
+        <label class="field">
+            <span class="field__label">{{ text.fcp_hex }}</span>
+            <input class="input color-window__hex" type="text" placeholder="#FFFFFF" maxlength="7" spellcheck="false" autocomplete="off" data-color-part="hex">
+        </label>
+        <button class="color-window__dropper" type="button" aria-label="{{ text.fcp_eyedropper }}" title="{{ text.fcp_eyedropper }}" data-color-part="dropper" hidden>{{ <icon name="pipette" size={18} /> }}</button>
+    </div>
+    <div>
+        <span class="field__label">{{ text.fcp_presets }}</span>
+        <div class="color-window__presets">
+            {% for preset in presets %}<button type="button" title="{{ preset }}" aria-label="{{ preset }}" data-style="background: {{ preset }};" data-color-preset="{{ preset }}"></button>{% endfor %}
+        </div>
+    </div>
+</div>
+{% </modal> %}
+{% endcomponent color_window %}

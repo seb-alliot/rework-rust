@@ -1,0 +1,22 @@
+{# The top of a question or of a challenge: its place and the button that deletes
+   it. `place`: a `Place` of `pages/dashboard/moderation/event_editor/rows.rs`;
+   `name`: its text, where `{number}` is its place in the list. #}
+{% component event_row_head(place, name: string, number: string, remove: string, tone: string = "") %}
+{# Enter in a field presses the first button of its form: it saves. #}
+<button type="submit" hidden></button>
+<div class="event-item__head">
+    <span class="event-item__name{% if tone %} event-item__name--{{ tone }}{% endif %}"
+          data-numbered="{{ name | replace(from="{number}", to="{n}") }}">{{ name | replace(from="{number}", to=number) }}</span>
+    {% if not place.is_live %}
+        <button class="btn btn-ghost btn-sm btn-icon"
+                {% if place.delete %}type="submit" formaction="{{ place.delete }}" formnovalidate{% else %}type="button" data-takes-off{% endif %}
+                aria-label="{{ remove }}"
+                title="{{ remove }}">{{ <icon name="trash-2" size={15} /> }}</button>
+    {% endif %}
+</div>
+{% endcomponent event_row_head %}
+{% component event_row_foot(save: string) %}
+<div class="event-item__foot">
+    <button class="btn btn-secondary btn-sm" type="submit" data-needs-edits>{{ save }}</button>
+</div>
+{% endcomponent event_row_foot %}

@@ -1,0 +1,64 @@
+{# The messages of a member, looked for on Discord in the channels the reader may read.
+   `address`: it takes `q` and answers with `member_messages`, or, with an `offset`, with
+   `member_messages_more`. #}
+{% component member_message_search(address: string, text) %}
+{% <section_card title={text.mp_search_title} description={text.mp_search_desc} flush={true}> %}
+<form class="member-messages__form"
+      method="get"
+      action="{{ address }}"
+      hx-get="{{ address }}"
+      hx-target="#member-messages"
+      hx-swap="outerHTML"
+      hx-disabled-elt="find button[type=submit]">
+    {% <field id="member-messages-query" label={text.mp_search_placeholder}> %}
+    <input class="input"
+           id="member-messages-query"
+           type="search"
+           name="q"
+           maxlength="1024">
+    {% </field> %}
+    {{ <button label={text.mp_search_button} kind="submit" variant="primary" icon="search" /> }}
+</form>
+<div id="member-messages" aria-live="polite"></div>
+{% </section_card> %}
+{% endcomponent member_message_search %}
+{# `found`: `error`; `is_indexing`, Discord not being ready to search yet; `messages`: a
+   list of `{channel, date, text, url, attachments}`, `date` being a `LocalDate` and
+   `attachments` `mp_search_attachments` filled, or empty; `more`: the address of the next
+   ones, if any. #}
+{% component member_messages(found, text) %}
+<div id="member-messages" aria-live="polite">
+    {% if found.error %}
+        <p class="member-messages__said member-messages__said--error">{{ found.error }}</p>
+    {% elif found.is_indexing %}
+        <p class="member-messages__said">{{ text.mp_search_indexing }}</p>
+    {% elif not found.messages and not found.more %}
+        {{ <empty_state title={text.mp_search_empty} icon="message-square" /> }}
+    {% else %}
+        <ul class="member-messages__list">{{ <member_messages_more found={found} text={text} /> }}</ul>
+    {% endif %}
+</div>
+{% endcomponent member_messages %}
+{# The next ones take the place of the line that asked for them. #}
+{% component member_messages_more(found, text) %}
+{% for message in found.messages %}
+    <li>
+        <div>
+            <span>#{{ message.channel }} · {{ <local_date date={message.date} /> }}</span>
+            <a href="{{ message.url }}" target="_blank" rel="noopener noreferrer">{{ text.mp_search_open }}</a>
+        </div>
+        <p>{{ message.text or text.mp_search_no_text }}</p>
+        {% if message.attachments %}<small>{{ message.attachments }}</small>{% endif %}
+    </li>
+{% endfor %}
+{% if found.more %}
+    <li class="member-messages__more">
+        <button class="btn btn-ghost btn-sm"
+                type="button"
+                hx-get="{{ found.more }}"
+                hx-target="closest li"
+                hx-swap="outerHTML"
+                hx-disabled-elt="this">{{ text.mp_load_more }}</button>
+    </li>
+{% endif %}
+{% endcomponent member_messages_more %}

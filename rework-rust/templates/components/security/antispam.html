@@ -1,0 +1,219 @@
+{# The behavioral filter, as a menu: a screen by kind of spam, then what follows. All of
+   its settings are one form, whose screens `antispam.js` shows one at a time, by the
+   `#antispam-…` of the address; without it they follow each other.
+   `spam`: `address`, which takes the settings and answers with this component; `config`,
+   those of the bot, under its names; `may_manage`; `channels`, the groups of
+   `channel_select`; `roles` and `places`, `{id, name, is_on}`, the ones it leaves alone and
+   those it could; `states`, what the menu says of a screen: `{general, messages,
+   duplicates, crosschannel, automation, content, duration, public, review}`; `tiers`, that
+   of `antispam_sanctions`; `public_footer` and `public_placeholder`, `asm_public_variables`
+   and `asm_public_placeholder` whose names are kept in braces; `filters`, the address of
+   the filters of the bot. The screen `review` goes between its tags: it isn't of the form.
+   `token`: what `set token` captured of the csrf tag. #}
+{% component antispam_panel(spam, text, token = "") %}
+{% set config = spam.config %}
+<div class="antispam" id="antispam" data-antispam>
+    <div class="antispam__screens" data-screen="menu">
+        {{ <antispam_title title={text.asp_title} description={text.asp_intro} /> }}
+        {% <list_group title={text.asm_group_engine}> %}
+        {{ <antispam_entry screen="general" label={text.asm_menu_general} description={text.asm_menu_general_desc} icon="power" state={spam.states.general} /> }}
+        {% </list_group> %}
+        {% <list_group title={text.asm_group_types} footer={text.asm_group_types_footer}> %}
+        {{ <antispam_entry screen="messages" label={text.asm_menu_messages} description={text.asm_menu_messages_desc} icon="message-square" state={spam.states.messages} /> }}
+        {{ <antispam_entry screen="duplicates" label={text.asm_menu_duplicates} description={text.asm_menu_duplicates_desc} icon="copy" state={spam.states.duplicates} /> }}
+        {{ <antispam_entry screen="crosschannel" label={text.asm_menu_crosschannel} description={text.asm_menu_crosschannel_desc} icon="hash" state={spam.states.crosschannel} /> }}
+        {{ <antispam_entry screen="automation" label={text.asm_menu_automation} description={text.asm_menu_automation_desc} icon="bot" state={spam.states.automation} /> }}
+        {{ <antispam_entry screen="content" label={text.asm_menu_content} description={text.asm_menu_content_desc} icon="link" state={spam.states.content} /> }}
+        {% </list_group> %}
+        {% <list_group title={text.asm_group_sanctions}> %}
+        {{ <antispam_entry screen="sanctions" label={text.asm_menu_sanctions} description={text.asm_menu_sanctions_desc} icon="sliders" /> }}
+        {{ <antispam_entry screen="duration" label={text.asm_menu_duration} description={text.asm_menu_duration_desc} icon="clock" state={spam.states.duration} /> }}
+        {{ <antispam_entry screen="publicmessage" label={text.asm_menu_public} description={text.asm_menu_public_desc} icon="megaphone" state={spam.states.public} /> }}
+        {% </list_group> %}
+        {% <list_group title={text.asm_group_follow}> %}
+        {{ <antispam_entry screen="ignore" label={text.asm_menu_ignore} description={text.asm_menu_ignore_desc} icon="lock" /> }}
+        {{ <antispam_entry screen="review" label={text.asm_menu_review} description={text.asm_menu_review_desc} icon="scale" state={spam.states.review or ""} /> }}
+        {% </list_group> %}
+    </div>
+    <form method="post"
+          action="{{ spam.address }}"
+          hx-post="{{ spam.address }}"
+          hx-target="#antispam"
+          hx-swap="outerHTML show:none"
+          hx-disabled-elt="find .save-bar button"
+          data-guards
+          data-saved="{{ text.ba_config_saved }}">
+        {{ token }}
+        <fieldset class="antispam__fields" {% if not spam.may_manage %}disabled{% endif %}>
+            {% <antispam_screen name="general" title={text.asm_menu_general} back={text.asm_back}> %}{{ <antispam_general config={config} channels={spam.channels} text={text} /> }}{% </antispam_screen> %}
+            {% <antispam_screen name="messages" title={text.asm_menu_messages} back={text.asm_back}> %}{{ <antispam_messages config={config} filters={spam.filters} text={text} /> }}{% </antispam_screen> %}
+            {% <antispam_screen name="duplicates" title={text.asm_menu_duplicates} back={text.asm_back}> %}{{ <antispam_duplicates config={config} text={text} /> }}{% </antispam_screen> %}
+            {% <antispam_screen name="crosschannel" title={text.asm_menu_crosschannel} back={text.asm_back}> %}{{ <antispam_cross_channel config={config} text={text} /> }}{% </antispam_screen> %}
+            {% <antispam_screen name="automation" title={text.asm_menu_automation} back={text.asm_back}> %}{{ <antispam_automation config={config} text={text} /> }}{% </antispam_screen> %}
+            {% <antispam_screen name="content" title={text.asm_menu_content} back={text.asm_back}> %}{{ <antispam_content config={config} text={text} /> }}{% </antispam_screen> %}
+            {% <antispam_screen name="sanctions" title={text.asm_menu_sanctions} back={text.asm_back}> %}{{ <antispam_sanctions config={config} tiers={spam.tiers} text={text} /> }}{% </antispam_screen> %}
+            {% <antispam_screen name="duration" title={text.asm_menu_duration} back={text.asm_back}> %}{{ <antispam_duration config={config} text={text} /> }}{% </antispam_screen> %}
+            {% <antispam_screen name="publicmessage" title={text.asm_menu_public} back={text.asm_back}> %}{{ <antispam_public_message config={config} footer={spam.public_footer} placeholder={spam.public_placeholder} text={text} /> }}{% </antispam_screen> %}
+            {% <antispam_screen name="ignore" title={text.asm_menu_ignore} back={text.asm_back}> %}{{ <antispam_ignore roles={spam.roles} places={spam.places} text={text} /> }}{% </antispam_screen> %}
+        </fieldset>
+        {% if spam.may_manage %}
+            <div class="antispam__save save-bar" data-shown-edited hidden>
+                <p>{{ text.asp_unsaved }}</p>
+                <button class="btn btn-ghost btn-sm" type="reset">{{ text.common_cancel }}</button>
+                <button class="btn btn-primary btn-sm" type="submit">{{ text.common_save }}</button>
+            </div>
+        {% endif %}
+    </form>
+    {% <antispam_screen name="review" title={text.asm_menu_review} back={text.asm_back}> %}{{ body }}{% </antispam_screen> %}
+</div>
+{% endcomponent antispam_panel %}
+{% component antispam_title(title: string, description: string = "") %}
+<header class="antispam__title">
+    <h2>{{ title }}</h2>
+    {% if description %}<p>{{ description }}</p>{% endif %}
+</header>
+{% endcomponent antispam_title %}
+{# A `list_row` that leads to a screen and says how it is set. #}
+{% component antispam_entry(screen: string, label: string, description: string, icon: string, state: string = "") %}
+<a class="list-row" href="#antispam-{{ screen }}">
+    <span class="list-row__icon">{{ <icon name={icon} /> }}</span>
+    <span class="list-row__text">
+        <span class="list-row__label">{{ label }}</span>
+        <span class="list-row__description">{{ description }}</span>
+    </span>
+    {% if state %}<span class="antispam__state">{{ state }}</span>{% endif %}
+    {{ <icon name="chevron-right" size={15} /> }}
+</a>
+{% endcomponent antispam_entry %}
+{% component antispam_screen(name: string, title: string, back: string) %}
+<section class="antispam__screens" id="antispam-{{ name }}" data-screen="{{ name }}" aria-labelledby="antispam-{{ name }}-title">
+    <header class="antispam__title">
+        <a class="btn btn-ghost btn-sm" href="#antispam">{{ <icon name="chevron-left" size={15} /> }}{{ back }}</a>
+        <h2 id="antispam-{{ name }}-title" tabindex="-1">{{ title }}</h2>
+    </header>
+    {{ body }}
+</section>
+{% endcomponent antispam_screen %}
+{% component antispam_general(config, channels, text) %}
+{% <list_group title={text.asp_activation_title} footer={text.asp_activation_desc}> %}
+{% <list_row label={text.asp_engine} description={text.asp_engine_desc}> %}{{ <toggle name="enabled" label={text.asp_engine} checked={config.enabled} /> }}{% </list_row> %}
+{# What it says follows its switch. #}
+<div class="list-row">
+    <span class="list-row__text">
+        <span class="list-row__label">{{ text.asp_shadow_mode }}</span>
+        <span class="list-row__description antispam__observes">{{ text.asp_shadow_on }}</span>
+        <span class="list-row__description antispam__acts">{{ text.asp_shadow_off_label }}{{ text.asp_shadow_off_desc }}</span>
+    </span>
+    {{ <toggle name="shadowMode" label={text.asp_shadow_mode} checked={config.shadowMode} /> }}
+</div>
+{% <list_row label={text.asp_toggle_trust} description={text.asp_toggle_trust_help}> %}{{ <toggle name="trustEnabled" label={text.asp_toggle_trust} checked={config.trustEnabled} /> }}{% </list_row> %}
+{% <list_row label={text.asp_alert_channel}> %}{{ <channel_select
+    id="antispam-alerts"
+    name="alertChannelId"
+    label={text.asp_alert_channel}
+    groups={channels}
+    text={text}
+    value={config.alertChannelId or ""}
+    empty_label={text.asp_alert_channel_default}
+    placeholder={text.asp_alert_channel_default}
+/> }}{% </list_row> %}
+{% </list_group> %}
+{% endcomponent antispam_general %}
+{% component antispam_messages(config, filters: string, text) %}
+{% <list_group title={text.asm_messages_title}> %}
+{% <list_row label={text.asp_toggle_cadence} description={text.asp_toggle_cadence_help}> %}{{ <toggle name="cadenceEnabled" label={text.asp_toggle_cadence} checked={config.cadenceEnabled} /> }}{% </list_row> %}
+{% <list_row label={text.asp_window_seconds} description={text.asm_window_help}> %}<input class="input antispam__number" type="number" name="windowSeconds" min="5" max="300" value="{{ config.windowSeconds }}" aria-label="{{ text.asp_window_seconds }}" data-same="window" required>{% </list_row> %}
+{% </list_group> %}
+{% <list_group title={text.asm_classic_title} footer={text.asm_classic_footer}> %}
+{{ <list_row label={text.asm_classic_rule} description={text.asm_classic_rule_desc} href={filters} /> }}
+{% </list_group> %}
+{% endcomponent antispam_messages %}
+{% component antispam_duplicates(config, text) %}
+{% <list_group title={text.asp_toggle_duplicate}> %}
+{% <list_row label={text.asm_enabled} description={text.asp_toggle_duplicate_help}> %}{{ <toggle name="duplicateEnabled" label={text.asm_enabled} checked={config.duplicateEnabled} /> }}{% </list_row> %}
+{% <list_row label={text.asp_duplicate_similarity} description={text.asm_similarity_help}> %}<input class="input antispam__number" type="number" name="duplicateSimilarity" min="0.5" max="1" step="0.01" value="{{ config.duplicateSimilarity }}" aria-label="{{ text.asp_duplicate_similarity }}" required>{% </list_row> %}
+{% </list_group> %}
+{% endcomponent antispam_duplicates %}
+{# Its window is that of `antispam_messages`, which is the one sent. #}
+{% component antispam_cross_channel(config, text) %}
+{% <list_group title={text.asp_toggle_cross_channel}> %}
+{% <list_row label={text.asm_enabled} description={text.asp_toggle_cross_channel_help}> %}{{ <toggle name="crossChannelEnabled" label={text.asm_enabled} checked={config.crossChannelEnabled} /> }}{% </list_row> %}
+{% <list_row label={text.asp_cross_channel_threshold} description={text.asm_cross_channel_help}> %}<input class="input antispam__number" type="number" name="crossChannelThreshold" min="2" max="20" value="{{ config.crossChannelThreshold }}" aria-label="{{ text.asp_cross_channel_threshold }}" required>{% </list_row> %}
+{% <list_row label={text.asp_window_seconds} description={text.asm_window_help}> %}<input class="input antispam__number" type="number" min="5" max="300" value="{{ config.windowSeconds }}" aria-label="{{ text.asp_window_seconds }}" data-same="window" required>{% </list_row> %}
+{% </list_group> %}
+{% endcomponent antispam_cross_channel %}
+{% component antispam_automation(config, text) %}
+{% <list_group title={text.asm_automation_title}> %}
+{% <list_row label={text.asp_toggle_typing} description={text.asp_toggle_typing_help}> %}{{ <toggle name="typingSignalEnabled" label={text.asp_toggle_typing} checked={config.typingSignalEnabled} /> }}{% </list_row> %}
+{% <list_row label={text.asp_toggle_paste} description={text.asp_toggle_paste_help}> %}{{ <toggle name="pasteSignalEnabled" label={text.asp_toggle_paste} checked={config.pasteSignalEnabled} /> }}{% </list_row> %}
+{% </list_group> %}
+{% endcomponent antispam_automation %}
+{% component antispam_content(config, text) %}
+{% <list_group title={text.asp_toggle_content}> %}
+{% <list_row label={text.asm_enabled} description={text.asp_toggle_content_help}> %}{{ <toggle name="contentEnabled" label={text.asm_enabled} checked={config.contentEnabled} /> }}{% </list_row> %}
+{% </list_group> %}
+{% endcomponent antispam_content %}
+{# `tiers`: `sliders`, a list of `{name, tier, label, help, value}`, `tier` being `log`,
+   `delete`, `timeout` or `ban`; `bands`, the scores of the last 14 days, `{from, count,
+   height, tier, tooltip}`, `height` in pixels (`max(2, count / max * 76)`), `tier` the one
+   they fall in, or `none`; `counts`, `{log, delete, timeout, ban}`, how many fall in each;
+   `projection`, `asp_projection` filled. `antispam.js` follows the sliders. #}
+{% component antispam_sanctions(config, tiers, text) %}
+{% <list_group title={text.asp_tiers_title} footer={text.asp_tiers_desc}> %}
+{% for slider in tiers.sliders %}
+    {% <list_row label={slider.label} description={slider.help} stacked={true}> %}
+    <span class="antispam__slider">
+        <input type="range" name="{{ slider.name }}" min="0" max="101" value="{{ slider.value }}" aria-label="{{ slider.label }}" data-tier="{{ slider.tier }}">
+        <output data-tier-value="{{ slider.tier }}">{{ slider.value }}</output>
+    </span>
+    {% </list_row> %}
+{% endfor %}
+{% </list_group> %}
+{% if tiers.bands %}
+    {% <list_group title={text.asm_distribution_title}> %}
+    <div class="antispam__scores">
+        <div class="antispam__bands">
+            {% for band in tiers.bands %}
+                <div data-from="{{ band.from }}" data-count="{{ band.count }}" data-band="{{ band.tier }}" title="{{ band.tooltip }}"><i data-style="height: {{ band.height }}px;"></i><span>{{ band.from }}</span></div>
+            {% endfor %}
+        </div>
+        <p>
+            <span data-projected="log">{{ tiers.counts.log }}</span> {{ text.asp_proj_logged }} ·
+            <span data-projected="delete">{{ tiers.counts.delete }}</span> {{ text.asp_proj_deleted }} ·
+            <span data-projected="timeout">{{ tiers.counts.timeout }}</span> {{ text.asp_proj_timed_out }} ·
+            <span data-projected="ban">{{ tiers.counts.ban }}</span> {{ text.asp_proj_banned }}
+            — {{ tiers.projection }}
+        </p>
+    </div>
+    {% </list_group> %}
+{% else %}
+    <p class="antispam__none">{{ text.asp_no_evaluation }}</p>
+{% endif %}
+{% endcomponent antispam_sanctions %}
+{% component antispam_duration(config, text) %}
+{% <list_group title={text.asm_duration_title} footer={text.asm_duration_footer}> %}
+{% <list_row label={text.asp_timeout_minutes} description={text.asm_duration_help}> %}<input class="input antispam__number" type="number" name="timeoutMinutes" min="1" max="40320" value="{{ config.timeoutMinutes }}" aria-label="{{ text.asp_timeout_minutes }}" required>{% </list_row> %}
+{% </list_group> %}
+{% endcomponent antispam_duration %}
+{% component antispam_public_message(config, footer: string, placeholder: string, text) %}
+{% <list_group title={text.asm_public_title} footer={footer}> %}
+{% <list_row label={text.asm_public_toggle} description={text.asm_public_toggle_help}> %}{{ <toggle name="publicMessageEnabled" label={text.asm_public_toggle} checked={config.publicMessageEnabled} /> }}{% </list_row> %}
+{% <list_row label={text.asm_public_text} description={text.asm_public_text_help} stacked={true}> %}<textarea class="input antispam__message" name="publicMessage" rows="3" maxlength="500" placeholder="{{ placeholder }}" aria-label="{{ text.asm_public_text }}">{{ config.publicMessage or "" }}</textarea>{% </list_row> %}
+{% </list_group> %}
+{% endcomponent antispam_public_message %}
+{% component antispam_ignore(roles, places, text) %}
+{{ <callout text={text.asp_staff_exempt} /> }}
+<div role="group" aria-label="{{ text.asp_exempt_roles }}" data-counts-picked>
+    <p class="sc-chips__title">{{ text.asp_exempt_roles }}<span data-picked></span></p>
+    <div class="sc-chips__list">
+        {% for role in roles %}<label class="sc-chip"><input type="checkbox" name="bypassRoleIds" value="{{ role.id }}" {% if role.is_on %}checked{% endif %}><span>{{ role.name }}</span></label>{% endfor %}
+    </div>
+</div>
+<div role="group" aria-label="{{ text.asp_exempt_channels }}" data-counts-picked>
+    <p class="sc-chips__title">{{ text.asp_exempt_channels }}<span data-picked></span></p>
+    <p class="sc-note">{{ text.asp_exempt_channels_help }}</p>
+    <div class="sc-chips__list antispam__places">
+        {% for place in places %}<label class="sc-chip"><input type="checkbox" name="bypassChannelIds" value="{{ place.id }}" {% if place.is_on %}checked{% endif %}><span>{{ place.name }}</span></label>{% endfor %}
+    </div>
+</div>
+{% endcomponent antispam_ignore %}

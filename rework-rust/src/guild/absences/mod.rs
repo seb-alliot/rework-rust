@@ -6,6 +6,7 @@
 //! each of them.
 mod calendar;
 mod deletion;
+mod export;
 mod extras;
 mod ical_link;
 pub(in crate::guild) mod rows;
@@ -18,6 +19,7 @@ use runique::{prelude::*, utils::aliases::ADb};
 pub use self::{
     calendar::read as read_calendar,
     deletion::remove,
+    export::read as read_export,
     extras::read as read_extras,
     ical_link::{read as read_ical_link, renew as renew_ical_link},
     settings::{read as read_settings, write as write_settings, write_approval},

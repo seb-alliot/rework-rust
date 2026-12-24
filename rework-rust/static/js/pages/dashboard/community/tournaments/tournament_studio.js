@@ -1,23 +1,21 @@
 // The studio of a tournament: each change of the format goes to the server, which
-// answers the format drawn again with the board it gives. Nothing is saved before
+// answers the format drawn again with the board it gives; htmx puts it in place. Nothing is saved before
 // the button.
 //   data-sets="phases.0.source.last"  the setting a field writes in the state
 //   data-on, data-off                 what a box or a radio writes, in JSON
 //   data-numbers-list                 a list of numbers in one field
 //   data-keeps-quiet                  the drawing doesn't depend on it
 //   data-does="kind.0.SWISS"          a step, done by the server
-import { notices } from 'kotbo/notices';
-import { applyComputedStyles } from 'kotbo/styles';
-
 const PATIENCE = 300;
-const place = document.getElementById('studio-format');
-const form = document.getElementById('tournament-studio');
-const submit = document.querySelector('button[form="tournament-studio"][type="submit"]');
-const drawn = () => place.querySelector('[data-state]');
-
-let state = JSON.parse(drawn().dataset.state);
-let asked = 0;
+/** Those of the studio shown. */
+let place;
+let form;
+let submit;
+let state;
 let timer;
+/** What is being written while the format is drawn again. */
+let kept;
+const drawn = () => place.querySelector('[data-state]');
 
 /** Those without a number, or not yet: nothing changes. */
 const NOTHING = Symbol('nothing');
@@ -55,70 +53,87 @@ function checkVotes() {
   votes.dispatchEvent(new Event('focusout', { bubbles: true }));
 }
 
-function replace(html) {
+function keep() {
   const { activeElement } = document;
   const isInside = place.contains(activeElement);
   const { id, value, selectionStart, selectionEnd } = isInside ? activeElement : {};
   const scrolls = new Map([...place.querySelectorAll('[data-keeps-scroll]')].map((part) => [part.dataset.keepsScroll, part.scrollLeft]));
-  place.innerHTML = html;
-  applyComputedStyles(place);
-  place.dispatchEvent(new Event('kotbo:drawn', { bubbles: true }));
+  kept = { id, value, selectionStart, selectionEnd, scrolls };
+}
+
+/** htmx gives the focus back by itself. */
+function giveBack() {
+  if (!kept) return;
+  const { id, value, selectionStart, selectionEnd, scrolls } = kept;
   for (const [name, left] of scrolls) {
     const part = place.querySelector(`[data-keeps-scroll="${name}"]`);
     if (part) part.scrollLeft = left;
   }
   const again = id && document.getElementById(id);
-  if (!again) return;
   // What is being written stays as it is, even out of the limits.
-  if (again.matches('input:not([type="radio"], [type="checkbox"])')) again.value = value;
-  again.focus({ preventScroll: true });
-  if (selectionStart != null) again.setSelectionRange(selectionStart, selectionEnd);
+  if (again && again.matches('input:not([type="radio"], [type="checkbox"])') && again.value !== value) {
+    again.value = value;
+    if (selectionStart != null) again.setSelectionRange(selectionStart, selectionEnd);
+  }
 }
 
-async function draw(step) {
+function draw(step) {
   clearTimeout(timer);
-  const turn = ++asked;
   const url = new URL(place.dataset.drawsAt, location.href);
   url.searchParams.set('state', JSON.stringify(state));
   if (step) url.searchParams.set('step', step);
+  // It stays off when the drawing fails: what would be saved isn't what is shown.
   submit.disabled = true;
-  place.setAttribute('aria-busy', 'true');
-  const html = await fetch(url).then((response) => (response.ok ? response.text() : null)).catch(() => null);
-  // Something else changed meanwhile: its own answer comes.
-  if (turn !== asked) return;
-  place.removeAttribute('aria-busy');
-  if (html === null) {
-    // The button stays off: what would be saved isn't what is shown.
-    notices.error(document.body.dataset.saveFailed);
-    return;
-  }
-  replace(html);
-  state = JSON.parse(drawn().dataset.state);
-  submit.disabled = false;
-  checkVotes();
+  window.htmx.ajax('GET', `${url.pathname}${url.search}`, { source: place, target: place, swap: 'innerHTML' });
 }
 
 function drawLater() {
   clearTimeout(timer);
   // An answer on its way is already out of date.
-  asked += 1;
+  window.htmx.trigger(place, 'htmx:abort');
   submit.disabled = true;
   timer = setTimeout(draw, PATIENCE);
 }
 
-place.addEventListener('input', ({ target }) => {
-  if (!target.matches('[data-sets]') || !write(target)) return;
+for (const [type, isBusy] of [['htmx:beforeRequest', true], ['htmx:afterRequest', false]]) {
+  document.addEventListener(type, ({ target }) => {
+    if (target !== place) return;
+    if (isBusy) place.setAttribute('aria-busy', 'true');
+    else place.removeAttribute('aria-busy');
+  });
+}
+document.addEventListener('htmx:beforeSwap', ({ target }) => target === place && keep());
+
+document.addEventListener('input', ({ target }) => {
+  if (!place?.contains(target) || !target.matches('[data-sets]') || !write(target)) return;
   if (!('keepsQuiet' in target.dataset)) drawLater();
 });
 /** Left out of its limits: the field shows what is kept. */
-place.addEventListener('focusout', ({ target }) => {
+document.addEventListener('focusout', ({ target }) => {
+  if (!place?.contains(target)) return;
   const isKept = target.validity?.valid && (target.type !== 'number' || target.value !== '');
   if (target.matches('[data-sets]:not([data-keeps-quiet])') && !isKept) drawLater();
 });
-place.addEventListener('click', ({ target }) => {
-  const button = target.closest('[data-does]');
+document.addEventListener('click', ({ target }) => {
+  const button = target.closest('#studio-format [data-does]');
   if (button) draw(button.dataset.does);
 });
 // After `dependent_fields.js`, which turns the votes on and off.
-document.addEventListener('change', ({ target }) => target.form === form && checkVotes());
-checkVotes();
+document.addEventListener('change', ({ target }) => form && target.form === form && checkVotes());
+
+/** The studio opens in place, and its format is drawn again. */
+function connect(target) {
+  const shown = document.getElementById('studio-format');
+  if (shown === place && target !== place) return;
+  const isRedrawn = shown === place;
+  place = shown;
+  form = document.getElementById('tournament-studio');
+  if (!place) return;
+  submit = document.querySelector('button[form="tournament-studio"][type="submit"]');
+  state = JSON.parse(drawn().dataset.state);
+  if (isRedrawn) giveBack();
+  submit.disabled = false;
+  checkVotes();
+}
+document.addEventListener('kotbo:replaced', ({ target }) => connect(target));
+connect();

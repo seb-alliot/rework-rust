@@ -136,7 +136,7 @@ struct Row {
 struct Form {
     title: String,
     icon: &'static str,
-    writes: String,
+    saves: String,
     /// What the form leaves out.
     kept: String,
     name: String,
@@ -167,7 +167,7 @@ struct Limit {
 
 #[derive(Serialize)]
 struct Delete {
-    writes: String,
+    address: String,
     question: String,
 }
 
@@ -446,7 +446,7 @@ impl Form {
         Self {
             title: text(title),
             icon: kind.icon(),
-            writes: format!("POST {}/tower/rewards", known.api),
+            saves: format!("{}/tower-rewards/save", known.home),
             kept: kept.to_string(),
             figures: match kind {
                 Kind::Shop => vec![Figure::labelled(
@@ -501,7 +501,7 @@ impl Form {
             ],
             is_on: reward.enabled,
             delete: edited.map(|reward| Delete {
-                writes: format!("DELETE {}/tower/rewards/{}", known.api, reward.id),
+                address: format!("{}/tower-rewards/{}/delete", known.home, reward.id),
                 question: format!(
                     "{}\n\n{}",
                     text_with("eco_tower_reward_delete_confirm", &[("name", &reward.name)],),

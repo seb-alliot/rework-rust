@@ -1,7 +1,6 @@
 //! The roles of the workflow and the automatic detection, in the row of the
 //! module (`/notifications/features`). Its switch is the module's own, in the
 //! menu: this row only takes its settings.
-use runique::prelude::serde_json::{self, json};
 use runique::prelude::*;
 
 use crate::guild::notifications::feature_settings;
@@ -9,6 +8,7 @@ use crate::pages::dashboard::shared::route_answers::read_answer;
 use crate::pages::dashboard::shared::{
     form_choices::{self, Choice, keeping},
     member_visit::Visit,
+    translated_texts::{text, text_with},
 };
 
 /// `/notifications/features`.
@@ -22,13 +22,6 @@ struct Answer {
 #[serde(rename_all = "camelCase")]
 struct Feature {
     feature_key: String,
-    channel_id: Option<String>,
-    secondary_channel_id: Option<String>,
-    notification_role_id: Option<String>,
-    #[serde(default)]
-    notify_via_discord_channel: bool,
-    #[serde(rename = "notifyViaDM", default)]
-    notify_via_dm: bool,
     metadata: Option<Metadata>,
 }
 
@@ -48,8 +41,8 @@ pub struct Settings {
     sanction_role: String,
     ds_role: String,
     auto_detection: bool,
-    /// The rest of the row, sent back as it is.
-    kept: String,
+    /// Asked before a scan draws the tab again, once it has edits.
+    unsaved: String,
 }
 
 impl Settings {
@@ -69,20 +62,13 @@ impl Settings {
             &metadata.sanction_role_id,
             &metadata.ds_role_id,
         ];
-        let kept = json!({
-            "channelId": feature.channel_id,
-            "secondaryChannelId": feature.secondary_channel_id,
-            "notificationRoleId": feature.notification_role_id,
-            "notifyViaDiscordChannel": feature.notify_via_discord_channel,
-            "notifyViaDM": feature.notify_via_dm,
-        });
         Some(Self {
             roles: keeping(roles.unwrap_or_default(), &saved, "@"),
             validation_role: metadata.validation_role_id.clone().unwrap_or_default(),
             sanction_role: metadata.sanction_role_id.clone().unwrap_or_default(),
             ds_role: metadata.ds_role_id.clone().unwrap_or_default(),
             auto_detection: metadata.auto_detection_enabled.unwrap_or(true),
-            kept: serde_json::to_string(&kept).unwrap_or_default(),
+            unsaved: text_with("banner_unsaved_desc", &[("page", &text("da_page_title"))]),
         })
     }
 }

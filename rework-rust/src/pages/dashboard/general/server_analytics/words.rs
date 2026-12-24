@@ -99,7 +99,8 @@ struct Cloud {
 #[derive(Serialize)]
 struct Disabled {
     description: String,
-    writes: String,
+    /// Where to turn it on.
+    enables: String,
 }
 
 #[derive(Serialize)]
@@ -226,7 +227,7 @@ fn cloud(ask: &Ask<'_>, counted: Counted) -> Cloud {
             } else {
                 "an_adv_words_disabled_unlogged"
             }),
-            writes: format!("PATCH {}/channels-management", ask.api),
+            enables: format!("{}/words/enable", ask.here),
         });
     } else if let Some(backfill) = backfill.filter(|backfill| backfill.status == "IN_PROGRESS") {
         let done = written_number(backfill.processed_messages);

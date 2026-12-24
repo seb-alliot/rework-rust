@@ -21,6 +21,8 @@ mod promo_code;
 mod raid_boss;
 mod recipe;
 mod reset;
+pub mod role_playing;
+mod server_economy;
 mod shop_offer;
 mod shop_settings;
 mod title;
@@ -49,6 +51,10 @@ pub use promo_code::PromoCode;
 pub use raid_boss::RaidBoss;
 pub use recipe::Recipe;
 pub use reset::Reset;
+pub use server_economy::{
+    BlackMarketRules, CodeDetails, CurrencyRules, DifficultyPick, FreshStart, ItemDetails,
+    ItemGift, OfferDetails, OfferOrder, OrderRefusal, PacePick, PlayerFigures, ShopRules,
+};
 pub use shop_offer::ShopOffer;
 pub use shop_settings::ShopSettings;
 pub use title::Title;

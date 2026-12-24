@@ -1,17 +1,35 @@
 //! `/dashboard/{guild_id}/network`: the servers that share their data under a
-//! main one.
-use runique::prelude::*;
+//! main one. The bot reads the network, for the names Discord gives, and attaches a
+//! server, whose data it may merge; the rest is written here.
+use runique::prelude::serde_json::{Value, json};
+use runique::{axum::body::Bytes, http::request::Request as Page, prelude::*, translation::t};
 
-use crate::common::response::Failure;
-use crate::pages::dashboard::{
-    layout::page_frame::{self, Shell},
-    shared::{
-        form_choices::Choice,
-        member_visit::Visit,
-        translated_texts::{Texts, text, text_with, texts},
+use crate::{
+    common::response::Failure,
+    formulaires::network::{AttachedServer, NetworkName},
+    guild::{
+        access::Own,
+        network::{founding, leaving},
+    },
+    pages::dashboard::{
+        layout::page_frame::{self, Shell},
+        shared::{
+            form_choices::Choice,
+            htmx_forms::{
+                check_action, is_from_htmx, refused, saying, saying_also_for_information,
+                why_refused,
+            },
+            member_visit::{Visit, render_page},
+            page_links::link_to,
+            refusal_texts,
+            route_answers::{path_with, read_answer_or_why},
+            translated_texts::{Texts, text, text_with, texts},
+        },
     },
 };
 
+/// What the forms change, for htmx.
+const PART: &str = "pages/dashboard/integrations/_server_network_content.html";
 const TEMPLATE: &str = "pages/dashboard/integrations/server_network.html";
 const PATH: &str = "/network";
 /// What a network holds, before the bot says it.
@@ -22,12 +40,9 @@ const TEXTS: &[&str] = &[
     "a11y_network_link_server",
     "a11y_network_name",
     "common_retry",
-    "da_admin_only_title",
     "nav_network",
     "network_attach",
     "network_create",
-    "network_default_name",
-    "network_load_failed",
     "network_name_ph",
     "network_pick_server",
     "network_primary_only",
@@ -58,13 +73,14 @@ struct Attached {
     role: String,
 }
 
-/// What `pages/dashboard/integrations/server_network.html` shows.
+/// What `pages/dashboard/integrations/_server_network_content.html` shows.
 #[derive(Serialize)]
 struct NetworkPage {
+    address: String,
     description: String,
-    /// The bot keeps the network to the administrators.
-    is_closed: bool,
-    /// `None` when the bot doesn't answer.
+    /// Why there is nothing to show: the bot keeps the network to the
+    /// administrators, or doesn't answer.
+    failure: Option<String>,
     content: Option<Content>,
     text: Texts,
 }
@@ -83,8 +99,6 @@ struct Group {
     can_edit: bool,
     /// The member's other servers; empty once the network is full.
     others: Vec<Choice>,
-    attached: String,
-    kept: String,
 }
 
 #[derive(Serialize)]
@@ -108,7 +122,21 @@ struct Removal {
 pub async fn network(
     Extension(engine): Extension<AEngine>,
     visit: Visit,
+    request: Page,
 ) -> Result<Response, Failure> {
+    let Some((shell, page)) = load(&engine, &visit).await? else {
+        return Ok(StatusCode::NOT_FOUND.into_response());
+    };
+    let (template, shell) = if is_from_htmx(&request.headers) {
+        (PART, None)
+    } else {
+        (TEMPLATE, Some(&shell))
+    };
+    Ok(render_page(request, template, shell, "network", &page))
+}
+
+/// `None` for a server the database doesn't know.
+async fn load(engine: &AEngine, visit: &Visit) -> Result<Option<(Shell, NetworkPage)>, Failure> {
     let may_open = visit.member.access.can_manage_settings();
     let answer = async {
         if may_open {
@@ -117,17 +145,24 @@ pub async fn network(
             None
         }
     };
-    let (shell, answer) = tokio::join!(page_frame::load(&engine, &visit.member, PATH), answer);
+    let (shell, answer) = tokio::join!(page_frame::load(engine, &visit.member, PATH), answer);
     let Some((shell, _)) = shell? else {
-        return Ok(StatusCode::NOT_FOUND.into_response());
+        return Ok(None);
     };
     let size = answer
         .as_ref()
         .and_then(|answer| answer.network.as_ref())
         .map_or(USUAL_SIZE, |network| network.max_guilds);
     let page = NetworkPage {
+        address: link_to(visit.guild_id(), PATH),
         description: text_with("network_intro", &[("max", &size.to_string())]),
-        is_closed: !may_open,
+        failure: answer.is_none().then(|| {
+            if may_open {
+                text("network_load_failed")
+            } else {
+                t("api.network_admins_only").into_owned()
+            }
+        }),
         content: answer.map(|answer| Content {
             group: answer
                 .network
@@ -135,7 +170,131 @@ pub async fn network(
         }),
         text: texts(TEXTS),
     };
-    Ok(visit.show(TEMPLATE, &shell, "network", &page).await)
+    Ok(Some((shell, page)))
+}
+
+/// `POST /network`: founds the network, under the name written.
+pub async fn found(
+    Extension(engine): Extension<AEngine>,
+    visit: Visit,
+    request: Page,
+) -> Result<Response, Failure> {
+    let here = link_to(visit.guild_id(), PATH);
+    let form = request.form::<NetworkName>(NetworkName::NAME);
+    let form = match ValidationForm::try_form(form, &request).await {
+        Ok(form) => form.into_form(),
+        Err(form) => return Ok(refused(&request, why_refused(form.forms()), &here).await),
+    };
+    let body = Bytes::from(json!({ "name": form.name() }).to_string());
+    let founded = founding::save(visit.engine(), Own(visit.member.clone()), body);
+    if let Err(refusal) = read_answer_or_why::<Value>(founded).await {
+        let failure = Failure::refused(refusal.status, &text("toast_network_create_failed"));
+        return Ok(refused(&request, failure, &here).await);
+    }
+    done(&engine, &visit, request, &text("toast_network_saved"), None).await
+}
+
+/// What attaching a server did with its data, as the bot says it.
+#[derive(Deserialize)]
+struct Merge {
+    moved: u64,
+    combined: u64,
+    kept: Vec<String>,
+}
+
+/// `POST /network/guilds`: attaches a server. Only the bot merges its data.
+pub async fn attach(
+    Extension(engine): Extension<AEngine>,
+    visit: Visit,
+    request: Page,
+) -> Result<Response, Failure> {
+    let here = link_to(visit.guild_id(), PATH);
+    let form = request.form::<AttachedServer>(AttachedServer::NAME);
+    let form = match ValidationForm::try_form(form, &request).await {
+        Ok(form) => form.into_form(),
+        Err(form) => return Ok(refused(&request, why_refused(form.forms()), &here).await),
+    };
+    let body = json!({ "targetGuildId": form.cleaned::<String>("guild_id") });
+    let path = "/billing/network/guilds";
+    let mut answer = match visit.send_to_bot(Method::POST, path, &body).await {
+        Ok(answer) => answer,
+        Err(refusal) => {
+            let failure = Failure::refused(refusal.status, &refusal_texts::why(refusal));
+            return Ok(refused(&request, failure, &here).await);
+        }
+    };
+    let merge = serde_json::from_value::<Option<Merge>>(answer["merge"].take()).unwrap_or_default();
+    let said = match &merge {
+        None => text("toast_network_attached"),
+        Some(merge) if merge.combined == 0 => text_with(
+            "toast_network_merged",
+            &[("moved", &merge.moved.to_string())],
+        ),
+        Some(merge) => text_with(
+            "toast_network_merged_combined",
+            &[
+                ("moved", &merge.moved.to_string()),
+                ("combined", &merge.combined.to_string()),
+            ],
+        ),
+    };
+    let kept = merge.map_or(0, |merge| merge.kept.len());
+    let kept = (kept > 0).then(|| text_with("toast_network_kept", &[("count", &kept.to_string())]));
+    done(&engine, &visit, request, &said, kept).await
+}
+
+/// `POST /network/guilds/{target_guild_id}/remove`.
+pub async fn remove(
+    Extension(engine): Extension<AEngine>,
+    visit: Visit,
+    request: Page,
+) -> Result<Response, Failure> {
+    check_action(&request).await?;
+    let id = request.get_path("target_guild_id").unwrap_or_default();
+    let removed = read_answer_or_why::<Value>(async {
+        let own = Own(visit.member.clone());
+        leaving::remove(visit.engine(), own, path_with("target_guild_id", id)?).await
+    })
+    .await;
+    if let Err(refusal) = removed {
+        let failure = Failure::refused(refusal.status, &text("toast_network_remove_failed"));
+        let here = link_to(visit.guild_id(), PATH);
+        return Ok(refused(&request, failure, &here).await);
+    }
+    done(
+        &engine,
+        &visit,
+        request,
+        &text("toast_network_removed"),
+        None,
+    )
+    .await
+}
+
+/// The network as it is now, for htmx; else the page. `also`: said for information,
+/// beside `said`.
+async fn done(
+    engine: &AEngine,
+    visit: &Visit,
+    request: Page,
+    said: &str,
+    also: Option<String>,
+) -> Result<Response, Failure> {
+    if !is_from_htmx(&request.headers) {
+        success!(request.notices => said);
+        if let Some(also) = also {
+            info!(request.notices => also);
+        }
+        return Ok(Redirect::to(&link_to(visit.guild_id(), PATH)).into_response());
+    }
+    let Some((_, page)) = load(engine, visit).await? else {
+        return Ok(StatusCode::NOT_FOUND.into_response());
+    };
+    let part = saying(render_page(request, PART, None, "network", &page), said);
+    Ok(match also {
+        Some(also) => saying_also_for_information(part, &also),
+        None => part,
+    })
 }
 
 impl Group {
@@ -160,12 +319,6 @@ impl Group {
                 })
                 .collect(),
             can_edit,
-            // `actions.js` puts there what the bot answers.
-            attached: text_with(
-                "toast_network_merged_combined",
-                &[("moved", "{merge.moved}"), ("combined", "{merge.combined}")],
-            ),
-            kept: text_with("toast_network_kept", &[("count", "{merge.kept.length}")]),
             servers: network
                 .members
                 .into_iter()

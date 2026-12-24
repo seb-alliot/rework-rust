@@ -34,7 +34,7 @@
 {%- endset %}
 {% <section_card title={text.mcm_activity_trend} description={text.mcx_trend_desc} actions={to_statistics}> %}
 {% if curve %}
-    <div data-keeps-chart>{{ <chart_card card={curve} text={text} /> }}</div>
+    <div data-keeps-chart hx-boost="true">{{ <chart_card card={curve} text={text} /> }}</div>
 {% else %}
     <p class="member-none">{{ text.mcm_stats_unavailable }} {{ text.mcm_low_activity }}</p>
 {% endif %}

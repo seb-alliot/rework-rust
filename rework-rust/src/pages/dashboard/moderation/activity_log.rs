@@ -1,5 +1,5 @@
 //! `/dashboard/{guild_id}/activity`: who changed what in the server's settings.
-use runique::{axum::extract::rejection::QueryRejection, prelude::*};
+use runique::{http::request::Request as Page, prelude::*};
 
 use super::journal_table::{Asked, Column, Entry, Journal, JournalTable, State};
 use crate::common::response::Failure;
@@ -7,7 +7,8 @@ use crate::pages::dashboard::shared::route_answers::read_state;
 use crate::pages::dashboard::{
     layout::page_frame,
     shared::{
-        member_visit::Visit,
+        htmx_forms::is_from_htmx,
+        member_visit::{Visit, render_page},
         translated_texts::{Texts, text_with, texts},
     },
 };
@@ -15,6 +16,8 @@ use crate::pages::dashboard::{
 const TEMPLATE: &str = "pages/dashboard/moderation/activity_log.html";
 
 const TEXTS: &[&str] = &["ctv_activity_log", "home_no_data"];
+
+const PART: &str = "pages/dashboard/moderation/_activity_log_content.html";
 
 /// The page of each module; a module that isn't here stays a text.
 const MODULE_PAGES: &[(&str, &str)] = &[
@@ -116,10 +119,10 @@ struct ActivityLogPage {
 
 pub async fn activity_log(
     Extension(engine): Extension<AEngine>,
-    asked: Result<Query<Asked>, QueryRejection>,
     visit: Visit,
+    request: Page,
 ) -> Result<Response, Failure> {
-    let Query(asked) = asked.unwrap_or_default();
+    let asked: Asked = request.query().unwrap_or_default();
     let (shell, state, zone) = tokio::join!(
         page_frame::load(&engine, &visit.member, JOURNAL.path),
         read_state::<State>(&visit),
@@ -136,5 +139,10 @@ pub async fn activity_log(
         table: state.map(|state| JOURNAL.table(state, asked, visit.guild_id(), &zone)),
         text: texts(TEXTS),
     };
-    Ok(visit.show(TEMPLATE, &shell, "log", &page).await)
+    let template = if is_from_htmx(&request.headers) {
+        PART
+    } else {
+        TEMPLATE
+    };
+    Ok(render_page(request, template, Some(&shell), "log", &page))
 }

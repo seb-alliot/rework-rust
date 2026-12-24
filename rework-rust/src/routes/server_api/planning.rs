@@ -21,7 +21,7 @@ pub fn routes() -> Routes {
         "/api/dashboard/guilds/{guild_id}/absences/superiors" => get(absences::read_superiors), name = "absences_superiors",
         "/api/dashboard/guilds/{guild_id}/absences/planning-extras" => get(absences::read_extras), name = "absences_planning_extras",
         "/api/dashboard/guilds/{guild_id}/absences/approval" => put(absences::write_approval), name = "absences_approval",
-        "/api/dashboard/guilds/{guild_id}/absences/export" => get(forward_to_bot), name = "absences_export",
+        "/api/dashboard/guilds/{guild_id}/absences/export" => get(absences::read_export), name = "absences_export",
         // Deciding on an absence tells Discord: the bot keeps it.
         "/api/dashboard/guilds/{guild_id}/absences/{absence_id}" => patch(forward_to_bot).delete(absences::remove), name = "absence",
         // Giving a task, planning a call or a meeting tells Discord: the bot keeps it.

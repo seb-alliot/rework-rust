@@ -1,27 +1,35 @@
 //! `/dashboard/{guild_id}/schedules`: what the bot does on its own at set times.
 //! The task being written is in the address (`?new=1`, `?edit={id}`).
 use chrono_tz::Tz;
-use runique::{axum::extract::rejection::QueryRejection, prelude::*};
+use runique::{
+    axum::extract::rejection::QueryRejection,
+    http::request::Request as Page,
+    prelude::{
+        serde_json::{Value, from_value, json},
+        *,
+    },
+};
 
 use crate::common::response::Failure;
+use crate::formulaires::scheduled_tasks::{BACKUP, KINDS, MESSAGE, TaskDetails};
 use crate::guild::scheduled_tasks;
 use crate::pages::dashboard::shared::route_answers::read_answer;
 use crate::pages::dashboard::{
     layout::page_frame,
     shared::{
         form_choices::{self, Choice, Color, SelectOption, keeping},
-        member_visit::Visit,
+        htmx_forms::{check_action, is_from_htmx, moved_to, refused},
+        member_visit::{Visit, render_page},
         page_links::link_to,
+        refusal_texts,
         translated_texts::{Texts, day_and_time, text, text_with, texts},
     },
 };
 
 const TEMPLATE: &str = "pages/dashboard/configuration/scheduled_tasks.html";
+/// What the buttons and the form change, for htmx.
+const PART: &str = "pages/dashboard/configuration/_scheduled_tasks_content.html";
 const PATH: &str = "/schedules";
-/// Discord's own limits.
-const LONGEST_MESSAGE: u32 = 2000;
-const LONGEST_TITLE: u32 = 256;
-const LONGEST_DESCRIPTION: u32 = 4096;
 const DISCORD_BLUE: &str = "#5865f2";
 
 const TEXTS: &[&str] = &[
@@ -37,16 +45,12 @@ const TEXTS: &[&str] = &[
     "schedules_description",
     "schedules_empty_desc",
     "schedules_empty_title",
-    "schedules_err_target_required",
     "schedules_form_action_type",
     "schedules_form_cron_expr",
     "schedules_form_cron_help",
-    "schedules_form_cron_placeholder",
     "schedules_form_frequency",
     "schedules_form_target_channel",
-    "schedules_form_target_channel_placeholder",
     "schedules_form_task_name",
-    "schedules_form_task_name_placeholder",
     "schedules_title",
     "schx_allow_mentions",
     "schx_allow_mentions_hint",
@@ -56,34 +60,8 @@ const TEXTS: &[&str] = &[
     "schx_embed_optional",
     "schx_embed_title",
     "schx_message",
-    "schx_message_ph",
-    "schx_need_content",
     "schx_run_once",
     "schx_run_once_hint",
-];
-
-const MESSAGE: &str = "SEND_MESSAGE";
-/// The only task that needs no channel.
-const BACKUP: &str = "SERVER_BACKUP";
-
-/// What a task does: its name in the list, then in the form.
-const KINDS: [(&str, &str, &str); 4] = [
-    (
-        "CHANNEL_RESET",
-        "schedules_type_channel_reset",
-        "schedules_form_type_reset_option",
-    ),
-    (
-        BACKUP,
-        "schedules_type_server_backup",
-        "schedules_form_type_backup_option",
-    ),
-    (
-        "DATA_EXPORT",
-        "schedules_type_data_export",
-        "schedules_form_type_export_option",
-    ),
-    (MESSAGE, "schx_type_message", "schx_type_message"),
 ];
 
 const DAILY: &str = "0 0 * * *";
@@ -114,21 +92,6 @@ struct Task {
     target_id: Option<String>,
     enabled: bool,
     last_run: Option<DateTime<Utc>>,
-    message: Option<String>,
-    message_embed: Option<Embed>,
-    #[serde(default)]
-    allow_mentions: bool,
-    #[serde(default)]
-    run_once: bool,
-}
-
-#[derive(Clone, Default, Deserialize)]
-#[serde(rename_all = "camelCase", default)]
-struct Embed {
-    title: String,
-    description: String,
-    color: String,
-    image_url: String,
 }
 
 /// What `pages/dashboard/configuration/scheduled_tasks.html` shows.
@@ -136,10 +99,9 @@ struct Embed {
 struct SchedulesPage {
     may_manage: bool,
     address: String,
-    api: String,
     /// `None` when the bot doesn't answer.
     tasks: Option<Vec<Row>>,
-    form: Option<Form>,
+    editor: Option<Editor>,
     text: Texts,
 }
 
@@ -156,33 +118,19 @@ struct Row {
     delete_question: String,
 }
 
+/// The task being written.
 #[derive(Serialize)]
-struct Form {
+struct Editor {
+    form: TaskDetails,
     title: String,
     save: String,
-    /// `POST /api/…` for a new task, `PATCH /api/…/{id}` for another.
-    writes: String,
-    name: String,
-    kind: String,
-    kinds: Vec<SelectOption>,
+    action: String,
     needs_channel: bool,
     /// The kinds that need one.
     kinds_with_channel: String,
-    channel_id: String,
-    channels: Vec<Choice>,
     is_message: bool,
-    message: String,
-    longest_message: u32,
-    embed_title: String,
-    longest_title: u32,
-    embed_description: String,
-    longest_description: u32,
-    embed_image: String,
     embed_color: Color,
     has_embed: bool,
-    calls_members: bool,
-    runs_once: bool,
-    cron: String,
     frequencies: Vec<SelectOption>,
     is_own_cron: bool,
 }
@@ -191,40 +139,178 @@ pub async fn schedules(
     Extension(engine): Extension<AEngine>,
     asked: Result<Query<Asked>, QueryRejection>,
     visit: Visit,
+    request: Page,
 ) -> Result<Response, Failure> {
     let Query(asked) = asked.unwrap_or_default();
+    show(&engine, &visit, request, &asked, None).await
+}
+
+/// `POST /schedules`: a new task, or the one `?edit=` names.
+pub async fn save_task(
+    Extension(engine): Extension<AEngine>,
+    asked: Result<Query<Asked>, QueryRejection>,
+    visit: Visit,
+    request: Page,
+) -> Result<Response, Failure> {
+    let Query(asked) = asked.unwrap_or_default();
+    let tasks = tasks_of(&visit).await.unwrap_or_default();
+    let edited = asked.edited(&tasks);
+    if asked.edit.is_some() && edited.is_none() {
+        let failure = Failure::refused(StatusCode::NOT_FOUND, &text("api_err_not_found"));
+        let page = link_to(visit.guild_id(), PATH);
+        return Ok(refused(&request, failure, &page).await);
+    }
+    let mut sent = request.form::<TaskDetails>(TaskDetails::NAME);
+    sent.offer(channels_for(&visit, edited).await);
+    let mut form = match ValidationForm::try_form(sent, &request).await {
+        Ok(form) => form.into_form(),
+        Err(form) => return show(&engine, &visit, request, &asked, Some(form)).await,
+    };
+    let (method, path) = match edited.and_then(|task| task["id"].as_str()) {
+        Some(id) => (Method::PATCH, format!("{PATH}/{}", urlencoding::encode(id))),
+        None => (Method::POST, PATH.to_string()),
+    };
+    if let Err(refusal) = visit.send_to_bot(method, &path, &form.body()).await {
+        form.forms_mut().errors.push(refusal_texts::why(refusal));
+        return show(&engine, &visit, request, &asked, Some(form)).await;
+    }
+    done(&engine, &visit, request, &Asked::default()).await
+}
+
+/// `POST /schedules/{task_id}/{change}`: `enable`, `disable`, `run` or `delete`.
+/// The bot, which holds the timers, does it.
+pub async fn change_task(
+    Extension(engine): Extension<AEngine>,
+    asked: Result<Query<Asked>, QueryRejection>,
+    visit: Visit,
+    request: Page,
+) -> Result<Response, Failure> {
+    check_action(&request).await?;
+    let Query(mut asked) = asked.unwrap_or_default();
+    let task = request.get_path("task_id").unwrap_or_default();
+    let path = format!("{PATH}/{}", urlencoding::encode(task));
+    let (method, path, body) = match request.get_path("change") {
+        Some("enable") => (Method::PATCH, path, json!({ "enabled": true })),
+        Some("disable") => (Method::PATCH, path, json!({ "enabled": false })),
+        Some("run") => (Method::POST, format!("{path}/run"), json!({})),
+        Some("delete") => {
+            asked = Asked::default();
+            (Method::DELETE, path, json!({}))
+        }
+        _ => return Ok(StatusCode::NOT_FOUND.into_response()),
+    };
+    if let Err(refusal) = visit.send_to_bot(method, &path, &body).await {
+        let failure = Failure::refused(refusal.status, &refusal_texts::why(refusal));
+        return Ok(refused(&request, failure, &asked.address(visit.guild_id())).await);
+    }
+    done(&engine, &visit, request, &asked).await
+}
+
+/// The tasks as they are then, at the address `asked` gives.
+async fn done(
+    engine: &AEngine,
+    visit: &Visit,
+    request: Page,
+    asked: &Asked,
+) -> Result<Response, Failure> {
+    let address = asked.address(visit.guild_id());
+    if !is_from_htmx(&request.headers) {
+        return Ok(Redirect::to(&address).into_response());
+    }
+    let part = show(engine, visit, request, asked, None).await?;
+    Ok(moved_to(part, &address))
+}
+
+async fn tasks_of(visit: &Visit) -> Option<Vec<Value>> {
+    read_answer(scheduled_tasks::read(visit.engine(), visit.member.clone())).await
+}
+
+/// The channels `task` may be given, as `(id, name)`, its own included.
+async fn channels_for(visit: &Visit, task: Option<&Value>) -> Vec<(String, String)> {
+    let channels = form_choices::writable_channels(visit).await;
+    with_that_of(task, channels.unwrap_or_default())
+}
+
+fn with_that_of(task: Option<&Value>, channels: Vec<Choice>) -> Vec<(String, String)> {
+    let own = task
+        .and_then(|task| task["targetId"].as_str())
+        .map(str::to_string);
+    keeping(channels, &[&own], "")
+        .into_iter()
+        .map(|Choice { id, name }| (id, name))
+        .collect()
+}
+
+/// The page, or its part for htmx. `sent`: the task that was refused.
+async fn show(
+    engine: &AEngine,
+    visit: &Visit,
+    request: Page,
+    asked: &Asked,
+    sent: Option<TaskDetails>,
+) -> Result<Response, Failure> {
     let (shell, tasks, channels, zone) = tokio::join!(
-        page_frame::load(&engine, &visit.member, PATH),
-        read_answer::<Vec<Task>>(scheduled_tasks::read(visit.engine(), visit.member.clone())),
-        form_choices::writable_channels(&visit),
-        visit.timezone(&engine),
+        page_frame::load(engine, &visit.member, PATH),
+        tasks_of(visit),
+        form_choices::writable_channels(visit),
+        visit.timezone(engine),
     );
     let Some((shell, _)) = shell? else {
         return Ok(StatusCode::NOT_FOUND.into_response());
     };
     let zone = zone?;
     let channels = channels.unwrap_or_default();
-    let api = format!("/api/dashboard/guilds/{}/schedules", visit.guild_id());
     let may_manage = visit.member.access.can_manage_settings();
-    let edited = asked
-        .edit
-        .as_deref()
-        .and_then(|edited| tasks.iter().flatten().find(|task| task.id == edited));
+    let edited = asked.edited(tasks.as_deref().unwrap_or_default());
     let writes = may_manage && tasks.is_some() && (edited.is_some() || asked.new.is_some());
+    let address = link_to(visit.guild_id(), PATH);
+    let editor = writes.then(|| {
+        let form = sent.unwrap_or_else(|| {
+            let mut form = request.form::<TaskDetails>(TaskDetails::NAME);
+            form.offer(with_that_of(edited, channels.clone()));
+            // A new one: a channel emptied every day.
+            let usual = json!({ "type": KINDS[0].0, "cron": DAILY });
+            form.show(edited.unwrap_or(&usual));
+            form
+        });
+        Editor::around(form, edited.is_some(), asked.address(visit.guild_id()))
+    });
     let page = SchedulesPage {
         may_manage,
-        address: link_to(visit.guild_id(), PATH),
-        form: writes.then(|| Form::of(edited, channels.clone(), &api)),
-        api,
-        tasks: tasks.as_ref().map(|tasks| {
+        address,
+        editor,
+        tasks: tasks.map(|tasks| {
             tasks
-                .iter()
+                .into_iter()
+                .filter_map(|task| from_value::<Task>(task).ok())
                 .map(|task| task.row(&channels, &zone))
                 .collect()
         }),
         text: texts(TEXTS),
     };
-    Ok(visit.show(TEMPLATE, &shell, "schedules", &page).await)
+    let (template, shell) = if is_from_htmx(&request.headers) {
+        (PART, None)
+    } else {
+        (TEMPLATE, Some(&shell))
+    };
+    Ok(render_page(request, template, shell, "schedules", &page))
+}
+
+impl Asked {
+    fn edited<'a>(&self, tasks: &'a [Value]) -> Option<&'a Value> {
+        let edited = self.edit.as_deref()?;
+        tasks.iter().find(|task| task["id"] == edited)
+    }
+
+    /// The page as it is shown.
+    fn address(&self, guild_id: &str) -> String {
+        let page = link_to(guild_id, PATH);
+        match (&self.edit, &self.new) {
+            (Some(id), _) => format!("{page}?edit={}", urlencoding::encode(id)),
+            (None, Some(_)) => format!("{page}?new=1"),
+            (None, None) => page,
+        }
+    }
 }
 
 impl Task {
@@ -263,15 +349,9 @@ impl Task {
     }
 }
 
-impl Form {
-    /// Of a new task without `edited`: a channel emptied every day.
-    fn of(edited: Option<&Task>, channels: Vec<Choice>, api: &str) -> Self {
-        let kind = edited.map_or(KINDS[0].0, |task| task.kind.as_str());
-        let cron = edited.map_or(DAILY, |task| task.cron.as_str());
-        let channel_id = edited.and_then(|task| task.target_id.clone());
-        let embed = edited
-            .and_then(|task| task.message_embed.clone())
-            .unwrap_or_default();
+impl Editor {
+    fn around(form: TaskDetails, is_edited: bool, action: String) -> Self {
+        let (kind, cron) = (form.kind(), form.cron());
         let is_own_cron = !FREQUENCIES.iter().any(|(usual, _)| *usual == cron);
         let mut frequencies: Vec<_> = FREQUENCIES
             .iter()
@@ -283,53 +363,28 @@ impl Form {
             .map(|(kind, ..)| *kind)
             .filter(|kind| *kind != BACKUP)
             .collect();
+        let (title, save) = if is_edited {
+            ("schedules_modal_edit_title", "schedules_btn_save")
+        } else {
+            ("schedules_modal_create_title", "schedules_btn_create")
+        };
         Self {
-            title: text(if edited.is_some() {
-                "schedules_modal_edit_title"
-            } else {
-                "schedules_modal_create_title"
-            }),
-            save: text(if edited.is_some() {
-                "schedules_btn_save"
-            } else {
-                "schedules_btn_create"
-            }),
-            writes: edited.map_or_else(
-                || format!("POST {api}"),
-                |task| format!("PATCH {api}/{}", task.id),
-            ),
-            name: edited.map(|task| task.name.clone()).unwrap_or_default(),
-            kinds: KINDS
-                .iter()
-                .map(|(value, _, name)| SelectOption::of(value, name, *value == kind))
-                .collect(),
+            title: text(title),
+            save: text(save),
+            action,
             needs_channel: kind != BACKUP,
             kinds_with_channel: with_channel.join(" "),
             is_message: kind == MESSAGE,
-            kind: kind.to_string(),
-            channels: keeping(channels, &[&channel_id], ""),
-            channel_id: channel_id.unwrap_or_default(),
-            message: edited
-                .and_then(|task| task.message.clone())
-                .unwrap_or_default(),
-            longest_message: LONGEST_MESSAGE,
-            has_embed: edited.is_some_and(|task| task.message_embed.is_some()),
-            embed_title: embed.title,
-            longest_title: LONGEST_TITLE,
-            embed_description: embed.description,
-            longest_description: LONGEST_DESCRIPTION,
-            embed_image: embed.image_url,
             embed_color: Color {
-                name: "messageEmbed.color",
+                name: "embed_color",
                 label: text("schx_embed_color"),
-                value: embed.color,
+                value: form.embed_color(),
                 usual: DISCORD_BLUE,
             },
-            calls_members: edited.is_some_and(|task| task.allow_mentions),
-            runs_once: edited.is_some_and(|task| task.run_once),
-            cron: cron.to_string(),
+            has_embed: form.has_embed(),
             frequencies,
             is_own_cron,
+            form,
         }
     }
 }

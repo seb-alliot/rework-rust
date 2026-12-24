@@ -1,12 +1,14 @@
 {# The settings of the contests: who runs them, who may join, what the
    announcement looks like, what the bot answers. `settings.js` fills the texts
-   and the look from `known`, keeps the preview in step and saves them under a
-   name. `settings`: a `Settings` of `pages/dashboard/community/giveaways/mod.rs`. #}
-{% component giveaway_settings(known, settings, choices, emojis, text) %}
+   and the look from `known` and keeps the preview in step. The window saves them
+   under a name; `giveaway-applies` puts saved ones back. `settings`: a `Settings` of `pages/dashboard/community/giveaways/mod.rs`. #}
+{% component giveaway_settings(known, settings, address: string, choices, emojis, text, @csrf_token: string) %}
 {% set config = known.config %}
-<form class="stack" id="giveaway-settings">
+<div data-feedback="giveaway-settings giveaway-save-form giveaway-applies giveaway-saved-removal" hidden></div>
+<form class="stack" id="giveaway-settings" data-asks-bot novalidate>
+    <input type="hidden" name="runique_form" value="contest_settings">
+    {% csrf %}
     <p class="giveaway-note">{{ text.giv_cfg_section_hint }}</p>
-    <p class="field__error" data-refused role="alert" hidden></p>
     {% <section_card title={text.giv_cfg_managers_title} description={text.giv_cfg_managers_desc} icon="shield"> %}
     {{ <multi_select
         id="giveaway-manager-roles"
@@ -96,50 +98,23 @@
     {% </section_card> %}
     {% <section_card title={text.giv_cfg_bonus_title} description={text.giv_cfg_bonus_desc} icon="trending-up"> %}
     <div class="stack" data-bonus>
-        <ul class="giveaway-bonus">
-            {% for entry in settings.bonus %}
-                <li data-role="{{ entry.role_id }}">
-                    <span>{{ entry.name }}</span>
-                    <label>
-                        {{ text.giv_cfg_bonus_weight }}
-                        <input class="input"
-                               type="number"
-                               min="2"
-                               max="10"
-                               value="{{ entry.weight }}">
-                    </label>
-                    <button class="btn btn-ghost btn-sm btn-icon"
-                            type="button"
-                            data-removes-bonus
-                            title="{{ text.giv_cfg_bonus_remove }}"
-                            aria-label="{{ text.giv_cfg_bonus_remove }}">
-                        {{ <icon name="trash" size={14} /> }}
-                    </button>
-                </li>
-            {% endfor %}
+        <ul class="giveaway-bonus" id="giveaway-bonus">
+            {% for entry in settings.bonus %}{{ <giveaway_bonus entry={entry} text={text} /> }}{% endfor %}
         </ul>
-        <template>
-            <li>
-                <span></span>
-                <label>
-                    {{ text.giv_cfg_bonus_weight }}
-                    <input class="input" type="number" min="2" max="10" value="2">
-                </label>
-                <button class="btn btn-ghost btn-sm btn-icon"
-                        type="button"
-                        data-removes-bonus
-                        title="{{ text.giv_cfg_bonus_remove }}"
-                        aria-label="{{ text.giv_cfg_bonus_remove }}">
-                    {{ <icon name="trash" size={14} /> }}
-                </button>
-            </li>
-        </template>
         <p class="field__hint"
            data-no-bonus
            {% if settings.bonus %}hidden{% endif %}>{{ text.giv_cfg_bonus_empty }}</p>
         <div class="giveaway-bonus__adds">
-            {{ <searchable_select id="giveaway-bonus-role-add" name="" options={known.roles} placeholder={text.giv_cfg_bonus_role} clearable={false} /> }}
-            <button class="btn btn-secondary" type="button" data-adds-bonus disabled>
+            {{ <searchable_select id="giveaway-bonus-role-add" name="bonusRoleToAdd" options={known.roles} placeholder={text.giv_cfg_bonus_role} clearable={false} /> }}
+            <button class="btn btn-secondary" type="button"
+                    data-adds-bonus
+                    data-adds
+                    hx-get="{{ address }}/bonus/new"
+                    hx-include="#giveaway-bonus-role-add"
+                    hx-target="#giveaway-bonus"
+                    hx-swap="beforeend"
+                    hx-sync="this:queue all"
+                    disabled>
                 {{ <icon name="plus" size={14} /> }}{{ text.giv_cfg_bonus_add }}
             </button>
         </div>
@@ -266,6 +241,7 @@
     </div>
     {% </section_card> %}
     {% <section_card title={text.giv_cfg_presets_title} description={text.giv_cfg_presets_desc}> %}
+    <div id="giveaway-saved">
     {% if settings.saved %}
         <ul class="giveaway-rows" data-saved-settings>
             {% for saved in settings.saved %}
@@ -289,13 +265,20 @@
                             </div>
                             <input class="input"
                                    type="text"
+                                   name="renamed_{{ saved.id }}"
                                    value="{{ saved.name }}"
                                    aria-label="{{ text.giv_cfg_preset_rename }}"
                                    data-new-name
                                    hidden>
                         </div>
                         <div class="giveaway-row__actions" data-usual-actions>
-                            <button class="btn btn-secondary btn-sm" type="button" data-applies>
+                            <button class="btn btn-secondary btn-sm" type="submit"
+                                    form="giveaway-applies"
+                                    formaction="{{ address }}/saved/{{ saved.id }}/apply"
+                                    name="backup"
+                                    data-applies="{{ saved.name }}"
+                                    data-confirms-label="{{ text.giv_cfg_preset_apply }}"
+                                    data-confirms-tone="warning">
                                 {{ <icon name="refresh-cw" size={14} /> }}{{ text.giv_cfg_preset_apply }}
                             </button>
                             <button class="btn btn-ghost btn-sm btn-icon"
@@ -306,8 +289,10 @@
                                 {{ <icon name="pencil" size={14} /> }}
                             </button>
                             <button class="btn btn-ghost btn-sm btn-icon"
-                                    type="button"
-                                    data-deletes
+                                    type="submit"
+                                    form="giveaway-saved-removal"
+                                    formaction="{{ address }}/saved/{{ saved.id }}/remove"
+                                    data-confirms="{{ text.giv_cfg_preset_confirm_delete_title }}&#10;{{ text.giv_cfg_preset_confirm_delete_desc }}"
                                     title="{{ text.giv_cfg_preset_delete }}"
                                     aria-label="{{ text.giv_cfg_preset_delete }}">
                                 {{ <icon name="trash" size={14} /> }}
@@ -317,6 +302,11 @@
                             <button class="btn btn-ghost btn-sm btn-icon"
                                     type="button"
                                     data-keeps-name
+                                    hx-post="{{ address }}/saved/{{ saved.id }}/rename"
+                                    hx-target="#giveaway-saved"
+                                    hx-select="#giveaway-saved"
+                                    hx-select-oob="#giveaway-known,#giveaway-save"
+                                    hx-disabled-elt="this"
                                     title="{{ text.giv_cfg_preset_rename_confirm }}"
                                     aria-label="{{ text.giv_cfg_preset_rename_confirm }}">
                                 {{ <icon name="check" size={14} /> }}
@@ -339,11 +329,28 @@
     {% else %}
         <p class="field__hint">{{ text.giv_cfg_presets_empty }}</p>
     {% endif %}
+    </div>
     {% </section_card> %}
     <div class="giveaway-saves">
         <button class="btn btn-primary" type="button" data-opens="giveaway-save">{{ text.giv_cfg_save }}</button>
     </div>
 </form>
+{# The settings go with it: those in place are kept aside first. #}
+<form id="giveaway-applies"
+      hx-post="{{ address }}/settings/save"
+      hx-include="#giveaway-settings"
+      data-asks-bot
+      novalidate
+      hidden></form>
+{{ <action_form
+    id="giveaway-saved-removal"
+    address={address ~ "/saved"}
+    only_htmx={true}
+    target="#giveaway-saved"
+    select="#giveaway-saved"
+    select_oob="#giveaway-known,#giveaway-save"
+    hidden={true}
+/> }}
 {% set footer -%}
     <button class="btn btn-ghost" type="button" data-closes>{{ text.giv_btn_cancel }}</button>
     <button class="btn btn-primary"
@@ -358,8 +365,13 @@
     close_label={text.giv_modal_close_title}
     footer={footer}
 > %}
-<form class="stack" id="giveaway-save-form">
-    <p class="field__error" data-refused role="alert" hidden></p>
+<form class="stack"
+      id="giveaway-save-form"
+      hx-post="{{ address }}/settings/save"
+      hx-include="#giveaway-settings"
+      data-asks-bot
+      novalidate>
+    <div data-feedback="giveaway-settings giveaway-save-form giveaway-applies giveaway-saved-removal" hidden></div>
     {% if settings.saved %}
         {% <field id="giveaway-save-over" label={text.giv_cfg_preset_target_label}> %}
         <select class="input" id="giveaway-save-over" name="over">
@@ -378,3 +390,26 @@
 </form>
 {% </modal> %}
 {% endcomponent giveaway_settings %}
+{# A role with more chances: an `entry` is a `Bonus` of the same module. #}
+{% component giveaway_bonus(entry, text) %}
+<li data-role="{{ entry.role_id }}">
+    <input type="hidden" name="bonusRole" value="{{ entry.role_id }}">
+    <span>{{ entry.name }}</span>
+    <label>
+        {{ text.giv_cfg_bonus_weight }}
+        <input class="input"
+               name="bonus_weight_{{ entry.role_id }}"
+               type="number"
+               min="2"
+               max="10"
+               value="{{ entry.weight }}">
+    </label>
+    <button class="btn btn-ghost btn-sm btn-icon"
+            type="button"
+            data-removes-bonus
+            title="{{ text.giv_cfg_bonus_remove }}"
+            aria-label="{{ text.giv_cfg_bonus_remove }}">
+        {{ <icon name="trash" size={14} /> }}
+    </button>
+</li>
+{% endcomponent giveaway_bonus %}

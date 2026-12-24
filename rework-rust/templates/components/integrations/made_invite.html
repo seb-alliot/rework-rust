@@ -1,0 +1,16 @@
+{# An invitation to Discord just made, to copy. `id`: that of its address. What follows it
+   goes between its tags. #}
+{% component made_invite(id: string, url: string, title: string, copy: string, copied: string, hint: string = "") %}
+<div class="made-invite">
+    <p class="made-invite__title">{{ <icon name="check-circle" size={16} /> }}{{ title }}</p>
+    {% if hint %}<p>{{ hint }}</p>{% endif %}
+    <div class="made-invite__address">
+        <code id="{{ id }}">{{ url }}</code>
+        <button class="btn btn-secondary btn-sm"
+                type="button"
+                data-copies="{{ id }}"
+                data-copied="{{ copied }}">{{ <icon name="copy" size={14} /> }}{{ copy }}</button>
+    </div>
+    {% if body %}{{ body }}{% endif %}
+</div>
+{% endcomponent made_invite %}

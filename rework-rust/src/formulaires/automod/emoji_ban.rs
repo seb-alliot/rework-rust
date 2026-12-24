@@ -1,15 +1,22 @@
-//! `POST /api/dashboard/guilds/{guild_id}/emoji-bans`: an emoji members may not
-//! use, or another sanction for one already refused
-//! (`guild::automod::emoji_bans::add`).
-use runique::{prelude::*, translation::t};
+//! `POST /dashboard/{guild_id}/security/filters/emojis`: an emoji members may
+//! not use, or another sanction for one already refused.
+use runique::{
+    prelude::{serde_json, *},
+    translation::t,
+};
 
 use crate::{
     common::{
         format::is_discord_id,
+        response::Failure,
         sent_values::{cut, length},
     },
     entities::emoji_ban_rule,
-    formulaires::shared::{leave_labels_to_page, refuse, sent_in_camel_case},
+    formulaires::shared::leave_labels_to_page,
+    guild::{
+        access::InGuild,
+        automod::emoji_bans::{self, NewRule},
+    },
 };
 
 const UNICODE: &str = "UNICODE";
@@ -33,11 +40,57 @@ static EMOJI: LazyLock<Regex> = LazyLock::new(|| {
         .expect("the pattern is valid")
 });
 
-#[form(schema = emoji_ban_rule, fields = [kind, key, name, icon_url, action, duration_min])]
+// The rest of the row comes from what is picked.
+#[form(schema = emoji_ban_rule, fields = [action, duration_min, key])]
 pub struct EmojiBan;
+
+/// An emoji, a sticker or a server picked in the page, or refused already: what
+/// `EmojiBan::PICKED` holds, as JSON.
+#[derive(Deserialize, Serialize)]
+pub struct Picked {
+    pub kind: String,
+    pub key: String,
+    pub name: Option<String>,
+    pub icon_url: Option<String>,
+}
 
 impl EmojiBan {
     pub const NAME: &'static str = "emoji_ban";
+    /// Sent instead of `key`, the emoji written by hand.
+    pub const PICKED: &'static str = "picked";
+
+    /// What was picked; without it, the emoji written.
+    fn picked(&self) -> Picked {
+        let sent = self.form.fields()[Self::PICKED].value();
+        serde_json::from_str(sent).unwrap_or_else(|_| Picked {
+            kind: UNICODE.to_string(),
+            key: self.cleaned::<String>("key").unwrap_or_default(),
+            name: None,
+            icon_url: None,
+        })
+    }
+
+    /// Saves what was sent, once valid.
+    pub async fn write(&self, engine: &AEngine, member: &InGuild) -> Result<(), Failure> {
+        let picked = self.picked();
+        let action = self.cleaned::<String>("action").unwrap_or_default();
+        let minutes = self
+            .cleaned::<i32>("duration_min")
+            .filter(|_| LASTING.contains(&action.as_str()))
+            .map(|minutes| minutes.clamp(1, MOST_MINUTES));
+        let rule = NewRule {
+            key: key_in(&picked.kind, &picked.key).unwrap_or_default(),
+            kind: picked.kind,
+            name: picked.name.map(|name| cut(&name, LONGEST_NAME).to_string()),
+            icon_url: picked
+                .icon_url
+                .filter(|icon| icon.starts_with(DISCORD_IMAGES)),
+            action,
+            duration_min: minutes,
+        };
+        emoji_bans::write(engine, member, rule).await?;
+        Ok(())
+    }
 }
 
 /// What identifies the emoji, the sticker or the server; `None` when it can't be
@@ -61,50 +114,39 @@ fn key_in(kind: &str, sent: &str) -> Option<String> {
 #[async_trait]
 impl RuniqueForm for EmojiBan {
     fn customize(form: &mut Forms) {
-        for (name, why) in [
-            ("kind", "api.emoji_ban_kind_invalid"),
-            ("key", "api.emoji_ban_invalid"),
-        ] {
-            if let Some(field) = form.field_mut(name) {
-                field.set_required(true, Some(&t(why)));
-            }
-        }
-        form.field_required("action", false);
+        form.field(&HiddenField::new(Self::PICKED));
+        form.field(&NumericField::integer("duration_min").min_i64(1, ""));
         leave_labels_to_page(form);
-        sent_in_camel_case::<Self>(form);
+        // Asked by the browser alone: nothing is written beside what is picked.
+        form.field_required("key", false)
+            .field_attr("key", "required", "")
+            .field_attr("key", "maxlength", "32")
+            .field_attr("key", "class", "eb-unicode")
+            .field_placeholder("key", "🍆")
+            .field_attr("key", "aria-label", &t("dashboard.eb_unicode_title"));
+        form.field_required("action", false)
+            .field_label("action", &t("dashboard.eb_sanction"))
+            .field_label("duration_min", &t("dashboard.eb_duration_min"));
     }
 
     async fn clean_field(&mut self, name: &str) -> bool {
-        let sent = self.form.fields()[name].value();
-        let kept = match name {
-            "kind" if !KINDS.contains(&sent) => {
-                return refuse(self.forms_mut(), name, "api.emoji_ban_kind_invalid");
-            }
-            "name" => cut(sent, LONGEST_NAME).to_string(),
-            "icon_url" if !sent.starts_with(DISCORD_IMAGES) => String::new(),
-            "action" if !SANCTIONS.contains(&sent) => SANCTIONS[0].to_string(),
-            _ => return true,
-        };
-        self.add_value(name, &kept);
+        if name == "action" && !SANCTIONS.contains(&self.form.fields()[name].value()) {
+            self.add_value(name, SANCTIONS[0]);
+        }
         true
     }
 
-    /// The key is judged by its kind, and the length by the sanction.
+    /// The key is judged by its kind.
     async fn clean(&mut self) -> Result<(), StrMap> {
-        let kind = self.cleaned::<String>("kind").unwrap_or_default();
-        let key = self.cleaned::<String>("key").unwrap_or_default();
-        let Some(key) = key_in(&kind, &key) else {
+        let picked = self.picked();
+        if !KINDS.contains(&picked.kind.as_str()) {
+            let why = t("api.emoji_ban_kind_invalid").into_owned();
+            return Err(StrMap::from([("key".to_string(), why)]));
+        }
+        if key_in(&picked.kind, &picked.key).is_none() {
             let why = t("api.emoji_ban_invalid").into_owned();
             return Err(StrMap::from([("key".to_string(), why)]));
-        };
-        self.add_value("key", &key);
-
-        let action = self.cleaned::<String>("action").unwrap_or_default();
-        let minutes = self
-            .cleaned::<i32>("duration_min")
-            .filter(|_| LASTING.contains(&action.as_str()))
-            .map(|minutes| minutes.clamp(1, MOST_MINUTES).to_string());
-        self.add_value("duration_min", &minutes.unwrap_or_default());
+        }
         Ok(())
     }
 }

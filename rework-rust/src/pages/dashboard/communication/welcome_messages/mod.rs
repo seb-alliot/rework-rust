@@ -7,10 +7,14 @@ mod experiments;
 mod messages;
 mod texts;
 mod thread;
+mod thread_writes;
+mod writes;
 
-use runique::{
-    axum::extract::rejection::{PathRejection, QueryRejection},
-    prelude::*,
+use runique::{http::request::Request as Page, prelude::*};
+
+pub use self::thread_writes::{new_page, new_step, save_pages, save_steps};
+pub use self::writes::{
+    change_experiment, create_experiment, new_version, rescan_roles, save_settings, ship_version,
 };
 
 use crate::common::response::Failure;
@@ -22,9 +26,11 @@ use crate::pages::dashboard::shared::route_answers::read_answer;
 use crate::pages::dashboard::{
     layout::page_frame,
     shared::{
+        emojis::Emojis,
         form_choices,
+        htmx_forms::is_from_htmx,
         measures::PageTab,
-        member_visit::Visit,
+        member_visit::{Visit, render_page},
         page_links::link_to,
         translated_texts::{Texts, text, texts},
     },
@@ -36,6 +42,8 @@ use messages::MessageForm;
 use thread::ThreadTab;
 
 const TEMPLATE: &str = "pages/dashboard/communication/welcome_messages.html";
+/// What the tabs and the forms change, for htmx.
+const PART: &str = "pages/dashboard/communication/_welcome_messages_content.html";
 /// Its place in the menu, whichever address opened it.
 const PATH: &str = "/announcement";
 const OTHER_PATH: &str = "/welcome";
@@ -92,17 +100,6 @@ impl Tab {
             .find_map(|(tab, end, ..)| (tab == self).then_some(end))
             .unwrap_or_default()
     }
-}
-
-#[derive(Deserialize)]
-pub struct InPath {
-    tab: Option<String>,
-}
-
-/// The test whose results are open.
-#[derive(Default, Deserialize)]
-pub struct Asked {
-    results: Option<String>,
 }
 
 /// The member the examples are written for, as the bot would fill a message.
@@ -195,15 +192,19 @@ impl Guide {
     }
 }
 
-/// What `pages/dashboard/communication/welcome_messages.html` shows.
+/// What `pages/dashboard/communication/welcome_messages.html` shows, and its part.
 #[derive(Serialize)]
 struct WelcomePage {
     is_off: bool,
     may_manage: bool,
+    /// Where its forms are sent, which the tab opened doesn't change.
+    address: String,
     modules: String,
     tabs: Vec<PageTab>,
     guide: Guide,
     example: Example,
+    /// Those of the menu of the thread: their panel stays when the tab changes.
+    emojis: Emojis,
     /// One of them, the tab's; none when the bot doesn't answer.
     message: Option<MessageForm>,
     auto_roles: Option<AutoRoles>,
@@ -213,44 +214,53 @@ struct WelcomePage {
 }
 
 pub async fn announcement(
-    engine: Extension<AEngine>,
-    in_path: Result<Path<InPath>, PathRejection>,
-    asked: Result<Query<Asked>, QueryRejection>,
+    Extension(engine): Extension<AEngine>,
     visit: Visit,
+    request: Page,
 ) -> Result<Response, Failure> {
-    show(PATH, engine, in_path, asked, visit).await
+    open(PATH, &engine, &visit, request).await
 }
 
 /// The same page, at its other address.
 pub async fn welcome(
-    engine: Extension<AEngine>,
-    in_path: Result<Path<InPath>, PathRejection>,
-    asked: Result<Query<Asked>, QueryRejection>,
+    Extension(engine): Extension<AEngine>,
     visit: Visit,
+    request: Page,
 ) -> Result<Response, Failure> {
-    show(OTHER_PATH, engine, in_path, asked, visit).await
+    open(OTHER_PATH, &engine, &visit, request).await
 }
 
-/// `base`: the address it was opened at, which its tabs keep.
+async fn open(
+    base: &str,
+    engine: &AEngine,
+    visit: &Visit,
+    request: Page,
+) -> Result<Response, Failure> {
+    let tab = Tab::named(request.get_path("tab"));
+    let results = request.get_query("results").map(str::to_string);
+    show(base, engine, visit, request, tab, results.as_deref()).await
+}
+
+/// The page, or its part for htmx. `base`: the address it was opened at, which its
+/// tabs keep; `opened_results`: the test whose results are open.
 async fn show(
     base: &str,
-    Extension(engine): Extension<AEngine>,
-    in_path: Result<Path<InPath>, PathRejection>,
-    asked: Result<Query<Asked>, QueryRejection>,
-    visit: Visit,
+    engine: &AEngine,
+    visit: &Visit,
+    request: Page,
+    tab: Tab,
+    opened_results: Option<&str>,
 ) -> Result<Response, Failure> {
-    let in_path = in_path.ok().and_then(|Path(InPath { tab })| tab);
-    let Query(asked) = asked.unwrap_or_default();
-    let Some((shell, state)) = page_frame::load(&engine, &visit.member, PATH).await? else {
+    let Some((shell, state)) = page_frame::load(engine, &visit.member, PATH).await? else {
         return Ok(StatusCode::NOT_FOUND.into_response());
     };
     let may_manage = visit.member.access.can_manage_settings() || state.may_configure(MODULE);
-    let tab = Tab::named(in_path.as_deref());
     let id = visit.guild_id();
     let is_off = state.is_off(MODULE);
     let mut page = WelcomePage {
         is_off,
         may_manage,
+        address: link_to(id, PATH),
         modules: link_to(id, "/modules"),
         tabs: Tab::ALL
             .into_iter()
@@ -263,16 +273,15 @@ async fn show(
             .collect(),
         guide: Guide::of(tab),
         example: EXAMPLE,
+        emojis: Emojis::of(id),
         message: None,
         auto_roles: None,
         thread: None,
         experiments: None,
         text: texts(texts::TEXTS),
     };
-    if is_off {
-        return Ok(visit.show(TEMPLATE, &shell, "welcome", &page).await);
-    }
     match tab {
+        _ if is_off => {}
         Tab::Arrival | Tab::Departure | Tab::Boost => {
             if let Some(saved) = read_answer::<MessagesAnswer>(welcome::messages::read(
                 visit.engine(),
@@ -280,7 +289,7 @@ async fn show(
             ))
             .await
             {
-                let channels = form_choices::writable_channels(&visit)
+                let channels = form_choices::writable_channels(visit)
                     .await
                     .unwrap_or_default();
                 let form = match tab {
@@ -303,7 +312,7 @@ async fn show(
                 )),
             );
             if let Some(saved) = saved {
-                let roles = form_choices::roles(&visit).await.unwrap_or_default();
+                let roles = form_choices::roles(visit).await.unwrap_or_default();
                 let shield = shield.and_then(|shield| shield.config);
                 page.auto_roles = Some(auto_roles::load(&saved.config, shield, roles));
             }
@@ -315,11 +324,11 @@ async fn show(
             ))
             .await
             {
-                let channels = form_choices::writable_channels(&visit)
+                let channels = form_choices::writable_channels(visit)
                     .await
                     .unwrap_or_default();
-                let roles = form_choices::roles(&visit).await.unwrap_or_default();
-                page.thread = Some(thread::load(&visit, saved.config, channels, roles));
+                let roles = form_choices::roles(visit).await.unwrap_or_default();
+                page.thread = Some(thread::load(visit, saved.config, channels, roles));
             }
         }
         Tab::Experiments => {
@@ -329,14 +338,17 @@ async fn show(
             ))
             .await
             {
-                let zone = visit.timezone(&engine).await?;
+                let zone = visit.timezone(engine).await?;
                 let here = link_to(id, &format!("{base}{}", tab.end()));
-                let api = format!("/api/dashboard/guilds/{id}");
-                let shown =
-                    experiments::load(&visit, listed, &zone, &here, asked.results.as_deref(), &api);
+                let shown = experiments::load(visit, listed, &zone, &here, opened_results);
                 page.experiments = Some(shown.await);
             }
         }
     }
-    Ok(visit.show(TEMPLATE, &shell, "welcome", &page).await)
+    let (template, shell) = if is_from_htmx(&request.headers) {
+        (PART, None)
+    } else {
+        (TEMPLATE, Some(&shell))
+    };
+    Ok(render_page(request, template, shell, "welcome", &page))
 }

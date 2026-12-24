@@ -1,0 +1,4 @@
+.auto-clean__pace { display: grid; gap: 0.25rem; }
+.auto-clean__pace > span { color: var(--on-surface-variant); font-size: 0.75rem; font-weight: 600; }
+.auto-clean__switch { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; font-size: 0.875rem; }
+.auto-clean__last { color: var(--on-surface-variant); font-size: 0.75rem; }

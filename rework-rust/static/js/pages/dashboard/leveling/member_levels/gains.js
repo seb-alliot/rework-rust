@@ -1,8 +1,7 @@
 // What earns XP: `components/member_levels/gains.html`. Says what the settings give
-// as they change, and keeps the members and the multipliers picked.
-const form = document.getElementById('gains');
+// as they change.
 const number = new Intl.NumberFormat(document.documentElement.lang);
-const held = (name) => Number(form.elements[name].value);
+const held = (name) => Number(document.getElementById('gains').elements[name].value);
 const filled = (text, values) => text.replace(/\{(\w+)\}/g, (_, name) => values[name] ?? '');
 
 const SHOWS = {
@@ -23,54 +22,16 @@ const SHOWS = {
 };
 
 function show() {
-  for (const place of form.querySelectorAll('[data-shows]')) {
+  for (const place of document.querySelectorAll('#gains [data-shows]')) {
     place.textContent = SHOWS[place.dataset.shows](place.dataset.text);
     place.hidden = !place.textContent;
   }
 }
-form.addEventListener('input', show);
+document.addEventListener('input', ({ target }) => target.form?.id === 'gains' && show());
+document.addEventListener('kotbo:added', ({ target }) => {
+  // One more multiplier, or one less: an edit of the form around them.
+  if (target.id === 'xp-multipliers') target.dispatchEvent(new Event('change', { bubbles: true }));
+  // The tab drawn again.
+  show();
+});
 show();
-
-/** Tells the form its fields changed. */
-const changed = () => form.dispatchEvent(new Event('input', { bubbles: true }));
-
-const multipliers = form.querySelector('[data-multipliers]');
-const adds = multipliers.querySelector('[data-adds-multiplier]');
-// `search_select.js` renamed the select.
-const role = multipliers.querySelector('.level-adder select');
-const times = document.getElementById('multiplier-times');
-
-function offer() {
-  if (!adds) return;
-  const taken = [...multipliers.querySelectorAll('tr[data-role]')].map((row) => row.dataset.role);
-  for (const option of role.options) option.disabled = taken.includes(option.value);
-  const isWrong = !times.value || !times.validity.valid;
-  adds.disabled = !role.value || isWrong;
-  adds.title = !role.value ? adds.dataset.needsRole : isWrong ? adds.dataset.needsTimes : '';
-}
-multipliers.addEventListener('input', offer);
-multipliers.addEventListener('change', offer);
-offer();
-
-adds?.addEventListener('click', () => {
-  const row = multipliers.querySelector('template').content.cloneNode(true).firstElementChild;
-  const field = row.querySelector('input');
-  row.dataset.role = role.value;
-  row.cells[0].textContent = role.selectedOptions[0].text;
-  row.querySelector('span').textContent = `${Number(times.value)}x`;
-  field.name = `xpMultipliers.${role.value}`;
-  field.value = Number(times.value);
-  multipliers.querySelector('.level-none').before(row);
-  role.value = '';
-  times.value = 1.5;
-  role.dispatchEvent(new Event('change', { bubbles: true }));
-  changed();
-});
-
-multipliers.addEventListener('click', ({ target }) => {
-  const drops = target.closest('[data-drops]');
-  if (!drops) return;
-  drops.closest('tr').remove();
-  offer();
-  changed();
-});

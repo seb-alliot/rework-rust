@@ -1,0 +1,114 @@
+{# `staff`: a `StaffPage` of `pages/dashboard/staff/staff_management/mod.rs`: alone when
+   what is written in it, or what it opens, asks. #}
+<div id="staff"
+     data-page-part
+     hx-target="this"
+     hx-swap="outerHTML show:none">
+    {% set text = staff.text %}
+    {% set content = staff.content %}
+    {% set here = staff.here %}
+    {% <page_header title={text.sm_header_title} description={text.sm_header_desc}> %}
+    {% if content and content.settings %}
+        {{ <button label={text.sm_header_settings} icon="settings" opens="staff-settings" /> }}
+    {% endif %}
+    {% </page_header> %}
+    {% if staff.is_off %}
+        {{ <module_off title={text.mp_module_off_title} action={text.nav_modules} modules={staff.modules} /> }}
+    {% elif staff.is_closed %}
+        {{ <callout text={text.sm_err_insufficient_access} level="warning" /> }}
+    {% elif content %}
+        <div class="stack">
+            <nav class="staff-figures" aria-label="{{ text.sx_kpi_label }}">
+                {% for figure in content.figures %}
+                    <a href="{{ figure.href }}"
+                       {% if figure.is_warning %}class="is-warning"{% endif %}><span>{{ <icon
+                           name={figure.icon}
+                           size={14}
+                       /> }}{{ figure.label }}{{ <icon
+                           name="arrow-right"
+                           size={12}
+                       /> }}</span><b>{{ figure.value }}</b><small>{{ figure.note }}</small></a>
+                {% endfor %}
+            </nav>
+            {{ <page_tabs label={text.nav_group_staff} tabs={content.tabs} /> }}
+            {% if content.members %}
+                {{ <staff_directory directory={content.members} here={here} text={text} /> }}
+            {% elif content.chart %}
+                {{ <staff_org_tab tab={content.chart} text={text} /> }}
+            {% elif content.roles %}
+                {{ <staff_roles roles={content.roles} panels={content.panels} here={here} text={text} /> }}
+            {% elif content.warnings %}
+                {{ <staff_warnings warnings={content.warnings} here={here} writes={content.warning_form is not none} text={text} /> }}
+            {% elif content.blacklist %}
+                {{ <staff_blacklist blacklist={content.blacklist} here={here} writes={content.blacklist_form is not none} text={text} /> }}
+            {% elif content.polls %}
+                {{ <staff_polls polls={content.polls} here={here} text={text} /> }}
+            {% elif content.permissions %}
+                <p class="staff-toolbar__text">{{ text.sm_perms_desc }}</p>
+                {% for permission in content.permissions %}
+                    {% if permission.rights %}
+                        {% <section_card flush={true}> %}{{ <role_rights
+                            rights={permission.rights}
+                            title={permission.title}
+                            description={permission.description}
+                        /> }}{% </section_card> %}
+                    {% else %}
+                        {% <section_card flush={true}> %}{{ <empty_state
+                            title={permission.title}
+                            description={text.sea_load_error}
+                            icon="lock"
+                        /> }}{% </section_card> %}
+                    {% endif %}
+                {% endfor %}
+            {% elif content.activity and content.activity.rows %}
+                {{ <staff_activity activity={content.activity} text={text} /> }}
+            {% elif content.activity %}
+                {% <section_card flush={true}> %}{% <empty_state
+                    title={text.sx_leadership_empty_title}
+                    description={text.sx_leadership_empty_desc}
+                    icon="activity"
+                > %}
+                {% if content.directory %}
+                    {{ <button label={text.sx_see_directory} href={content.directory} size="sm" icon="users" /> }}
+                {% endif %}
+                {% </empty_state> %}{% </section_card> %}
+            {% else %}
+                {% <section_card flush={true}> %}{% <empty_state
+                    title={text.sea_load_error}
+                    icon="activity"
+                > %}{{ <button
+                    label={text.sea_retry}
+                    href=""
+                    size="sm"
+                    icon="refresh-cw"
+                /> }}{% </empty_state> %}{% </section_card> %}
+            {% endif %}
+        </div>
+        {{ <staff_deeds here={here} /> }}
+        {% if content.chart or content.roles %}{{ <staff_move_form here={here} /> }}{% endif %}
+        {% if content.role_dialogs %}
+            {{ <staff_role_dialogs dialogs={content.role_dialogs} text={text} /> }}
+        {% endif %}
+        {% if content.file %}{{ <staff_member_file file={content.file} here={here} text={text} /> }}{% endif %}
+        {% if content.poles_form %}{{ <staff_poles_form form={content.poles_form} here={here} text={text} /> }}{% endif %}
+        {% if content.add_form %}{{ <staff_add_form form={content.add_form} here={here} api={staff.api} text={text} /> }}{% endif %}
+        {% if content.warning_form %}
+            {{ <staff_warning_form form={content.warning_form} here={here} text={text} /> }}
+        {% endif %}
+        {% if content.blacklist_form %}
+            {{ <staff_blacklist_form form={content.blacklist_form} here={here} text={text} /> }}
+        {% endif %}
+        {% if content.adds_polls %}{{ <staff_poll_form here={here} text={text} /> }}{% endif %}
+        {% if content.settings %}
+            {{ <staff_sanction_settings settings={content.settings} here={here} text={text} /> }}
+        {% endif %}
+    {% else %}
+        {% <section_card flush={true}> %}{% <empty_state
+            title={text.sea_load_error}
+            icon="users"
+        > %}<a class="btn btn-secondary btn-sm" href="">{{ <icon
+            name="refresh-cw"
+            size={15}
+        /> }}{{ text.sea_retry }}</a>{% </empty_state> %}{% </section_card> %}
+    {% endif %}
+</div>

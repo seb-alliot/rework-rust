@@ -6,7 +6,6 @@
        id="{{ id }}"
        type="number"
        name="{{ name }}"
-       data-number
        required
        min="{{ min }}"
        max="{{ max }}"
@@ -36,7 +35,6 @@
        id="{{ id }}"
        type="number"
        name="{{ name }}"
-       data-number
        data-alike
        required
        min="0"
@@ -113,6 +111,22 @@
     {% endfor %}
 </select>
 {% endcomponent rpg_item %}
+{# One more row, drawn by the server: `address`, where it asks for it. `before`: the
+   line it goes before, when it isn't the one of the button. #}
+{% component rpg_adds(address: string, label: string, before: string = "closest .rpg-adds") %}
+<p class="rpg-adds">
+    <button class="btn btn-secondary btn-sm"
+            type="button"
+            data-adds
+            hx-get="{{ address }}"
+            hx-include="closest [data-rows]"
+            hx-target="{{ before }}"
+            hx-swap="beforebegin"
+            hx-sync="closest .rpg-adds:queue all">
+        {{ <icon name="plus" size={14} /> }}{{ label }}
+    </button>
+</p>
+{% endcomponent rpg_adds %}
 {% component rpg_removes(label: string) %}
 <button class="btn btn-ghost btn-sm btn-icon"
         type="button"
@@ -122,18 +136,10 @@
     {{ <icon name="trash-2" size={15} /> }}
 </button>
 {% endcomponent rpg_removes %}
-{# The end of a form. #}
-{% component rpg_form_end(address: string, text) %}
+{# The end of a form in a dialog. #}
+{% component rpg_form_end(text) %}
 <div class="form-buttons">
-    {{ <button
-        label={text.eco_btn_cancel}
-        href={address}
-        variant="ghost"
-    /> }}{{ <button
-        label={text.eco_btn_save}
-        kind="submit"
-        variant="primary"
-        icon="check"
-    /> }}
+    <button class="btn btn-ghost" type="button" data-closes>{{ text.eco_btn_cancel }}</button>
+    {{ <button label={text.eco_btn_save} kind="submit" variant="primary" icon="check" /> }}
 </div>
 {% endcomponent rpg_form_end %}

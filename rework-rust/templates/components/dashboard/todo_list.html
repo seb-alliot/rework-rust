@@ -28,6 +28,14 @@
             </span>
         </div>
     {% endif %}
-    {% if todo.hidden %}<p class="todo__note">{{ todo.hidden }}</p>{% endif %}
+    {% if todo.hidden %}
+        <div class="todo__end">
+            <p class="todo__note">{{ todo.hidden }}</p>
+            <button class="btn btn-ghost btn-sm"
+                    type="submit"
+                    form="home-todo-change"
+                    formaction="{{ todo.restores }}">{{ <icon name="eye" size={15} /> }}{{ text.home_todo_restore }}</button>
+        </div>
+    {% endif %}
 {% endif %}
 {% endcomponent todo_list %}

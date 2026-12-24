@@ -1,0 +1,19 @@
+{# What a sanction does to the other accounts of the same person. Fields of the form
+   of the page, saved with the rest. `settings`: `{propagate, trap_mode,
+   sanction_on_join, one_account_per_person, auto_link_strong_signals}`; `propagate`: a
+   list of `{name, label, is_on}`, in the order BAN, KICK, TIMEOUT, JAIL, SOFTBAN, WARN. #}
+{% component linked_sanctions(settings, text, disabled: bool = false) %}
+<div class="linked-sanctions">
+    {% <list_group title={text.da_ls_propagate_title} footer={text.da_ls_propagate_footer}> %}
+    {% for kind in settings.propagate %}
+        {% <list_row label={kind.label}> %}{{ <toggle name={kind.name} label={kind.label} checked={kind.is_on} disabled={disabled} /> }}{% </list_row> %}
+    {% endfor %}
+    {% </list_group> %}
+    {% <list_group title={text.da_ls_behaviour_title}> %}
+    {% <list_row label={text.da_ls_trap} description={text.da_ls_trap_desc}> %}{{ <toggle name="trap_mode" label={text.da_ls_trap} checked={settings.trap_mode} disabled={disabled} /> }}{% </list_row> %}
+    {% <list_row label={text.da_ls_join} description={text.da_ls_join_desc}> %}{{ <toggle name="sanction_on_join" label={text.da_ls_join} checked={settings.sanction_on_join} disabled={disabled} /> }}{% </list_row> %}
+    {% <list_row label={text.da_ls_one_account} description={text.da_ls_one_account_desc}> %}{{ <toggle name="one_account_per_person" label={text.da_ls_one_account} checked={settings.one_account_per_person} disabled={disabled} /> }}{% </list_row> %}
+    {% <list_row label={text.da_ls_autolink} description={text.da_ls_autolink_desc}> %}{{ <toggle name="auto_link_strong_signals" label={text.da_ls_autolink} checked={settings.auto_link_strong_signals} disabled={disabled} /> }}{% </list_row> %}
+    {% </list_group> %}
+</div>
+{% endcomponent linked_sanctions %}

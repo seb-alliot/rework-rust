@@ -14,7 +14,11 @@ use reqwest::Client;
 use runique::prelude::{Duration, LazyLock, StatusCode, serde_json::Value};
 use serde::de::DeserializeOwned;
 
-use crate::{bot::relay::BOT_API_PORT, common::crypto::sha256_hex, settings::SETTINGS};
+use crate::{
+    bot::{presence, relay::BOT_API_PORT},
+    common::crypto::sha256_hex,
+    settings::SETTINGS,
+};
 
 /// Proves to the bot that the request comes from here.
 const SECRET_HEADER: &str = "x-kotbo-internal-secret";
@@ -38,7 +42,7 @@ async fn tell(path: &str, body: &Value, wait: Duration) -> Result<reqwest::Respo
     let Some(secret) = SECRET.as_deref() else {
         return Err("no JWT_SECRET shared with the bot".to_string());
     };
-    let answer = HTTP
+    let sent = HTTP
         .post(format!(
             "http://127.0.0.1:{BOT_API_PORT}/api/internal/{path}"
         ))
@@ -46,8 +50,11 @@ async fn tell(path: &str, body: &Value, wait: Duration) -> Result<reqwest::Respo
         .timeout(wait)
         .json(body)
         .send()
-        .await
-        .map_err(|error| error.to_string())?;
+        .await;
+    if sent.as_ref().is_err_and(reqwest::Error::is_connect) {
+        presence::check_silence().await;
+    }
+    let answer = sent.map_err(|error| error.to_string())?;
     if answer.status().is_success() {
         Ok(answer)
     } else {

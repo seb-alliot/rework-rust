@@ -16,6 +16,9 @@ model! {
         // Dernier renvoi de tout l'historique du serveur pour l'entraînement
         // (lancé depuis la console admin) : état, curseurs de reprise, compteurs.
         training_sync: json_binary [nullable],
+        // Every message older than `analyzedUntil` is scored, or planned in `historySync`.
+        analyzed_until: timestamp [nullable],
+        history_sync: json_binary [nullable],
 
         // Seuils en points de toxicité (0-100). Au-dessus de `autoThreshold`, le
         // bot agit seul ; entre les deux, le staff tranche.
@@ -48,6 +51,10 @@ model! {
         analyze_tickets: bool [default: true],
         // colère ou détresse forte de l'auteur → priorité HIGH
         ticket_priority_boost: bool [default: false],
+        // One switch per model: moderation, mood and distress, topics per channel.
+        analyze_toxicity: bool [default: true],
+        analyze_emotions: bool [default: true],
+        analyze_topics: bool [default: true],
 
         // Escalade : messages toxiques ou en colère d'au moins deux membres dans un
         // salon, sur une fenêtre courte → mode lent temporaire + alerte.

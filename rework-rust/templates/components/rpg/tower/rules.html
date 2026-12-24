@@ -1,6 +1,6 @@
 {# `rules`: a `Rules` of `pages/dashboard/economy/rpg/tower/rules.rs`. The figures of
    the preview are worked out by the page's script. #}
-{% component rpg_tower_rules(rules, emojis, may_manage: bool, text) %}
+{% component rpg_tower_rules(rules, saves: string, emojis, may_manage: bool, text, @csrf_token: string) %}
 <div>
     <button class="btn btn-ghost btn-sm"
             type="button"
@@ -10,14 +10,8 @@
 </div>
 <div class="tower-split tower-split--preview">
     <div class="stack">
-        <form class="stack"
-              data-writes="{{ rules.writes }}"
-              data-body="{{ rules.kept }}"
-              data-nulls="announceChannelId"
-              data-tells-why
-              data-guards
-              data-live-errors
-              data-tower-rules>
+        {% <rpg_tower_part id="tower-rules" saves={saves} may_manage={may_manage} text={text}> %}
+            <input type="hidden" name="shown" value="dailyEnabled,generatedFog">
             <fieldset class="settings-form stack"
                       {% if not may_manage %}disabled{% endif %}>
                 {% <section_card title={text.eco_tower_identity_title} icon="pen"> %}
@@ -69,7 +63,8 @@
                             <fieldset class="settings-form"
                                       data-when="entryMode"
                                       data-is="COMPRESSED"
-                                      {% if not rules.is_compressed %}hidden disabled{% endif %}>
+                                      data-stays-sent
+                                      {% if not rules.is_compressed %}hidden inert{% endif %}>
                                 {{ <rpg_figures figures={rules.inherited} prefix="tower" /> }}
                             </fieldset>
                             {{ <rpg_figures figures={rules.of_titles} prefix="tower" /> }}
@@ -137,17 +132,21 @@
                         </div>
                         {% </section_card> %}
                     </fieldset>
-                    {{ <save_bar label={text.eco_btn_save} refused={text.common_reason_no_permission} may_save={may_manage} /> }}
-                </form>
+                {% </rpg_tower_part> %}
                 {% if rules.clan %}
                     {% set actions -%}
-                        {{ <rpg_tower_switch change={rules.clan.switch} label={text.eco_clan_tower_title} may_change={may_manage} /> }}
+                        {{ <rpg_tower_switch is_clan={true} is_on={rules.clan.is_on} saves={saves} label={text.eco_clan_tower_title} may_change={may_manage} text={text} /> }}
                     {%- endset %}
                     {% <section_card title={text.eco_tower_tab_clan} description={text.eco_tower_clan_card_desc} icon="users" actions={actions}> %}
                     {% if rules.clan.is_missing_clans %}
                         {{ <callout text={text.eco_clan_tower_clans_off} level="warning" /> }}
                     {% else %}
-                        <p class="field__hint">{{ rules.clan.text }}</p>
+                        <p class="field__hint"
+                           data-clan-on
+                           {% if not rules.clan.is_on %}hidden{% endif %}>{{ rules.clan.texts[0] }}</p>
+                        <p class="field__hint"
+                           data-clan-off
+                           {% if rules.clan.is_on %}hidden{% endif %}>{{ rules.clan.texts[1] }}</p>
                     {% endif %}
                     {% </section_card> %}
                 {% endif %}
@@ -156,13 +155,12 @@
                     <div class="tower-buttons">
                         {% for reset in rules.resets %}
                             <button class="btn btn-danger btn-sm"
-                                    type="button"
-                                    data-writes="{{ reset.writes }}"
-                                    data-body="{{ reset.body }}"
+                                    type="submit"
+                                    form="rpg-action"
+                                    formaction="{{ reset.address }}"
                                     data-confirms-label="{{ text.eco_tower_reset_confirm_btn }}"
                                     data-confirms-tone="danger"
-                                    data-confirms="{{ reset.question }}"
-                                    data-tells-why>
+                                    data-confirms="{{ reset.question }}">
                                 {{ <icon name={reset.icon} size={15} /> }}{{ reset.label }}
                             </button>
                         {% endfor %}

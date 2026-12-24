@@ -1,24 +1,20 @@
 //! Running a tournament: drawing its tree, giving the score of a match from
 //! its board, its ranking and its seeds.
-use runique::prelude::serde_json::json;
 use runique::prelude::*;
 
 use super::{
     answer::{Entrant, Tournament},
     tournament_board::Board,
 };
+use crate::formulaires::events::SeedSwap;
 use crate::pages::dashboard::shared::translated_texts::{Texts, text, text_with, texts};
 
-/// What the dialog of a match says, filled by `event_control.js`.
+/// What `event_control.js` says.
 const SAID: &[&str] = &[
     "tn_export_failed",
     "tn_link_copied",
     "tn_link_copy_failed",
-    "tn_match_subtitle",
-    "tn_match_title",
     "tn_max_sets",
-    "tn_remove_set",
-    "tn_score_hint",
     "tn_set_n",
     "tn_set_score_aria",
     "tn_sets_won",
@@ -36,7 +32,8 @@ pub struct Panel {
     /// The name of the image exported.
     file_name: String,
     board_address: String,
-    generates: String,
+    /// Before `/draw`, `/shuffle` and `/reset`.
+    address: String,
     more: Vec<Step>,
     tabs: Vec<Tab>,
     /// `board`, `standings`, `seeds`, `registrations`, or `nothing` while the
@@ -46,7 +43,7 @@ pub struct Panel {
     standings: Option<Standings>,
     seeds: Option<Seeds>,
     has_set_detail: bool,
-    /// Where the score of a match is written, before its place in the tree.
+    /// Where a match opens, before its place in the tree.
     matches: String,
     said: Texts,
 }
@@ -57,13 +54,12 @@ struct Step {
     label: String,
     description: String,
     icon: &'static str,
-    writes: String,
-    body: String,
+    /// The form it sends, and where.
+    form: &'static str,
+    sends: String,
     confirms: String,
     confirm_label: String,
     tone: &'static str,
-    says: String,
-    goes_to: String,
 }
 
 #[derive(Serialize)]
@@ -98,7 +94,9 @@ struct Standing {
 #[derive(Serialize)]
 struct Seeds {
     is_played: bool,
+    /// Before the seed that is moved.
     swaps: String,
+    form: SeedSwap,
     entrants: Vec<Seeded>,
 }
 
@@ -110,22 +108,20 @@ struct Seeded {
     label: String,
     /// `3. Name`, as the other lists offer it.
     choice: String,
-    body: String,
 }
 
 impl Panel {
-    /// `address`: the page's own; `api`: the event's; `public`: the page
+    /// `address`: the page's own; `swap`: the form of the seeds; `public`: the page
     /// anyone follows the tournament on.
     pub fn of(
         tournament: &Tournament,
         asked: Option<&str>,
         address: &str,
-        api: &str,
+        swap: SeedSwap,
         public: String,
     ) -> Self {
         let settings = &tournament.settings;
         let is_seeded = tournament.seeded;
-        let api = format!("{api}/tournament");
         let at = |tab: &str| format!("{address}?tab={tab}");
         let shown = match asked {
             Some("registrations") => "registrations",
@@ -183,14 +179,14 @@ impl Panel {
             public,
             file_name: tournament.event.title.clone(),
             board_address: at("board"),
-            generates: format!("{api}/generate"),
+            address: address.to_string(),
             more: vec![
                 Step {
                     label: text("tn_regenerate_random"),
                     description: text("tn_regenerate_desc"),
                     icon: "refresh-cw",
-                    writes: format!("POST {api}/generate"),
-                    body: json!({ "shuffle": true }).to_string(),
+                    form: "event-changes",
+                    sends: format!("{address}/shuffle"),
                     confirms: [
                         text("tn_regenerate_confirm_title"),
                         text("tn_regenerate_confirm_desc"),
@@ -198,15 +194,13 @@ impl Panel {
                     .join("\n\n"),
                     confirm_label: text("tn_regenerate_confirm_btn"),
                     tone: "warning",
-                    says: text("tn_generated_toast"),
-                    goes_to: at("board"),
                 },
                 Step {
                     label: text("tn_reset"),
                     description: text("tn_reset_desc"),
                     icon: "rotate-ccw",
-                    writes: format!("POST {api}/reset"),
-                    body: "{}".to_string(),
+                    form: "event-changes",
+                    sends: format!("{address}/reset"),
                     confirms: [
                         text("tn_reset_confirm_title"),
                         text("tn_reset_confirm_desc"),
@@ -214,8 +208,6 @@ impl Panel {
                     .join("\n\n"),
                     confirm_label: text("tn_reset_confirm_btn"),
                     tone: "danger",
-                    says: text("tn_reset_toast"),
-                    goes_to: at("registrations"),
                 },
             ],
             tabs: vec![
@@ -233,9 +225,9 @@ impl Panel {
             shown,
             board: (shown == "board").then(|| Board::of(tournament)),
             standings: (shown == "standings").then(|| Standings::of(tournament)),
-            seeds: (shown == "seeds").then(|| Seeds::of(tournament, &api)),
+            seeds: (shown == "seeds").then(|| Seeds::of(tournament, address, swap)),
             has_set_detail: settings.set_detail,
-            matches: format!("{api}/matches"),
+            matches: format!("{address}/matches"),
             said: texts(SAID),
         }
     }
@@ -276,7 +268,7 @@ impl Standings {
 }
 
 impl Seeds {
-    fn of(tournament: &Tournament, api: &str) -> Self {
+    fn of(tournament: &Tournament, address: &str, form: SeedSwap) -> Self {
         let mut entrants: Vec<&Entrant> = tournament.entrants.iter().collect();
         entrants.sort_by_key(|entrant| entrant.seed);
         Self {
@@ -285,7 +277,8 @@ impl Seeds {
                 .iter()
                 .flat_map(|stage| stage.rounds.iter().flatten())
                 .any(|played| played.is_played()),
-            swaps: format!("POST {api}/swap"),
+            swaps: format!("{address}/seeds"),
+            form,
             entrants: entrants
                 .into_iter()
                 .map(|entrant| Seeded {
@@ -293,7 +286,6 @@ impl Seeds {
                     name: entrant.name.clone(),
                     label: text_with("tn_swap_with", &[("name", &entrant.name)]),
                     choice: format!("{}. {}", entrant.seed, entrant.name),
-                    body: json!({ "seedA": entrant.seed }).to_string(),
                 })
                 .collect(),
         }

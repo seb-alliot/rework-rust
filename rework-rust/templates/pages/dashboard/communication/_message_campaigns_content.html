@@ -1,0 +1,142 @@
+{# `campaigns`: a `CampaignsPage` of
+   `pages/dashboard/communication/message_campaigns/mod.rs`. What the window and
+   the buttons change: alone when htmx asks. #}
+<div id="campaigns"
+     data-page-part
+     hx-target="this"
+     hx-swap="outerHTML show:none">
+    {% set text = campaigns.text %}
+    {% <page_header title={text.camp_title} description={text.camp_desc}> %}
+    {% if campaigns.may_manage %}
+        <button class="btn btn-primary btn-sm"
+                type="button"
+                hx-get="{{ campaigns.address }}?new=1"
+                hx-target="#asked-dialog"
+                hx-swap="innerHTML">{{ <icon name="plus" size={15} /> }}{{ text.camp_new }}</button>
+        <a class="btn btn-ghost btn-sm btn-icon"
+           href="{{ campaigns.address }}"
+           hx-get="{{ campaigns.address }}"
+           title="{{ text.common_refresh }}"
+           aria-label="{{ text.common_refresh }}">{{ <icon name="refresh-cw" size={16} /> }}</a>
+    {% endif %}
+    {% </page_header> %}
+    <div class="stack">
+        {% if not campaigns.may_manage %}
+            {% <section_card flush={true}> %}{{ <empty_state title={text.common_reason_no_permission} icon="lock" /> }}{% </section_card> %}
+        {% elif campaigns.campaigns is none %}
+            {% <section_card flush={true}> %}{{ <empty_state title={text.common_error_occurred} icon="megaphone" /> }}{% </section_card> %}
+        {% elif campaigns.campaigns %}
+            {{ <action_form id="campaign-deeds" address={campaigns.address ~ "/messages"} only_htmx={true} hidden={true} /> }}
+            <ul class="campaigns">
+                {% for campaign in campaigns.campaigns %}
+                    <li>
+                        <header>
+                            <h2>{{ campaign.name }}</h2>
+                            {{ <badge label={campaign.state} tone={campaign.tone} /> }}
+                        </header>
+                        {% if campaign.description %}<p>{{ campaign.description }}</p>{% endif %}
+                        <p class="campaign__facts">
+                            {% for fact in campaign.facts %}<span>{{ <icon name={fact.icon} size={13} /> }}{{ fact.label }}</span>{% endfor %}
+                        </p>
+                        <ol>
+                            {% for step in campaign.steps %}
+                                <li>
+                                    <b>{{ step.when }}</b>{{ <icon name={step.icon} size={13} /> }}<span title="{{ step.content }}">{{ step.content }}</span>
+                                    {% if step.delivered %}
+                                        <small class="campaign__sent">{{ step.delivered }}{{ <icon name="check" size={12} /> }}</small>
+                                    {% endif %}
+                                    {% if step.failed %}
+                                        <small class="campaign__failed">{{ step.failed }}{{ <icon name="x" size={12} /> }}</small>
+                                    {% endif %}
+                                    {% if step.error is not none %}
+                                        <small class="campaign__failed" title="{{ step.error }}">{{ text.camp_step_failed }}</small>
+                                    {% endif %}
+                                </li>
+                            {% endfor %}
+                        </ol>
+                        {% if campaign.results %}
+                            <dl>
+                                <div>
+                                    <dd>
+                                        {{ campaign.results.sent }}
+                                    </dd>
+                                    <dt>{{ text.camp_stat_sent }}</dt>
+                                </div>
+                                <div>
+                                    <dd>
+                                        {{ campaign.results.failed }}
+                                    </dd>
+                                    <dt>{{ text.camp_stat_failed }}</dt>
+                                </div>
+                                <div>
+                                    <dd>
+                                        {{ campaign.results.reactions }}
+                                    </dd>
+                                    <dt>{{ text.camp_stat_reactions }}</dt>
+                                </div>
+                                <div {% if campaign.results.joins is none %}title="{{ text.camp_joins_no_code }}"{% endif %}>
+                                    <dd>
+                                        {{ campaign.results.joins or "-" }}
+                                    </dd>
+                                    <dt>{{ text.camp_stat_joins }}</dt>
+                                </div>
+                            </dl>
+                        {% endif %}
+                        <footer>
+                            {% set deeds = campaigns.address ~ "/messages/" ~ campaign.id %}
+                            {% if campaign.status == "DRAFT" %}
+                                <button class="btn btn-primary btn-sm"
+                                        type="submit"
+                                        form="campaign-deeds"
+                                        formaction="{{ deeds }}/launch"
+                                        data-confirms-label="{{ text.camp_launch }}"
+                                        data-confirms-tone="warning"
+                                        data-confirms="{{ campaign.launch_question }}">
+                                    {{ <icon name="play" size={14} /> }}{{ text.camp_launch }}
+                                </button>
+                                <button class="btn btn-secondary btn-sm"
+                                        type="button"
+                                        hx-get="{{ campaigns.address }}?edit={{ campaign.id }}"
+                                        hx-target="#asked-dialog"
+                                        hx-swap="innerHTML">{{ <icon name="pencil" size={14} /> }}{{ text.camp_edit }}</button>
+                            {% elif campaign.status == "SCHEDULED" or campaign.status == "RUNNING" %}
+                                <button class="btn btn-secondary btn-sm"
+                                        type="submit"
+                                        form="campaign-deeds"
+                                        formaction="{{ deeds }}/cancel">
+                                    {{ <icon name="pause" size={14} /> }}{{ text.camp_cancel_campaign }}
+                                </button>
+                            {% elif campaign.status == "CANCELLED" %}
+                                <button class="btn btn-secondary btn-sm"
+                                        type="submit"
+                                        form="campaign-deeds"
+                                        formaction="{{ deeds }}/draft">
+                                    {{ <icon name="rotate-ccw" size={14} /> }}{{ text.camp_back_to_draft }}
+                                </button>
+                            {% endif %}
+                            <button class="btn btn-danger btn-sm"
+                                    type="submit"
+                                    form="campaign-deeds"
+                                    formaction="{{ deeds }}/remove"
+                                    data-confirms-label="{{ text.common_delete }}"
+                                    data-confirms-tone="danger"
+                                    data-confirms="{{ campaign.delete_question }}">
+                                {{ <icon name="trash" size={14} /> }}{{ text.common_delete }}
+                            </button>
+                        </footer>
+                    </li>
+                {% endfor %}
+            </ul>
+        {% else %}
+            {% <section_card flush={true}> %}{% <empty_state
+                title={text.camp_empty_title}
+                description={text.camp_empty_desc}
+                icon="megaphone"
+            > %}<button class="btn btn-primary btn-sm"
+                    type="button"
+                    hx-get="{{ campaigns.address }}?new=1"
+                    hx-target="#asked-dialog"
+                    hx-swap="innerHTML">{{ <icon name="plus" size={15} /> }}{{ text.camp_empty_action }}</button>{% </empty_state> %}{% </section_card> %}
+        {% endif %}
+    </div>
+</div>

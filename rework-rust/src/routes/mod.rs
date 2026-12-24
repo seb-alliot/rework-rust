@@ -11,7 +11,7 @@
 //! nears a hundred routes is split.
 mod administration;
 pub mod bot_rust;
-mod dashboard_pages;
+mod dashboard;
 mod health;
 mod notifications_and_updates;
 mod old_dashboard_addresses;
@@ -29,7 +29,27 @@ pub fn routes() -> Routes {
         .merge(administration::routes())
         .merge(server_api::routes())
         .merge(notifications_and_updates::routes())
-        .merge(dashboard_pages::routes())
+        .merge(dashboard::routes())
+        .merge(dashboard::administration::routes())
+        .merge(dashboard::analytics::routes())
+        .merge(dashboard::communication::routes())
+        .merge(dashboard::community::routes())
+        .merge(dashboard::community_site::routes())
+        .merge(dashboard::configuration::routes())
+        .merge(dashboard::economy::routes())
+        .merge(dashboard::general::routes())
+        .merge(dashboard::integrations::routes())
+        .merge(dashboard::leveling::routes())
+        .merge(dashboard::moderation::routes())
+        .merge(dashboard::onboarding::routes())
+        .merge(dashboard::planning::routes())
+        .merge(dashboard::public_server_pages::routes())
+        .merge(dashboard::rpg::routes())
+        .merge(dashboard::staff::routes())
+        .merge(dashboard::staff_management::routes())
+        .merge(dashboard::tickets::routes())
+        .merge(dashboard::wellbeing::routes())
+        .merge(dashboard::without_menu::routes())
         .merge(security_pages::routes())
         .merge(old_dashboard_addresses::routes())
         .merge(bot_rust::left_to_bot::routes())

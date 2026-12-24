@@ -1,8 +1,8 @@
 {# The emergency accesses of the cell, the newest first, and its journal to
    take away for an audit. `log`: the `AccessLog` of
    `pages/dashboard/staff/wellbeing/access_log.rs`. `api`: the address of the
-   cell on the server. #}
-{% component wb_access_log(log, api: string, text) %}
+   cell on the server. `here`: that of the page, whose form `wb-access-deeds` ends one. #}
+{% component wb_access_log(log, api: string, here: string, text) %}
 <section class="wb-log">
     <div class="wb-log__head">
         <h3>
@@ -36,12 +36,12 @@
                         {{ access.asked }}
                         {% if access.ends %}
                             <button class="btn btn-danger btn-sm"
-                                    type="button"
-                                    data-writes="POST {{ api }}/break-glass/{{ access.id }}/end"
+                                    type="submit"
+                                    form="wb-access-deeds"
+                                    formaction="{{ here }}/access/{{ access.id }}/end"
+                                    {% if access.ends == "own" %}name="was_open" value="1"{% endif %}
                                     data-confirms-label="{{ text.wb_bg_end_confirm }}"
-                                    data-confirms="{{ text.wb_bg_end_q }}&#10;{{ text.wb_bg_end_desc }}"
-                                    data-says="{{ text.toast_wb_bg_ended }}"
-                                    data-tells-why>
+                                    data-confirms="{{ text.wb_bg_end_q }}&#10;{{ text.wb_bg_end_desc }}">
                                 {{ <icon name="x" size={15} /> }}
                                 {% if access.ends == "own" %}
                                     {{ text.wb_bg_end_now }}

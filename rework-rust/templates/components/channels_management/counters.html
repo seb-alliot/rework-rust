@@ -1,6 +1,6 @@
 {# `counters`: a `Counters`. A counter that is off isn't sent: what was saved of it is in
    the `data-body` of the form. #}
-{% component server_counters(counters, api: string, may_manage: bool, text) %}
+{% component server_counters(counters, home: string, address: string, forms, unsaved: string, may_manage: bool, text) %}
 <template data-options="voices">
     {% for channel in counters.voices %}
         <option value="{{ channel.id }}" data-search-id="{{ channel.id }}">{{ channel.name }}</option>
@@ -11,11 +11,25 @@
         <option value="{{ role.id }}" data-search-id="{{ role.id }}">{{ role.name }}</option>
     {% endfor %}
 </template>
+{# Of the buttons of the history: what is being written stays. #}
+{{ <action_form id="history-scan" address={home ~ "/stats/scan"} swap="none" disables="button[form=history-scan]:not([disabled])" asks_bot={true} hidden={true} /> }}
 <form class="stack"
-      data-writes="PATCH {{ api }}"
+      id="server-counters"
+      method="post"
+      action="{{ address }}"
+      hx-post="{{ address }}"
+      hx-disabled-elt="#server-counters button[type=submit]:not([disabled]), button[form=server-counters]:not([disabled])"
+      data-asks-bot
+      data-sends-body
+      data-saved="{{ text.nset_saved }}"
       data-body="{{ counters.kept }}"
-      data-tells-why
-      data-guards>
+      data-guards
+      data-unsaved="{{ unsaved }}"
+      data-unsaved-leave="{{ text.banner_unsaved_leave }}">
+    {% set settings_form = forms.settings %}{% form.settings_form.runique_form %}{% form.settings_form.csrf_token %}
+    <input type="hidden" name="changes" value="{}" data-unsent>
+    {# What the Enter key sends: the browser takes the first button. #}
+    <button type="submit" hidden></button>
     <fieldset class="stack settings-form"
               {% if not may_manage %}disabled{% endif %}>
         {% <section_card> %}{% <settings_row
@@ -41,24 +55,18 @@
                     placeholder={text.cm_create_category_auto_placeholder}
                     show_id={false}
                 /> }}
-                {{ <create_button label={text.cm_create_category} api={api} empties="statsConfig.categoryId" /> }}
+                {{ <create_button label={text.cm_create_category} empties="statsConfig.categoryId" /> }}
             </div>
             {% </section_card> %}
             {% set actions -%}
                 <button class="btn btn-secondary btn-sm"
-                        type="button"
-                        data-writes="POST {{ api }}/rescan-stats"
-                        data-body='{"force": false}'
-                        data-stays
-                        data-tells-why
-                        data-says="{{ text.cm_scan_launched }}">{{ text.cm_launch_scan }}</button>
+                        type="submit"
+                        form="history-scan">{{ text.cm_launch_scan }}</button>
                 <button class="btn btn-ghost btn-sm"
-                        type="button"
-                        data-writes="POST {{ api }}/rescan-stats"
-                        data-body='{"force": true}'
-                        data-stays
-                        data-tells-why
-                        data-says="{{ text.cm_scan_launched }}"
+                        type="submit"
+                        form="history-scan"
+                        name="force"
+                        value="1"
                         data-confirms-label="{{ text.cm_recompute }}"
                         data-confirms-tone="warning"
                         data-confirms="{{ text.cm_confirm_recompute_title }}&#10;{{ text.cm_confirm_recompute_desc }}">
@@ -96,7 +104,7 @@
                                     placeholder={text.cm_create_channel_auto_placeholder}
                                     show_id={false}
                                 /> }}
-                                {{ <create_button label={text.cm_create_channel} api={api} empties={name ~ "ChannelId"} /> }}
+                                {{ <create_button label={text.cm_create_channel} empties={name ~ "ChannelId"} /> }}
                             </div>
                             {% if counter.counts_role %}
                                 {{ <searchable_select
@@ -119,39 +127,79 @@
                     </section>
                 {% endfor %}
             </div>
-            {% <section_card title={text.cm_custom_stats_title} description={text.cm_custom_stats_desc} icon="plus-circle"> %}
-            <div class="stack" data-rows>
-                {% for own in counters.own %}
-                    {{ <own_counter own={own} key={loop.index0 | str} counters={counters} api={api} text={text} /> }}
-                {% endfor %}
-                <template>{{ <own_counter own={counters.new} key="NEW" counters={counters} api={api} text={text} /> }}</template>
-                <button class="btn btn-secondary btn-full" type="button" data-adds>
-                    {{ <icon name="plus" size={15} /> }}{{ text.cm_add_custom_counter }}
-                </button>
-            </div>
-            {% </section_card> %}
-            <p class="field__hint">{{ text.cm_stats_refresh_hint }}</p>
         </fieldset>
     </fieldset>
-    {{ <save_bar label={text.common_save} refused={text.common_reason_no_permission} may_save={may_manage} /> }}
 </form>
+{# Each has a form of its own, once the counters are on. #}
+{% if counters.is_on %}
+    {{ <row_changes id="own-counters-changes" part="own-counters" address={counters.list} /> }}
+    <fieldset class="stack settings-form"
+              {% if not may_manage %}disabled{% endif %}>
+        {% <section_card title={text.cm_custom_stats_title} description={text.cm_custom_stats_desc} icon="plus-circle"> %}
+        <div class="stack" id="own-counters" data-rows>
+            {% for own in counters.own %}
+                {{ <own_counter own={own} counters={counters} form={forms.counter} unsaved={unsaved} text={text} /> }}
+            {% endfor %}
+            <button class="btn btn-secondary btn-full"
+                    type="button"
+                    data-adds
+                    hx-get="{{ counters.list }}/new"
+                    hx-target="this"
+                    hx-swap="beforebegin"
+                    hx-sync="this:drop">
+                {{ <icon name="plus" size={15} /> }}{{ text.cm_add_custom_counter }}
+            </button>
+        </div>
+        {% </section_card> %}
+        <p class="field__hint">{{ text.cm_stats_refresh_hint }}</p>
+    </fieldset>
+{% endif %}
+{{ <save_bar label={text.common_save} refused={text.common_reason_no_permission} may_save={may_manage} form="server-counters" /> }}
 {% endcomponent server_counters %}
-{# `own`: an `OwnCounter`. #}
-{% component own_counter(own, key: string, counters, api: string, text) %}
-<fieldset class="own-item stack"
-          data-row
-          data-item="statsConfig.customStats"
-          data-goal-example="{{ counters.goal_example }}"
-          data-name-example="{{ counters.name_example }}">
+{# `own`: an `OwnCounter`, a row of the list; `counters`: the `Counters` it picks from;
+   `form`: the one of Runique it is sent as. #}
+{% component own_counter(own, counters, form, unsaved: string, text) %}
+{% set key = own.state.key %}
+<form class="own-item stack"
+      id="own-counter-{{ key }}"
+      method="post"
+      action="{{ own.state.address }}"
+      hx-post="{{ own.state.address }}"
+      hx-target="this"
+      hx-swap="outerHTML"
+      hx-disabled-elt="#own-counter-{{ key }} button[type=submit]:not([disabled])"
+      data-row
+      data-asks-bot
+      data-saved="{{ text.nset_saved }}"
+      data-guards
+      data-unsaved="{{ unsaved }}"
+      data-unsaved-leave="{{ text.banner_unsaved_leave }}"
+      data-goal-example="{{ counters.goal_example }}"
+      data-name-example="{{ counters.name_example }}">
+    {% form.form.runique_form %}{% form.form.csrf_token %}
+    {# What the Enter key sends: the browser takes the first button. #}
+    <button type="submit" hidden></button>
     <header>
         <h3 data-numbered="{{ text.cm_counter_n }}"></h3>
-        <button class="btn btn-danger btn-sm"
-                type="button"
-                data-removes
-                title="{{ text.cm_delete_counter_title }}">
-            {{ <icon name="trash-2" size={14} /> }}{{ text.common_delete }}
-        </button>
+        <span class="line">
+            {{ <button label={text.common_save} kind="submit" variant="primary" size="sm" icon="check" /> }}
+            <button class="btn btn-danger btn-sm"
+                    {% if own.state.is_new %}
+                        type="button"
+                        data-removes
+                    {% else %}
+                        type="submit"
+                        form="own-counters-changes"
+                        formaction="{{ own.state.address }}/delete"
+                        data-confirms="{{ text.cm_delete_counter_title }}"
+                        data-confirms-tone="danger"
+                    {% endif %}
+                    title="{{ text.cm_delete_counter_title }}">
+                {{ <icon name="trash-2" size={14} /> }}{{ text.common_delete }}
+            </button>
+        </span>
     </header>
+    {{ <row_refusal state={own.state} /> }}
     {% if own.channel_type %}<input type="hidden" name="channelType" value="{{ own.channel_type }}">{% endif %}
     <div class="field-pair">
         <div class="field">
@@ -182,7 +230,7 @@
                         placeholder={text.cm_create_channel_auto_placeholder}
                         show_id={false}
                     /> }}
-                    {{ <create_button label={text.cm_create_short} api={api} empties="channelId" /> }}
+                    {{ <make_button label={text.cm_create_short} name="makesChannel" /> }}
                 </div>
                 {% </field> %}
             </fieldset>
@@ -240,14 +288,18 @@
             </p>
         </div>
     </div>
-</fieldset>
+</form>
 {% endcomponent own_counter %}
 {# Saves the form with the field `empties` empty: the bot then makes what it names. #}
-{% component create_button(label: string, api: string, empties: string) %}
+{% component create_button(label: string, empties: string) %}
 <button class="btn btn-secondary"
-        type="button"
-        data-writes="PATCH {{ api }}"
-        data-sends-form
-        data-empties="{{ empties }}"
-        data-tells-why>{{ label }}</button>
+        type="submit"
+        data-empties="{{ empties }}">{{ label }}</button>
 {% endcomponent create_button %}
+{# The same in the form of a row, which says it with the field `name`. #}
+{% component make_button(label: string, name: string) %}
+<button class="btn btn-secondary"
+        type="submit"
+        name="{{ name }}"
+        value="on">{{ label }}</button>
+{% endcomponent make_button %}

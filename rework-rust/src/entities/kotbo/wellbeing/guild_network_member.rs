@@ -12,6 +12,8 @@ model! {
         role: text [default: "MEMBER"],
         added_by_id: text [required],
         added_at: timestamp [auto_now],
+        // Groups this guild keeps for itself (see SYNC_GROUPS, networkScope.ts).
+        local_groups: array(text) [default: []],
     },
     relations: {
         belongs_to: GuildNetwork via network_id [cascade, cascade] as "guild_network_members_networkId_fkey",

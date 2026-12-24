@@ -1,102 +1,78 @@
-//! `POST /api/dashboard/guilds/{guild_id}/raid-protection/file-rules`: the
-//! files a channel or a category accepts or refuses
-//! (`guild::raid_protection::file_rules::write`, which gives `guild_id` and
-//! `target_type`).
-use runique::{
-    prelude::{
-        serde_json::{self, Value, json},
-        *,
-    },
-    translation::t,
-};
+//! `POST /dashboard/{guild_id}/security/filters/servers/file-rules`: the files a
+//! channel or a category accepts or refuses
+//! (`pages::dashboard::security::server_filters`).
+use runique::{prelude::*, translation::t};
 
+use super::file_lists::families;
 use crate::{
+    common::response::Failure,
     entities::file_filter_rule,
-    formulaires::shared::{leave_labels_to_page, sent_in_camel_case},
+    formulaires::shared::{leave_labels_to_page, refuse_saying},
+    guild::{
+        access::InGuild,
+        raid_protection::file_rules::{self, NewRule, extensions_in},
+    },
 };
-
-const MOST_EXTENSIONS: usize = 50;
-const LONGEST_EXTENSION: usize = 10;
-
-/// The extensions a rule names together, as the bot knows them.
-const GROUPS: [&str; 6] = [
-    "EXECUTABLES",
-    "IMAGES",
-    "VIDEOS",
-    "AUDIO",
-    "ARCHIVES",
-    "DOCUMENTS",
-];
 
 #[form(schema = file_filter_rule, fields = [target_id, mode, groups, extensions])]
 pub struct FileRule;
 
-impl FileRule {
-    pub const NAME: &'static str = "file_rule";
+fn text(name: &str) -> String {
+    t(&format!("dashboard.{name}")).into_owned()
 }
 
-/// The extensions of a list, or of a text that separates them with commas or
-/// spaces: in lower case, without their dot, each once.
-fn extensions_in(sent: &str) -> Vec<String> {
-    let written: Vec<String> = match serde_json::from_str::<Vec<Value>>(sent) {
-        Ok(list) => list
-            .into_iter()
-            .filter_map(|extension| match extension {
-                Value::String(extension) => Some(extension),
-                // `7` alone is an extension like another.
-                Value::Number(extension) => Some(extension.to_string()),
-                _ => None,
-            })
-            .collect(),
-        Err(_) => sent
-            .split(|letter: char| letter == ',' || letter.is_whitespace())
-            .map(str::to_string)
-            .collect(),
-    };
-    let mut known = HashSet::new();
-    written
-        .into_iter()
-        .filter_map(|extension| {
-            let extension = extension.trim().to_lowercase();
-            let extension = extension.strip_prefix('.').unwrap_or(&extension);
-            let is_one = (1..=LONGEST_EXTENSION).contains(&extension.len())
-                && extension.bytes().all(|byte| byte.is_ascii_alphanumeric());
-            is_one.then(|| extension.to_string())
-        })
-        .filter(|extension| known.insert(extension.clone()))
-        .take(MOST_EXTENSIONS)
-        .collect()
+impl FileRule {
+    pub const NAME: &'static str = "file_rule";
+    pub const GROUPS: &'static str = "groups";
+
+    /// Gives the channels and the categories to pick from, as `(id, name)`.
+    pub fn offer(&mut self, targets: Vec<(String, String)>) {
+        self.forms_mut().field_choices("target_id", "", targets);
+    }
+
+    pub async fn write(&self, engine: &AEngine, member: &InGuild) -> Result<(), Failure> {
+        let rule = NewRule {
+            target_id: self.cleaned("target_id").unwrap_or_default(),
+            is_whitelist: self.cleaned::<String>("mode").as_deref() == Some("WHITELIST"),
+            groups: self.cleaned_enums(Self::GROUPS),
+            extensions: extensions_in(&self.cleaned::<String>("extensions").unwrap_or_default()),
+        };
+        file_rules::write(engine, member, rule).await
+    }
 }
 
 #[async_trait]
 impl RuniqueForm for FileRule {
     fn customize(form: &mut Forms) {
-        // Typed as a text too, where the column only takes a list.
+        // Picked and typed, where the columns take lists.
+        form.field(&families(Self::GROUPS));
         form.field(&TextField::text("extensions"));
         leave_labels_to_page(form);
-        sent_in_camel_case::<Self>(form);
-        if let Some(target) = form.field_mut("target_id") {
-            let why = t("api.file_rule_channel_not_found");
-            target.set_required(true, Some(why.as_ref()));
+        for name in ["target_id", "mode", Self::GROUPS, "extensions"] {
+            form.field_required(name, false);
         }
-        form.field_required("mode", false);
+        let modes = [
+            ("BLACKLIST", "sff_blacklist"),
+            ("WHITELIST", "sff_whitelist"),
+        ];
+        let modes = modes.map(|(mode, label)| (mode.to_string(), text(label)));
+        form.field_choices("mode", "", modes.to_vec());
+
+        let choose = text("sff_choose");
+        form.field_placeholder("target_id", &choose)
+            .field_attr("target_id", "data-searchable-select", "")
+            .field_attr("target_id", "data-clearable", "")
+            .field_attr("target_id", "data-placeholder", &choose)
+            .field_attr("target_id", "data-show-id", "false");
+        let extensions = text("sff_extra_ext_ph");
+        form.field_placeholder("extensions", &extensions)
+            .field_attr("extensions", "aria-label", &extensions);
     }
 
     async fn clean_field(&mut self, name: &str) -> bool {
-        match name {
-            "mode" if self.cleaned::<String>(name).as_deref() != Some("WHITELIST") => {
-                self.add_value(name, "BLACKLIST");
-            }
-            "groups" => {
-                let mut groups = self.cleaned::<Vec<String>>(name).unwrap_or_default();
-                groups.retain(|group| GROUPS.contains(&group.as_str()));
-                self.add_value(name, &json!(groups).to_string());
-            }
-            "extensions" => {
-                let extensions = extensions_in(self.form.fields()[name].value());
-                self.add_value(name, &json!(extensions).to_string());
-            }
-            _ => {}
+        if name == "target_id" && self.cleaned::<String>(name).is_none_or(|id| id.is_empty()) {
+            let why = format!("{} : {}", text("sff_target"), text("sff_choose"));
+            return refuse_saying(self.forms_mut(), name, why);
         }
         true
     }

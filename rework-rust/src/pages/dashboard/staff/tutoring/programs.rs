@@ -1,7 +1,6 @@
 //! `/tutoring/programs`: the objectives to acquire, by step, and the rhythm of
 //! the tutorings, as `TutoringPrograms.svelte`. An objective is edited in a
 //! modal the address opens: `?item={id}`, or `?item=new&step={step}`.
-use runique::prelude::serde_json::json;
 use runique::prelude::*;
 
 use super::{
@@ -18,6 +17,9 @@ use crate::pages::dashboard::shared::{
     translated_texts::{text, text_with},
 };
 
+/// An objective to add, in the addresses.
+pub(super) const NEW: &str = "new";
+
 /// The sections a validated objective may open, and their names.
 const SECTIONS: [(&str, &str); 5] = [
     ("sanctions", "tutoring_grant_sanctions"),
@@ -33,6 +35,8 @@ pub struct Programs {
     rhythm: Option<Rhythm>,
     /// Opens the modal for a new objective.
     add: String,
+    /// Where the lengths of the rhythm are sent.
+    rhythm_address: String,
     editor: Option<Editor>,
 }
 
@@ -64,8 +68,8 @@ struct Rhythm {
 #[derive(Serialize)]
 struct Editor {
     title: String,
-    /// What the form always sends: its id and its place.
-    body: String,
+    /// Where the form is sent.
+    address: String,
     step: String,
     item_title: String,
     description: String,
@@ -126,10 +130,9 @@ pub async fn load(visit: &Visit, asked: &Asked) -> Option<Programs> {
                 MenuItem {
                     label: text("common_delete"),
                     icon: "trash",
-                    writes: format!(
-                        "DELETE /api/dashboard/guilds/{id}/tutoring/items/{}",
-                        item.id
-                    ),
+                    sends: format!("{}/objectives/{}/delete", link_to(id, &here), item.id),
+                    form: "tu-item-removal",
+                    tone: "danger",
                     confirms: format!(
                         "{}\n\n{}",
                         text_with("tu_item_delete_title", &[("title", &item.title)]),
@@ -143,7 +146,7 @@ pub async fn load(visit: &Visit, asked: &Asked) -> Option<Programs> {
             Some(step) => step.items.push(row),
             None => steps.push(Step {
                 name: item.category.clone(),
-                add: address("new", Some(&item.category)),
+                add: address(NEW, Some(&item.category)),
                 items: vec![row],
             }),
         }
@@ -153,7 +156,7 @@ pub async fn load(visit: &Visit, asked: &Asked) -> Option<Programs> {
         .as_deref()
         .and_then(|asked_item| {
             let editing = items.iter().find(|item| item.id == asked_item);
-            (editing.is_some() || asked_item == "new").then_some(editing)
+            (editing.is_some() || asked_item == NEW).then_some(editing)
         })
         .map(|editing| Editor {
             title: text(if editing.is_some() {
@@ -161,13 +164,11 @@ pub async fn load(visit: &Visit, asked: &Asked) -> Option<Programs> {
             } else {
                 "tu_item_add"
             }),
-            body: match editing {
-                Some(item) => json!({ "id": item.id, "sortOrder": item.sort_order }),
-                None => json!({
-                    "sortOrder": items.iter().map(|item| item.sort_order).max().unwrap_or(0) + 1
-                }),
-            }
-            .to_string(),
+            address: format!(
+                "{}/objectives/{}",
+                link_to(id, &here),
+                editing.map_or(NEW, |item| item.id.as_str())
+            ),
             step: editing.map_or_else(
                 || asked.step.clone().unwrap_or_default(),
                 |item| item.category.clone(),
@@ -207,7 +208,8 @@ pub async fn load(visit: &Visit, asked: &Asked) -> Option<Programs> {
             report_interval_days: config.report_interval_days,
             reminder_days_before: config.reminder_days_before,
         }),
-        add: address("new", None),
+        add: address(NEW, None),
+        rhythm_address: format!("{}/rhythm", link_to(id, &here)),
         editor,
     })
 }

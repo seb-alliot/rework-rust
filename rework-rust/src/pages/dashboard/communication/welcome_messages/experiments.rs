@@ -1,7 +1,6 @@
 //! The tests of the welcome: several versions of its message given at random
 //! to the newcomers, then compared on who stays and who starts talking.
 use chrono_tz::Tz;
-use runique::prelude::serde_json::{Value, json};
 use runique::prelude::*;
 
 use super::answer::{Experiment, Experiments, MetricResult, Results, Variant};
@@ -13,7 +12,6 @@ use crate::pages::dashboard::shared::{
     translated_texts::{day, decimal, text, text_with},
 };
 
-const PATH: &str = "/welcome-experiments";
 /// What a version is measured on, in the order of the table, with its text.
 const METRICS: [(&str, &str); 4] = [
     ("retained_d7", "wx_metric_d7"),
@@ -36,9 +34,9 @@ pub struct ExperimentsTab {
     cards: Vec<Card>,
     /// The fields of a new test.
     blank: Draft,
-    /// The version added to a test: `{key}` is its letter.
-    blank_variant: VariantFields,
     most_variants: usize,
+    /// The tests, without results open.
+    here: String,
     /// The test whose results are open, if any.
     results: Option<ResultsShown>,
 }
@@ -50,8 +48,9 @@ struct Card {
     status: String,
     /// The tone of its `badge`.
     tone: &'static str,
-    /// Since when it runs: the browser writes the day its own way.
+    /// Since when it runs: the browser writes the day its own way, where the server is.
     since: Option<String>,
+    zone: &'static str,
     hypothesis: String,
     summary: String,
     results: Option<String>,
@@ -74,7 +73,9 @@ struct Draft {
 }
 
 #[derive(Serialize)]
-struct VariantFields {
+pub struct VariantFields {
+    /// Its number, which its fields are named by.
+    at: usize,
     name: String,
     weight: String,
     message: String,
@@ -87,6 +88,8 @@ struct VariantFields {
 #[derive(Serialize)]
 struct ResultsShown {
     title: String,
+    /// Where they are read again.
+    address: String,
     /// None when the bot didn't answer.
     table: Option<Table>,
 }
@@ -110,8 +113,8 @@ struct Advice {
 /// Applying a version to the server.
 #[derive(Serialize)]
 struct Ship {
-    address: String,
-    body: Value,
+    test: String,
+    version: String,
     question: String,
 }
 
@@ -163,7 +166,6 @@ pub async fn load(
     zone: &Tz,
     here: &str,
     asked: Option<&str>,
-    api: &str,
 ) -> ExperimentsTab {
     let has_running = listed
         .experiments
@@ -182,8 +184,9 @@ pub async fn load(
             })
             .await;
             Some(ResultsShown {
+                address: results_of(here, &experiment.id),
                 title: text_with("wx_results_title", &[("name", &experiment.name)]),
-                table: read.map(|results| table(experiment, &results, listed.can_edit, api)),
+                table: read.map(|results| table(experiment, &results, listed.can_edit)),
             })
         }
         None => None,
@@ -191,6 +194,7 @@ pub async fn load(
     let now = &listed.welcome;
     ExperimentsTab {
         can_edit: listed.can_edit,
+        here: here.to_string(),
         welcome_is_off: !now.welcome_enabled
             || now
                 .welcome_channel_id
@@ -217,27 +221,25 @@ pub async fn load(
             variants: vec![
                 VariantFields {
                     name: text("wx_control_name"),
-                    ..usual_variant()
+                    ..new_variant(0, 0)
                 },
                 VariantFields {
-                    name: text_with("wx_variant_name", &[("key", KEYS[1])]),
                     message: now.welcome_message.clone().unwrap_or_default(),
-                    ..usual_variant()
+                    ..new_variant(1, 1)
                 },
             ],
-        },
-        blank_variant: VariantFields {
-            name: text("wx_variant_name"),
-            ..usual_variant()
         },
         most_variants: KEYS.len(),
         results,
     }
 }
 
-fn usual_variant() -> VariantFields {
+/// The version `at`, named after the letter of its `place`.
+pub fn new_variant(at: usize, place: usize) -> VariantFields {
+    let key = KEYS.get(place).copied().unwrap_or_default();
     VariantFields {
-        name: String::new(),
+        at,
+        name: text_with("wx_variant_name", &[("key", key)]),
         weight: decimal(USUAL_WEIGHT, 0),
         message: String::new(),
         image: "null",
@@ -257,6 +259,10 @@ fn metric_label(metric: &str) -> String {
         .into_iter()
         .find(|(each, _)| *each == metric)
         .map_or_else(|| metric.to_string(), |(_, label)| text(label))
+}
+
+fn results_of(here: &str, id: &str) -> String {
+    format!("{here}?results={id}")
 }
 
 fn card(experiment: &Experiment, zone: &Tz, here: &str, is_open: bool, has_running: bool) -> Card {
@@ -300,13 +306,14 @@ fn card(experiment: &Experiment, zone: &Tz, here: &str, is_open: bool, has_runni
             .started_at
             .filter(|_| is_running)
             .map(|date| date.to_rfc3339()),
+        zone: zone.name(),
         hypothesis: experiment.hypothesis.clone().unwrap_or_default(),
         summary: format!(
             "{} · {}",
             metric_label(&experiment.primary_metric),
             versions.join(" · ")
         ),
-        results: (total > 0 || !is_draft).then(|| format!("{here}?results={}", experiment.id)),
+        results: (total > 0 || !is_draft).then(|| results_of(here, &experiment.id)),
         is_open,
         is_draft,
         is_running,
@@ -323,7 +330,9 @@ fn card(experiment: &Experiment, zone: &Tz, here: &str, is_open: bool, has_runni
             variants: experiment
                 .variants
                 .iter()
-                .map(|variant| VariantFields {
+                .enumerate()
+                .map(|(at, variant)| VariantFields {
+                    at,
                     name: variant.name.clone(),
                     weight: variant.weight.to_string(),
                     message: variant.message.clone().unwrap_or_default(),
@@ -357,10 +366,10 @@ fn signed_share(value: f64) -> String {
     format!("{sign}{} %", decimal(value * 100.0, 1))
 }
 
-fn ship(experiment: &Experiment, key: &str, name: &str, api: &str) -> Ship {
+fn ship(experiment: &Experiment, key: &str, name: &str) -> Ship {
     Ship {
-        address: format!("{api}{PATH}/{}/ship", experiment.id),
-        body: json!({ "variantKey": key }),
+        test: experiment.id.clone(),
+        version: key.to_string(),
         question: [
             text_with("wx_ship_title", &[("name", name)]),
             text("wx_ship_desc"),
@@ -369,10 +378,10 @@ fn ship(experiment: &Experiment, key: &str, name: &str, api: &str) -> Ship {
     }
 }
 
-fn table(experiment: &Experiment, results: &Results, can_edit: bool, api: &str) -> Table {
+fn table(experiment: &Experiment, results: &Results, can_edit: bool) -> Table {
     let primary = results.primary_metric.as_str();
     Table {
-        advice: advice(experiment, results, can_edit, api),
+        advice: advice(experiment, results, can_edit),
         heads: METRICS
             .into_iter()
             .map(|(metric, label)| Head {
@@ -401,7 +410,7 @@ fn table(experiment: &Experiment, results: &Results, can_edit: bool, api: &str) 
                         .messages_first_week
                         .map_or_else(|| NONE.to_string(), |sent| decimal(sent, 1)),
                     ship: (can_edit && !is_applied)
-                        .then(|| ship(experiment, &variant.key, &variant.name, api)),
+                        .then(|| ship(experiment, &variant.key, &variant.name)),
                     is_applied,
                 }
             })
@@ -442,7 +451,7 @@ fn cell(result: &MetricResult, is_primary: bool) -> Cell {
     }
 }
 
-fn advice(experiment: &Experiment, results: &Results, can_edit: bool, api: &str) -> Advice {
+fn advice(experiment: &Experiment, results: &Results, can_edit: bool) -> Advice {
     let advised = &results.recommendation;
     let primary = results.primary_metric.as_str();
     let metric = metric_label(primary);
@@ -478,7 +487,7 @@ fn advice(experiment: &Experiment, results: &Results, can_edit: bool, api: &str)
                         ("chance", &chance),
                     ],
                 ),
-                ship: can_edit.then(|| ship(experiment, &winner.key, &winner.name, api)),
+                ship: can_edit.then(|| ship(experiment, &winner.key, &winner.name)),
             }
         }
         ("control_wins", _) => plain(

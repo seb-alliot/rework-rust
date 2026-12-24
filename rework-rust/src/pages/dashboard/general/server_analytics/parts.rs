@@ -79,9 +79,10 @@ pub struct Bar {
 #[derive(Serialize)]
 pub struct Ban {
     pub label: String,
-    /// `POST …` or `DELETE …`, as `declared_actions.js` reads it.
-    pub writes: String,
-    pub body: Option<String>,
+    /// What is forbidden: `EmojiBan::PICKED`.
+    pub picked: Option<String>,
+    /// Where it is allowed again.
+    pub removes: Option<String>,
 }
 
 /// `items` as bars against the largest, or against `most` when given: each a

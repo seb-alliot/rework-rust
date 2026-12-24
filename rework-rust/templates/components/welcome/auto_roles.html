@@ -1,18 +1,19 @@
 {# The roles given without anyone asking. `auto`: an `AutoRoles` of
    `pages/dashboard/communication/welcome_messages/auto_roles.rs`. `auto_roles.js`
-   keeps the three rules at the top as the form says, and writes the role of
-   the tag in the protection of the server too. #}
-{% component welcome_auto_roles(auto, api: string, may_manage: bool, text) %}
+   keeps the three rules at the top as the form says. #}
+{% component welcome_auto_roles(auto, address: string, may_manage: bool, text, @csrf_token: string) %}
 <form class="stack welcome-narrow"
       id="welcome-auto-roles"
       novalidate
-      data-writes="PATCH {{ api }}/announcement"
-      data-nulls="joinRoleId tagAutoRoleId statusScanRoleId"
-      data-says="{{ text.announcements_config_saved_success }}"
-      data-tells-why
+      method="post"
+      action="{{ address }}/autoroles/save"
+      hx-post="{{ address }}/autoroles/save"
+      hx-disabled-elt="find .save-bar button"
+      data-asks-bot
       data-guards
-      {% if auto.is_taken_over %}data-is-new{% endif %}
-      data-shield="{{ api }}/raid-protection">
+      {% if auto.is_taken_over %}data-is-new{% endif %}>
+    <input type="hidden" name="runique_form" value="auto_roles">
+    {% csrf %}
     {% <section_card> %}
     <div class="stack welcome-sections">
         <div class="stack">
@@ -110,14 +111,12 @@
                 {% </field> %}
             </fieldset>
         </fieldset>
+        <div data-feedback="welcome-rescan" hidden></div>
         <div class="welcome-rescan" data-rescan {% if not auto.may_rescan %}hidden{% endif %}>
             <p class="welcome-hint">{{ text.announcements_autorole_rescan_desc }}</p>
             <button class="btn btn-secondary btn-sm"
-                    type="button"
-                    data-writes="POST {{ api }}/announcement/autorole-rescan"
-                    data-says="{{ text.announcements_autorole_rescan_done }}"
-                    data-tells-why
-                    data-stays
+                    type="submit"
+                    form="welcome-rescan"
                     {% if not may_manage %}disabled title="{{ text.common_reason_no_permission }}"{% endif %}>
                 {{ <icon name="refresh-cw" size={14} /> }}{{ text.announcements_autorole_rescan_button }}
             </button>
@@ -126,4 +125,11 @@
     {% </section_card> %}
     {{ <edits_bar may_save={may_manage} text={text} /> }}
 </form>
+{{ <action_form
+    id="welcome-rescan"
+    address={address ~ "/autoroles/rescan"}
+    asks_bot={true}
+    disables="[form='welcome-rescan']"
+    hidden={true}
+/> }}
 {% endcomponent welcome_auto_roles %}

@@ -1,18 +1,19 @@
 //! The ladder of tiers, drawn by a curve, and what an absence costs.
 use runique::prelude::serde_json::{Value, json};
-use runique::prelude::*;
+use runique::{http::request::Request as Page, prelude::*};
 
 use super::{
     answer::{Overview, Tier},
-    ladder_curve::{
-        BASE_RPS, Curve, EXPONENTS, FAMILIES, PACE_STEPS, STEEPNESS_STEPS, TIER_COUNTS, USUAL,
-    },
-    steps::{Slider, percent, step_of},
+    ladder_curve::{Curve, EXPONENTS, FAMILIES, PACE_STEPS, STEEPNESS_STEPS, TIER_COUNTS, USUAL},
+    steps::{Slider, step_of},
     tier_roles::{self, TierRoles},
 };
-use crate::pages::dashboard::shared::{
-    form_choices::Choice,
-    translated_texts::{Texts, text, texts},
+use crate::{
+    formulaires::prestige::TierLadder,
+    pages::dashboard::shared::{
+        form_choices::Choice,
+        translated_texts::{Texts, text, texts},
+    },
 };
 
 /// The notches of the decay: days of absence forgiven, points lost a day, share
@@ -41,24 +42,17 @@ const DRAWN: &[&str] = &[
     "prg_decay_preview_demotion",
     "prg_decay_preview_safe",
     "prg_decay_preview_desc",
-    "prg_decay_preview",
     "prg_decay_lost_value",
     "prg_decay_share_value",
     "prg_streak_days",
-    "prg_load_error",
 ];
 
 #[derive(Serialize)]
 pub struct LadderTab {
-    saved: Value,
-    tier_count: i64,
+    form: TierLadder,
     tier_counts: (i64, i64),
-    base_rp: i64,
-    base_rps: (i64, i64),
-    exponent: String,
     exponent_step: &'static str,
     exponents: (f64, f64),
-    divisions: i64,
     pace: Slider,
     steepness: Slider,
     /// The fields of the usual curve.
@@ -82,8 +76,9 @@ struct Activity {
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 struct Drawn {
-    /// The ladder the bot applies.
+    /// The ladder the bot applies, and the curve saved with it.
     ladder: Vec<Tier>,
+    curve: Value,
     families: Vec<Value>,
     /// The saved gains, which say how long a tier takes.
     rp_per_xp: f64,
@@ -95,29 +90,24 @@ struct Drawn {
 
 #[derive(Serialize)]
 struct Decay {
-    is_on: bool,
-    grace_days: i64,
-    rp_per_day: i64,
-    /// In percent.
-    share: i64,
-    floor: String,
     tiers: Vec<Tier>,
     slider: Slider,
 }
 
-pub fn load(overview: &Overview, roles: Option<&[Choice]>) -> LadderTab {
+/// `sent`: what was refused.
+pub fn load(
+    overview: &Overview,
+    roles: Option<&[Choice]>,
+    request: &Page,
+    sent: Option<TierLadder>,
+) -> LadderTab {
     let Overview { config, ladder, .. } = overview;
     let curve = Curve::of(config);
     LadderTab {
-        saved: config.saved(),
-        tier_count: curve.tier_count,
+        form: sent.unwrap_or_else(|| config.form(request, TierLadder::NAME)),
         tier_counts: TIER_COUNTS,
-        base_rp: curve.base_rp,
-        base_rps: BASE_RPS,
-        exponent: curve.exponent.to_string(),
         exponent_step: step_of(curve.exponent, "0.05"),
         exponents: EXPONENTS,
-        divisions: curve.divisions,
         pace: Slider::new(
             PACE_STEPS
                 .iter()
@@ -161,6 +151,12 @@ pub fn load(overview: &Overview, roles: Option<&[Choice]>) -> LadderTab {
         activity: USUAL_ACTIVITY,
         drawn: Drawn {
             ladder: ladder.clone(),
+            curve: json!({
+                "ladderTierCount": curve.tier_count,
+                "ladderBaseRp": curve.base_rp,
+                "ladderExponent": curve.exponent,
+                "ladderDivisions": curve.divisions,
+            }),
             families: FAMILIES
                 .iter()
                 .map(|(key, name, color)| json!({ "tier": key, "label": name, "color": color }))
@@ -171,13 +167,8 @@ pub fn load(overview: &Overview, roles: Option<&[Choice]>) -> LadderTab {
             daily_rp_cap: config.daily_rp_cap,
             text: texts(DRAWN),
         },
-        roles: tier_roles::load(overview, roles),
+        roles: tier_roles::load(overview, roles, request),
         decay: Decay {
-            is_on: config.decay_enabled,
-            grace_days: config.decay_grace_days,
-            rp_per_day: config.decay_rp_per_day,
-            share: percent(config.decay_percent_per_day),
-            floor: config.decay_floor_tier_key.clone().unwrap_or_default(),
             tiers: ladder.clone(),
             slider: Slider::new(
                 DECAY_STEPS

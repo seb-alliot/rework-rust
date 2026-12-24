@@ -1,11 +1,17 @@
-//! `PATCH …/recruitment/candidatures/{id}`, `approve`: the Discord account of
-//! the candidate. The bot's route (`recruitment.ts`), which also writes who
-//! approved (`processed_by_user_id`).
-use runique::{prelude::*, translation::t};
+//! `POST /dashboard/{guild_id}/recruitment/candidatures/{candidature_id}/approve`: the
+//! Discord account of the candidate. The bot (`recruitment.ts`) writes it with who
+//! approved, and opens the interview.
+use runique::{
+    prelude::{
+        serde_json::{Value, json},
+        *,
+    },
+    translation::t,
+};
 
 use crate::{
     entities::recruitment_candidature,
-    formulaires::shared::{leave_labels_to_page, sent_as},
+    formulaires::shared::{leave_labels_to_page, sent_as, settings_parts::written},
 };
 
 const EMPTY: &str = "dashboard.common_reason_fill_field";
@@ -14,8 +20,12 @@ const EMPTY: &str = "dashboard.common_reason_fill_field";
 pub struct ApprovedCandidate;
 
 impl ApprovedCandidate {
-    /// `save` changes the application of the address, `{candidature_id}`.
     pub const NAME: &'static str = "candidature";
+
+    /// What the bot reads.
+    pub fn body(&self) -> Value {
+        json!({ "action": "approve", "discordUserId": written(&self.form, "discord_id") })
+    }
 }
 
 impl RuniqueForm for ApprovedCandidate {

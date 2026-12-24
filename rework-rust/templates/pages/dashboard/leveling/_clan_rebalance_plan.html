@@ -1,0 +1,104 @@
+{# `rebalance`: a `PlanPart` of `pages/dashboard/leveling/clans/rebalance.rs`. Its
+   fields belong to the form around it: a button of a member sends their key with the
+   others, and what is launched is what is shown. #}
+{% set text = rebalance.text %}
+{% set plan = rebalance.plan %}
+<div class="stack"
+     id="clan-rebalance-plan"
+     {% if plan %}data-size="{{ plan.default_size }}"{% endif %}>
+    <div data-kept hidden>
+        <input type="hidden" name="seed" value="{{ rebalance.seed }}">
+        {% for key in rebalance.excluded %}<input type="hidden" name="excluded" value="{{ key }}">{% endfor %}
+    </div>
+    {{ <clan_rebalance_error error={rebalance.error} /> }}
+    {% if plan %}
+        <section class="stack clan-plan">
+            <p class="clan-plan__basis">{{ <icon name="info" size={14} /> }}<span>{{ plan.basis }}</span></p>
+            <div class="table-scroll">
+                <table class="table clan-plan__table">
+                    <thead>
+                        <tr>
+                            <th>{{ text.clan_rebalance_col_clan }}</th>
+                            <th>{{ text.clan_rebalance_col_before }}</th>
+                            <th>{{ text.clan_rebalance_col_after }}</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for clan in plan.sizes %}
+                            <tr>
+                                <td>
+                                    {{ clan.name }}
+                                    {% if clan.is_target %}<span class="clan-plan__target">{{ text.clan_rebalance_target_tag }}</span>{% endif %}
+                                </td>
+                                <td>{{ clan.before }}</td>
+                                <td class="{% if clan.after > clan.before %}is-more{% elif clan.after < clan.before %}is-less{% endif %}">
+                                    {{ clan.after }}
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            <div class="clan-chips">
+                {% for reason in plan.left_out %}<span class="clan-chip">{{ reason }}</span>{% endfor %}
+            </div>
+            {% if plan.moves %}
+                <div class="stack">
+                    <p class="clan-label">{{ plan.heading }}</p>
+                    <ul class="clan-moves">
+                        {% for move in plan.moves %}
+                            <li>
+                                <input type="hidden" name="moves" value="{{ move.sent }}">
+                                {% if move.avatar %}<img src="{{ move.avatar }}" alt="">{% endif %}
+                                <div class="clan-moves__who">
+                                    <b>{{ move.name }}{% if move.accounts %} <small>{{ move.accounts }}</small>{% endif %}</b>
+                                    <small>{{ move.from }} → <span class="clan-plan__target">{{ move.to }}</span></small>
+                                </div>
+                                <div class="clan-moves__figures">
+                                    <b>{{ move.points }}</b><small>{{ move.basis }}</small>
+                                </div>
+                                <button class="btn btn-secondary btn-sm"
+                                        type="submit"
+                                        name="excluded"
+                                        value="{{ move.key }}"
+                                        title="{{ text.clan_rebalance_exclude_title }}">
+                                    {{ text.clan_rebalance_exclude_btn }}
+                                </button>
+                            </li>
+                        {% endfor %}
+                    </ul>
+                </div>
+            {% else %}
+                <p class="clan-plan__none">{{ text.clan_rebalance_no_moves }}</p>
+            {% endif %}
+            {% if plan.kept %}
+                <div class="stack">
+                    <p class="clan-label">{{ text.clan_rebalance_excluded_heading }}</p>
+                    <div class="clan-chips">
+                        {% for member in plan.kept %}
+                            <button class="clan-chip clan-chip--button"
+                                    type="submit"
+                                    name="included"
+                                    value="{{ member.key }}"
+                                    title="{{ text.clan_rebalance_include_title }}">+ {{ member.name }}</button>
+                        {% endfor %}
+                    </div>
+                </div>
+            {% endif %}
+            {% if plan.moves %}
+                <div class="stack clan-plan__check">
+                    <p class="clan-hint">{{ plan.check }}</p>
+                    {% <field id="rebalance-confirm" label={plan.asks_word}> %}
+                    <input class="input"
+                           id="rebalance-confirm"
+                           type="text"
+                           name="confirm"
+                           data-word="{{ rebalance.word }}"
+                           autocomplete="off"
+                           placeholder="{{ rebalance.word }}">
+                    {% </field> %}
+                </div>
+            {% endif %}
+        </section>
+    {% endif %}
+</div>

@@ -1,0 +1,42 @@
+{# A range of dates, as `DateRangePicker` of `@kotbo/ui`: shortcuts, then a month (its days,
+   the months, the years), picked in two clicks. In a form: it sends `from` and `to`, days
+   (`2026-12-24`). `from` and `to`: those picked, or nothing; `oldest` and `today`: the
+   days it stays within. `date_range.js` draws it again as picked when the form is
+   reset, and sends `range:cancel` from it. #}
+{% component date_range(oldest: string, today: string, text, from = "", to = "") %}
+{% set presets = [["today", text.drp_today], ["yesterday", text.drp_yesterday], ["last7", text.drp_last_7], ["last30", text.drp_last_30], ["this_month", text.drp_this_month], ["last_month", text.drp_last_month]] %}
+{% set said = {"start": text.drp_start, "end": text.drp_end, "pick": text.drp_pick_range, "day": text.drp_days_one, "days": text.drp_days_other, "choose_month": text.drp_choose_month, "choose_year": text.drp_choose_year, "days_before": text.drp_prev_month, "days_after": text.drp_next_month, "months_before": text.drp_prev_year, "months_after": text.drp_next_year, "years_before": text.drp_prev_years, "years_after": text.drp_next_years} %}
+<div class="date-range"
+     role="group"
+     aria-label="{{ text.drp_title }}"
+     data-date-range
+     data-from="{{ from or "" }}"
+     data-to="{{ to or "" }}"
+     data-oldest="{{ oldest }}"
+     data-latest="{{ today }}"
+     data-texts="{{ said | json_encode }}">
+    <input type="hidden" name="from" value="{{ from or "" }}">
+    <input type="hidden" name="to" value="{{ to or "" }}">
+    <div class="date-range__presets" role="group" aria-label="{{ text.drp_presets }}">
+        {% for preset in presets %}<button class="date-range__preset" type="button" data-preset="{{ preset[0] }}">{{ preset[1] }}</button>{% endfor %}
+    </div>
+    <div class="date-range__main">
+        <div class="date-range__head">
+            <button class="date-range__title" type="button" data-part="title"><span aria-live="polite"></span></button>
+            <button class="date-range__move" type="button" data-moves="-1">{{ <icon name="chevron-left" size={15} /> }}</button>
+            <button class="date-range__move" type="button" data-moves="1">{{ <icon name="chevron-right" size={15} /> }}</button>
+        </div>
+        <div class="date-range__body" data-part="body"></div>
+        <div class="date-range__foot">
+            <div class="date-range__summary" aria-live="polite">
+                <span class="date-range__picked"><span data-part="from"></span> <span aria-hidden="true">→</span><span class="sr-only"> – </span> <span data-part="to"></span></span>
+                <span class="date-range__count" data-part="count"></span>
+            </div>
+            <div class="date-range__buttons">
+                <button class="btn btn-ghost btn-sm" type="button" data-part="cancel">{{ text.common_cancel }}</button>
+                <button class="btn btn-primary btn-sm" type="submit" data-part="apply" disabled>{{ text.ppan_apply }}</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endcomponent date_range %}

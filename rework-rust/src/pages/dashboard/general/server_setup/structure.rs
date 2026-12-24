@@ -328,10 +328,9 @@ struct ExistingOption {
     label: String,
 }
 
-/// What the script keeps the choices in order with: JSON, but the address.
+/// What the script keeps the choices in order with, as JSON.
 #[derive(Serialize)]
 struct Rules {
-    api: String,
     plan: String,
     matches: String,
     /// What is checked when it opens.
@@ -366,8 +365,7 @@ pub async fn part(engine: &AEngine, visit: Visit) -> Result<Response, Failure> {
             let language = saved.map(|saved| {
                 Language::of(saved.language.as_deref(), saved.discord_language, &answer)
             });
-            let api = format!("/api/dashboard/guilds/{}", visit.guild_id());
-            (Some(Panel::of(&answer, applied, language, api)), None)
+            (Some(Panel::of(&answer, applied, language)), None)
         }
         Err(refusal) => (None, Some(refusal)),
     };
@@ -380,12 +378,7 @@ pub async fn part(engine: &AEngine, visit: Visit) -> Result<Response, Failure> {
 }
 
 impl Panel {
-    fn of(
-        answer: &Answer,
-        applied: Option<DatedText>,
-        language: Option<Language>,
-        api: String,
-    ) -> Self {
+    fn of(answer: &Answer, applied: Option<DatedText>, language: Option<Language>) -> Self {
         let plan = &answer.plan;
         let is_applied = applied.is_some();
         let row = |item: &Planned| Row::of(item, answer);
@@ -472,7 +465,6 @@ impl Panel {
             },
             existing: Existing::all(&answer.inventory),
             rules: Rules {
-                api,
                 plan: json(plan),
                 matches: json(&answer.matches),
                 selection: json(laid_out.unwrap_or(usual)),

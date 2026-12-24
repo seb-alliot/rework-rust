@@ -1,12 +1,18 @@
 {# `messages`: a `MessagesTab` of `pages/dashboard/moderation/member_case/messages.rs`. Read
-   again by `member_case.js` as its filters change. #}
-{% component case_messages(messages, text) %}
+   again as its filters change; the page keeps their address, a window over it doesn't. #}
+{% component case_messages(messages, in_window: bool, text) %}
 {{ <search_focus form="case-message-filters" results="case-message-results" label={text.mcm_search_messages} close_label={text.common_close} value={messages.q} /> }}
 <form class="case-toolbar"
       id="case-message-filters"
       method="get"
       action="{{ messages.address }}"
-      data-message-filters>
+      hx-get="{{ messages.address }}"
+      hx-trigger="submit, change, input delay:300ms from:(input[form='case-message-filters'])"
+      hx-target="#case-message-results"
+      hx-select="#case-message-results"
+      hx-swap="outerHTML show:none"
+      {% if not in_window %}hx-replace-url="true"{% endif %}>
+    <input type="hidden" name="filtered" value="1">
     <select class="input" name="channel" aria-label="{{ text.mcm_all_channels }}">
         {% for channel in messages.channels %}
             <option value="{{ channel.value }}"
@@ -29,7 +35,12 @@
         {{ text.mcm_show_deleted }}
     </label>
 </form>
-<div class="case-results" id="case-message-results" data-live-part="">
+<div class="case-results" id="case-message-results"
+     data-page-part
+     hx-target="this"
+     hx-select="#case-message-results"
+     hx-swap="outerHTML show:none"
+     {% if not in_window %}hx-replace-url="true"{% endif %}>
 {% if messages.messages %}
     <ul class="section-card case-messages">
         {% for message in messages.messages %}
@@ -61,7 +72,7 @@
         {% endfor %}
     </ul>
     {% if messages.range %}
-        <div class="case-pages">
+        <div class="case-pages" hx-boost="true">
             <span>{{ messages.range }}</span>
             {{ <button label={text.mcx_previous} href={messages.before or ""} icon="chevron-left" size="sm" icon_only={true} disabled={not messages.before} /> }}
             {{ <button label={text.mcx_next} href={messages.after or ""} icon="chevron-right" size="sm" icon_only={true} disabled={not messages.after} /> }}
@@ -70,7 +81,7 @@
 {% else %}
     {% <section_card flush={true}> %}
     {% <empty_state title={text.mcm_no_message_found} description={text.mcm_no_message_found_desc} icon="message-square"> %}
-    <span data-clears-messages>{{ <button label={text.mcx_clear_filters} href={messages.address} icon="rotate-ccw" size="sm" /> }}</span>
+    <span data-clears-messages hx-boost="true">{{ <button label={text.mcx_clear_filters} href={messages.address} icon="rotate-ccw" size="sm" /> }}</span>
     {% </empty_state> %}
     {% </section_card> %}
 {% endif %}

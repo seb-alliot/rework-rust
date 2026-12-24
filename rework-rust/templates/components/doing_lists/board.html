@@ -2,17 +2,16 @@
    `pages/dashboard/staff/doing_lists/board.rs`. It is a part of the page, read
    again after each write; `board.js` filters its cards, moves them and its
    steps with the mouse, and opens the file of a card. #}
-{% component doing_list_board(board, may_edit: bool, text) %}
-<div class="dl-board" role="list" data-api="{{ board.api }}">
+{% component doing_list_board(board, may_edit: bool, text, @csrf_token: string) %}
+<div class="dl-board" role="list" data-here="{{ board.here }}">
     {% for step in board.steps %}
         <div class="dl-step"
              role="listitem"
              data-step="{{ step.id }}"
-             data-saved="{{ step.saved }}"
              data-held="{{ step.held }}"
              {% if step.limit %}data-limit="{{ step.limit }}"{% endif %}
              data-full="{{ step.full }}">
-            <header class="dl-step__head"{% if may_edit %} draggable="true"{% endif %}>
+            <header class="dl-step__head"{% if may_edit %} draggable="true" hx-boost="true" hx-target="#dl-dialogs" hx-select="#dl-dialogs" hx-push-url="false"{% endif %}>
                 <h3 class="dl-step__name">
                     {% if step.is_done %}{{ <icon name="check" size={12} /> }}{% endif %}
                     {{ step.name }}
@@ -118,10 +117,16 @@
             </div>
             {% if may_edit %}
                 <form class="dl-add"
-                      data-writes="POST {{ board.api }}/items"
-                      data-body="{{ step.adds }}"
-                      data-tells-why
+                      method="post"
+                      action="{{ board.here }}/cards"
+                      hx-post="{{ board.here }}/cards"
+                      hx-target="#dl-board"
+                      hx-select="#dl-board"
+                      hx-disabled-elt="find button[type=submit]"
                       hidden>
+                    <input type="hidden" name="runique_form" value="card">
+                    {% csrf %}
+                    <input type="hidden" name="columnId" value="{{ step.id }}">
                     <input class="input"
                            name="title"
                            maxlength="200"
@@ -145,7 +150,11 @@
         </div>
     {% endfor %}
     {% if may_edit %}
-        <button class="dl-step-add" type="button" data-does="add-step">
+        <button class="dl-step-add"
+                type="button"
+                hx-get="{{ board.here }}?step=new"
+                hx-target="#dl-dialogs"
+                hx-select="#dl-dialogs">
             {{ <icon name="plus" size={14} /> }}{{ text.dl_column_add }}
         </button>
     {% endif %}

@@ -19,7 +19,5 @@
           href='{% static "css/pages/dashboard/general/ticket_reviews.css" %}'>
 {% endblock styles %}
 {% block content %}
-    {% set text = reviews.text %}
-    {{ <page_header title={text.nav_ticket_reviews} description={text.tks2_intro} /> }}
-    {{ <ticket_reviews reviews={reviews} text={text} /> }}
+    {% include "pages/dashboard/general/_ticket_reviews_content.html" %}
 {% endblock content %}

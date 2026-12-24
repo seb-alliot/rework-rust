@@ -47,17 +47,31 @@
     {% elif wellbeing.has_failed %}
         {{ <callout text={text.toast_wb_load_failed} level="danger" /> }}
     {% elif cell %}
+        {% set here = cell.here %}
         <div class="wb stack" id="wb" data-shown="{{ cell.shown }}">
+            {{ <action_form
+                id="wb-access-deeds"
+                address={here}
+                only_htmx={true}
+                asks_bot={true}
+                swap="none"
+                select_oob="#wb-above,#wb-access,#wb-section-review"
+                sync="this:drop"
+                disables="[form=wb-access-deeds]"
+                hidden={true}
+            /> }}
+            <div class="wb-part" id="wb-above">
             {% if cell.emergency %}
                 {% <callout text={cell.emergency.lasts} level="warning" title={text.wb_break_glass_active_title}> %}
                 {% if cell.emergency.id %}
                     <button class="btn btn-secondary btn-sm"
-                            type="button"
-                            data-writes="POST {{ cell.api }}/break-glass/{{ cell.emergency.id }}/end"
+                            type="submit"
+                            form="wb-access-deeds"
+                            formaction="{{ here }}/access/{{ cell.emergency.id }}/end"
+                            name="was_open"
+                            value="1"
                             data-confirms-label="{{ text.wb_bg_end_confirm }}"
-                            data-confirms="{{ text.wb_bg_end_q }}&#10;{{ text.wb_bg_end_desc }}"
-                            data-says="{{ text.toast_wb_bg_ended }}"
-                            data-tells-why>
+                            data-confirms="{{ text.wb_bg_end_q }}&#10;{{ text.wb_bg_end_desc }}">
                         {{ <icon name="lock" size={15} /> }}{{ text.wb_bg_end_now }}
                     </button>
                 {% endif %}
@@ -67,10 +81,9 @@
                 {% <callout text={cell.closing.asked_by} level="danger" title={cell.closing.title}> %}
                 {% if cell.may_configure %}
                     <button class="btn btn-secondary btn-sm"
-                            type="button"
-                            data-writes="POST {{ cell.api }}/dissolution/cancel"
-                            data-says="{{ text.toast_wb_dissolution_cancelled }}"
-                            data-tells-why>
+                            type="submit"
+                            form="wb-access-deeds"
+                            formaction="{{ here }}/dissolution/cancel">
                         {{ <icon name="rotate-ccw" size={15} /> }}{{ text.wb_dissolution_cancel }}
                     </button>
                 {% endif %}
@@ -92,9 +105,10 @@
                 <div class="stack"
                      data-not-on-tab="access"
                      {% if cell.shown == "access" %}hidden{% endif %}>
-                    {{ <wb_access_requests requests={cell.requests} api={cell.api} text={text} /> }}
+                    {{ <wb_access_requests requests={cell.requests} here={here} text={text} /> }}
                 </div>
             {% endif %}
+            </div>
             {% if cell.tabs | length > 1 %}
                 {{ <tabs label={text.wb_tabs_label} tabs={cell.tabs} active={cell.shown} /> }}
             {% endif %}
@@ -143,8 +157,24 @@
                                 </div>
                             </section>
                         {% elif cell.list %}
-                            {% if cell.signals %}{{ <wb_signals waiting={cell.signals} api={cell.api} text={text} /> }}{% endif %}
-                            {% if cell.entrusted %}{{ <wb_network_cases entrusted={cell.entrusted} api={cell.api} text={text} /> }}{% endif %}
+                            {% if cell.may_write %}
+                                <div class="wb-part"
+                                     id="wb-signals"
+                                     hx-get="{{ here }}?part=signals"
+                                     hx-trigger="wb:signals-changed from:document">
+                                    {% if cell.signals %}{{ <wb_signals waiting={cell.signals} here={here} text={text} /> }}{% endif %}
+                                </div>
+                                {{ <action_form
+                                    id="wb-signal-deeds"
+                                    address={here}
+                                    only_htmx={true}
+                                    target="#wb-signals"
+                                    sync="this:drop"
+                                    disables="[form=wb-signal-deeds]"
+                                    hidden={true}
+                                /> }}
+                            {% endif %}
+                            {% if cell.entrusted %}{{ <wb_network_cases entrusted={cell.entrusted} here={here} text={text} /> }}{% endif %}
                             <div class="wb-figures">
                                 {% for figure in cell.list.figures %}
                                     <div data-counts="{{ figure.counts }}">
@@ -173,21 +203,14 @@
                                     {{ <icon name="keyboard" size={12} /> }}{{ text.wb_shortcuts_hint }}
                                 </p>
                             </div>
-                            {{ <wb_case_board board={cell.board} tags={cell.list.tags} api={cell.api} text={text} /> }}
+                            {{ <wb_case_board board={cell.board} tags={cell.list.tags} here={here} text={text} /> }}
                             <div class="wb-cases" id="wb-cases">
-                                {{ <wb_case_list list={cell.list} api={cell.api} text={text} /> }}
+                                {{ <wb_case_list list={cell.list} api={cell.api} here={here} text={text} /> }}
                                 <div class="wb-file"
                                      id="wb-file"
                                      data-load-failed="{{ text.toast_wb_load_failed }}"
                                      data-update-failed="{{ text.toast_wb_update_failed }}"
-                                     data-updated="{{ text.toast_wb_case_updated }}"
                                      data-hidden-case="{{ text.toast_wb_case_hidden }}"
-                                     data-deletes="{{ text.wb_delete_case_q }}&#10;{{ text.wb_delete_case_warn }}"
-                                     data-deleted="{{ text.toast_wb_case_trashed }}"
-                                     data-delete-failed="{{ text.toast_wb_delete_failed }}"
-                                     data-note-failed="{{ text.toast_wb_note_failed }}"
-                                     data-document-failed="{{ text.toast_wb_attachment_failed }}"
-                                     data-document-removes="{{ text.wb_attachment_remove_q }}&#10;{{ text.wb_attachment_remove_warn }}"
                                      data-print-blocked="{{ text.toast_wb_export_blocked }}"
                                      data-printed-css='{% static "css/pages/dashboard/staff/wellbeing_printed_copy.css" %}'
                                      data-printed-summary="{{ text.wb_summary }}"
@@ -238,23 +261,25 @@
                             <div class="wb-review__waits" aria-busy="true"></div>
                         </div>
                     {% elif tab.id == "access" %}
+                        <div class="wb-part" id="wb-access" data-waiting="{{ tab.count or "" }}">
                         {% if cell.requests %}
                             <div class="stack">
-                                {{ <wb_access_requests requests={cell.requests} api={cell.api} text={text} /> }}
+                                {{ <wb_access_requests requests={cell.requests} here={here} text={text} /> }}
                             </div>
                         {% endif %}
-                        {% if cell.log %}{{ <wb_access_log log={cell.log} api={cell.api} text={text} /> }}{% endif %}
+                        {% if cell.log %}{{ <wb_access_log log={cell.log} api={cell.api} here={here} text={text} /> }}{% endif %}
+                        </div>
                     {% elif tab.id == "settings" %}
                         {% if cell.settings %}
-                            {{ <wb_settings set={cell.settings} api={cell.api} text={text} /> }}
+                            {{ <wb_settings set={cell.settings} here={here} text={text} /> }}
                         {% else %}
                             {{ <callout text={text.toast_wb_management_only} level="danger" /> }}
                         {% endif %}
                     {% elif tab.id == "custom" %}
-                        {% if cell.custom %}{{ <wb_customization custom={cell.custom} api={cell.api} text={text} /> }}{% endif %}
+                        {% if cell.custom %}{{ <wb_customization custom={cell.custom} here={here} text={text} /> }}{% endif %}
                     {% elif tab.id == "resources" %}
-                        {% if cell.help %}{{ <wb_resources help={cell.help} api={cell.api} text={text} /> }}{% endif %}
-                        {% if cell.panel %}{{ <wb_report_panel panel={cell.panel} api={cell.api} text={text} /> }}{% endif %}
+                        {% if cell.help %}{{ <wb_resources help={cell.help} here={here} text={text} /> }}{% endif %}
+                        {% if cell.panel %}{{ <wb_report_panel panel={cell.panel} here={here} text={text} /> }}{% endif %}
                     {% endif %}
                 </div>
             {% endfor %}
@@ -262,12 +287,22 @@
         {% if cell.list and cell.may_write %}
             {% set footer -%}
                 <button class="btn btn-ghost" type="button" data-closes>{{ text.common_cancel }}</button>
-                <button class="btn btn-primary" type="button" data-does="close-case">
+                <button class="btn btn-primary" type="submit" form="wb-close-form">
                     {{ <icon name="check" size={15} /> }}{{ text.wb_close_case_confirm }}
                 </button>
             {%- endset %}
             {% <modal id="wb-close-case" title={text.wb_close_case_q} close_label={text.common_close} size="sm" footer={footer}> %}
-            <div class="stack">
+            {# Its address is that of the case, which `open_case.js` gives. #}
+            <form class="stack"
+                  id="wb-close-form"
+                  method="post"
+                  hx-post="{{ here }}"
+                  hx-sync="#wb-file:drop"
+                  data-asks-bot>
+                <input type="hidden" name="runique_form" value="case_change">
+                {% csrf %}
+                <input type="hidden" name="status" value="CLOSED">
+                <input type="hidden" name="closedReason" value="RESOLVED">
                 <p class="wb-note">{{ text.wb_cases_retention }}</p>
                 <p class="wb-label">{{ text.wb_close_reason_label }}</p>
                 <div class="wb-reasons"
@@ -280,12 +315,12 @@
                                 aria-pressed="{{ loop.first }}">{{ reason.label }}</button>
                     {% endfor %}
                 </div>
-            </div>
+            </form>
             {% </modal> %}
         {% endif %}
-        {% if cell.new_case %}{{ <wb_new_case offered={cell.new_case} api={cell.api} text={text} /> }}{% endif %}
+        {% if cell.new_case %}{{ <wb_new_case offered={cell.new_case} api={cell.api} here={here} text={text} /> }}{% endif %}
         {% if cell.is_director %}
-            {{ <wb_emergency_access api={cell.api} needs_second_key={cell.needs_second_key} text={text} /> }}
+            {{ <wb_emergency_access here={here} needs_second_key={cell.needs_second_key} text={text} /> }}
         {% endif %}
     {% endif %}
 {% endblock content %}
@@ -336,11 +371,6 @@
             <script {% csp %}
                     type="module"
                     src='{% static "js/pages/dashboard/staff/wellbeing/new_case.js" %}'></script>
-        {% endif %}
-        {% if wellbeing.cell.signals %}
-            <script {% csp %}
-                    type="module"
-                    src='{% static "js/pages/dashboard/staff/wellbeing/distress_signals.js" %}'></script>
         {% endif %}
         {% if wellbeing.cell.list %}
             <script {% csp %}

@@ -1,15 +1,19 @@
 {# What `decision.js` and `voters.js` fill from the card they are opened from. #}
 {# `decision`: a `Decision` of `pages/dashboard/community/suggestions/mod.rs`. #}
-{% component suggestion_decision(decision, api: string, text) %}
+{% component suggestion_decision(decision, address: string, text, @csrf_token: string) %}
 {% set said = {"title": text.suggestions_decision_title, "revise": text.suggestions_decision_revise_title, "submit": text.suggestions_decision_submit, "reopen": text.suggestions_decision_submit_reopen, "required": text.suggestions_decision_comment_required, "unchanged": text.suggestions_decision_unchanged, "tooLong": decision.too_long} %}
 <dialog class="modal modal--md"
         id="suggestion-decision"
         aria-labelledby="suggestion-decision-title"
-        data-changes-parts
-        data-api="{{ api }}"
+        data-items="{{ address }}/items"
         data-said="{{ said | json_encode }}"
         {% if decision.needs_comment %}data-needs-comment{% endif %}>
-    <form data-writes="POST {{ api }}" data-nulls="responseText" data-tells-why>
+    <form method="post"
+          hx-post="{{ address }}/items"
+          hx-disabled-elt="find [data-part=submit]"
+          data-asks-bot>
+        <input type="hidden" name="runique_form" value="suggestion_decision">
+        {% csrf %}
         <header class="modal__header">
             <div class="modal__titles">
                 <h2 class="modal__title" id="suggestion-decision-title"></h2>
@@ -56,12 +60,10 @@
     </form>
 </dialog>
 {% endcomponent suggestion_decision %}
-{# `files`: where the file of a member is, `{user}` being them; empty for who
-   may not see them. #}
-{% component suggestion_voters(files: string, text) %}
+{# Its lists are `_suggestion_voters.html`, asked when it opens. #}
+{% component suggestion_voters(text) %}
 <dialog class="modal modal--md"
         id="suggestion-voters"
-        data-files="{{ files }}"
         aria-labelledby="suggestion-voters-title">
     <header class="modal__header">
         <div class="modal__titles">
@@ -81,25 +83,7 @@
            data-loading="{{ text.member_search_loading }}"
            data-failed="{{ text.suggestions_voters_error }}"
            role="status"></p>
-        <div class="suggestion-voters"
-             data-part="lists"
-             data-none="{{ text.suggestions_voters_none }}"
-             hidden>
-            <section>
-                <h3 class="suggestion__score--up">
-                    {{ text.suggestions_voters_up }} · <span data-count="up"></span>
-                </h3>
-                <ul data-voters="up">
-                </ul>
-            </section>
-            <section>
-                <h3 class="suggestion__score--down">
-                    {{ text.suggestions_voters_down }} · <span data-count="down"></span>
-                </h3>
-                <ul data-voters="down">
-                </ul>
-            </section>
-        </div>
+        <div id="suggestion-voters-list"></div>
     </div>
 </dialog>
 {% endcomponent suggestion_voters %}

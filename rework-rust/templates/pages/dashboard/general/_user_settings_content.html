@@ -1,0 +1,22 @@
+{# `settings`: a `UserSettingsPage` of `pages/dashboard/general/user_settings/mod.rs`. What
+   its tabs and the buttons of the widget change: alone when htmx asks. #}
+{% set text = settings.text %}
+<div class="us-page"
+     id="user-settings"
+     data-page-part
+     hx-target="this"
+     hx-swap="outerHTML show:none">
+    {% <page_header title={text.us_title} description={text.us_subtitle}> %}
+    <div hx-boost="true">{{ <page_tabs label={text.nav_user_settings} tabs={settings.tabs} /> }}</div>
+    {% </page_header> %}
+    {% if settings.widget %}
+        {{ <user_widget widget={settings.widget} text={text} here={settings.here} /> }}
+    {% else %}
+        {{ <user_preferences
+            prefs={settings.preferences}
+            text={text}
+            api={settings.api}
+            here={settings.here}
+            lang={lang} /> }}
+    {% endif %}
+</div>

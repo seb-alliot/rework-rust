@@ -4,9 +4,11 @@ mod answer;
 mod forecast;
 mod overview;
 mod reasons;
+pub mod writes;
 
 use runique::{
     axum::extract::rejection::{PathRejection, QueryRejection},
+    http::request::Request as Page,
     prelude::*,
 };
 
@@ -19,8 +21,9 @@ use self::{
 use crate::pages::dashboard::{
     layout::page_frame,
     shared::{
+        htmx_forms::is_from_htmx,
         measures::{Figure, PageTab, Score},
-        member_visit::Visit,
+        member_visit::{Visit, render_page},
         page_links::link_to,
         route_answers::{query_in, read_answer},
         translated_texts::{Texts, text, text_with, texts},
@@ -35,6 +38,8 @@ use crate::{
 };
 
 const TEMPLATE: &str = "pages/dashboard/general/server_pulse.html";
+/// What its tabs, its curves and its forms change, for htmx.
+const PART: &str = "pages/dashboard/general/_server_pulse_content.html";
 const PATH: &str = "/pulse";
 /// The page as the paid offers have it, filled with made-up figures.
 const EXAMPLE: &str = "https://kotbo.fr/demo/pulse/predictions";
@@ -81,7 +86,6 @@ const TEXTS: &[&str] = &[
     "pulse_watch_desc",
     "pulse_watch_drop",
     "pulse_watch_manage",
-    "pulse_watch_need_recipient",
     "pulse_watch_paused",
     "pulse_watch_title",
     "pulse_weekday_title",
@@ -133,6 +137,8 @@ struct PulsePage {
     forecast: Option<Forecast>,
     /// The forecast is closed to the free plan.
     locked: Option<Locked>,
+    /// Where the forms are sent.
+    here: String,
     text: Texts,
 }
 
@@ -166,26 +172,43 @@ pub async fn pulse(
     place: Result<Path<Place>, PathRejection>,
     asked: Result<Query<Asked>, QueryRejection>,
     visit: Visit,
+    request: Page,
 ) -> Result<Response, Failure> {
     let Ok(Path(Place { tab })) = place else {
         return Ok(StatusCode::NOT_FOUND.into_response());
     };
     let Query(asked) = asked.unwrap_or_default();
-    let Some((shell, state)) = page_frame::load(&engine, &visit.member, PATH).await? else {
+    show(&engine, &visit, request, tab, &asked).await
+}
+
+async fn show(
+    engine: &AEngine,
+    visit: &Visit,
+    request: Page,
+    tab: Tab,
+    asked: &Asked,
+) -> Result<Response, Failure> {
+    let Some((shell, state)) = page_frame::load(engine, &visit.member, PATH).await? else {
         return Ok(StatusCode::NOT_FOUND.into_response());
     };
     let is_free = state.plan == FREE;
     let mut page = PulsePage {
         tabs: tabs(visit.guild_id(), tab, is_free),
+        here: link_to(visit.guild_id(), PATH),
         text: texts(TEXTS),
         ..PulsePage::default()
     };
     match tab {
         Tab::Predictions if is_free => page.locked = Some(Locked::on(visit.guild_id())),
-        Tab::Predictions => page.show_forecast(&visit, &asked).await,
-        Tab::Apercu | Tab::Sante => page.show_scores(&visit, tab, &asked).await,
+        Tab::Predictions => page.show_forecast(visit, asked).await,
+        Tab::Apercu | Tab::Sante => page.show_scores(visit, tab, asked).await,
     }
-    Ok(visit.show(TEMPLATE, &shell, "pulse", &page).await)
+    let (template, shell) = if is_from_htmx(&request.headers) {
+        (PART, None)
+    } else {
+        (TEMPLATE, Some(&shell))
+    };
+    Ok(render_page(request, template, shell, "pulse", &page))
 }
 
 fn tabs(guild_id: &str, current: Tab, is_free: bool) -> Vec<PageTab> {

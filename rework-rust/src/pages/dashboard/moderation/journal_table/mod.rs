@@ -112,8 +112,9 @@ pub struct JournalTable {
     query: String,
     sort: &'static str,
     order: &'static str,
-    /// The address without any filter, when there is one.
-    reset: Option<String>,
+    /// The page without any filter.
+    address: String,
+    is_filtered: bool,
     reset_label: String,
     search: String,
     search_label: String,
@@ -264,7 +265,8 @@ impl Journal {
             icon: self.icon,
             sort: sorted_by.key,
             order,
-            reset: (!is_plain).then(|| link_to(guild_id, self.path)),
+            address: link_to(guild_id, self.path),
+            is_filtered: !is_plain,
             reset_label: text(self.reset),
             search: text(self.search),
             search_label: text(self.search_label),

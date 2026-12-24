@@ -189,6 +189,28 @@ fn question(sent: &Value, taken: &mut Vec<String>) -> Result<Value, Wrong> {
     }))
 }
 
+/// The tags a member picks from, for a button that opens forum posts.
+fn tags_offered(button: &Value) -> Vec<&str> {
+    if button["target"].as_str() == Some("forum") {
+        discord_ids(button.get("forumChoiceTagIds"), MOST_TAGS_OFFERED)
+    } else {
+        Vec::new()
+    }
+}
+
+/// The checked questions of `button`.
+pub(super) fn questions_in(button: &Value) -> Result<Vec<Value>, Wrong> {
+    // The tag menu takes the place of a question in the form.
+    let most = MOST_QUESTIONS - usize::from(!tags_offered(button).is_empty());
+    let sent = button.get("fields").and_then(Value::as_array);
+    let sent = sent.map(Vec::as_slice).unwrap_or_default();
+    if sent.len() > most {
+        return Err(Wrong::TooManyQuestions);
+    }
+    let mut ids = Vec::new();
+    sent.iter().map(|sent| question(sent, &mut ids)).collect()
+}
+
 fn button(sent: &Value, taken: &mut Vec<String>) -> Result<(Value, Aim), Wrong> {
     let label = text(sent.get("label"), LONGEST_BUTTON_LABEL);
     if label.is_empty() {
@@ -201,23 +223,7 @@ fn button(sent: &Value, taken: &mut Vec<String>) -> Result<(Value, Aim), Wrong> 
         return Err(Wrong::ForumChannelMissing);
     }
 
-    let tags_offered = if is_forum {
-        discord_ids(sent.get("forumChoiceTagIds"), MOST_TAGS_OFFERED)
-    } else {
-        Vec::new()
-    };
-    // The tag menu takes the place of a question in the form.
-    let most_questions = MOST_QUESTIONS - usize::from(!tags_offered.is_empty());
-    let sent_questions = sent.get("fields").and_then(Value::as_array);
-    let sent_questions = sent_questions.map(Vec::as_slice).unwrap_or_default();
-    if sent_questions.len() > most_questions {
-        return Err(Wrong::TooManyQuestions);
-    }
-    let mut question_ids = Vec::new();
-    let questions = sent_questions
-        .iter()
-        .map(|sent| question(sent, &mut question_ids))
-        .collect::<Result<Vec<Value>, Wrong>>()?;
+    let questions = questions_in(sent)?;
 
     let or_usual = |text: &str, usual: &str| {
         if text.is_empty() {
@@ -251,7 +257,7 @@ fn button(sent: &Value, taken: &mut Vec<String>) -> Result<(Value, Aim), Wrong> 
         "allowedRoleIds": discord_ids(sent.get("allowedRoleIds"), MOST_ROLES),
         "mentionRoleIds": discord_ids(sent.get("mentionRoleIds"), MOST_ROLES),
         "forumTagIds": tags_set,
-        "forumChoiceTagIds": tags_offered,
+        "forumChoiceTagIds": tags_offered(sent),
         "resolvedTagId": discord_id(sent.get("resolvedTagId")).filter(|_| is_forum),
         "joinRequests": target == "private" && sent.get("joinRequests") == Some(&Value::Bool(true)),
         "claimAfterDays": whole(sent.get("claimAfterDays"), 0.0, MOST_DAYS_BEFORE_CLAIM, 0),
@@ -294,6 +300,20 @@ fn colour(sent: Option<&Value>) -> String {
     sent.map_or_else(|| USUAL_COLOUR.to_string(), str::to_ascii_lowercase)
 }
 
+/// The checked buttons of a panel, with what each aims at.
+pub(super) fn buttons_in(sent: &[Value]) -> Result<(Vec<Value>, Vec<Aim>), Wrong> {
+    if sent.is_empty() {
+        return Err(Wrong::NoButton);
+    }
+    if sent.len() > MOST_BUTTONS {
+        return Err(Wrong::TooManyButtons);
+    }
+    let mut ids = Vec::new();
+    let checked = sent.iter().map(|sent| button(sent, &mut ids));
+    let checked = checked.collect::<Result<Vec<_>, Wrong>>()?;
+    Ok(checked.into_iter().unzip())
+}
+
 pub(super) fn panel_in(body: &Value) -> Result<Panel, Wrong> {
     let name = text(body.get("name"), LONGEST_NAME);
     if name.is_empty() {
@@ -307,20 +327,7 @@ pub(super) fn panel_in(body: &Value) -> Result<Panel, Wrong> {
 
     let sent_buttons = body.get("buttons").and_then(Value::as_array);
     let sent_buttons = sent_buttons.map(Vec::as_slice).unwrap_or_default();
-    if sent_buttons.is_empty() {
-        return Err(Wrong::NoButton);
-    }
-    if sent_buttons.len() > MOST_BUTTONS {
-        return Err(Wrong::TooManyButtons);
-    }
-    let mut button_ids = Vec::new();
-    let mut buttons = Vec::with_capacity(sent_buttons.len());
-    let mut aims = Vec::with_capacity(sent_buttons.len());
-    for sent in sent_buttons {
-        let (checked, aim) = button(sent, &mut button_ids)?;
-        buttons.push(checked);
-        aims.push(aim);
-    }
+    let (buttons, aims) = buttons_in(sent_buttons)?;
 
     // An empty description is one: only a missing one takes the usual text.
     let description = match body.get("description").and_then(Value::as_str) {

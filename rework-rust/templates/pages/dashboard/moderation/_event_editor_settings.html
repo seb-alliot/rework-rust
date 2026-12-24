@@ -1,0 +1,41 @@
+{# `editor`: an `EditorPage` of `pages/dashboard/moderation/event_editor/mod.rs`. The
+   settings of the event: alone once htmx sent them. #}
+{% set text = editor.text %}
+{% set event = editor.event %}
+{% if event %}
+    <form class="stack"
+          id="event-form"
+          method="post"
+          action="{{ event.address }}"
+          hx-post="{{ event.address }}"
+          hx-target="this"
+          hx-swap="outerHTML show:none"
+          hx-disabled-elt="[form='event-form']"
+          data-asks-bot
+          data-guards
+          data-saved="{{ text.eve_saved_toast }}">
+        {% form.event.runique_form %}{% form.event.csrf_token %}{% form.event.timezone %}
+        {% for error in event.form.form_errors %}{{ <callout text={error} level="danger" /> }}{% endfor %}
+        {% <section_card title={text.eve_section_info} icon="file-text"> %}
+        <div class="stack">
+            {% form.event.title %}
+            <div class="field">
+                {% form.event.description %}
+                <p class="field__hint" id="event-description-hint">{{ text.eve_description_hint }}</p>
+            </div>
+        </div>
+        {% </section_card> %}
+        {% if event.tournament %}{{ <tournament_settings event={event} text={text} /> }}{% endif %}
+        {% if event.seasonal %}
+            {% if event.seasonal.is_hunt %}
+                {{ <hunt_settings event={event} text={text} /> }}
+            {% else %}
+                {{ <advent_settings event={event} text={text} /> }}
+            {% endif %}
+        {% elif event.announcement %}
+            {{ <event_announcement event={event} text={text} /> }}
+        {% elif event.launch %}
+            {{ <event_launch event={event} text={text} /> }}
+        {% endif %}
+    </form>
+{% endif %}

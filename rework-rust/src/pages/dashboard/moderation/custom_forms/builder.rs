@@ -1,17 +1,22 @@
 //! `/dashboard/{guild_id}/forms/builder/{form}`: the questions of a form, its
 //! sections and its look, under edit.
 use runique::prelude::serde_json::{Value, json};
-use runique::{axum::extract::rejection::PathRejection, prelude::*};
+use runique::{
+    axum::extract::rejection::PathRejection, http::request::Request as Page, prelude::*,
+};
 
-use super::{MODULE, PATH, is_form_id, texts};
+use super::{MODULE, PATH, builder_of, is_form_id, texts};
 use crate::guild::custom_forms;
 use crate::pages::dashboard::shared::route_answers::{path_with, read_answer};
 use crate::{
     common::response::Failure,
+    formulaires::custom_forms::FormContent,
     pages::dashboard::{
         layout::page_frame,
+        moderation::answers::from_bot,
         shared::{
-            member_visit::Visit,
+            htmx_forms::{is_from_htmx, refused, why_refused},
+            member_visit::{OwnVisit, Visit},
             page_links::link_to,
             translated_texts::{Texts, text, text_with, texts as read_texts},
         },
@@ -113,7 +118,8 @@ struct BuilderPage {
 
 #[derive(Serialize)]
 struct Content {
-    id: String,
+    /// Where it is saved.
+    sends: String,
     name: String,
     /// Who may not write it only sees it as it is answered.
     may_manage: bool,
@@ -171,14 +177,35 @@ pub async fn builder(
         is_off,
         modules: link_to(visit.guild_id(), "/modules"),
         forms: link_to(visit.guild_id(), PATH),
-        content: answer.map(|Answer { form }| Content::of(id, form, may_manage)),
+        content: answer.map(|Answer { form }| Content::of(visit.guild_id(), id, form, may_manage)),
         text: read_texts(texts::BUILDER),
     };
     Ok(visit.show(TEMPLATE, &shell, "builder", &page).await)
 }
 
+/// `POST /forms/builder/{form}`: the form as it is under edit. The page keeps what
+/// it holds: it is only told that it is saved.
+pub async fn save_content(OwnVisit(visit): OwnVisit, request: Page) -> Result<Response, Failure> {
+    let id = request.get_path("form").unwrap_or_default().to_string();
+    if id.is_empty() || !is_form_id(&id) {
+        return Ok(StatusCode::NOT_FOUND.into_response());
+    }
+    let back = builder_of(visit.guild_id(), &id);
+    let form = request.form::<FormContent>(FormContent::NAME);
+    let form = match ValidationForm::try_form(form, &request).await {
+        Ok(form) => form.into_form(),
+        Err(form) => return Ok(refused(&request, why_refused(form.forms()), &back).await),
+    };
+    let path = format!("/custom-forms/{id}");
+    match visit.send_to_bot(Method::PATCH, &path, &form.body()).await {
+        Err(refusal) => Ok(refused(&request, from_bot(refusal), &back).await),
+        Ok(_) if is_from_htmx(&request.headers) => Ok(StatusCode::NO_CONTENT.into_response()),
+        Ok(_) => Ok(Redirect::to(&back).into_response()),
+    }
+}
+
 impl Content {
-    fn of(id: String, form: Form, may_manage: bool) -> Self {
+    fn of(guild_id: &str, id: String, form: Form, may_manage: bool) -> Self {
         let theme = form.theme.filter(Value::is_object).unwrap_or(json!({}));
         let mut fonts: Vec<String> = FONTS.map(str::to_string).into();
         // The bot takes others, that the dashboard doesn't hold.
@@ -214,7 +241,7 @@ impl Content {
                 .into(),
             fonts,
             name: form.name,
-            id,
+            sends: builder_of(guild_id, &id),
         }
     }
 }

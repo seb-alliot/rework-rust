@@ -1,14 +1,12 @@
 {# When the bot checks the nicknames, and what it refuses. `content`: the
    `Content` of `pages/dashboard/security/nickname_moderation/mod.rs`. #}
-{% component nickname_checks(content, server: string, may_manage: bool, text) %}
+{% component nickname_checks(content, may_manage: bool, text) %}
 {% if content.is_paused %}
     {% <callout text={text.nm_paused_desc} level="warning" title={text.nm_paused_title}> %}
     {% if may_manage %}
         <button class="btn btn-primary btn-sm"
-                type="button"
-                data-writes="PUT {{ server }}/modules/nickname_moderation"
-                data-body='{"status": "active"}'
-                data-tells-why>
+                type="submit"
+                form="nickname-resume">
             {{ <icon name="power" size={14} /> }}{{ text.nm_paused_action }}
         </button>
     {% endif %}
@@ -25,7 +23,7 @@
         <div class="nickname-checks">
             <h3>{{ checks.title }}</h3>
             {% for switch in checks.switches %}
-                {% <settings_row label={switch.label}> %}{{ <nickname_switch switch={switch} server={server} may_manage={may_manage} /> }}{% </settings_row> %}
+                {% <settings_row label={switch.label}> %}{{ <nickname_switch switch={switch} may_manage={may_manage} /> }}{% </settings_row> %}
             {% endfor %}
             {% if checks.warning %}
                 <p class="nickname-warning" role="alert">
@@ -40,7 +38,6 @@
             description={text.nm_discord_automod_desc}
         > %}{{ <nickname_switch
             switch={content.discord_rule}
-            server={server}
             may_manage={may_manage}
         /> }}{% </settings_row> %}
     </div>
@@ -48,15 +45,15 @@
 </div>
 {% </section_card> %}
 {% endcomponent nickname_checks %}
-{# Written as soon as it is clicked. #}
-{% component nickname_switch(switch, server: string, may_manage: bool) %}
+{# Written as soon as it is clicked, by the form `nickname-settings` of the page. #}
+{% component nickname_switch(switch, may_manage: bool) %}
 <button class="toggle"
-        type="button"
+        type="submit"
+        form="nickname-settings"
+        name="{{ switch.name }}"
+        value="{{ not switch.is_on }}"
         role="switch"
         aria-checked="{{ switch.is_on }}"
         aria-label="{{ switch.label }}"
-        data-writes="PATCH {{ server }}/nickname-moderation"
-        data-body='{"{{ switch.name }}": {{ not switch.is_on }}}'
-        data-tells-why
         {% if not may_manage %}disabled{% endif %}></button>
 {% endcomponent nickname_switch %}

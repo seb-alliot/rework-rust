@@ -1,11 +1,13 @@
 {# The chart tab of the staff: `pages/dashboard/staff/staff_management/chart.rs`
 and `canvas.rs`. #}
 {# `tab`: a `ChartTab` of `mod.rs`. #}
-{% component staff_org_tab(tab, text) %}
+{% component staff_org_tab(tab, text, @csrf_token: string) %}
 <div class="stack">
     <div class="org-modes">
         <span>{{ text.sm_org_mode_label }}</span>
-        <nav class="filters" aria-label="{{ text.sm_org_mode_label }}">
+        <nav class="filters"
+             aria-label="{{ text.sm_org_mode_label }}"
+             hx-boost="true">
             {% for mode in tab.modes %}
                 <a class="filters__link"
                    href="{{ mode.href }}"
@@ -42,7 +44,7 @@ and `canvas.rs`. #}
          data-org-chart
          data-poles="{{ chart.poles }}"
          data-order="{{ chart.order }}"
-         data-server="{{ chart.server }}"
+         data-here="{{ chart.here }}"
          data-rows="{{ chart.rows }}"
          data-moves-grades="{{ chart.moves_grades }}"
          data-moves-members="{{ chart.moves_members }}"
@@ -55,7 +57,6 @@ and `canvas.rs`. #}
          data-confirm-move-text="{{ text.sm_org_confirm_move_title }}"
          data-impact-roles-text="{{ text.sm_org_impact_roles }}"
          data-impact-poles-text="{{ text.sm_org_impact_other_poles }}"
-         data-failed-text="{{ text.sm_err_reorder }}"
          data-export-failed-text="{{ text.sm_org_export_error }}"
          data-no-member-text="{{ text.staff_orgchart_no_member }}">
         <div class="org-chart__bar">
@@ -259,14 +260,13 @@ and `canvas.rs`. #}
 {% endif %}
 {% endcomponent staff_org_chart %}
 {# `board`: a `Board`. `org_canvas.js` moves its cards and frames, and links them. #}
-{% component staff_org_canvas(board, text) %}
+{% component staff_org_canvas(board, text, @csrf_token: string) %}
 <div class="stack org-board"
      data-org-board
-     data-saved="{{ board.saved }}"
+     data-canvas="{{ board.saved }}"
      data-parents="{{ board.parents }}"
-     data-server="{{ board.server }}"
+     data-here="{{ board.here }}"
      data-edits="{{ board.edits }}"
-     data-save-failed-text="{{ text.sm_canvas_save_error }}"
      data-failed-text="{{ text.sm_err_reorder }}"
      data-from-text="{{ text.sm_canvas_link_pick_from }}"
      data-to-text="{{ text.sm_canvas_link_pick_to }}"
@@ -298,10 +298,39 @@ and `canvas.rs`. #}
             </button>
             <span class="org-board__status" data-status role="status"></span>
         </div>
-        <form class="org-board__create" data-create hidden>
+        <form class="org-board__create"
+              method="post"
+              action="{{ board.here }}/canvas/poles"
+              hx-post="{{ board.here }}/canvas/poles"
+              hx-disabled-elt="find button[type=submit]"
+              data-asks-bot
+              data-create
+              hidden>
+            <input type="hidden" name="runique_form" value="staff_drawn_pole">
+            {% csrf %}
+            <input type="hidden" name="parentHierarchyId">
             <input class="input" name="name" maxlength="60" required autocomplete="off">
             <button class="btn btn-primary btn-sm" type="submit">{{ text.sm_canvas_create }}</button>
             <button class="btn btn-secondary btn-sm" type="button" data-cancels>{{ text.sm_canvas_link_cancel }}</button>
+        </form>
+        {# Sent by `org_canvas.js`: the drawing as it changes, and with a frame more. #}
+        <form method="post"
+              hx-post="{{ board.here }}/canvas"
+              hx-swap="none"
+              hx-sync="this:queue last"
+              data-drawing
+              hidden>
+            <input type="hidden" name="runique_form" value="staff_drawing">
+            {% csrf %}
+            <input type="hidden" name="canvas">
+        </form>
+        <form method="post"
+              hx-post="{{ board.here }}/canvas/frames"
+              data-new-frame
+              hidden>
+            <input type="hidden" name="runique_form" value="staff_drawing">
+            {% csrf %}
+            <input type="hidden" name="canvas">
         </form>
         <div class="section-card org-board__styles"
              role="group"

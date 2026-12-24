@@ -98,29 +98,28 @@
                     data-name="{{ page.name }}">
                 {{ <icon name="sliders-horizontal" size={15} /> }}{{ text.rep_staff_adjust_action }}
             </button>
-            <button class="btn btn-ghost btn-sm"
-                    type="button"
-                    data-writes="POST {{ page.api }}/reputation/reset"
-                    data-body="{{ {"scope": "member", "userId": page.id} | json_encode }}"
-                    data-confirms-label="{{ text.rep_reset_member_confirm }}"
-                    data-confirms-tone="danger"
-                    data-confirms="{{ reputation.writes.reset or "" }}"
-                    data-tells-why
-                    {% if not reputation.writes.reset %}disabled{% endif %}>
-                {{ <icon name="rotate-ccw" size={15} /> }}{{ text.rep_member_card_reset }}
-            </button>
+            {% <action_form class="case-inline" address={page.here ~ "/reputation/reset"} disables="find button[type=submit]" changes_sheet={true} asks_bot={true}> %}
+                <button class="btn btn-ghost btn-sm"
+                        type="submit"
+                        data-confirms-label="{{ text.rep_reset_member_confirm }}"
+                        data-confirms-tone="danger"
+                        data-confirms="{{ reputation.writes.reset or "" }}"
+                        {% if not reputation.writes.reset %}disabled{% endif %}>
+                    {{ <icon name="rotate-ccw" size={15} /> }}{{ text.rep_member_card_reset }}
+                </button>
+            {% </action_form> %}
         {% endif %}
     </div>
 {% endif %}
 {% </section_card> %}
 {% if reputation.writes %}
-    {{ <reputation_adjustment adjustment={reputation.writes.adjustment} api={page.api ~ "/reputation"} text={text} /> }}
+    {{ <reputation_adjustment adjustment={reputation.writes.adjustment} address={page.here ~ "/reputation/adjust"} changes_sheet={true} text={text} /> }}
 {% endif %}
 {% endcomponent case_reputation %}
 {# `posted`: a `MemberContent` of
    `pages/dashboard/general/server_analytics/member_content.rs`. #}
 {% component case_posted(posted, text) %}
-<div class="case-posted__head">
+<div class="case-posted__head" hx-boost="true">
     <p class="member-none">{{ text.anx_member_content_desc }}</p>
     {{ <filters label={text.anx_filter_period_label} filters={posted.periods} /> }}
 </div>

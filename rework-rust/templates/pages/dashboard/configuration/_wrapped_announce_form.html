@@ -1,0 +1,29 @@
+{# `wrapped`: a `Wrapped` of `pages/dashboard/configuration/public_pages.rs`. Each
+   choice is saved as it is made. Alone when htmx sends it. #}
+{% set wrapped_form = wrapped.form %}
+<form class="settings-list wrapped-announce"
+      method="post"
+      action="{{ wrapped.action }}"
+      hx-post="{{ wrapped.action }}"
+      hx-target="this"
+      hx-swap="outerHTML show:none"
+      hx-trigger="submit, change from:find [name=enabled], change from:find [name=channel_id]">
+    {% form.wrapped_form.runique_form %}
+    {% form.wrapped_form.csrf_token %}
+    {% if wrapped.is_refused %}{{ <callout text={wrapped.text.wr_announce_save_error} level="danger" /> }}{% endif %}
+    {% <settings_row
+        label={wrapped.text.wr_announce_toggle}
+        description={wrapped.note}
+    > %}<div class="bare-fields">{% form.wrapped_form.enabled %}</div>{% </settings_row> %}
+    <div class="stack shown-with-announce">
+        {% <field id="id_wrapped_announcement-channel_id" label={wrapped.text.wr_announce_channel}> %}<div class="searchable-select bare-fields">{% form.wrapped_form.channel_id %}</div>
+        <p class="field__hint" id="wrapped-channel-help">{{ wrapped.text.wr_announce_channel_desc }}</p>{% </field> %}
+        <figure class="wrapped-announce__message">
+            <figcaption>{{ wrapped.text.wr_announce_preview }}</figcaption>
+            <b>{{ wrapped.title }}</b>
+            <p>{{ wrapped.text.wr_announce_msg_body }}</p>
+            <span>{{ wrapped.text.wr_announce_msg_button }}</span>
+        </figure>
+    </div>
+    <noscript>{{ <button label={wrapped.text.common_save} kind="submit" variant="primary" size="sm" /> }}</noscript>
+</form>

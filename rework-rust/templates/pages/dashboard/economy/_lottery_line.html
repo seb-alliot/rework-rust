@@ -1,0 +1,7 @@
+{# A line of the form: `line`, a `Line` of
+   `pages/dashboard/economy/lotteries/lines.rs`. #}
+{% if line.offer %}
+    {{ <lottery_offer kind={line.kind} form={line.form} row={line.offer} text={line.text} /> }}
+{% else %}
+    {{ <lottery_prize kind={line.kind} form={line.form} row={line.prize} text={line.text} /> }}
+{% endif %}

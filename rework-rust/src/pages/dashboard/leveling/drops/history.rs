@@ -15,10 +15,14 @@ use crate::pages::dashboard::shared::{
 /// As `components/drops/history.html` takes it.
 #[derive(Serialize)]
 pub struct History {
+    /// The only kind shown; empty for them all.
+    kind: String,
     filters: Vec<Filter>,
     rows: Vec<Row>,
     /// Where the older drops are, when there are some.
     more: Option<String>,
+    /// Where the latest are, when these are older ones.
+    latest: Option<String>,
 }
 
 /// As `components/actions/filters.html` takes it.
@@ -41,6 +45,8 @@ struct Row {
     claims: String,
     /// What opens its winners, read out; `None` when nobody claimed it.
     winners: Option<String>,
+    /// Where they are.
+    winners_at: String,
 }
 
 #[derive(Serialize)]
@@ -49,9 +55,23 @@ struct FallenItem {
     name: String,
 }
 
+/// Which drops are shown.
+pub struct Place<'a> {
+    /// The page.
+    pub here: &'a str,
+    /// The only kind shown, if any.
+    pub kind: Option<&'a str>,
+    /// Not from the latest one.
+    pub is_older: bool,
+}
+
 impl History {
-    /// `kind`: the only kind shown, if any. `here`: the page.
-    pub fn of(drops: &[Fallen], has_more: bool, kind: Option<&str>, here: &str, zone: &Tz) -> Self {
+    pub fn of(drops: &[Fallen], has_more: bool, place: &Place, zone: &Tz) -> Self {
+        let &Place {
+            here,
+            kind,
+            is_older,
+        } = place;
         let address = |kind: Option<&str>| match kind {
             Some(kind) => format!("{here}?history={kind}"),
             None => here.to_owned(),
@@ -71,24 +91,24 @@ impl History {
             let kind = kind
                 .map(|kind| format!("history={kind}&"))
                 .unwrap_or_default();
-            format!(
-                "{here}?{kind}before={}&part=history",
-                urlencoding::encode(&before)
-            )
+            format!("{here}?{kind}before={}", urlencoding::encode(&before))
         });
         Self {
+            kind: kind.unwrap_or_default().to_owned(),
+            latest: is_older.then(|| address(kind)),
             filters: std::iter::once(all).chain(kinds).collect(),
-            rows: drops.iter().map(|drop| Row::of(drop, zone)).collect(),
+            rows: drops.iter().map(|drop| Row::of(drop, here, zone)).collect(),
             more,
         }
     }
 }
 
 impl Row {
-    fn of(drop: &Fallen, zone: &Tz) -> Self {
+    fn of(drop: &Fallen, here: &str, zone: &Tz) -> Self {
         let date = date_and_time(&drop.created_at, zone);
         Self {
             id: drop.id.clone(),
+            winners_at: format!("{here}?winners={}", urlencoding::encode(&drop.id)),
             kind: kind_name(&drop.kind),
             mode: mode_name(&drop.mode),
             amount: number(drop.amount),
@@ -112,7 +132,7 @@ impl Row {
     }
 }
 
-/// Who claimed a drop, as `pages/dashboard/leveling/drops_winners.html` shows
+/// Who claimed a drop, as `pages/dashboard/leveling/_drops_winners.html` shows
 /// them.
 #[derive(Serialize)]
 pub struct WinnerChip {

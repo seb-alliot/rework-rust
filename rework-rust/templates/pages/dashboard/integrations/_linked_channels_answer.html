@@ -1,0 +1,27 @@
+{# What a form of a window is answered. `answer`: an `Answer` of
+   `pages/dashboard/integrations/linked_channels/mod.rs`, whose first part goes where the
+   form aims; the list, `linked_channels`, goes in its own place. #}
+{% if answer.config %}
+    {% set config = answer.config %}
+    {% set text = answer.text %}
+    {% include "pages/dashboard/integrations/_link_config.html" %}
+{% elif answer.said %}
+    {{ <inline_feedback message={answer.said} /> }}
+{% endif %}
+{% include "pages/dashboard/integrations/_linked_channels_content.html" %}
+{% if answer.closes_window %}
+    <div id="asked-dialog" hx-swap-oob="true"></div>
+{% elif answer.server_invite %}
+    <div id="new-link-end" hx-swap-oob="true">
+        {% <made_invite
+            id="server-invite"
+            url={answer.server_invite}
+            title={answer.text.channel_links_invite_created_badge}
+            hint={answer.text.channel_links_invite_created_hint}
+            copy={answer.text.common_copy}
+            copied={answer.text.channel_links_link_copied}
+        > %}
+        <button class="btn btn-primary btn-md btn-full" type="button" data-closes>{{ answer.text.common_close }}</button>
+        {% </made_invite> %}
+    </div>
+{% endif %}

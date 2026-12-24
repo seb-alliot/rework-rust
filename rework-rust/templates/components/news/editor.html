@@ -1,7 +1,7 @@
 {# The article being written, beside how it will read. `editor`: an `Editor` of
    `pages/dashboard/communication/news/editor.rs`. `news.js` refuses an article
    without a title or a content, and draws the preview. #}
-{% component news_editor(editor, categories, here: string, text) %}
+{% component news_editor(editor, categories, here: string, text, @csrf_token: string) %}
 <div class="nw-editor">
     <section class="section-card nw-editor__part">
         <h3>
@@ -9,12 +9,15 @@
         </h3>
         <form class="stack"
               id="nw-form"
-              data-writes="{{ editor.writes }}"
-              data-omits="summary imageUrl"
-              data-says="{{ editor.says }}"
-              data-goes-to="{{ here }}"
-              data-needs-both="{{ text.news_err_title_content_req }}"
-              data-tells-why>
+              method="post"
+              action="{{ editor.address }}"
+              hx-post="{{ editor.address }}"
+              hx-disabled-elt="find button[type=submit]"
+              data-asks-bot
+              data-needs="title content"
+              data-needs-both="{{ text.news_err_title_content_req }}">
+            <input type="hidden" name="runique_form" value="article_content">
+            {% csrf %}
             {% <field id="nw-title" label={text.news_field_title_label}> %}
             <input class="input"
                    id="nw-title"
@@ -82,7 +85,7 @@
                 label={text.news_field_content_label}
             > %}<textarea class="input nw-editor__content" id="nw-content" name="content" rows="12" placeholder="{{ text.news_field_content_ph }}">{{ editor.content }}</textarea>{% </field> %}
             <div class="nw-editor__buttons">
-                <a class="btn btn-secondary" href="{{ here }}">{{ text.news_cancel_btn }}</a>
+                <a class="btn btn-secondary" hx-boost="true" hx-replace-url="true" href="{{ here }}">{{ text.news_cancel_btn }}</a>
                 <button class="btn btn-primary" type="submit">{{ editor.save }}</button>
             </div>
         </form>

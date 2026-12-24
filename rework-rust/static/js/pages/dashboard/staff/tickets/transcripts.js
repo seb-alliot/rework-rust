@@ -9,12 +9,12 @@ const PAGE_SIZE = 200;
 const HIGHLIGHT = 'tkr-hit';
 const isMac = /Mac|iPhone|iPad/.test(navigator.platform);
 
-const box = document.querySelector('[data-transcripts]');
-const form = box?.querySelector('[data-transcript-search]');
-const search = form?.querySelector('[data-list-search]');
-const clear = form?.querySelector('[data-list-clear]');
-const key = form?.querySelector('[data-list-key]');
-const filter = form?.querySelector('[data-type-filter]');
+/** Those of the list shown: the page may be drawn again. */
+let search;
+let clear;
+let key;
+let filter;
+let type = '';
 const list = () => document.getElementById('ticket-transcripts');
 const rows = () => [...(list()?.querySelectorAll('[data-items] > [data-type]') ?? [])];
 
@@ -51,6 +51,7 @@ function paint(root, query) {
 function apply() {
   const all = rows();
   const value = filter.value;
+  type = value;
   const shown = all.filter((row) => {
     row.hidden = Boolean(value) && row.dataset.type !== value;
     return !row.hidden;
@@ -76,7 +77,7 @@ async function read(address) {
 }
 
 function shown(fresh) {
-  fresh.dispatchEvent(new Event('kotbo:replaced', { bubbles: true }));
+  for (const event of ['kotbo:replaced', 'kotbo:added']) fresh.dispatchEvent(new Event(event, { bubbles: true }));
   apply();
 }
 
@@ -113,7 +114,13 @@ function reset() {
   search.focus();
 }
 
-if (box) {
+function dressList(box) {
+  const form = box.querySelector('[data-transcript-search]');
+  search = form.querySelector('[data-list-search]');
+  clear = form.querySelector('[data-list-clear]');
+  key = form.querySelector('[data-list-key]');
+  filter = form.querySelector('[data-type-filter]');
+  filter.value = type;
   key.textContent = isMac ? '⌘ F' : 'Ctrl F';
   search.addEventListener('input', typed);
   filter.addEventListener('change', apply);
@@ -126,13 +133,6 @@ if (box) {
     if (event.key !== 'Escape' || !search.value) return;
     event.preventDefault();
     reset();
-  });
-  addEventListener('keydown', (event) => {
-    const isShortcut = (event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'f';
-    if (!isShortcut || document.activeElement === search || document.querySelector('dialog[open]')) return;
-    event.preventDefault();
-    search.focus();
-    search.select();
   });
   box.addEventListener('click', async (event) => {
     if (event.target.closest('[data-list-reset]')) return reset();
@@ -153,15 +153,21 @@ if (box) {
       location.assign(more.href);
     }
   });
-  if (search.value) search.focus({ preventScroll: true });
   apply();
 }
 
-/* The reader. */
-const reader = document.querySelector('[data-reader]');
-const looked = reader?.querySelector('[data-reader-search]');
+addEventListener('keydown', (event) => {
+  const isShortcut = (event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'f';
+  if (!isShortcut || !search?.isConnected || document.activeElement === search || document.querySelector('dialog[open]')) return;
+  event.preventDefault();
+  search.focus();
+  search.select();
+});
 
-if (looked) {
+/* The reader. */
+function dressReader(reader) {
+  const looked = reader.querySelector('[data-reader-search]');
+  if (!looked) return;
   const items = [...reader.querySelectorAll('.discord-conversation__item')];
   const count = reader.querySelector('[data-reader-count]');
   const none = reader.querySelector('[data-reader-none]');
@@ -203,3 +209,12 @@ if (looked) {
   });
   show();
 }
+
+function dress(within) {
+  within.querySelectorAll('[data-transcripts]').forEach(dressList);
+  within.querySelectorAll('[data-reader]').forEach(dressReader);
+}
+
+dress(document);
+if (search?.value) search.focus({ preventScroll: true });
+document.addEventListener('kotbo:added', ({ target }) => dress(target));

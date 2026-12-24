@@ -1,4 +1,13 @@
 /* The series of messages: `pages/dashboard/communication/message_campaigns.html`. */
+.campaign-section { display: grid; gap: 0.75rem; min-width: 0; padding: 1rem; border: 1px solid var(--outline-variant); border-radius: 0.875rem; background: var(--surface-container-low); }
+.campaign-section header { display: flex; align-items: flex-start; gap: 0.75rem; }
+.campaign-section header > div { flex: 1; min-width: 0; }
+.campaign-section h3 { font-size: 0.875rem; font-weight: 600; }
+.campaign-section header p { margin-top: 0.125rem; color: var(--on-surface-variant); font-size: 0.75rem; }
+.campaign-section__icon { display: grid; flex: none; place-items: center; width: 2rem; height: 2rem; border-radius: 0.625rem; background: var(--surface-container-high); color: var(--on-surface-variant); }
+/* What a button says while the server answers. */
+.htmx-request > .campaign-ready, .campaign-wait, .modal:has(form.htmx-request) .modal__footer .campaign-ready { display: none; }
+.htmx-request > .campaign-wait, .modal:has(form.htmx-request) .modal__footer .campaign-wait { display: inline; }
 .campaigns { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 26rem), 1fr)); align-items: start; gap: 1rem; margin: 0; padding: 0; list-style: none; }
 .campaigns > li { display: grid; gap: 0.75rem; min-width: 0; padding: 1.25rem; border: 1px solid var(--outline-variant); border-radius: 1.25rem; background: var(--surface-container-lowest); font-size: 0.8125rem; }
 .campaigns header { display: flex; justify-content: space-between; align-items: start; gap: 0.75rem; }
@@ -20,8 +29,16 @@
 .campaigns footer { display: flex; flex-wrap: wrap; gap: 0.5rem; padding-top: 0.75rem; border-top: 1px solid var(--outline-variant); }
 .campaigns footer .btn-danger { margin-left: auto; }
 .campaign-step { display: grid; gap: 0.75rem; padding: 0.875rem; border: 1px solid var(--outline-variant); border-radius: 0.75rem; background: var(--surface-container-low); }
-.campaign-step__settings { display: flex; flex-wrap: wrap; align-items: end; gap: 0.75rem; }
-.campaign-step__settings label { flex: 1 1 11rem; min-width: 0; }
+.campaign-steps { display: grid; gap: 0.625rem; }
+.campaign-step__title { display: flex; align-items: center; gap: 0.5rem; min-height: 1.625rem; color: var(--on-surface-variant); font-size: 0.6875rem; font-weight: 600; }
+.campaign-step__title button { margin-left: auto; }
+.campaign-step__title button:hover:not(:disabled) { background: color-mix(in srgb, var(--error-color) 10%, transparent); color: var(--error-color); }
+.campaign-step__number { display: grid; place-items: center; width: 1.25rem; height: 1.25rem; border-radius: 50%; background: color-mix(in srgb, var(--primary-color) 15%, transparent); color: var(--primary-color); font-weight: 700; }
+.campaign-step__settings { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.75rem; }
+@media (max-width: 40rem) { .campaign-step__settings { grid-template-columns: minmax(0, 1fr); } }
 .campaign-step:has(option[value="DM"]:checked) .campaign-step__channel { display: none; }
-[data-rows]:not(:has(.campaign-step ~ .campaign-step)) .campaign-step [data-removes] { visibility: hidden; }
+[data-rows]:not(:has(.campaign-step ~ .campaign-step)) .campaign-step [data-removes] { display: none; }
+.campaign-audience:empty { display: none; }
+.campaign-audience p { padding: 0.5rem 0.75rem; border-radius: 0.5rem; background: var(--surface-container); color: var(--on-surface-variant); font-size: 0.75rem; }
+.campaign-audience b { color: var(--on-surface); font-weight: 600; }
 .campaign-limits { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr)); gap: 0.75rem; }

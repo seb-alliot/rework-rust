@@ -1,0 +1,265 @@
+{# `channel_health`: a `HealthPage` of `pages/dashboard/configuration/channel_health.rs`.
+   What the tabs and the buttons change: shown in its page, and alone when htmx asks. #}
+{% set page = channel_health %}{% set text = page.text %}
+<div class="stack" id="channel-health" data-page-part>
+    {% if page.is_off %}
+        {{ <module_off title={text.mp_module_off_title} action={text.nav_modules} modules={page.modules} /> }}
+    {% elif not page.is_answered %}
+        {% <section_card flush={true}> %}{{ <empty_state title={text.channel_health_err_load} icon="activity" /> }}{% </section_card> %}
+    {% else %}
+        <div hx-boost="true" hx-target="#channel-health" hx-swap="outerHTML show:none">{{ <page_tabs label={text.channel_health_page_title} tabs={page.tabs} /> }}</div>
+        {% if page.presets %}
+            {% set presets = page.presets %}
+            {# Of all the buttons of the tab: `form` in each. #}
+            <form id="health-preset-form"
+                  method="post"
+                  action="{{ presets.action }}"
+                  hx-post="{{ presets.action }}"
+                  hx-target="#channel-health"
+                  hx-swap="outerHTML show:none"
+                  hx-disabled-elt="#channel-health button:not([disabled])"
+                  hidden>{% form.presets.runique_form %}{% form.presets.csrf_token %}</form>
+            <div class="health-intro">
+                <h2>{{ text.ch_presets_title }}</h2>
+                <p>{{ text.health_presets_desc }}</p>
+            </div>
+            {% if not page.presets.is_on %}{{ <callout text={text.ch_presets_module_off} /> }}{% endif %}
+            <ul class="health-presets" hx-boost="true" hx-target="#channel-health" hx-swap="outerHTML show:none">
+                {% for card in page.presets.cards %}
+                    <li class="health-preset{% if card.is_current %} health-preset--current{% endif %}">
+                        <header>
+                            {{ <icon name={card.icon} size={18} /> }}
+                            <h3>{{ card.name }}</h3>
+                            {% if card.is_current %}
+                                {{ <badge label={text.ch_presets_active} tone="success" /> }}
+                            {% elif card.is_advised %}
+                                {{ <badge label={text.ch_presets_recommended} tone="primary" /> }}
+                            {% endif %}
+                        </header>
+                        <p>{{ card.description }}</p>
+                        {% if card.tiles %}
+                            <dl>
+                                <div>
+                                    <dt>{{ text.ch_presets_tile_period }}</dt>
+                                    <dd>
+                                        {{ card.tiles.period }}
+                                    </dd>
+                                </div>
+                                <div>
+                                    <dt>{{ text.ch_presets_tile_overload }}</dt>
+                                    <dd>
+                                        ≥ {{ card.tiles.overload }}
+                                    </dd>
+                                </div>
+                                <div>
+                                    <dt>{{ text.ch_presets_tile_underused }}</dt>
+                                    <dd>
+                                        ≤ {{ card.tiles.underused }}
+                                    </dd>
+                                </div>
+                                <div>
+                                    <dt>{{ text.ch_presets_tile_dead }}</dt>
+                                    <dd>
+                                        ≤ {{ card.tiles.dead }}
+                                    </dd>
+                                </div>
+                            </dl>
+                            <small>{{ card.tiles.users }}</small>
+                        {% endif %}
+                        {% if card.preset %}
+                            <button class="btn btn-secondary btn-sm"
+                                    type="submit"
+                                    form="health-preset-form"
+                                    name="preset"
+                                    value="{{ card.preset }}"
+                                    {% if card.is_current %}disabled{% endif %}>{{ text.mc_apply }}</button>
+                        {% else %}
+                            {{ <button label={text.channel_health_config_heading} href={card.detail} variant="ghost" size="sm" icon="arrow-right" /> }}
+                        {% endif %}
+                    </li>
+                {% endfor %}
+            </ul>
+            <p class="field__hint">{{ text.ch_presets_scope_note }}</p>
+        {% elif page.overview %}
+            {% set overview = page.overview %}
+            {# Of all the buttons of the tab: `form` in each. #}
+            <form id="health-channel-form"
+                  method="post"
+                  action="{{ overview.action }}"
+                  hx-post="{{ overview.action }}"
+                  hx-target="#channel-health"
+                  hx-swap="outerHTML show:none"
+                  hx-disabled-elt="#channel-health button:not([disabled])"
+                  data-asks-bot
+                  hidden>{% form.overview.runique_form %}{% form.overview.csrf_token %}</form>
+            {% if not overview.is_on %}
+                {% <section_card flush={true}> %}{% <empty_state
+                    title={text.channel_health_monitor_disabled_title}
+                    description={text.channel_health_monitor_disabled_desc}
+                    icon="activity"
+                > %}<div hx-boost="true" hx-target="#channel-health" hx-swap="outerHTML show:none">{{ <button
+                    label={text.channel_health_enable_monitor_btn}
+                    href={overview.config}
+                    variant="primary"
+                    size="sm"
+                /> }}</div>{% </empty_state> %}{% </section_card> %}
+            {% elif overview.channels is not none %}
+                <div class="health-counts">
+                    {% for state in overview.counts %}
+                        {{ <stat label={state.label} value={state.count} icon={state.icon} tone={state.tone} /> }}
+                    {% endfor %}
+                </div>
+                {% <section_card title={text.channel_health_all_channels_heading} icon="hash" flush={true}> %}
+                <div class="table-scroll">
+                    <table class="table">
+                        <thead>
+                            <tr>
+                                <th>{{ text.channel_health_th_channel }}</th>
+                                <th>{{ text.channel_health_th_status }}</th>
+                                <th>{{ text.channel_health_th_msg_day }}</th>
+                                <th>{{ text.channel_health_th_users }}</th>
+                                <th>{{ text.channel_health_th_total_msgs }}</th>
+                                <th>{{ text.channel_health_th_trend }}</th>
+                                <th>{{ text.channel_health_th_confidence }}</th>
+                                <th>{{ text.channel_health_th_actions }}</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for channel in overview.channels %}
+                                <tr>
+                                    <th scope="row">
+                                        <span class="health-channel">{{ <sheet_link name={"#" ~ channel.name} href={channel.sheet} title={text.channel_health_open_details} /> }}</span>
+                                    </th>
+                                    <td>
+                                        {{ <badge label={channel.state} tone={channel.tone} /> }}
+                                    </td>
+                                    <td>{{ channel.a_day }}</td>
+                                    <td>{{ channel.users }}</td>
+                                    <td>{{ channel.messages }}</td>
+                                    <td>
+                                        {{ <icon name={channel.trend} /> }}
+                                    </td>
+                                    <td>{{ channel.confidence }}</td>
+                                    <td>
+                                        {% if channel.may_split or channel.may_archive %}
+                                            {% set action = text.channel_health_action_archive %}
+                                            {% if channel.may_split %}
+                                                {% set action = text.channel_health_action_split %}
+                                            {% endif %}
+                                            <button class="btn btn-secondary btn-sm"
+                                                    type="submit"
+                                                    form="health-channel-form"
+                                                    formaction="{{ overview.action }}/{% if channel.may_split %}split{% else %}archive{% endif %}"
+                                                    name="channel_id"
+                                                    value="{{ channel.id }}"
+                                                    data-confirms-label="{{ action }}"
+                                                    data-confirms="{{ action }} : #{{ channel.name }} ?">{{ action }}</button>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% </section_card> %}
+            {% else %}
+                {% if overview.has_failed %}{{ <callout text={text.channel_health_err_analysis} level="danger" /> }}{% endif %}
+                {% <section_card flush={true}> %}{% <empty_state
+                    title={text.channel_health_no_analysis_title}
+                    description={text.channel_health_no_analysis_desc}
+                    icon="bar-chart"
+                > %}<div hx-boost="true" hx-target="#channel-health" hx-swap="outerHTML show:none">{{ <button
+                    label={text.channel_health_run_analysis_btn}
+                    href={page.analyse}
+                    variant="primary"
+                    icon="refresh-cw"
+                    size="sm"
+                /> }}</div>{% </empty_state> %}{% </section_card> %}
+            {% endif %}
+        {% elif page.alerts %}
+            {% set alerts = page.alerts %}
+            {# Of all the buttons of the tab: `form` in each. #}
+            <form id="health-alert-form"
+                  method="post"
+                  action="{{ alerts.action }}"
+                  hx-post="{{ alerts.action }}"
+                  hx-target="#channel-health"
+                  hx-swap="outerHTML show:none"
+                  hx-disabled-elt="#channel-health button:not([disabled])"
+                  hidden>{% form.alerts.runique_form %}{% form.alerts.csrf_token %}</form>
+            {% if not alerts.pending and not alerts.history %}
+                {% <section_card flush={true}> %}{{ <empty_state
+                    title={text.channel_health_no_alerts_title}
+                    description={text.channel_health_no_alerts_desc}
+                    icon="check-circle"
+                /> }}{% </section_card> %}
+            {% endif %}
+            {% if alerts.pending %}
+                {% <section_card title={alerts.title} icon="bell"> %}
+                <ul class="health-alerts">
+                    {% for alert in alerts.pending %}
+                        <li>
+                            <header>
+                                <b>{{ alert.kind }}</b>{{ <badge label={alert.confidence} tone="primary" /> }}
+                                </header>
+                                <span class="health-channel">{{ <sheet_link name={"#" ~ alert.channel} href={alert.sheet} title={text.channel_health_open_details} /> }}</span>
+                                {% if alert.reason %}<p>{{ alert.reason }}</p>{% endif %}
+                                <p class="health-alerts__facts">
+                                    {% for fact in alert.facts %}<span>{{ fact }}</span>{% endfor %}
+                                </p>
+                                <footer>
+                                    <button class="btn btn-primary btn-sm"
+                                            type="submit"
+                                            form="health-alert-form"
+                                            formaction="{{ alerts.action }}/{{ alert.id }}"
+                                            name="action"
+                                            value="APPLIED">{{ text.channel_health_alert_apply }}</button>
+                                    <button class="btn btn-ghost btn-sm"
+                                            type="submit"
+                                            form="health-alert-form"
+                                            formaction="{{ alerts.action }}/{{ alert.id }}"
+                                            name="action"
+                                            value="DISMISSED">{{ text.channel_health_alert_dismiss }}</button>
+                                </footer>
+                            </li>
+                        {% endfor %}
+                    </ul>
+                    {% </section_card> %}
+                {% endif %}
+                {% if alerts.history %}
+                    {% <section_card title={text.channel_health_history_heading} icon="clock" flush={true}> %}
+                    <div class="table-scroll">
+                        <table class="table">
+                            <thead>
+                                <tr>
+                                    <th>{{ text.channel_health_th_date }}</th>
+                                    <th>{{ text.channel_health_th_channel }}</th>
+                                    <th>{{ text.channel_health_th_type }}</th>
+                                    <th>{{ text.channel_health_th_status }}</th>
+                                    <th>{{ text.channel_health_th_confidence }}</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for alert in alerts.history %}
+                                    <tr>
+                                        <td>{{ alert.date }}</td>
+                                        <td>
+                                            <span class="health-channel">{{ <sheet_link name={"#" ~ alert.channel} href={alert.sheet} title={text.channel_health_open_details} /> }}</span>
+                                        </td>
+                                        <td>{{ alert.kind }}</td>
+                                        <td>
+                                            {{ <badge label={alert.status} tone={alert.tone} /> }}
+                                        </td>
+                                        <td>{{ alert.confidence }}</td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    {% </section_card> %}
+                {% endif %}
+            {% elif health_form is defined %}
+                {% include "pages/dashboard/configuration/_channel_health_form.html" %}
+            {% endif %}
+    {% endif %}
+</div>

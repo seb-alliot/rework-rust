@@ -1,7 +1,9 @@
 //! `/dashboard/{guild_id}/ticket-reviews`: what the members think of the
 //! support, for who doesn't have the Tickets page. The Satisfaction tab of the
 //! tickets shows the same.
-use runique::{axum::extract::rejection::QueryRejection, prelude::*};
+use runique::{
+    axum::extract::rejection::QueryRejection, http::request::Request as Page, prelude::*,
+};
 
 use crate::common::{format::is_discord_id, response::Failure};
 use crate::guild::tickets::satisfaction;
@@ -10,8 +12,9 @@ use crate::pages::dashboard::{
     shared::{
         charts::{Chart, Kind, Plot, Series},
         form_choices::{Select, SelectOption},
+        htmx_forms::is_from_htmx,
         measures::{Change, MetricTab, PageTab},
-        member_visit::Visit,
+        member_visit::{Visit, render_page},
         page_links::link_to,
         route_answers::{query_in, read_answer},
         shown_members::MemberFiles,
@@ -22,6 +25,8 @@ use crate::pages::dashboard::{
 };
 
 const TEMPLATE: &str = "pages/dashboard/general/ticket_reviews.html";
+/// What its filters change, for htmx.
+const PART: &str = "pages/dashboard/general/_ticket_reviews_content.html";
 const PATH: &str = "/ticket-reviews";
 /// The reviews of a page.
 const PAGE_SIZE: u32 = 15;
@@ -188,6 +193,8 @@ pub struct ReviewsPage {
     is_empty: bool,
     /// `None` when the bot doesn't answer.
     content: Option<Content>,
+    /// The address without any filter.
+    here: String,
     text: Texts,
 }
 
@@ -277,6 +284,7 @@ pub async fn ticket_reviews(
     Extension(engine): Extension<AEngine>,
     asked: Result<Query<Asked>, QueryRejection>,
     visit: Visit,
+    request: Page,
 ) -> Result<Response, Failure> {
     let Query(asked) = asked.unwrap_or_default();
     let (shell, page) = tokio::join!(
@@ -286,7 +294,12 @@ pub async fn ticket_reviews(
     let Some((shell, _)) = shell? else {
         return Ok(StatusCode::NOT_FOUND.into_response());
     };
-    Ok(visit.show(TEMPLATE, &shell, "reviews", &page).await)
+    let (template, shell) = if is_from_htmx(&request.headers) {
+        (PART, None)
+    } else {
+        (TEMPLATE, Some(&shell))
+    };
+    Ok(render_page(request, template, shell, "reviews", &page))
 }
 
 /// The reviews, at `path`; their authors lead to their file when `files` is
@@ -470,6 +483,7 @@ impl Links<'_> {
                     .map(|staff| self.staff_card(staff))
                     .collect(),
             }),
+            here: link_to(self.guild_id, self.path),
             text: texts(TEXTS),
         }
     }

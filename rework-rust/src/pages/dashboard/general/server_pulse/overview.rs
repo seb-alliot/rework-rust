@@ -1,6 +1,5 @@
 //! The score of the last full day, why it is there, how it moved, and what the
 //! day was made of.
-use runique::prelude::serde_json::json;
 use runique::prelude::*;
 
 use super::{
@@ -446,8 +445,6 @@ struct WatchForm {
     drop: &'static str,
     channels: Vec<Choice>,
     staff: Vec<Choice>,
-    /// The fields of the rule that aren't asked.
-    rule: String,
 }
 
 #[derive(Serialize)]
@@ -498,15 +495,6 @@ impl Watch {
 
 impl WatchForm {
     fn with(channels: Vec<Choice>, staff: Vec<Choice>) -> Self {
-        let rule = json!({
-            "name": text("pulse_watch_rule_name"),
-            "metric": "pulseScore",
-            "condition": "drop_pct",
-            "window": "day",
-            "channelId": null,
-            "enabled": true,
-            "cooldownHours": 24,
-        });
         Self {
             drops: DROPS
                 .into_iter()
@@ -520,7 +508,6 @@ impl WatchForm {
             drop: USUAL_DROP,
             channels,
             staff,
-            rule: rule.to_string(),
         }
     }
 }

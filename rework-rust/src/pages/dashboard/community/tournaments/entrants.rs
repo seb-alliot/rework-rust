@@ -1,6 +1,5 @@
 //! Who plays: the staff adds, renames, replaces and orders the entrants before
 //! the start; then the list is fixed, but for the names and those who leave.
-use runique::prelude::serde_json::json;
 use runique::prelude::*;
 
 use super::{
@@ -16,9 +15,11 @@ const LONGEST_NAME: u32 = 64;
 /// As `components/tournaments/entrants.html` takes it.
 #[derive(Serialize)]
 pub struct EntrantsTab {
+    /// Where their forms are sent.
+    sends: String,
     adds: Option<Adds>,
-    /// Where their order is written, before the start.
-    order: Option<String>,
+    /// Before the start.
+    has_order: bool,
     has_teams: bool,
     /// Something can be changed in a row.
     is_editable: bool,
@@ -29,7 +30,6 @@ pub struct EntrantsTab {
 
 #[derive(Serialize)]
 struct Adds {
-    writes: String,
     /// One name.
     label: String,
     hint: String,
@@ -40,13 +40,15 @@ struct Row {
     id: String,
     seed: String,
     name: String,
+    /// Empty for a name alone.
+    user_id: String,
     avatar_url: String,
     initial: String,
     detail: String,
     is_withdrawn: bool,
     up_label: String,
     down_label: String,
-    /// Opens the dialog that names it or replaces it.
+    /// Opens what names it or replaces it, in its row.
     edit: Option<Write>,
     withdraw: Option<Write>,
     remove: Option<Write>,
@@ -56,7 +58,7 @@ struct Row {
 #[derive(Serialize)]
 struct Team {
     players: Vec<TeamPlayer>,
-    /// Opens the dialog that adds one, while there is room.
+    /// Opens what adds one, while there is room.
     add: Option<Write>,
     code: Option<String>,
 }
@@ -92,8 +94,8 @@ struct Rights {
 }
 
 impl EntrantsTab {
-    /// `api`: that of the tournament.
-    pub fn of(detail: &Detail, api: &str, may_manage: bool) -> Self {
+    /// `address`: where what changes the tournament is sent.
+    pub fn of(detail: &Detail, address: &str, may_manage: bool) -> Self {
         let status = detail.tournament.status;
         let team_size = detail.tournament.team_size;
         let rights = Rights {
@@ -102,7 +104,7 @@ impl EntrantsTab {
             withdraws: may_manage && status.has_started() && detail.draw.is_none(),
         };
         let has_teams = team_size > 1;
-        let api = format!("{api}/entrants");
+        let address = format!("{address}/entrants");
         Self {
             adds: rights.lists.then(|| {
                 let (label, hint) = if has_teams {
@@ -111,31 +113,31 @@ impl EntrantsTab {
                     ("trn_add_name", "trn_add_name_hint")
                 };
                 Adds {
-                    writes: format!("POST {api}"),
                     label: text(label),
                     hint: text(hint),
                 }
             }),
-            order: (rights.lists && detail.entrants.len() > 1).then(|| format!("{api}/order")),
+            has_order: rights.lists && detail.entrants.len() > 1,
             has_teams,
             is_editable: rights.edits || rights.withdraws,
             entrants: detail
                 .entrants
                 .iter()
-                .map(|entrant| Row::of(entrant, team_size, rights, &api))
+                .map(|entrant| Row::of(entrant, team_size, rights, &address))
                 .collect(),
             waiters: (!detail.waiters.is_empty())
-                .then(|| Waiters::of(&detail.waiters, status, rights, &api)),
+                .then(|| Waiters::of(&detail.waiters, status, rights, &address)),
             longest_name: LONGEST_NAME,
+            sends: address,
         }
     }
 }
 
 impl Row {
-    fn of(entrant: &Registered, team_size: i64, rights: Rights, api: &str) -> Self {
+    fn of(entrant: &Registered, team_size: i64, rights: Rights, address: &str) -> Self {
         let name = entrant.name.as_str();
         let named = |text: &str| text_with(text, &[("name", name)]);
-        let api = format!("{api}/{}", entrant.id);
+        let address = format!("{address}/{}", entrant.id);
         let mut detail = if team_size > 1 {
             text_of(
                 "trn_team_players",
@@ -158,6 +160,7 @@ impl Row {
                 seed => seed.to_string(),
             },
             name: name.to_owned(),
+            user_id: entrant.user_id.clone().unwrap_or_default(),
             avatar_url: entrant.avatar_url.clone().unwrap_or_default(),
             initial: initial_of(name),
             detail,
@@ -166,17 +169,12 @@ impl Row {
             down_label: named("trn_entrant_down"),
             edit: rights
                 .edits
-                .then(|| Write::new(named("trn_entrant_edit"), format!("PATCH {api}"))),
+                .then(|| Write::new(named("trn_entrant_edit"), format!("{address}/change"))),
             withdraw: rights.withdraws.then(|| {
-                let writes = format!("PUT {api}/withdrawn");
-                let write = |label: &str| Write {
-                    body: format!(r#"{{"withdrawn": {}}}"#, !entrant.withdrawn),
-                    ..Write::new(text(label), writes)
-                };
                 if entrant.withdrawn {
-                    write("trn_reinstate")
+                    Write::new(text("trn_reinstate"), format!("{address}/reinstate"))
                 } else {
-                    write("trn_withdraw")
+                    Write::new(text("trn_withdraw"), format!("{address}/withdraw"))
                         .asking(
                             &named("trn_withdraw_confirm_title"),
                             &text("trn_withdraw_confirm_desc"),
@@ -186,10 +184,15 @@ impl Row {
             }),
             remove: rights.lists.then(|| Write {
                 confirm_label: text("trn_entrant_remove"),
-                ..Write::new(named("trn_entrant_remove_named"), format!("DELETE {api}")).asking(
+                ..Write::new(
+                    named("trn_entrant_remove_named"),
+                    format!("{address}/remove"),
+                )
+                .asking(
                     &text("trn_entrant_remove_title"),
                     &named("trn_entrant_remove_desc"),
                 )
+                .at_risk()
             }),
             team: (team_size > 1).then(|| Team {
                 players: entrant
@@ -203,7 +206,7 @@ impl Row {
                                     "trn_team_player_remove",
                                     &[("team", name), ("name", &player.name)],
                                 ),
-                                format!("DELETE {api}/members/{}", player.user_id),
+                                format!("{address}/players/{}/remove", player.user_id),
                             )
                         }),
                     })
@@ -211,7 +214,7 @@ impl Row {
                 add: (rights.edits && (entrant.members.len() as i64) < team_size).then(|| {
                     Write::new(
                         text_with("trn_team_player_add", &[("team", name)]),
-                        format!("POST {api}/members"),
+                        format!("{address}/players/add"),
                     )
                 }),
                 code: entrant.team_code.clone().filter(|_| rights.lists),
@@ -221,7 +224,7 @@ impl Row {
 }
 
 impl Waiters {
-    fn of(waiting: &[Player], status: Status, rights: Rights, api: &str) -> Self {
+    fn of(waiting: &[Player], status: Status, rights: Rights, address: &str) -> Self {
         Self {
             title: text_of("trn_waiters_heading", &[("count", waiting.len() as i64)]),
             hint: text(if status.is_open() {
@@ -233,11 +236,10 @@ impl Waiters {
                 .iter()
                 .map(|player| Waiter {
                     name: player.name.clone(),
-                    admit: rights.lists.then(|| Write {
-                        body: json!({ "userId": player.user_id }).to_string(),
-                        ..Write::new(
+                    admit: rights.lists.then(|| {
+                        Write::new(
                             text_with("trn_waiter_admit", &[("name", &player.name)]),
-                            format!("POST {api}"),
+                            format!("{address}/waiting/{}", player.user_id),
                         )
                     }),
                 })

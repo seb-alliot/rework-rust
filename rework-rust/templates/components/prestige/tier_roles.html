@@ -1,14 +1,10 @@
 {# `roles`: a `TierRoles` of `pages/dashboard/leveling/prestige/tier_roles.rs`.
-   None of its fields has a name: `tier_roles.js` and `instant_settings.js`
-   write each change at once, and the part is read again, without the form
-   around it losing its edits. #}
-{% component prestige_tier_roles(roles, api: string, may_manage: bool, text) %}
-<div id="tier-roles"
-     data-live-part
-     data-api="{{ api }}"
-     data-failed="{{ text.prg_save_error }}"
-     data-reasons="{{ roles.reasons | json_encode }}"
-     data-said="{{ roles.said | json_encode }}">
+   Each change is saved as it is made, and the part drawn again without the form
+   of the ladder, around it, losing its edits. The forms of these fields are
+   those of `prestige_tier_role_forms`. #}
+{% component prestige_tier_roles(roles, address: string, may_manage: bool, text) %}
+{% set given = roles.switches.fields %}
+<div id="tier-roles" hx-target="this" hx-swap="outerHTML show:none">
     {% <section_card title={text.prg_section_tier_roles} description={text.prg_tier_roles_hint} icon="shield"> %}
     <div class="stack">
         <div class="field-pair">
@@ -17,8 +13,10 @@
                 <input class="toggle"
                        type="checkbox"
                        role="switch"
-                       data-patches="tierRolesEnabled"
-                       {% if roles.gives %}checked{% endif %}
+                       name="tierRolesEnabled"
+                       value="true"
+                       form="tier-role-switches"
+                       {% if given.tierRolesEnabled.value == "true" %}checked{% endif %}
                        {% if not may_manage %}disabled{% endif %}>
             </label>
             <label class="prestige-switch">
@@ -26,8 +24,10 @@
                 <input class="toggle"
                        type="checkbox"
                        role="switch"
-                       data-patches="tierRolesExclusive"
-                       {% if roles.is_exclusive %}checked{% endif %}
+                       name="tierRolesExclusive"
+                       value="true"
+                       form="tier-role-switches"
+                       {% if given.tierRolesExclusive.value == "true" %}checked{% endif %}
                        {% if not may_manage %}disabled{% endif %}>
             </label>
         </div>
@@ -39,13 +39,9 @@
                         <p>{{ roles.provision_said }}</p>
                     </div>
                     <button class="btn btn-primary btn-sm"
-                            type="button"
-                            data-writes="POST {{ api }}/tier-roles/provision"
-                            data-says-if="created"
-                            data-says="{{ text.prg_roles_created }}"
-                            data-warns-if="!created"
-                            data-warning="{{ text.prg_roles_created_none }}"
-                            data-warning-tone="success"
+                            type="submit"
+                            form="ladder-deeds"
+                            formaction="{{ address }}/echelle/provision"
                             {% if not roles.has_bare_tiers %}disabled{% endif %}>
                         {{ <icon name="sparkles" size={15} /> }}{{ text.prg_roles_provision_action }}
                     </button>
@@ -56,32 +52,17 @@
                         <p>{{ roles.delete_said }}</p>
                     </div>
                     <button class="btn btn-danger btn-sm"
-                            type="button"
-                            data-writes="DELETE {{ api }}/tier-roles"
+                            type="submit"
+                            form="ladder-deeds"
+                            formaction="{{ address }}/echelle/delete"
                             data-confirms-label="{{ text.prg_roles_delete_action }}"
                             data-confirms="{{ roles.delete_asks }}"
-                            data-says-if="!failed"
-                            data-says="{{ text.prg_roles_deleted }}"
-                            data-warns-if="failed"
-                            data-warning="{{ text.prg_roles_deleted_partial }}"
-                            data-warning-tone="success"
+                            data-confirms-tone="danger"
                             {% if not roles.has_linked_roles %}disabled{% endif %}>
                         {{ <icon name="trash-2" size={15} /> }}{{ text.prg_roles_delete_action }}
                     </button>
                 </div>
-                <div data-sync="{{ roles.sync | json_encode }}">
-                    <div>
-                        <b>{{ text.prg_roles_sync_title }}</b>
-                        <p>{{ text.prg_roles_sync_desc }}</p>
-                    </div>
-                    <span class="prestige-progress" data-sync-progress hidden></span>
-                    <button class="btn btn-danger btn-sm" type="button" data-sync-stops hidden>{{ text.prg_roles_sync_stop }}</button>
-                    <button class="btn btn-secondary btn-sm"
-                            type="button"
-                            data-sync-starts
-                            data-asks="{{ roles.sync_asks }}"
-                            hidden>{{ text.prg_roles_sync_action }}</button>
-                </div>
+                {{ <prestige_role_sync sync={roles.sync} asks={roles.sync_asks} address={address} text={text} /> }}
             </div>
         {% endif %}
         <div class="prestige-tiers">
@@ -94,7 +75,8 @@
                         </small>
                     </div>
                     <select class="input"
-                            data-tier="{{ tier.key }}"
+                            name="roleId"
+                            form="tier-role-{{ tier.key }}"
                             aria-label="{{ tier.label }}"
                             {% if not may_manage %}disabled{% endif %}>
                         <option value="">{{ text.prg_ladder_no_role }}</option>
@@ -116,8 +98,8 @@
                             <span>{{ orphan.key }} → {{ orphan.role }}
                                 {% if may_manage %}
                                     <button class="btn btn-ghost btn-sm btn-icon"
-                                            type="button"
-                                            data-unlinks="{{ orphan.key }}"
+                                            type="submit"
+                                            form="tier-role-{{ orphan.key }}"
                                             aria-label="{{ text.prg_roles_orphan_unlink }}"
                                             title="{{ text.prg_roles_orphan_unlink }}">
                                         {{ <icon name="trash-2" size={12} /> }}
@@ -133,3 +115,58 @@
     {% </section_card> %}
 </div>
 {% endcomponent prestige_tier_roles %}
+{# The pass that gives the roles to the members. While it runs, the server is asked
+   how far it went. `sync`: a `Sync` of the same file. #}
+{% component prestige_role_sync(sync, asks: string, address: string, text) %}
+<div {% if sync.is_running %}hx-get="{{ address }}/echelle/sync-progress"
+     hx-trigger="every 3s"
+     hx-target="this"
+     hx-swap="outerHTML show:none"{% endif %}>
+    <div>
+        <b>{{ text.prg_roles_sync_title }}</b>
+        <p>{{ text.prg_roles_sync_desc }}</p>
+    </div>
+    {% if sync.is_running %}
+        <span class="prestige-progress">{{ sync.progress }}</span>
+        <button class="btn btn-danger btn-sm"
+                type="submit"
+                form="ladder-deeds"
+                formaction="{{ address }}/echelle/stop">{{ text.prg_roles_sync_stop }}</button>
+    {% else %}
+        <button class="btn btn-secondary btn-sm"
+                type="submit"
+                form="ladder-deeds"
+                formaction="{{ address }}/echelle/sync"
+                {% if asks %}data-confirms="{{ asks }}"
+                data-confirms-label="{{ text.prg_roles_sync_action }}"
+                data-confirms-tone="warning"{% endif %}>{{ text.prg_roles_sync_action }}</button>
+    {% endif %}
+</div>
+{% endcomponent prestige_role_sync %}
+{# The forms of the fields above: one for the switches, one for each tier. #}
+{% component prestige_tier_role_forms(roles, address: string) %}
+{% set switches = roles.switches %}
+{% set link = roles.link %}
+<form id="tier-role-switches"
+      method="post"
+      action="{{ address }}/echelle/switches"
+      hx-post="{{ address }}/echelle/switches"
+      hx-target="#tier-roles"
+      data-submits-on-change
+      hidden>
+    {% form.switches.runique_form %}
+    {% form.switches.csrf_token %}
+</form>
+{% for tier in roles.linkable %}
+    <form id="tier-role-{{ tier[0] }}"
+          method="post"
+          action="{{ address }}/echelle/roles/{{ tier[1] }}"
+          hx-post="{{ address }}/echelle/roles/{{ tier[1] }}"
+          hx-target="#tier-roles"
+          data-submits-on-change
+          hidden>
+        {% form.link.runique_form %}
+        {% form.link.csrf_token %}
+    </form>
+{% endfor %}
+{% endcomponent prestige_tier_role_forms %}

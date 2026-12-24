@@ -19,6 +19,8 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
                     .col(ColumnDef::new(Alias::new("roleIds")).array(ColumnType::Text).null().default("{}"))
                     .col(ColumnDef::new(Alias::new("reason")).string().null())
                     .col(ColumnDef::new(Alias::new("releaseAt")).date_time().null())
+                    .col(ColumnDef::new(Alias::new("nickLocked")).boolean().not_null().default(false))
+                    .col(ColumnDef::new(Alias::new("nickBefore")).string().null())
                     .col(ColumnDef::new(Alias::new("createdAt")).date_time().not_null().default(Expr::current_timestamp()))
                     .primary_key(Index::create().col(Alias::new("guildId")).col(Alias::new("userId")))
                     .to_owned()

@@ -1,8 +1,8 @@
 {# A row of the inbox. `notification`: a `Notification` of
-   `pages/dashboard/general/notifications.rs`. Its
-   buttons are declared for `js/shared/declared_actions.js`. #}
-{% component notification(notification, text) %}
-{% set address = "/api/dashboard/notifications/" ~ notification.id %}
+   `pages/dashboard/general/notifications.rs`. Its buttons send the form `inbox-deeds` of
+   the page. #}
+{% component notification(notification, here: string, text) %}
+{% set address = here ~ "/" ~ notification.id %}
 <li class="notification{% if notification.is_read %} notification--read{% endif %}"
     data-notification="{{ notification.id }}">
     <span class="notification__icon notification__icon--{{ notification.tone }}">{{ <icon name={notification.icon} size={15} /> }}</span>
@@ -20,21 +20,17 @@
         <p class="notification__message">{{ notification.message }}</p>
     </div>
     <div class="notification__actions">
-        {% if notification.decision %}
+        {% if notification.asks_decision %}
             <button class="btn btn-primary btn-sm"
-                    type="button"
-                    data-writes="PATCH {{ notification.decision.url }}"
-                    data-body='{"{{ notification.decision.field }}": "APPROVED"}'
-                    data-then="PATCH {{ address }}"
-                    data-then-body='{"archived": true}'>
+                    type="submit"
+                    form="inbox-deeds"
+                    formaction="{{ address }}/approve">
                 {{ <icon name="check" size={15} /> }}{{ text.ntf_qa_approve }}
             </button>
             <button class="btn btn-secondary btn-sm"
-                    type="button"
-                    data-writes="PATCH {{ notification.decision.url }}"
-                    data-body='{"{{ notification.decision.field }}": "REJECTED"}'
-                    data-then="PATCH {{ address }}"
-                    data-then-body='{"archived": true}'>
+                    type="submit"
+                    form="inbox-deeds"
+                    formaction="{{ address }}/reject">
                 {{ <icon name="x" size={15} /> }}{{ text.ntf_qa_reject }}
             </button>
         {% endif %}
@@ -54,9 +50,9 @@
             {% set archive_label = text.ntf_archive %}
         {% endif %}
         <button class="btn btn-ghost btn-sm btn-icon"
-                type="button"
-                data-writes="PATCH {{ address }}"
-                data-body='{"read": {{ not notification.is_read }}}'
+                type="submit"
+                form="inbox-deeds"
+                formaction="{{ address }}/{% if notification.is_read %}unread{% else %}read{% endif %}"
                 title="{{ read_label }}"
                 aria-label="{{ read_label }}">
             {% if notification.is_read %}
@@ -66,16 +62,17 @@
             {% endif %}
         </button>
         <button class="btn btn-ghost btn-sm btn-icon"
-                type="button"
-                data-writes="PATCH {{ address }}"
-                data-body='{"archived": {{ not notification.is_archived }}}'
+                type="submit"
+                form="inbox-deeds"
+                formaction="{{ address }}/{% if notification.is_archived %}restore{% else %}archive{% endif %}"
                 title="{{ archive_label }}"
                 aria-label="{{ archive_label }}">
             {{ <icon name="archive" size={15} /> }}
         </button>
         <button class="btn btn-ghost btn-sm btn-icon"
-                type="button"
-                data-writes="DELETE {{ address }}"
+                type="submit"
+                form="inbox-deeds"
+                formaction="{{ address }}/delete"
                 title="{{ text.ntf_delete }}"
                 aria-label="{{ text.ntf_delete }}">
             {{ <icon name="trash-2" size={15} /> }}

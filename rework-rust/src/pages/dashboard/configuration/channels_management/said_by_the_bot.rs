@@ -1,6 +1,12 @@
 //! What the bot answers with a code when it refuses a setting of the page, or
 //! saves it otherwise than asked, in the member's language.
-use crate::pages::dashboard::shared::translated_texts::{Texts, text};
+use runique::prelude::serde_json::Value;
+
+use crate::bot::relay::Refusal;
+use crate::pages::dashboard::shared::{
+    refusal_texts,
+    translated_texts::{Texts, text, text_with},
+};
 
 const REFUSALS: &[(&str, &str)] = &[
     (
@@ -112,18 +118,61 @@ const NOTICES: &[(&str, &str)] = &[
     ),
 ];
 
-/// Their values, as `{detail}`, stay for the page to fill.
+/// Those `auto_threads.js` finds by itself. Their values, as `{detail}`, stay.
 pub fn refusals() -> Texts {
-    by_code(REFUSALS)
-}
-
-pub fn notices() -> Texts {
-    by_code(NOTICES)
-}
-
-fn by_code(texts: &[(&'static str, &str)]) -> Texts {
-    texts
+    REFUSALS
         .iter()
         .map(|(code, name)| (*code, text(name)))
         .collect()
+}
+
+/// Why the bot refused.
+pub fn why(refusal: Refusal) -> String {
+    let said = [&refusal.code, &refusal.message];
+    let known = said
+        .into_iter()
+        .flatten()
+        .find_map(|said| named(REFUSALS, said));
+    match known {
+        Some(name) => filled(name, refusal.params.as_ref()),
+        None => refusal_texts::why(refusal),
+    }
+}
+
+/// What it saved otherwise than asked, in its `answer`.
+pub fn notices(answer: &Value) -> Option<String> {
+    let notices = answer["notices"].as_array()?;
+    let said: Vec<String> = notices
+        .iter()
+        .filter_map(|notice| {
+            let name = named(NOTICES, notice["code"].as_str()?)?;
+            Some(filled(name, notice.get("params")))
+        })
+        .collect();
+    (!said.is_empty()).then(|| said.join(" "))
+}
+
+fn named(texts: &[(&str, &'static str)], code: &str) -> Option<&'static str> {
+    let known = texts.iter().find(|(known, _)| *known == code);
+    known.map(|(_, name)| *name)
+}
+
+fn filled(name: &str, values: Option<&Value>) -> String {
+    let values: Vec<(&str, String)> = values
+        .and_then(Value::as_object)
+        .into_iter()
+        .flatten()
+        .map(|(name, value)| {
+            let value = match value {
+                Value::String(value) => value.clone(),
+                other => other.to_string(),
+            };
+            (name.as_str(), value)
+        })
+        .collect();
+    let values: Vec<(&str, &str)> = values
+        .iter()
+        .map(|(name, value)| (*name, value.as_str()))
+        .collect();
+    text_with(name, &values)
 }

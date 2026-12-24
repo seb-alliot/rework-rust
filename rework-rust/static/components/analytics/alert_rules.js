@@ -56,8 +56,10 @@ function openDraft() {
   dialog.showModal();
 }
 
-document.querySelectorAll('[data-alert-form]').forEach(follow);
+const followAll = (within) => within.querySelectorAll('[data-alert-form]').forEach(follow);
+followAll(document);
 openDraft();
+document.addEventListener('kotbo:added', ({ target }) => followAll(target));
 // After `dependent_fields.js`, which hides the watched channel first.
 for (const kind of ['input', 'change']) {
   document.addEventListener(kind, ({ target }) => {

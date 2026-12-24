@@ -1,33 +1,31 @@
 {# The form of a list, new or changed. `form`: a `ListForm` of
-   `pages/dashboard/staff/doing_lists/index.rs`. `lists.js` fills it, checks it
-   and says where it is written. #}
-{% component doing_list_form(form, text) %}
+   `pages/dashboard/staff/doing_lists/index.rs`. `lists.js` checks it. #}
+{% component doing_list_form(form, text, @csrf_token: string) %}
 {% set footer -%}
     <button class="btn btn-ghost" type="button" data-closes>{{ text.common_cancel }}</button>
-    <button class="btn btn-primary"
-            type="submit"
-            form="dl-list-form"
-            id="dl-list-submit"
-            data-new="{{ text.dl_form_create }}"
-            data-changed="{{ text.common_save }}">{{ text.dl_form_create }}</button>
+    <button class="btn btn-primary" type="submit" form="dl-list-form">
+        {%- if form.is_new %}{{ text.dl_form_create }}{% else %}{{ text.common_save }}{% endif -%}
+    </button>
 {%- endset %}
-{% <modal id="dl-list-dialog" title={text.dl_form_create_title} close_label={text.common_close} footer={footer}> %}
+{% <modal id="dl-list-dialog" title={form.title} close_label={text.common_close} footer={footer} closes_to={form.closes_to}> %}
 <form class="dl-form"
       id="dl-list-form"
-      data-api="{{ form.api }}"
-      data-page="{{ form.lists }}"
-      data-first-steps="{{ form.first_steps }}"
-      data-title-new="{{ text.dl_form_create_title }}"
-      data-title-changed="{{ text.dl_form_edit_title }}"
+      method="post"
+      action="{{ form.address }}"
+      hx-post="{{ form.address }}"
+      hx-target="#doing-lists"
+      hx-disabled-elt="[form=dl-list-form]"
       data-name-needed="{{ text.dl_form_name_required }}"
       data-key-refused="{{ text.dl_form_key_invalid }}"
-      data-tells-why
       novalidate>
+    <input type="hidden" name="runique_form" value="list">
+    {% csrf %}
     {% <field id="dl-list-name" label={text.dl_form_name} required={true}> %}
     <input class="input"
            id="dl-list-name"
            name="name"
            maxlength="80"
+           value="{{ form.name }}"
            placeholder="{{ text.dl_form_name_ph }}"
            autocomplete="off">
     {% </field> %}
@@ -37,55 +35,63 @@
                id="dl-list-key"
                name="key"
                maxlength="10"
+               value="{{ form.key }}"
                placeholder="BOUT"
                autocomplete="off"
                aria-describedby="dl-list-key-help">
-        <p class="field__hint"
-           id="dl-list-key-help"
-           data-new="{{ text.dl_form_key_hint }}"
-           data-changed="{{ text.dl_form_key_edit_hint }}">{{ text.dl_form_key_hint }}</p>
+        <p class="field__hint" id="dl-list-key-help">
+            {%- if form.is_new %}{{ text.dl_form_key_hint }}{% else %}{{ text.dl_form_key_edit_hint }}{% endif -%}
+        </p>
     </div>
     {% <field
         id="dl-list-description"
         label={text.dl_form_description}
-    > %}<textarea class="input dl-form__description" id="dl-list-description" name="description" maxlength="500"></textarea>{% </field> %}
+    > %}<textarea class="input dl-form__description" id="dl-list-description" name="description" maxlength="500">{{ form.description }}</textarea>{% </field> %}
     <fieldset class="dl-form__modules">
         <legend class="field__label">{{ text.dl_form_modules }}</legend>
         <p class="dl-quiet">{{ text.dl_form_modules_hint }}</p>
         {% for module in form.modules %}
             <label class="dl-tick">
-                <input type="checkbox" name="modules" value="{{ module.value }}">
+                <input type="checkbox"
+                       name="modules"
+                       value="{{ module.value }}"
+                       {% if module.is_linked %}checked{% endif %}>
                 {{ module.label }}
             </label>
         {% endfor %}
     </fieldset>
-    <p class="dl-quiet" id="dl-list-starts">{{ text.dl_form_columns_hint }}</p>
+    {% if form.is_new %}<p class="dl-quiet">{{ text.dl_form_columns_hint }}</p>{% endif %}
     <p class="dl-error" id="dl-list-error" role="alert" hidden></p>
 </form>
 {% </modal> %}
 {% endcomponent doing_list_form %}
-{# The form of a step. `api`: where the list is written. `board.js` fills it
-   and says where it is written. #}
-{% component doing_list_step_form(api: string, text) %}
+{# The form of a step, new or changed. `form`: a `StepForm` of
+   `pages/dashboard/staff/doing_lists/board.rs`. `board.js` checks it. #}
+{% component doing_list_step_form(form, text, @csrf_token: string) %}
 {% set footer -%}
     <button class="btn btn-ghost" type="button" data-closes>{{ text.common_cancel }}</button>
     <button class="btn btn-primary" type="submit" form="dl-step-form">{{ text.common_save }}</button>
 {%- endset %}
-{% <modal id="dl-step-dialog" title={text.dl_column_add} close_label={text.common_close} size="sm" footer={footer}> %}
+{% <modal id="dl-step-dialog" title={form.title} close_label={text.common_close} size="sm" footer={footer} closes_to={form.closes_to}> %}
 <form class="dl-form"
       id="dl-step-form"
-      data-api="{{ api }}/columns"
-      data-title-new="{{ text.dl_column_add }}"
-      data-title-changed="{{ text.dl_column_edit }}"
+      method="post"
+      action="{{ form.address }}"
+      hx-post="{{ form.address }}"
+      hx-target="#dl-board"
+      hx-select="#dl-board"
+      hx-select-oob="#dl-dialogs"
+      hx-disabled-elt="[form=dl-step-form]"
       data-name-needed="{{ text.dl_column_name_required }}"
-      data-changes-parts
-      data-tells-why
       novalidate>
+    <input type="hidden" name="runique_form" value="column">
+    {% csrf %}
     {% <field id="dl-step-name" label={text.dl_column_name} required={true}> %}
     <input class="input"
            id="dl-step-name"
            name="name"
            maxlength="80"
+           value="{{ form.name }}"
            placeholder="{{ text.dl_column_name_ph }}"
            autocomplete="off">
     {% </field> %}
@@ -96,10 +102,11 @@
            type="number"
            min="1"
            max="999"
+           value="{{ form.limit or "" }}"
            aria-describedby="dl-step-limit-help">
     {% </field> %}
     <label class="dl-tick dl-tick--top">
-        <input type="checkbox" name="isDone">
+        <input type="checkbox" name="isDone" {% if form.is_done %}checked{% endif %}>
         <span>{{ text.dl_column_done }}<span class="dl-quiet dl-tick__hint">{{ text.dl_column_done_hint }}</span></span>
     </label>
     <p class="dl-error" id="dl-step-error" role="alert" hidden></p>

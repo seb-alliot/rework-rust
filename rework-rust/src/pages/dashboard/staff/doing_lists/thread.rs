@@ -22,7 +22,7 @@ pub struct Line {
     /// Its author may change it.
     may_change: bool,
     may_remove: bool,
-    /// Where the comment is written.
+    /// Where the comment is written; it is removed under it, at `/delete`.
     address: String,
 }
 

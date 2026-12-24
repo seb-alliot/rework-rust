@@ -1,6 +1,4 @@
-{# `quick_setup`: a `QuickSetupPage` of `pages/dashboard/security/quick_setup.rs`.
-   A level writes the AutoMod filters with the form, and the anti-raid with the
-   part of it that has its own address. #}
+{# `quick_setup`: a `QuickSetupPage` of `pages/dashboard/security/quick_setup.rs`. #}
 {% extends "layouts/dashboard.html" %}
 {% block title %}
     {{ quick_setup.text.nav_security_quick_setup }} · {{ shell.guild.name }}
@@ -22,98 +20,12 @@
             {% if not quick_setup.setup %}
                 <p class="levels__quiet">{{ text.sec_quick_setup_unavailable }}</p>
             {% else %}
-                {% set setup = quick_setup.setup %}
                 <header class="levels__intro">
                     <h2>{{ text.am_presets_title }}</h2>
                     <p>{{ text.am_presets_desc }}</p>
                 </header>
-                <form class="stack"
-                      data-writes="PATCH {{ quick_setup.server }}/automod"
-                      data-says="{{ text.am_toast_saved }}"
-                      data-tells-why
-                      data-guards>
-                    <fieldset class="settings-form preset-cards"
-                              {% if not quick_setup.may_manage %}disabled{% endif %}>
-                        <legend class="sr-only">{{ text.am_presets_title }}</legend>
-                        {% for card in setup.cards %}
-                            <label class="preset-card{% if card.is_active %} preset-card--active{% endif %}">
-                                <input class="sr-only"
-                                       type="radio"
-                                       name="preset"
-                                       value="{{ card.id }}"
-                                       data-unsent
-                                       {% if card.is_active %}checked{% endif %}>
-                                <span class="preset-card__head">
-                                    <span class="preset-card__icon">{{ <icon name={card.icon} size={18} /> }}</span>
-                                    <b>{{ card.name }}</b>
-                                    {% if card.is_active %}
-                                        <span class="preset-card__badge preset-card__badge--active">{{ text.am_presets_active }}</span>
-                                    {% else %}
-                                        <span class="preset-card__badge preset-card__badge--picked">{{ text.am_presets_selected }}</span>
-                                        {% if card.is_recommended %}<span class="preset-card__badge">{{ text.am_presets_recommended }}</span>{% endif %}
-                                    {% endif %}
-                                </span>
-                                <span class="preset-card__text">{{ card.description }}</span>
-                                {{ <level_tiles tiles={card.tiles} text={text} /> }}
-                            </label>
-                        {% endfor %}
-                        <a class="preset-card preset-card--custom{% if setup.custom %} preset-card--active{% endif %}"
-                           href="{{ setup.detail }}">
-                            <span class="preset-card__head">
-                                <span class="preset-card__icon">{{ <icon name="settings" size={18} /> }}</span>
-                                <b>{{ text.am_preset_custom_name }}</b>
-                                {% if setup.custom %}
-                                    <span class="preset-card__badge preset-card__badge--active">{{ text.am_presets_active }}</span>
-                                {% endif %}
-                            </span>
-                            <span class="preset-card__text">{{ text.am_preset_custom_desc }}</span>
-                            {% if setup.custom %}{{ <level_tiles tiles={setup.custom} text={text} /> }}{% endif %}
-                            <span class="preset-card__more">{{ text.am_presets_open_advanced }}{{ <icon name="arrow-right" size={14} /> }}</span>
-                        </a>
-                    </fieldset>
-                    {% for card in setup.cards %}
-                        <fieldset class="settings-form"
-                                  data-when="preset"
-                                  data-is="{{ card.id }}"
-                                  {% if not card.is_active %}hidden disabled{% endif %}>
-                            {% for field in card.filters %}
-                                <input type="hidden" name="{{ field[0] }}" value="{{ field[1] }}" data-json>
-                            {% endfor %}
-                            <fieldset data-also-writes="PATCH {{ quick_setup.server }}/raid-protection">
-                                {% for field in card.raid %}<input type="hidden" name="{{ field[0] }}" value="{{ field[1] }}" data-json>{% endfor %}
-                            </fieldset>
-                        </fieldset>
-                    {% endfor %}
-                    <p class="levels__quiet levels__note">{{ text.am_presets_untouched }}</p>
-                    <div class="save-bar">
-                        {% if quick_setup.may_manage %}
-                            <p data-shown-edited hidden>{{ text.am_presets_save_hint }}</p>
-                            <p class="unless-edited">{{ text.am_presets_already_saved }}</p>
-                            <button class="btn btn-ghost"
-                                    type="button"
-                                    data-reverts
-                                    data-shown-edited
-                                    hidden>{{ text.common_cancel }}</button>
-                            <button class="btn btn-primary"
-                                    type="submit"
-                                    data-needs-edits
-                                    disabled
-                                    title="{{ text.common_reason_no_changes }}">
-                                {{ <icon name="check" size={15} /> }}{{ text.am_presets_save }}
-                            </button>
-                        {% else %}
-                            <p>{{ text.common_reason_no_permission }}</p>
-                        {% endif %}
-                    </div>
-                </form>
+                {% include "pages/dashboard/security/_quick_setup.html" %}
             {% endif %}
         </section>
     {% endif %}
 {% endblock content %}
-{% block scripts %}
-    {% if quick_setup.setup %}
-        <script {% csp %}
-                type="module"
-                src='{% static "components/forms/dependent_fields.js" %}'></script>
-    {% endif %}
-{% endblock scripts %}

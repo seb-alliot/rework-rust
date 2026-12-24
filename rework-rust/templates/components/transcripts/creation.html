@@ -1,0 +1,70 @@
+{# The button that opens the creation of a transcript from the logs, for who may write
+   them. `address`: what answers with `transcript_creation`, its query holding what the
+   caller proposes (a period, a member, a channel). The page holds an `asked_dialog`. #}
+{% component transcript_button(address: string, label: string, variant: string = "secondary", size: string = "md", full: bool = false) %}
+<button class="btn btn-{{ variant }} btn-{{ size }}{% if full %} btn-full{% endif %}"
+        type="button"
+        hx-get="{{ address }}"
+        hx-target="#asked-dialog"
+        hx-swap="innerHTML">{{ <icon name="file-text" size={15} /> }}{{ label }}</button>
+{% endcomponent transcript_button %}
+{# `creation`: `address`, which makes it and answers with its `transcript_viewer`;
+   `title`, `from` and `to`, the instants proposed, none for the last 24 hours;
+   `channels`, `{id, name}`, and `channel`; `member`, `{id, name}` or none. Its times are
+   read in the `zone` sent with them. #}
+{% component transcript_creation(creation, text, token = "") %}
+{% set footer -%}
+    <button class="btn btn-ghost btn-md" type="button" data-closes>{{ text.common_cancel }}</button>
+    <button class="btn btn-primary btn-md" type="submit" form="transcript-creation">{{ <icon name="file-text" size={15} /> }}{{ text.tl_create_submit }}</button>
+{%- endset %}
+{% set sources = [{"value": "moderation", "label": text.tl_src_moderation}, {"value": "server", "label": text.tl_src_server}, {"value": "staff", "label": text.tl_src_staff}, {"value": "custom", "label": text.tl_src_custom}] %}
+{% <modal id="transcript-creation-dialog" title={text.tl_create_title} description={text.tl_create_sub} close_label={text.common_close} size="lg" footer={footer}> %}
+<form class="transcript-form"
+      id="transcript-creation"
+      method="post"
+      action="{{ creation.address }}"
+      hx-post="{{ creation.address }}"
+      hx-target="#asked-dialog"
+      hx-swap="innerHTML"
+      hx-disabled-elt="#transcript-creation-dialog button[type=submit]"
+      data-saved="{{ text.tl_ok_created }}"
+      data-transcript-window>
+    {{ token }}
+    <input type="hidden" name="zone">
+    {% <field id="transcript-title" label={text.tl_title_label}> %}
+    <input class="input" id="transcript-title" name="title" maxlength="120" value="{{ creation.title }}" placeholder="{{ text.tl_title_ph }}">
+    {% </field> %}
+    <fieldset class="transcript-form__sources">
+        <legend class="field__label">{{ text.tl_sources }}</legend>
+        <div class="transcript-chips">
+            {% for source in sources %}
+                <label class="transcript-chip transcript-chip--large"><input class="sr-only" type="checkbox" name="sources" value="{{ source.value }}" checked>{{ source.label }}</label>
+            {% endfor %}
+        </div>
+    </fieldset>
+    <div class="transcript-form__pair">
+        {% <field id="transcript-from" label={text.tl_from}> %}
+        <input class="input" id="transcript-from" type="datetime-local" name="from" data-instant="{{ creation.from }}" data-hours-ago="24" aria-describedby="transcript-window-error" required>
+        <p class="field__error" id="transcript-window-error" data-window-error hidden>{{ text.tl_err_window }}</p>
+        {% </field> %}
+        {% <field id="transcript-to" label={text.tl_to}> %}
+        <input class="input" id="transcript-to" type="datetime-local" name="to" data-instant="{{ creation.to }}" data-hours-ago="0" required>
+        {% </field> %}
+    </div>
+    <div class="transcript-form__pair">
+        {% <field id="transcript-channel" label={text.tl_filter_channel}> %}
+        {{ <searchable_select id="transcript-channel" name="channel" options={creation.channels} value={creation.channel or ""} placeholder={text.tl_filter_any} /> }}
+        {% </field> %}
+        <div {% if creation.member %}data-member-id="{{ creation.member.id }}" data-member-name="{{ creation.member.name }}"{% endif %}>
+            {% <field id="transcript-member" label={text.tl_filter_member}> %}
+            {{ <member_search id="transcript-member" name="member" text={text} placeholder={text.tl_filter_any} /> }}
+            {% </field> %}
+        </div>
+    </div>
+    {% <field id="transcript-types" label={text.tl_filter_types} hint={text.tl_filter_types_hint}> %}
+    <input class="input" id="transcript-types" name="event_types" aria-describedby="transcript-types-help">
+    {% </field> %}
+    <div class="transcript-form__switch"><span>{{ text.tl_include_deleted }}</span>{{ <toggle name="include_deleted" label={text.tl_include_deleted} checked={true} /> }}</div>
+</form>
+{% </modal> %}
+{% endcomponent transcript_creation %}

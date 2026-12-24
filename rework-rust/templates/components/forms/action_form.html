@@ -1,0 +1,32 @@
+{# The form of the buttons that act at once, without anything to fill in: `ActionForm`
+   of `src/formulaires/shared/action_form.rs`, which `check_action` of
+   `pages/dashboard/shared/htmx_forms.rs` reads. The buttons go between its tags, or
+   name it by its `id` when it is `hidden`; each may have its own `formaction`.
+   `address`: where it is sent. With `only_htmx`, the buttons say where without htmx.
+   `asks_bot`: what it sends is handed over to the bot (`swapped_forms.js`).
+   `target`, `select`, `select_oob`, `swap`, `sync`, `includes`, `indicator` and
+   `disables`: the `hx-` attributes of the same names, and `hx-disabled-elt`. `saved`: what to say
+   once it is saved. `changes_sheet`: it is in the sheet of a member.
+   `render_page` of `pages/dashboard/shared/member_visit.rs` gives `action_form`. #}
+{% component action_form(address: string = "", id: string = "", class: string = "", hidden: bool = false, only_htmx: bool = false, asks_bot: bool = false, target: string = "", select: string = "", select_oob: string = "", swap: string = "", sync: string = "", includes: string = "", indicator: string = "", disables: string = "", saved: string = "", changes_sheet: bool = false, @action_form: map) %}
+<form {% if id %}id="{{ id }}"{% endif %}
+      {% if class %}class="{{ class }}"{% endif %}
+      method="post"
+      {% if address and not only_htmx %}action="{{ address }}"{% endif %}
+      {% if address %}hx-post="{{ address }}"{% endif %}
+      {% if target %}hx-target="{{ target }}"{% endif %}
+      {% if select %}hx-select="{{ select }}"{% endif %}
+      {% if select_oob %}hx-select-oob="{{ select_oob }}"{% endif %}
+      {% if swap %}hx-swap="{{ swap }}"{% endif %}
+      {% if sync %}hx-sync="{{ sync }}"{% endif %}
+      {% if includes %}hx-include="{{ includes }}"{% endif %}
+      {% if indicator %}hx-indicator="{{ indicator }}"{% endif %}
+      {% if disables %}hx-disabled-elt="{{ disables }}"{% endif %}
+      {% if saved %}data-saved="{{ saved }}"{% endif %}
+      {% if changes_sheet %}data-changes-sheet{% endif %}
+      {% if asks_bot %}data-asks-bot{% endif %}
+      {% if hidden %}hidden{% endif %}>
+    {% form.action_form.runique_form %}{% form.action_form.csrf_token %}
+    {% if body %}{{ body }}{% endif %}
+</form>
+{% endcomponent action_form %}

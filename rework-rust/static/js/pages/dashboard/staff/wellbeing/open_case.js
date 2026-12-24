@@ -1,10 +1,10 @@
 // A case of the cell, opened: the bot writes down each opening, so its content
 // is asked one case at a time, when the member picks it. It leaves the page
 // after five idle minutes, and stays out of sight while the page is kept
-// discreet, for a shared screen.
-import { asks, notices } from 'kotbo/notices';
-import { send } from 'kotbo/send';
-import { caseOf, cases, redraw, remove, shownCases, showsBin } from './case_list.js';
+// discreet, for a shared screen. Its forms go out by htmx: the server then says
+// what changed (`wb:case-…`), and the case is read again.
+import { notices } from 'kotbo/notices';
+import { caseOf, cases, redraw, refresh, remove, shownCases, showsBin } from './case_list.js';
 import { shownTab } from './shown_tab.js';
 
 const IDLE_BEFORE_LOCK = 5 * 60 * 1000;
@@ -23,7 +23,6 @@ export const text = pane.dataset;
 let opened = null;
 let isLocked = false;
 let isRevealed = false;
-let isBusy = false;
 let lastActivity = Date.now();
 let isDiscreet = true;
 try {
@@ -53,6 +52,8 @@ function hold() {
   }
   const toggle = shown.querySelector('[data-discreet]');
   if (toggle) toggle.checked = isDiscreet;
+  // The forms are written as text until htmx knows them.
+  shown.dispatchEvent(new Event('kotbo:added', { bubbles: true }));
   pane.dispatchEvent(new CustomEvent('wb:case-drawn'));
   pane.dispatchEvent(new CustomEvent('wb:discretion'));
 }
@@ -131,10 +132,12 @@ async function read(id) {
   show('open');
 }
 
-export function open(id) {
+export function open(id, isShown = false) {
   if (id === opened && file()) return;
   opened = id;
-  isRevealed = false;
+  isLocked = false;
+  lastActivity = Date.now();
+  isRevealed = isShown;
   shown.replaceChildren();
   mark();
   show('waits');
@@ -176,53 +179,27 @@ function setDiscreet(value) {
   else pane.dispatchEvent(new CustomEvent('wb:discretion'));
 }
 
-/** Reads the case opened again, after what changed it without `write`. */
+/** Reads the case opened again, after what changed it. */
 export const readAgain = () => read(opened);
 
 /** The address of the case opened, on the bot. */
 export const address = () => `${api}/cases/${encodeURIComponent(opened)}`;
 
-/**
- * One write at a time on the case opened, given its address; `then` follows it,
- * the case read again unless told otherwise.
- */
-export async function write(work, failed = text.updateFailed, then = read) {
-  if (isBusy || !file()) return false;
-  const id = opened;
-  const fields = [...shown.querySelectorAll('button, input, select, textarea')].filter((field) => !field.disabled && !field.matches('[data-discreet]'));
-  isBusy = true;
-  for (const field of fields) field.disabled = true;
-  try {
-    await work(address());
-  } catch (error) {
-    tellWhy(error, failed);
-    return false;
-  } finally {
-    isBusy = false;
-    for (const field of fields) field.disabled = false;
-  }
-  await then(id);
-  return true;
-}
-
-export const change = (patch) => write((address) => send('PATCH', address, patch));
-
 /** The case opened, if any. */
 export const openedCase = () => opened;
 
-let closes;
-/** Closing asks why first, then `close`s for that reason; leaving the question changes nothing. */
-export function askWhyClosed(close) {
-  closes = close;
-  for (const reason of closing.querySelectorAll('[data-reason]')) reason.setAttribute('aria-pressed', String(reason.dataset.reason === 'RESOLVED'));
+/** Closing asks why first; leaving the question changes nothing. `address`: that of the case. */
+export function askWhyClosed(address) {
+  pickReason(closing.querySelector('[data-reason="RESOLVED"]'));
+  closing.querySelector('[type="submit"]').setAttribute('formaction', `${address}/change`);
   closing.showModal();
 }
 
-function pickStatus(code) {
-  if (code === file().dataset.status) return;
-  if (code === 'CLOSED') askWhyClosed((closedReason) => change({ status: 'CLOSED', closedReason }));
-  else change({ status: code });
+function pickReason(picked) {
+  for (const reason of closing.querySelectorAll('[data-reason]')) reason.setAttribute('aria-pressed', String(reason === picked));
+  closing.querySelector('[name="closedReason"]').value = picked.dataset.reason;
 }
+closing?.addEventListener('htmx:beforeRequest', () => closing.close());
 
 const STEPS = {
   reveal() {
@@ -233,24 +210,7 @@ const STEPS = {
   back() {
     delete both.dataset.shows;
   },
-  async delete() {
-    if (!await asks(text.deletes, { tone: 'danger' })) return;
-    write((address) => send('DELETE', address), text.deleteFailed, (id) => {
-      remove(id);
-      leave();
-    });
-  },
-  extend() {
-    write((address) => send('POST', `${address}/extend`));
-  },
-  async 'send-resources'(button) {
-    if (await write((address) => send('POST', `${address}/send-resources`), button.dataset.failed)) notices.success(button.dataset.says);
-  },
-  'close-case'() {
-    const reason = closing.querySelector('[data-reason][aria-pressed="true"]').dataset.reason;
-    closing.close();
-    closes(reason);
-  },
+  'ask-why-closed': () => askWhyClosed(file().dataset.here),
 };
 
 document.addEventListener('click', ({ target }) => {
@@ -263,25 +223,28 @@ document.addEventListener('click', ({ target }) => {
   const linked = target.closest('[data-opens-case]');
   if (linked) return void open(linked.dataset.opensCase);
   const reason = target.closest('#wb-close-case [data-reason]');
-  if (reason) {
-    for (const each of closing.querySelectorAll('[data-reason]')) each.setAttribute('aria-pressed', String(each === reason));
-    return;
-  }
-  const step = target.closest('#wb-file [data-does], #wb-close-case [data-does]');
-  if (step) return void STEPS[step.dataset.does]?.(step);
-  const sets = target.closest('#wb-file [data-sets]');
-  if (sets?.dataset.sets === 'status') return void pickStatus(sets.dataset.code);
-  if (sets && sets.dataset.code !== file().dataset.severity) return void change({ severity: sets.dataset.code });
-  const tag = target.closest('#wb-file [data-tag]');
-  if (tag) {
-    const put = [...shown.querySelectorAll('[data-tag][aria-pressed="true"]')].map((each) => each.dataset.tag);
-    change({ tagIds: put.includes(tag.dataset.tag) ? put.filter((id) => id !== tag.dataset.tag) : [...put, tag.dataset.tag] });
-  }
+  if (reason) return void pickReason(reason);
+  const step = target.closest('#wb-file [data-does]');
+  if (step) STEPS[step.dataset.does]?.();
 });
 
 pane.addEventListener('change', ({ target }) => {
   if (target.matches('[data-discreet]')) setDiscreet(target.checked);
-  else if (target.matches('[data-stage]')) change({ stage: target.value || null });
+});
+
+document.addEventListener('wb:case-removed', ({ detail: { id } }) => {
+  remove(id);
+  if (id === opened) leave();
+});
+
+// A case created, or put back from the bin: the page shows what the server does. Who
+// has just written one still reads it.
+document.addEventListener('wb:case-added', async ({ detail }) => {
+  if (!await refresh()) return;
+  if (!caseOf(detail.id)) return void notices.error(text.hiddenCase);
+  document.getElementById('tab-cases')?.click();
+  open(detail.id, 'fromSignal' in detail);
+  both.dataset.shows = 'file';
 });
 
 // j and k: the next case and the one before; n: a new note; d: discreet or not.

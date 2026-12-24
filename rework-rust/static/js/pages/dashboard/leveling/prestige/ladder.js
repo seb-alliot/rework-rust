@@ -1,11 +1,14 @@
 // The ladder of the prestige, drawn as it is set, and what an absence costs:
 // `components/prestige/ladder.html`. Counted as `ladder_curve.rs` and the bot do.
-import { notices } from 'kotbo/notices';
 import { send } from 'kotbo/send';
 
-const form = document.getElementById('prestige-ladder');
-const { ladder: saved, families, rpPerXp, reactionRp, reactionDailyCap, dailyRpCap, text } = JSON.parse(form.dataset.drawn);
-const savedCurve = JSON.parse(form.dataset.saved);
+/** The form on the page, and what it was drawn with. */
+let form;
+let saved;
+let savedCurve;
+let families;
+let gains;
+let text;
 const LIMITS = { ladderTierCount: [2, 30], ladderBaseRp: [10, 5_000], ladderExponent: [1, 2.5], ladderDivisions: [1, 5] };
 const USUAL = { ladderTierCount: 19, ladderBaseRp: 250, ladderExponent: 1.35, ladderDivisions: 3 };
 const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V'];
@@ -117,6 +120,7 @@ function duration(days) {
 
 /** The first promotion, two tiers on the way, and the top. */
 function drawMilestones(ladder) {
+  const { rpPerXp, reactionRp, reactionDailyCap, dailyRpCap } = gains;
   const earned = held('activity') * XP_BY_MESSAGE * rpPerXp + Math.min(reactionDailyCap, REACTIONS) * reactionRp;
   const byDay = dailyRpCap > 0 ? Math.min(earned, dailyRpCap) : earned;
   const count = ladder.length;
@@ -158,11 +162,12 @@ function decayed(points, days, { isOn, grace, lost, share, floor }) {
   return left;
 }
 
-let offered = saved.map(({ key, name }) => `${key} ${name}`).join('\n');
+const listOf = (ladder) => ladder.map(({ key, name }) => `${key} ${name}`).join('\n');
+let offered;
 
 /** The floors are tiers of the ladder that will be saved. */
 function offerFloors(ladder) {
-  const tiers = ladder.map(({ key, name }) => `${key} ${name}`).join('\n');
+  const tiers = listOf(ladder);
   if (tiers === offered) return;
   offered = tiers;
   const select = form.elements.decayFloorTierKey;
@@ -233,21 +238,32 @@ function draw() {
   drawDecay(preview, applied);
   ask(curve, draw);
 }
-form.addEventListener('input', draw);
-form.addEventListener('change', draw);
-draw();
 
-form.addEventListener('click', async ({ target }) => {
+function start() {
+  const drawn = document.getElementById('prestige-ladder');
+  if (!drawn || drawn === form) return;
+  form = drawn;
+  ({ ladder: saved, curve: savedCurve, families, text, ...gains } = JSON.parse(form.dataset.drawn));
+  offered = listOf(saved);
+  asked = undefined;
+  members = null;
+  form.addEventListener('input', draw);
+  form.addEventListener('change', draw);
+  draw();
+}
+start();
+document.addEventListener('kotbo:added', start);
+
+// What was done with the roles or the decay may have moved the members.
+document.addEventListener('kotbo:replaced', ({ target }) => {
+  if (target.id !== 'tier-roles' || !form.isConnected) return;
+  asked = undefined;
+  ask(edited(), draw);
+});
+
+document.addEventListener('click', ({ target }) => {
   const resets = target.closest('[data-resets]');
-  if (resets) {
-    for (const [name, value] of Object.entries(JSON.parse(resets.dataset.resets))) form.elements[name].value = value;
-    form.elements.ladderTierCount.dispatchEvent(new Event('input', { bubbles: true }));
-  }
-  const previews = target.closest('[data-previews-decay]');
-  if (!previews) return;
-  const report = await fetch(previews.dataset.previewsDecay).then((response) => (response.ok ? response.json() : null)).catch(() => null);
-  if (!report) return notices.error(text.prg_load_error);
-  const said = find('decay-preview');
-  said.textContent = filled('prg_decay_preview', { affected: report.affected, rpLost: report.rpLost });
-  said.hidden = false;
+  if (!resets) return;
+  for (const [name, value] of Object.entries(JSON.parse(resets.dataset.resets))) form.elements[name].value = value;
+  form.elements.ladderTierCount.dispatchEvent(new Event('input', { bubbles: true }));
 });

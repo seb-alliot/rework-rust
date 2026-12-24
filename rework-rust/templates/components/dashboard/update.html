@@ -1,9 +1,14 @@
 {# An announcement of Kotbo. `update`: an `Update` of
-   `pages/dashboard/general/kotbo_updates.rs`. `markdown` cleans the HTML it makes. #}
-{% component update(update, text, guild_id: string) %}
+   `pages/dashboard/general/kotbo_updates.rs`. `markdown` cleans the HTML it makes.
+   A vote or an opinion draws this announcement again, not the opinion being written
+   under another. #}
+{% component update(update, text, here: string, @csrf_token: string) %}
 <article class="section-card update{% if update.is_asked %} update--asked{% endif %}"
          id="update-{{ update.id }}"
-         {% if update.is_asked %}tabindex="-1" autofocus{% endif %}>
+         {% if update.takes_focus %}tabindex="-1" autofocus{% endif %}
+         hx-target="this"
+         hx-select="#update-{{ update.id }}"
+         hx-swap="outerHTML show:none">
     <div class="update__message"
          data-style="--update-color: {{ update.color }};">
         {% if update.thumbnail_url %}
@@ -39,13 +44,23 @@
                     <small>{{ update.poll.closes_at }}</small>
                 {% endif %}
             </h3>
+            <form id="update-vote-{{ update.id }}"
+                  method="post"
+                  action="{{ here }}/{{ update.id }}/vote"
+                  hx-post="{{ here }}/{{ update.id }}/vote"
+                  hx-sync="this:drop"
+                  hidden>
+                <input type="hidden" name="runique_form" value="vote">
+                {% csrf %}
+            </form>
             {% for option in update.poll.options %}
                 <button class="update__option"
-                        type="button"
+                        type="submit"
+                        form="update-vote-{{ update.id }}"
+                        name="optionIndex"
+                        value="{{ loop.index0 }}"
                         aria-pressed="{{ option.is_mine }}"
-                        {% if update.is_closed %}disabled{% endif %}
-                        data-writes="POST /api/dashboard/updates/{{ update.id }}/vote"
-                        data-body='{"optionIndex": {{ loop.index0 }}, "guildId": "{{ guild_id }}"}'>
+                        {% if update.is_closed %}disabled{% endif %}>
                     <i data-style="width: {{ option.percent }}%;"></i>
                     <span>{{ option.label }}
                         {% if option.is_mine %}{{ <badge label={text.upd_poll_your_vote} tone="primary" /> }}{% endif %}
@@ -65,8 +80,12 @@
                 <p class="update__footer">{{ text.upd_feedback_closed }}</p>
             {% else %}
                 <form class="update__feedback"
-                      data-writes="POST /api/dashboard/updates/{{ update.id }}/feedback">
-                    <input type="hidden" name="guildId" value="{{ guild_id }}">
+                      method="post"
+                      action="{{ here }}/{{ update.id }}/feedback"
+                      hx-post="{{ here }}/{{ update.id }}/feedback"
+                      hx-disabled-elt="find button[type=submit]">
+                    <input type="hidden" name="runique_form" value="feedback">
+                    {% csrf %}
                     <textarea class="input"
                               name="content"
                               rows="3"

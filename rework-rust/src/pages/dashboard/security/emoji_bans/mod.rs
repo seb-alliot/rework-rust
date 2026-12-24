@@ -6,25 +6,32 @@ mod texts;
 
 use std::collections::HashSet;
 
-use runique::prelude::serde_json::json;
-use runique::prelude::*;
+use runique::prelude::{serde_json::json, *};
+use runique::{axum::extract::rejection::QueryRejection, http::request::Request as Page};
 
+use super::answers::{check_action, done};
 use super::filter_tabs::{FILTERS, filter_page, filter_tabs};
 use crate::common::{format::is_discord_id, response::Failure};
+use crate::formulaires::automod::{EmojiBan, Picked};
 use crate::guild::access::Own;
 use crate::guild::automod::emoji_bans;
-use crate::pages::dashboard::shared::route_answers::read_answer;
+use crate::pages::dashboard::shared::route_answers::{path_with, read_answer};
 use crate::pages::dashboard::{
     layout::page_frame,
     shared::{
+        htmx_forms::{is_from_htmx, refused, saved, why_refused},
         measures::PageTab,
-        member_visit::Visit,
+        member_visit::{OwnVisit, Visit, render_page},
         page_links::link_to,
         translated_texts::{Texts, text, text_with, texts},
     },
 };
 
 const TEMPLATE: &str = "pages/dashboard/security/emoji_bans.html";
+/// All of the page under its tabs, which htmx replaces.
+const FRAGMENT: &str = "pages/dashboard/security/_emoji_bans.html";
+/// What the templates call the form that adds a rule.
+const NEW_RULE: &str = "new_rule";
 const TAB: &str = "emojis";
 const MODULE: &str = "automod";
 
@@ -40,6 +47,8 @@ const ACTIONS: [(&str, &str); 7] = [
 ];
 /// Those that last a while.
 pub const WITH_DURATION: &str = "TIMEOUT BAN JAIL";
+/// How long the sanction of a new rule lasts, unless it is changed.
+const USUAL_MINUTES: &str = "60";
 
 #[derive(Deserialize, Default)]
 pub struct Asked {
@@ -111,6 +120,10 @@ struct EmojiBansPage {
     is_off: bool,
     modules: String,
     tabs: Vec<PageTab>,
+    /// This page with its search, where its forms are sent.
+    here: String,
+    /// The same without its search: where a rule is taken out.
+    rules: String,
     /// `None` when the bot doesn't answer.
     content: Option<Content>,
     text: Texts,
@@ -138,8 +151,8 @@ struct Action {
 struct ShownServer {
     name: String,
     icon_url: Option<String>,
-    /// What adds it, sent as it is.
-    body: String,
+    /// What adds it: `EmojiBan::PICKED`.
+    picked: String,
     banned: bool,
     kotbo_present: bool,
     /// The address that opens its emojis, or closes them.
@@ -153,7 +166,7 @@ struct ShownServer {
 struct ShownAsset {
     title: String,
     url: String,
-    body: String,
+    picked: String,
     banned: bool,
 }
 
@@ -172,27 +185,134 @@ struct ShownRule {
     /// sanction that doesn't last yet.
     duration: String,
     has_duration: bool,
-    /// What a change sends besides the sanction.
-    body: String,
+    /// What a change sends besides the sanction: `EmojiBan::PICKED`.
+    picked: String,
 }
 
-fn draft(kind: &str, key: &str, name: Option<&str>, icon_url: Option<&str>) -> String {
-    json!({ "kind": kind, "key": key, "name": name, "iconUrl": icon_url }).to_string()
+fn picked(kind: &str, key: &str, name: Option<&str>, icon_url: Option<&str>) -> String {
+    let picked = Picked {
+        kind: kind.to_string(),
+        key: key.to_string(),
+        name: name.map(str::to_string),
+        icon_url: icon_url.map(str::to_string),
+    };
+    json!(picked).to_string()
+}
+
+impl Asked {
+    /// What is searched, and the server whose emojis are opened.
+    fn read(self) -> (String, Option<String>) {
+        let query = self.q.trim().chars().take(100).collect();
+        (
+            query,
+            Some(self.source).filter(|source| is_discord_id(source)),
+        )
+    }
+}
+
+/// The address of the page with this search.
+fn address(guild_id: &str, query: &str, source: Option<&str>) -> String {
+    let mut here = filter_page(guild_id, TAB);
+    if !query.is_empty() {
+        here.push_str(&format!("?q={}", urlencoding::encode(query)));
+        if let Some(source) = source {
+            here.push_str(&format!("&source={source}"));
+        }
+    }
+    here
 }
 
 pub async fn emoji_bans(
     Extension(engine): Extension<AEngine>,
-    Query(asked): Query<Asked>,
+    asked: Result<Query<Asked>, QueryRejection>,
     visit: Visit,
+    request: Page,
 ) -> Result<Response, Failure> {
-    let query = asked.q.trim().chars().take(100).collect::<String>();
-    let source = Some(asked.source).filter(|source| is_discord_id(source));
+    let Query(asked) = asked.unwrap_or_default();
+    show(&engine, &visit, request, asked, None).await
+}
+
+/// Adds what was written or picked, or changes the sanction of a rule.
+pub async fn add_rule(
+    Extension(engine): Extension<AEngine>,
+    asked: Result<Query<Asked>, QueryRejection>,
+    OwnVisit(visit): OwnVisit,
+    request: Page,
+) -> Result<Response, Failure> {
+    emoji_bans::check_write(&engine.db, &visit.member).await?;
+    let Query(asked) = asked.unwrap_or_default();
+    let (query, source) = asked.read();
+    let here = address(visit.guild_id(), &query, source.as_deref());
+    let asked = Asked {
+        q: query,
+        source: source.unwrap_or_default(),
+    };
+    let sent =
+        match ValidationForm::try_form(request.form::<EmojiBan>(EmojiBan::NAME), &request).await {
+            Ok(form) => form.into_form(),
+            Err(form) => {
+                let is_written = form.form.fields()[EmojiBan::PICKED].value().is_empty();
+                if is_written {
+                    return show(&engine, &visit, request, asked, Some(form)).await;
+                }
+                return Ok(refused(&request, why_refused(&form.form), &here).await);
+            }
+        };
+    if let Err(why) = sent.write(&engine, &visit.member).await {
+        return Ok(refused(&request, why, &here).await);
+    }
+    if is_from_htmx(&request.headers) {
+        return Ok(saved(show(&engine, &visit, request, asked, None).await?));
+    }
+    Ok(done(&request, Some("eb_saved"), &here).await)
+}
+
+/// Lets members use an emoji, a sticker or those of a server again.
+pub async fn remove_rule(
+    Extension(engine): Extension<AEngine>,
+    asked: Result<Query<Asked>, QueryRejection>,
+    OwnVisit(visit): OwnVisit,
+    request: Page,
+) -> Result<Response, Failure> {
+    let Query(asked) = asked.unwrap_or_default();
+    let here = filter_page(visit.guild_id(), TAB);
+    let rule = path_with("id", request.get_path("rule_id").unwrap_or_default())?;
+    let removed = match check_action(&request).await {
+        Ok(()) => emoji_bans::remove(visit.engine(), Own(visit.member.clone()), rule).await,
+        Err(why) => Err(why),
+    };
+    if let Err(why) = removed {
+        return Ok(refused(&request, why, &here).await);
+    }
+    if is_from_htmx(&request.headers) {
+        return show(&engine, &visit, request, asked, None).await;
+    }
+    Ok(done(&request, None, &here).await)
+}
+
+/// The form that adds a rule, as it opens.
+fn new_rule(request: &Page) -> EmojiBan {
+    let mut form: EmojiBan = request.form(EmojiBan::NAME);
+    form.clear();
+    form.add_value("duration_min", USUAL_MINUTES);
+    form
+}
+
+/// The page, or what is under its tabs for htmx; `sent` is a form refused.
+async fn show(
+    engine: &AEngine,
+    visit: &Visit,
+    mut request: Page,
+    asked: Asked,
+    sent: Option<EmojiBan>,
+) -> Result<Response, Failure> {
+    let (query, source) = asked.read();
     let search_path = format!("/emoji-bans/search?q={}", urlencoding::encode(&query));
     let source_path = source
         .as_ref()
         .map(|source| format!("/emoji-bans/sources/{source}"));
     let (shell, answer, servers, assets) = tokio::join!(
-        page_frame::load(&engine, &visit.member, FILTERS),
+        page_frame::load(engine, &visit.member, FILTERS),
         read_answer::<Answer>(emoji_bans::read(visit.engine(), Own(visit.member.clone()))),
         async {
             if query.is_empty() {
@@ -213,7 +333,6 @@ pub async fn emoji_bans(
     };
     let id = visit.guild_id();
     let may_manage = visit.member.access.can_manage_settings() || state.may_configure(MODULE);
-    let here = filter_page(id, TAB);
     let content = answer.map(|answer| {
         let banned: HashSet<(String, String)> = answer
             .rules
@@ -236,12 +355,12 @@ pub async fn emoji_bans(
                         shown.extend(opened.emojis.into_iter().map(|emoji| ShownAsset {
                             title: format!(":{}:", emoji.name),
                             banned: is_banned("EMOJI", &emoji.id),
-                            body: draft("EMOJI", &emoji.id, Some(&emoji.name), Some(&emoji.url)),
+                            picked: picked("EMOJI", &emoji.id, Some(&emoji.name), Some(&emoji.url)),
                             url: emoji.url,
                         }));
                         shown.extend(opened.stickers.into_iter().map(|sticker| ShownAsset {
                             banned: is_banned("STICKER", &sticker.id),
-                            body: draft(
+                            picked: picked(
                                 "STICKER",
                                 &sticker.id,
                                 Some(&sticker.name),
@@ -251,21 +370,16 @@ pub async fn emoji_bans(
                             url: sticker.url,
                         }));
                     }
-                    let searched = format!("{here}?q={}", urlencoding::encode(&query));
                     ShownServer {
                         banned: is_banned("SOURCE_GUILD", &server.guild_id),
-                        body: draft(
+                        picked: picked(
                             "SOURCE_GUILD",
                             &server.guild_id,
                             Some(&server.name),
                             server.icon_url.as_deref(),
                         ),
                         kotbo_present: server.kotbo_present,
-                        toggle: if is_open {
-                            searched
-                        } else {
-                            format!("{searched}&source={}", server.guild_id)
-                        },
+                        toggle: address(id, &query, (!is_open).then_some(server.guild_id.as_str())),
                         is_open,
                         assets: shown,
                         name: server.name,
@@ -284,13 +398,7 @@ pub async fn emoji_bans(
         let rules = answer.rules.into_iter().map(shown_rule).collect();
         Content {
             may_manage,
-            actions: ACTIONS
-                .into_iter()
-                .map(|(value, label)| Action {
-                    value,
-                    label: text(label),
-                })
-                .collect(),
+            actions: actions(),
             jail_configured: answer.jail_configured,
             query: query.clone(),
             servers,
@@ -302,10 +410,35 @@ pub async fn emoji_bans(
         is_off: state.is_off(MODULE),
         modules: link_to(id, "/modules"),
         tabs: filter_tabs(id, TAB),
+        here: address(id, &query, source.as_deref()),
+        rules: filter_page(id, TAB),
         content,
         text: texts(texts::TEXTS),
     };
-    Ok(visit.show(TEMPLATE, &shell, "emojis", &page).await)
+    let mut form = sent.unwrap_or_else(|| new_rule(&request));
+    let choices = ACTIONS.map(|(value, label)| (value.to_string(), text(label)));
+    let form_fields = form.forms_mut();
+    form_fields.field_choices("action", &text("eb_sanction"), choices.into());
+    for name in ["action", "duration_min", "key"] {
+        form_fields.field_disabled(name, !may_manage);
+    }
+    request.context.insert(NEW_RULE, &form);
+    let (template, shell) = if is_from_htmx(&request.headers) {
+        (FRAGMENT, None)
+    } else {
+        (TEMPLATE, Some(&shell))
+    };
+    Ok(render_page(request, template, shell, "emojis", &page))
+}
+
+fn actions() -> Vec<Action> {
+    ACTIONS
+        .into_iter()
+        .map(|(value, label)| Action {
+            value,
+            label: text(label),
+        })
+        .collect()
 }
 
 fn shown_rule(rule: Rule) -> ShownRule {
@@ -342,7 +475,7 @@ fn shown_rule(rule: Rule) -> ShownRule {
             (false, None) => "60".to_string(),
         },
         has_duration,
-        body: draft(
+        picked: picked(
             &rule.kind,
             &rule.key,
             rule.name.as_deref(),

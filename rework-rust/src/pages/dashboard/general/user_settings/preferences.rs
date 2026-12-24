@@ -4,14 +4,13 @@
 use runique::{prelude::*, utils::aliases::ADb};
 
 use crate::{
-    entities::notification_preference::{Column, Entity},
+    entities::notification_preference::{Column, Entity, Model},
     notifications::CATEGORIES,
     pages::dashboard::shared::translated_texts::{Texts, text, texts},
 };
 
 /// What the script says, or writes in the page.
 const SAID: &[&str] = &[
-    "ntf_prefs_error",
     "us_autosave",
     "us_desktop_notif_desc",
     "us_export_started",
@@ -159,7 +158,7 @@ impl Explained {
 
 /// Where a family of notifications reaches the member.
 #[derive(Serialize)]
-struct Family {
+pub struct Family {
     category: &'static str,
     label: String,
     icon: &'static str,
@@ -168,6 +167,52 @@ struct Family {
     dm: bool,
     /// A daily summary instead of the private messages.
     digest: bool,
+}
+
+/// A family alone, once it is changed.
+#[derive(Serialize)]
+pub struct FamilyRow {
+    family: Family,
+    here: String,
+    text: Texts,
+}
+
+impl FamilyRow {
+    /// `None` for a family that doesn't exist.
+    pub async fn read(
+        db: &ADb,
+        user_id: &str,
+        category: &str,
+        here: String,
+    ) -> Result<Option<Self>, DbErr> {
+        let Some(category) = CATEGORIES.into_iter().find(|known| *known == category) else {
+            return Ok(None);
+        };
+        let saved = Entity::find()
+            .filter(Column::UserId.eq(user_id))
+            .filter(Column::Category.eq(category))
+            .one(db)
+            .await?;
+        Ok(Some(Self {
+            family: Family::of(category, saved.as_ref()),
+            here,
+            text: texts(&["ntf_prefs_dashboard", "ntf_prefs_digest", "ntf_prefs_dm"]),
+        }))
+    }
+}
+
+impl Family {
+    /// Without a line, a family reaches the dashboard and the private messages.
+    fn of(category: &'static str, saved: Option<&Model>) -> Self {
+        Self {
+            category,
+            label: family_label(category),
+            icon: family_icon(category),
+            dashboard: saved.is_none_or(|row| row.dashboard),
+            dm: saved.is_none_or(|row| row.dm),
+            digest: saved.is_some_and(|row| row.digest),
+        }
+    }
 }
 
 /// What `components/user_settings/preferences.html` shows.
@@ -191,17 +236,9 @@ impl Preferences {
             .filter(Column::UserId.eq(user_id))
             .all(db)
             .await?;
-        // Without a line, a family reaches the dashboard and the private messages.
         let families = CATEGORIES.map(|category| {
             let saved = saved.iter().find(|row| row.category == category);
-            Family {
-                category,
-                label: family_label(category),
-                icon: family_icon(category),
-                dashboard: saved.is_none_or(|row| row.dashboard),
-                dm: saved.is_none_or(|row| row.dm),
-                digest: saved.is_some_and(|row| row.digest),
-            }
+            Family::of(category, saved)
         });
         Ok(Self {
             sections: SECTIONS

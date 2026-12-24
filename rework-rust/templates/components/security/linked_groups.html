@@ -1,0 +1,43 @@
+{# The accounts known to be the same person, and which one is the main one. `groups`:
+   a list of `{title, accounts}`, `title` being `da_lg_group` filled; `accounts`: a list
+   of `{id, name, avatar_url, is_primary}`. `address`: it takes the `account` that becomes
+   the main one and answers with this component. `token`: what `set token` captured of
+   the csrf tag. #}
+{% component linked_groups(groups, address: string, may_manage: bool, text, token = "") %}
+<form class="linked-groups"
+      id="linked-groups"
+      method="post"
+      action="{{ address }}"
+      hx-post="{{ address }}"
+      hx-target="this"
+      hx-swap="outerHTML show:none"
+      hx-disabled-elt="find button[type=submit]"
+      data-saved="{{ text.da_lg_done }}"
+      data-page-part>
+    {{ token }}
+    {% for group in groups %}
+        {% <list_group title={group.title}> %}
+        {% for account in group.accounts %}
+            <div class="linked-groups__account">
+                {{ <user
+                    name={account.name}
+                    avatar_url={account.avatar_url or ""}
+                    detail={text.da_lg_primary if account.is_primary else ""}
+                    size="sm"
+                /> }}
+                {% if not account.is_primary %}
+                    <button type="submit"
+                            name="account"
+                            value="{{ account.id }}"
+                            {% if not may_manage %}disabled{% endif %}>
+                        {{ text.da_lg_make_primary }}
+                    </button>
+                {% endif %}
+            </div>
+        {% endfor %}
+        {% </list_group> %}
+    {% else %}
+        <p class="linked-groups__none">{{ text.da_lg_empty }}</p>
+    {% endfor %}
+</form>
+{% endcomponent linked_groups %}

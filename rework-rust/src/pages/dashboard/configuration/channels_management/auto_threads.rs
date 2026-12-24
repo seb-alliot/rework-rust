@@ -1,30 +1,35 @@
 //! The threads the bot opens under new messages: one form for the rules of a
 //! channel. The address says which one is edited (`?config=`).
-use runique::prelude::serde_json::Value;
+use runique::prelude::serde_json::{Map, Value, from_value, json};
 use runique::prelude::*;
 
 use super::{
-    Asked,
+    Asked, Tab,
     choice_cards::{Card, Described, cards},
+    rows::{RowState, Which, rule_keys},
+    thread_drafts::with_settings,
 };
+use crate::formulaires::channels_management::{LONGEST_RULE, NAMED_BY, WITH_VALUE};
 use crate::guild::access::Own;
-use crate::guild::channels::auto_threads;
+use crate::guild::channels::{
+    auto_threads,
+    thread_drafts::{self, Draft, Making},
+    thread_rows,
+};
 use crate::pages::dashboard::shared::route_answers::read_answer;
-use crate::{
-    common::format::is_discord_id,
-    pages::dashboard::shared::{
-        form_choices::{self, Choice, SelectOption, channel_name, keeping},
-        member_visit::Visit,
-        translated_texts::{text, text_with},
-    },
+use crate::pages::dashboard::shared::{
+    form_choices::{self, Choice, SelectOption, channel_name, keeping},
+    member_visit::Visit,
+    page_links::link_to,
+    translated_texts::{text, text_with},
 };
 
-/// In the address, one that isn't saved yet.
+/// In an address, the one that is started.
 pub const NEW: &str = "new";
 
 /// The limits of the bot (`packages/shared/src/autoThread`).
 #[derive(Serialize)]
-struct Limits {
+pub struct Limits {
     name: u32,
     rules: u32,
     rule: u32,
@@ -38,7 +43,7 @@ struct Limits {
 const LIMITS: Limits = Limits {
     name: 80,
     rules: 5,
-    rule: 100,
+    rule: LONGEST_RULE,
     shortest_delay: 5,
     longest_delay: 3600,
     warning: 500,
@@ -67,12 +72,6 @@ const NAMINGS: [(&str, &str); 5] = [
     ("author_first_line", "at_naming_author_first_line"),
     ("date", "at_naming_date"),
     ("custom", "at_naming_custom"),
-];
-const RULES: [(&str, &str); 4] = [
-    ("template", "at_rule_template"),
-    ("first_line", "at_rule_first_line"),
-    ("embed_title", "at_rule_embed_title"),
-    ("regex", "at_rule_regex"),
 ];
 /// In minutes.
 pub const ARCHIVES: [(i64, &str); 4] = [
@@ -116,20 +115,23 @@ struct Answer {
 #[derive(Clone, Deserialize, Serialize)]
 #[serde(default, rename_all(deserialize = "camelCase"))]
 struct Config {
-    /// `None` until it is saved.
     id: Option<String>,
+    /// Not saved yet: `id` is the one of its draft.
+    #[serde(skip_deserializing)]
+    is_draft: bool,
     channel_id: Option<String>,
     name: String,
     enabled: bool,
     trigger: String,
     conditions: Value,
     naming_mode: String,
-    naming_rules: Option<Vec<NamingRule>>,
+    naming_rules: Option<Vec<Value>>,
     archive_minutes: i64,
     rename_permission: String,
     allow_bots: bool,
     reject_action: String,
-    reject_delay_seconds: i64,
+    /// Left empty in a draft, it stays so until all of it is saved.
+    reject_delay_seconds: Value,
     reject_message: Option<String>,
     position: i64,
     thread_count: i64,
@@ -140,6 +142,7 @@ impl Default for Config {
     fn default() -> Self {
         Self {
             id: None,
+            is_draft: false,
             channel_id: None,
             name: String::new(),
             enabled: true,
@@ -151,10 +154,22 @@ impl Default for Config {
             rename_permission: "moderators".to_string(),
             allow_bots: false,
             reject_action: "keep".to_string(),
-            reject_delay_seconds: 60,
+            reject_delay_seconds: json!(60),
             reject_message: None,
             position: 0,
             thread_count: 0,
+        }
+    }
+}
+
+impl Config {
+    fn drafted(draft: Draft) -> Self {
+        let config: Option<Self> = with_settings(Map::new(), &draft);
+        Self {
+            id: Some(draft.id),
+            is_draft: true,
+            naming_rules: Some(draft.rows),
+            ..config.unwrap_or_default()
         }
     }
 }
@@ -169,8 +184,9 @@ struct NamingRule {
 
 #[derive(Serialize)]
 pub struct AutoThreads {
-    /// Where a new one is written.
+    /// Where a new one is started, unless too many already are.
     new: String,
+    is_full: bool,
     /// What opens one: `config`, and the panel edited beside.
     picker: Picker,
     /// `None` when the server has none yet.
@@ -189,9 +205,9 @@ pub struct Picker {
 #[derive(Serialize)]
 struct Edited {
     settings: Config,
-    /// Where it is once it is created, copied or deleted.
-    opens: String,
-    leaves: String,
+    /// Where all of them are changed, and what follows: the one shown.
+    list: String,
+    shown: String,
     delete_text: String,
     channels: Vec<Choice>,
     roles: Vec<Choice>,
@@ -201,7 +217,10 @@ struct Edited {
     condition_kinds: Vec<ConditionKind>,
     namings: Vec<SelectOption>,
     rules: Vec<RuleRow>,
-    new_rule: RuleRow,
+    /// Whether they aren't those it was last saved with.
+    has_changed_rows: bool,
+    /// Where one more comes from, and where they are changed.
+    naming: String,
     rules_max: String,
     marks: String,
     archives: Vec<SelectOption>,
@@ -224,8 +243,10 @@ struct ConditionKind {
     asks: &'static str,
 }
 
+/// A rule that names the threads, in a form of its own.
 #[derive(Serialize)]
-struct RuleRow {
+pub struct RuleRow {
+    state: RowState,
     value: String,
     kinds: Vec<SelectOption>,
     has_value: bool,
@@ -241,29 +262,35 @@ struct Tried {
 }
 
 pub async fn load(visit: &Visit, here: &str, asked: &Asked) -> Option<AutoThreads> {
-    let (answer, channels, roles) = tokio::join!(
+    let Extension(engine) = visit.engine();
+    let (answer, channels, roles, drafts) = tokio::join!(
         read_answer::<Answer>(auto_threads::read_configs(
             visit.engine(),
             Own(visit.member.clone())
         )),
         form_choices::text_channels(visit),
         form_choices::roles(visit),
+        thread_drafts::all(&engine, &visit.member, Making::Rules),
     );
     let configs = answer?.configs;
-    let saved: Vec<_> = configs.iter().map(|config| &config.channel_id).collect();
+    let drafts: Vec<Config> = drafts.ok()?.into_iter().map(Config::drafted).collect();
+    let listed_ones = || configs.iter().chain(&drafts);
+    let saved: Vec<_> = listed_ones().map(|config| &config.channel_id).collect();
     let channels = keeping(channels.unwrap_or_default(), &saved, "");
-    let edited = if asked.config.as_deref() == Some(NEW) {
-        Some(Config {
-            name: text("at_default_name"),
-            channel_id: asked.channel.clone().filter(|id| is_discord_id(id)),
-            ..Config::default()
-        })
-    } else {
-        configs
-            .iter()
-            .find(|config| config.id == asked.config)
-            .or(configs.first())
-            .cloned()
+    // The last one started comes back first, unless another one is asked for.
+    let edited = listed_ones()
+        .find(|config| config.id == asked.config)
+        .or(drafts.last())
+        .or(configs.first())
+        .cloned();
+    let has_changed_rows = match edited.as_ref().filter(|config| !config.is_draft) {
+        Some(config) => {
+            let id = config.id.as_deref().unwrap_or_default();
+            let rules = config.naming_rules.as_deref().unwrap_or_default();
+            let changed = thread_rows::have_changed(&engine, visit.guild_id(), id, rules);
+            changed.await.ok()?
+        }
+        None => false,
     };
     let at = Addresses {
         here,
@@ -278,19 +305,49 @@ pub async fn load(visit: &Visit, here: &str, asked: &Asked) -> Option<AutoThread
             picked: edited.as_ref().is_some_and(|edited| edited.id == config.id),
         })
         .collect();
-    if edited.as_ref().is_some_and(|edited| edited.id.is_none()) {
-        options.push(SelectOption::of(NEW, "at_new_config", true));
-    }
+    let named = drafts.iter().map(|draft| (&draft.id, &draft.name));
+    let shown = edited.as_ref().and_then(|edited| edited.id.as_deref());
+    options.extend(draft_options("at_new_config", named, shown));
     Some(AutoThreads {
-        new: at.new_one(
+        is_full: drafts.len() >= thread_drafts::MOST,
+        new: at.start(
+            "rules",
             edited
                 .as_ref()
                 .and_then(|edited| edited.channel_id.as_deref()),
         ),
         picker: at.picker(options),
-        edited: edited
-            .map(|edited| Edited::of(edited, &configs, channels, roles.unwrap_or_default(), &at)),
+        edited: edited.map(|edited| Edited {
+            has_changed_rows,
+            ..Edited::of(edited, &configs, channels, roles.unwrap_or_default(), &at)
+        }),
     })
+}
+
+/// What `reorder` takes once the rules `id` have moved one place among those of
+/// their channel; `None` when they can't.
+pub async fn moved(visit: &Visit, id: &str, goes_up: bool) -> Option<Value> {
+    let read = auto_threads::read_configs(visit.engine(), Own(visit.member.clone()));
+    let mut configs = read_answer::<Answer>(read).await?.configs;
+    configs.sort_by_key(|config| config.position);
+    let mut edited = configs.iter().filter(|each| each.id.as_deref() == Some(id));
+    let channel = edited.next()?.channel_id.clone()?;
+    let mut ids: Vec<String> = configs
+        .into_iter()
+        .filter(|config| config.channel_id.as_ref() == Some(&channel))
+        .filter_map(|config| config.id)
+        .collect();
+    let from = ids.iter().position(|each| each == id)?;
+    let to = if goes_up {
+        from.checked_sub(1)?
+    } else {
+        from + 1
+    };
+    if to >= ids.len() {
+        return None;
+    }
+    ids.swap(from, to);
+    Some(json!({ "channelId": channel, "ids": ids }))
 }
 
 /// How one is named in its list.
@@ -303,6 +360,29 @@ pub fn listed(channel: &Option<String>, name: &str, is_on: bool, channels: &[Cho
     format!("{channel} · {name} · {state}")
 }
 
+/// Those of the drafts, each with its id and its name: told apart once there are
+/// several.
+pub fn draft_options<'a>(
+    new: &str,
+    drafts: impl ExactSizeIterator<Item = (&'a Option<String>, &'a String)>,
+    shown: Option<&str>,
+) -> Vec<SelectOption> {
+    let new = text(new);
+    let is_alone = drafts.len() == 1;
+    let numbered = drafts.enumerate();
+    numbered
+        .map(|(at, (id, name))| SelectOption {
+            value: id.clone().unwrap_or_default(),
+            label: if is_alone {
+                new.clone()
+            } else {
+                format!("{new} {} · {name}", at + 1)
+            },
+            picked: id.as_deref() == shown,
+        })
+        .collect()
+}
+
 /// The addresses of one list, which keep what the other one shows.
 pub struct Addresses<'a> {
     pub here: &'a str,
@@ -311,18 +391,19 @@ pub struct Addresses<'a> {
 }
 
 impl Addresses<'_> {
-    /// `id` may be read in the answer of the bot: `{config.id}`.
-    pub fn of(&self, id: &str) -> String {
-        format!("{}?{}={id}{}", self.here, self.name, self.kept('&'))
+    /// What comes after the address of a page or of a form, for the one of this
+    /// `id`.
+    pub fn shown(&self, id: Option<&str>) -> String {
+        let kept = match self.other {
+            (name, Some(id)) => format!("&{name}={}", urlencoding::encode(id)),
+            _ => String::new(),
+        };
+        format!("?{}={}{kept}", self.name, id.unwrap_or(NEW))
     }
 
-    /// Without one, the first is opened.
-    pub fn first(&self) -> String {
-        format!("{}{}", self.here, self.kept('?'))
-    }
-
-    pub fn new_one(&self, channel: Option<&str>) -> String {
-        let address = self.of(NEW);
+    /// Where a new one is started, in the list at the address `list`.
+    pub fn start(&self, list: &str, channel: Option<&str>) -> String {
+        let address = format!("{}/{list}/{NEW}/start{}", self.here, self.shown(None));
         match channel {
             Some(id) => format!("{address}&channel={id}"),
             None => address,
@@ -334,13 +415,6 @@ impl Addresses<'_> {
             address: self.here.to_string(),
             other: self.other.1.map(str::to_string),
             options,
-        }
-    }
-
-    fn kept(&self, mark: char) -> String {
-        match self.other {
-            (name, Some(id)) => format!("{mark}{name}={}", urlencoding::encode(id)),
-            _ => String::new(),
         }
     }
 }
@@ -361,13 +435,47 @@ pub fn archives(minutes: i64) -> Vec<SelectOption> {
 }
 
 impl RuleRow {
-    fn of(rule: &NamingRule) -> Self {
+    fn of(rule: &Value, state: RowState) -> Self {
+        let rule: NamingRule = from_value(rule.clone()).unwrap_or_default();
         Self {
+            state,
             value: rule.value.clone().unwrap_or_default(),
-            kinds: picked(&RULES, &rule.kind),
-            has_value: matches!(rule.kind.as_str(), "template" | "regex"),
+            kinds: picked(&NAMED_BY, &rule.kind),
+            has_value: WITH_VALUE.contains(&rule.kind.as_str()),
         }
     }
+
+    fn all(rows: &[Value], list: &str) -> Vec<Self> {
+        rows.iter()
+            .zip(rule_keys(rows))
+            .map(|(rule, key)| Self::of(rule, RowState::of(list, &key)))
+            .collect()
+    }
+}
+
+/// Where the rules that name the threads of the configuration `id` are changed.
+pub fn naming_address(visit: &Visit, id: &str) -> String {
+    let here = link_to(visit.guild_id(), &Tab::AutoThread.path());
+    naming_list(&here, id)
+}
+
+fn naming_list(here: &str, id: &str) -> String {
+    format!("{here}/rules/{}/naming", urlencoding::encode(id))
+}
+
+/// What another one starts with.
+pub fn usual_rule() -> Value {
+    json!({ "type": "template", "value": "{displayName}" })
+}
+
+/// One of the rules `rows`, or another, and what it is drawn with.
+pub fn one_rule(list: &str, which: Which, rows: &[Value]) -> (RuleRow, Limits) {
+    let rule = match which {
+        Which::New => RuleRow::of(&usual_rule(), RowState::added(list)),
+        Which::At(at) => RuleRow::all(rows, list).swap_remove(at),
+        Which::Sent(rule, state) => RuleRow::of(&rule, state),
+    };
+    (rule, LIMITS)
 }
 
 impl Edited {
@@ -383,13 +491,14 @@ impl Edited {
             ("channel", "{channel}"),
             ("delay", "{delay}"),
         ];
+        let naming = naming_list(at.here, settings.id.as_deref().unwrap_or_default());
         let role_ids: Vec<_> = roles_of(&settings.conditions)
             .into_iter()
             .map(Some)
             .collect();
         Self {
-            opens: at.of("{config.id}"),
-            leaves: at.first(),
+            list: format!("{}/rules", at.here),
+            shown: at.shown(settings.id.as_deref()),
             delete_text: format!(
                 "{}\n\n{}",
                 text("at_delete_title"),
@@ -408,16 +517,12 @@ impl Edited {
                 })
                 .collect(),
             namings: picked(&NAMINGS, &settings.naming_mode),
-            rules: settings
-                .naming_rules
-                .iter()
-                .flatten()
-                .map(RuleRow::of)
-                .collect(),
-            new_rule: RuleRow::of(&NamingRule {
-                kind: "template".to_string(),
-                value: Some("{displayName}".to_string()),
-            }),
+            rules: RuleRow::all(
+                settings.naming_rules.as_deref().unwrap_or_default(),
+                &naming,
+            ),
+            has_changed_rows: false,
+            naming,
             rules_max: text_with("at_rule_max", &[("max", &LIMITS.rules.to_string())]),
             marks: text_with("at_placeholders", &[("list", MARKS)]),
             archives: archives(settings.archive_minutes),
@@ -454,7 +559,7 @@ fn strings(value: &Value) -> Vec<String> {
 fn order(edited: &Config, configs: &[Config]) -> Vec<Tried> {
     let mut tried: Vec<&Config> = configs
         .iter()
-        .filter(|config| edited.id.is_some() && config.channel_id == edited.channel_id)
+        .filter(|config| !edited.is_draft && config.channel_id == edited.channel_id)
         .collect();
     tried.sort_by_key(|config| config.position);
     tried

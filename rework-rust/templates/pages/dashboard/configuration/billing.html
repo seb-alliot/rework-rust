@@ -18,21 +18,29 @@
     <div class="stack bl-page"
          data-billing
          data-interval="month"
-         data-api="{{ billing.api }}"
-         data-here="{{ billing.here }}"
          {% if billing.checkout %}data-checkout="{{ billing.checkout }}"{% endif %}
          data-opening="{{ text.bill_opening }}"
-         data-no-portal="{{ text.bill_err_portal }}"
-         data-no-checkout="{{ text.bill_err_checkout }}"
          data-cancelled="{{ text.bill_cancelled }}"
          data-copied="{{ text.bill_referral_copied }}"
-         data-transfer-label="{{ text.bill_transfer_confirm_btn }}"
          data-transfer-question="{{ billing.transfer_question }}"
-         data-transfer-done="{{ billing.transfer_done }}"
-         data-transfer-failed="{{ text.bill_transfer_err }}">
+         hx-swap="none">
+        {# Of the buttons: each one opens a page of Stripe. #}
+        {% set checkout = billing.checkout_form %}
+        <form id="bl-checkout"
+              method="post"
+              action="{{ billing.here }}"
+              hx-post="{{ billing.here }}"
+              hx-disabled-elt="[data-billing] button:not([disabled])"
+              data-asks-bot
+              hidden>
+            {% form.checkout.runique_form %}
+            {% form.checkout.csrf_token %}
+            <input type="hidden" name="interval" value="month">
+        </form>
+        {{ <action_form id="bl-portal" address={billing.here ~ "/portal"} disables="[data-billing] button:not([disabled])" asks_bot={true} hidden={true} /> }}
         {% if billing.grown %}
             {% <callout text={billing.grown.body} level="info" title={text.bill_grown_title}> %}
-            <button class="btn btn-primary btn-sm" type="button" data-opens-portal>
+            <button class="btn btn-primary btn-sm" type="submit" form="bl-portal">
                 {{ billing.grown.button }}{{ <icon name="arrow-right" size={14} /> }}
             </button>
             {% </callout> %}
@@ -88,8 +96,9 @@
                                     <a class="btn btn-secondary btn-sm" href="{{ row.href }}">{{ text.bill_all_manage }}</a>
                                 {% elif row.action == "portal" %}
                                     <button class="btn btn-secondary btn-sm"
-                                            type="button"
-                                            data-opens-portal-of="{{ row.guild_id }}">
+                                            type="submit"
+                                            form="bl-portal"
+                                            formaction="{{ billing.here }}/owned/{{ row.guild_id }}/portal">
                                         {{ text.bill_all_manage }}
                                     </button>
                                 {% endif %}
@@ -123,8 +132,8 @@
                     </div>
                     {% if current.has_subscription %}
                         <button class="btn btn-secondary btn-sm bl-manage"
-                                type="button"
-                                data-opens-portal>
+                                type="submit"
+                                form="bl-portal">
                             {{ <icon name="settings" size={16} /> }}<span>{{ text.bill_manage }}</span>
                         </button>
                     {% endif %}
@@ -138,20 +147,36 @@
                                 data-shows-transfer>
                             {{ <icon name="arrow-right" size={16} /> }}{{ text.bill_transfer_button }}
                         </button>
-                        <div class="bl-transfer__form" id="bl-transfer-form" hidden>
+                        {% set moves = billing.transfer_form %}
+                        <form class="bl-transfer__form"
+                              id="bl-transfer-form"
+                              method="post"
+                              action="{{ billing.here }}/transfer"
+                              hx-post="{{ billing.here }}/transfer"
+                              hx-disabled-elt="[data-billing] button:not([disabled])"
+                              data-asks-bot
+                              hidden>
+                            {% form.moves.runique_form %}
+                            {% form.moves.csrf_token %}
                             <label class="bl-transfer__field">
                                 <span>{{ text.bill_transfer_target }}</span>
-                                <select class="input input--sm" data-transfer-target>
+                                <select class="input input--sm" name="target" required data-transfer-target>
                                     <option value="">{{ text.bill_transfer_pick }}</option>
                                     {% for target in current.targets %}
-                                        <option value="{{ target.id }}" data-href="{{ target.href }}">{{ target.name }}</option>
+                                        <option value="{{ target.id }}">{{ target.name }}</option>
                                     {% endfor %}
                                 </select>
                             </label>
-                            <button class="btn btn-primary btn-sm" type="button" data-transfers disabled>
+                            <button class="btn btn-primary btn-sm"
+                                    type="submit"
+                                    data-transfers
+                                    data-confirms-label="{{ text.bill_transfer_confirm_btn }}"
+                                    data-confirms-tone="warning"
+                                    data-confirms="{{ billing.transfer_question }}"
+                                    disabled>
                                 {{ text.bill_transfer_confirm_btn }}
                             </button>
-                        </div>
+                        </form>
                     </div>
                 {% endif %}
             </section>
@@ -164,6 +189,8 @@
                         <p class="bl-quiet">{{ billing.trial }}</p>
                         <input class="input input--sm bl-trial__code"
                                type="text"
+                               name="referral_code"
+                               form="bl-checkout"
                                autocomplete="off"
                                aria-label="{{ text.bill_trial_title }}"
                                placeholder="{{ text.bill_referral_placeholder }}"
@@ -231,14 +258,16 @@
                                rel="noopener noreferrer">{{ offer.label }}</a>
                         {% elif offer.action == "portal" %}
                             <button class="btn btn-secondary bl-offer__action"
-                                    type="button"
-                                    data-opens-portal>
+                                    type="submit"
+                                    form="bl-portal">
                                 <span>{{ offer.label }}</span>
                             </button>
                         {% elif offer.action == "buy" %}
                             <button class="btn btn-primary bl-offer__action"
-                                    type="button"
-                                    data-buys="{{ offer.key }}">
+                                    type="submit"
+                                    form="bl-checkout"
+                                    name="plan"
+                                    value="{{ offer.key }}">
                                 <span class="bl-without-code">{{ offer.label }}</span><span class="bl-with-code">{{ offer.with_code }}</span>
                             </button>
                         {% else %}

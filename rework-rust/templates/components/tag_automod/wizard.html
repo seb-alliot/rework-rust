@@ -1,8 +1,8 @@
 {# The assistant of a rule: a `Wizard` of
-   `pages/dashboard/security/tag_automod/wizard.rs`, opened with the page.
-   `tag_rule_wizard.js` shows its steps one by one, searches the servers,
-   asks the bot who the rule touches and writes what it sends. #}
-{% component tag_rule_wizard(wizard, text, api: string) %}
+   `pages/dashboard/security/tag_automod/wizard.rs`, opened as it is put in the
+   page. `tag_rule_wizard.js` shows its steps one by one; htmx brings the servers
+   (`_tag_servers.html`) and who the rule touches (`_tag_scan.html`). #}
+{% component tag_rule_wizard(wizard, text, cards_form) %}
 {% set footer -%}
     <button class="btn btn-ghost" type="button" data-wizard-back>{{ text.tam_back }}</button>
     <button class="btn btn-ghost" type="button" data-closes data-wizard-cancel>{{ text.tam_cancel }}</button>
@@ -20,6 +20,13 @@
             {{ text.tam_wiz_create }}
         {% endif %}
     </button>
+    {# Clicked by the script as the preview opens. After the other: Enter saves. #}
+    <button type="submit"
+            form="tag-wizard"
+            formaction="{{ wizard.previewed_at }}"
+            formnovalidate
+            hidden
+            data-wizard-preview></button>
 {%- endset %}
 {% <modal
     id="tag-wizard-dialog"
@@ -32,15 +39,22 @@
 > %}
 <form class="stack"
       id="tag-wizard"
-      data-writes="{{ wizard.writes | replace(from=' ', to=' ' ~ api) }}"
-      data-says="{% if wizard.is_edit %}{{ text.tam_wiz_updated }}{% else %}{{ text.tam_wiz_created }}{% endif %}"
-      data-goes-to="{{ wizard.closes_to }}"
-      data-tells-why
-      data-draft="{{ wizard.draft }}"
+      method="post"
+      action="{{ wizard.sent_to }}"
+      hx-post="{{ wizard.sent_to }}"
+      hx-target="#tag-automod"
+      hx-select="#tag-automod"
+      hx-swap="outerHTML show:none"
+      hx-indicator="#tag-preview-part"
+      hx-disabled-elt="#tag-wizard-dialog [data-wizard-save]"
+      data-asks-bot
       data-step="{{ wizard.step }}"
-      data-api="{{ api }}"
-      data-guild="{{ wizard.guild_id }}"
-      {% if not wizard.jail_configured %}data-no-jail{% endif %}>
+      {% if wizard.is_edit %}data-is-edit{% endif %}>
+    {% form.cards_form.runique_form %}{% form.cards_form.csrf_token %}
+    <input type="hidden" name="source" value="{{ wizard.source }}">
+    <input type="hidden"
+           name="isNamed"
+           value="{% if wizard.name %}1{% endif %}">
     <ol class="tam-steps" aria-label="{{ text.tam_wiz_progress }}">
         <li data-step-mark="target">
             <span>1</span>{{ text.tam_wiz_step_target }}
@@ -96,30 +110,37 @@
                 <input class="input"
                        id="tag-search"
                        type="search"
+                       name="q"
                        placeholder="{{ text.tam_wiz_search_ph }}"
-                       data-unsent>
+                       hx-get="{{ wizard.servers }}"
+                       hx-trigger="load, input changed delay:250ms"
+                       hx-include="#tag-target"
+                       hx-target="#tag-servers"
+                       hx-select="#tag-servers"
+                       hx-swap="outerHTML"
+                       hx-sync="this:replace">
             </div>
-            <p class="tam-hint" data-search-said></p>
-            <div class="tam-servers"
-                 role="listbox"
-                 aria-label="{{ text.tam_wiz_search_label }}"
-                 data-search-results></div>
-            <input type="hidden" name="targetGuildId">
-            <input type="hidden" name="targetName">
-            <input type="hidden" name="targetIcon">
+            <div class="stack" id="tag-servers">
+                <p class="tam-hint">{{ text.tam_wiz_searching }}</p>
+            </div>
+            <input type="hidden"
+                   id="tag-target"
+                   name="targetGuildId"
+                   value="{{ wizard.target_id }}">
+            <input type="hidden" name="targetName" value="{{ wizard.target_name }}">
+            <input type="hidden" name="targetIcon" value="{{ wizard.target_icon }}">
         </fieldset>
         <fieldset class="stack tam-part"
                   data-when="targetType"
                   data-is="TEXT"
                   {% if wizard.target_type != "TEXT" %}hidden disabled{% endif %}>
             {% if wizard.is_edit %}
-                <input type="hidden" name="bulk" value="one" data-unsent>
+                <input type="hidden" name="bulk" value="one">
             {% else %}
                 {{ <segmented
                     name="bulk"
                     label={text.tam_wiz_bulk_label}
                     value="one"
-                    unsent={true}
                     options={[{"value": "one", "label": text.tam_wiz_bulk_one}, {"value": "many", "label": text.tam_wiz_bulk_many}]}
                 /> }}
             {% endif %}
@@ -141,10 +162,10 @@
                 <label class="field__label" for="tag-bulk">{{ text.tam_wiz_bulk_field }}</label>
                 <textarea class="input"
                           id="tag-bulk"
+                          name="patterns"
                           rows="4"
                           placeholder="{{ text.tam_wiz_bulk_ph }}"
                           aria-describedby="tag-bulk-said"
-                          data-unsent
                           data-bulk></textarea>
                 <p class="field__hint" id="tag-bulk-said" data-bulk-said></p>
             </div>
@@ -209,8 +230,7 @@
                    type="number"
                    name="durationMin"
                    min="1"
-                   value="{{ wizard.duration }}"
-                   data-number>
+                   value="{{ wizard.duration }}">
             {{ <duration_presets name="durationMin" presets="10 60 360 1440 10080" label={text.tam_wiz_duration} /> }}
             <p class="tam-hint"
                data-when="action"
@@ -220,9 +240,10 @@
         <fieldset class="field tam-part"
                   data-when="action"
                   data-is="ROLE"
-                  {% if wizard.action != "ROLE" %}hidden disabled{% endif %}>
+                  data-stays-sent
+                  {% if wizard.action != "ROLE" %}hidden{% endif %}>
             <label class="field__label" for="roleId">{{ text.tam_wiz_role }}</label>
-            <select class="input" id="roleId" name="roleId" data-or-null>
+            <select class="input" id="roleId" name="roleId">
                 <option value="">{{ text.tam_wiz_role_ph }}</option>
                 {% for role in wizard.roles %}
                     <option value="{{ role.id }}"
@@ -233,7 +254,8 @@
         <fieldset class="field tam-part"
                   data-when="action"
                   data-is="TICKET DM"
-                  {% if wizard.action != "TICKET" and wizard.action != "DM" %}hidden disabled{% endif %}>
+                  data-stays-sent
+                  {% if wizard.action != "TICKET" and wizard.action != "DM" %}hidden{% endif %}>
             <label class="field__label" for="tag-message">
                 <span data-when="action"
                       data-is="TICKET"
@@ -264,7 +286,6 @@
                    role="switch"
                    name="escalate"
                    aria-label="{{ text.tam_wiz_escalate }}"
-                   data-unsent
                    {% if wizard.escalate %}checked{% endif %}>
         </label>
         <fieldset class="tam-row tam-part"
@@ -278,8 +299,10 @@
                        type="number"
                        name="escalateAfterMin"
                        min="1"
-                       value="{% if wizard.escalate_after %}{{ wizard.escalate_after }}{% else %}1440{% endif %}"
-                       data-number>
+                       value="{% if wizard.escalate_after %}{{ wizard.escalate_after }}{% else %}1440{% endif %}">
+                <input type="hidden"
+                       name="escalateDurationMin"
+                       value="{{ wizard.escalate_duration }}">
                 {{ <duration_presets name="escalateAfterMin" presets="60 360 1440 4320" label={text.tam_wiz_escalate_after} /> }}
             </div>
             <div class="field">
@@ -297,7 +320,10 @@
     </fieldset>
 </section>
 <section class="stack" data-wizard-step="preview" hidden>
-    <div data-preview></div>
+    <div id="tag-preview-part">
+        <p class="tam-hint tam-waits">{{ text.tam_wiz_previewing }}</p>
+        <div id="tag-preview"></div>
+    </div>
 </section>
 <section class="stack" data-wizard-step="confirm" hidden>
     <div class="field">
@@ -307,8 +333,7 @@
                name="name"
                value="{{ wizard.name }}"
                maxlength="80"
-               required
-               {% if wizard.name %}data-touched{% endif %}>
+               required>
     </div>
     <p class="tam-summary" data-summary></p>
 </section>

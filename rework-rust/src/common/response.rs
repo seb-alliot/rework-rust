@@ -4,7 +4,7 @@ use runique::translation::t;
 use runique::{axum::http, prelude::*};
 use sea_orm::SqlErr;
 
-use crate::discord::DiscordError;
+use crate::{bot::presence, discord::DiscordError};
 
 pub fn json_error(status: StatusCode, message: &str) -> Response {
     (status, Json(serde_json::json!({ "error": message }))).into_response()
@@ -57,7 +57,13 @@ pub enum Failure {
 }
 
 impl Failure {
+    /// `why`, unless the bot is the cause: a 502 is what a page gives when it couldn't
+    /// read what it needs, and a silent bot then says more than its own words.
     pub fn refused(status: StatusCode, why: &str) -> Self {
+        if status == StatusCode::BAD_GATEWAY && presence::is_silent() {
+            let why = serde_json::json!({ "error": presence::why_refused() });
+            return Self::Refused(status, why);
+        }
         Self::Refused(status, serde_json::json!({ "error": why }))
     }
 }

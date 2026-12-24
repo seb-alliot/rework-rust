@@ -1,0 +1,76 @@
+{# `window`: a `Window` of `pages/dashboard/integrations/staff_servers/mod.rs`, put by htmx
+   in the `asked_dialog` of the page: a server to tie, or two roles to pair. #}
+{% set text = window.text %}
+{% if window.form %}
+    {% set form = window.form %}
+    {% <modal id="staff-dialog" title={text.staff_server_modal_create_title} close_label={text.common_close}> %}
+    <form class="staff-form"
+          method="post"
+          action="{{ form.address }}"
+          hx-post="{{ form.address }}"
+          hx-target="#integration-feedback"
+          hx-swap="innerHTML"
+          hx-disabled-elt="find button[type=submit]"
+          data-asks-bot>
+        <input type="hidden" name="runique_form" value="new_link">
+        {% csrf %}
+        {% <field id="staff-guild" label={text.staff_server_field_staff_guild_id} hint={text.staff_server_hint_bot_present}> %}
+        <input class="input"
+               id="staff-guild"
+               name="staffGuildId"
+               placeholder="Ex: 123456789012345678"
+               aria-describedby="staff-guild-help">
+        {% </field> %}
+        <div>
+            {{ <options id="mode" name="syncMode" label={text.staff_server_field_sync_mode} options={form.modes} /> }}
+            {% for hint in form.mode_hints %}
+                <p class="field__hint"
+                   data-when="syncMode"
+                   data-is="{{ hint.mode }}"
+                   {% if not loop.first %}hidden{% endif %}>{{ hint.text }}</p>
+            {% endfor %}
+        </div>
+        {% <field id="simple-role" label={text.staff_server_field_simple_role}> %}
+        <select class="input" id="simple-role" name="simpleStaffRoleId">
+            <option value="">{{ text.common_none }}</option>
+            {% for role in form.roles %}<option value="{{ role.id }}">{{ role.name }}</option>{% endfor %}
+        </select>
+        {% </field> %}
+        {% <field id="log" label={text.staff_server_field_main_log}> %}
+        <select class="input" id="log" name="mainLogChannelId">
+            <option value="">{{ text.common_none }}</option>
+            {% for channel in form.channels %}<option value="{{ channel.id }}">{{ channel.name }}</option>{% endfor %}
+        </select>
+        {% </field> %}
+        {{ <button label={text.staff_server_link_submit} kind="submit" variant="primary" full={true} /> }}
+    </form>
+    {% </modal> %}
+{% elif window.mapping %}
+    {% set mapping = window.mapping %}
+    {% <modal id="staff-dialog" title={text.staff_server_modal_mapping_title} close_label={text.common_close}> %}
+    <form class="staff-form"
+          method="post"
+          action="{{ mapping.address }}"
+          hx-post="{{ mapping.address }}"
+          hx-target="#integration-feedback"
+          hx-swap="innerHTML"
+          hx-disabled-elt="find button[type=submit]">
+        <input type="hidden" name="runique_form" value="mapping">
+        {% csrf %}
+        {% <field id="main-role" label={text.staff_server_field_main_role}> %}
+        <select class="input" id="main-role" name="mainDiscordRoleId">
+            <option value="">{{ text.common_select }}</option>
+            {% for role in mapping.roles %}<option value="{{ role.id }}">{{ role.name }}</option>{% endfor %}
+        </select>
+        {% </field> %}
+        <p class="staff-form__arrow">{{ <icon name="arrow-down" size={20} /> }}</p>
+        {% <field id="staff-role" label={text.staff_server_field_staff_role_id}> %}
+        <input class="input"
+               id="staff-role"
+               name="staffDiscordRoleId"
+               placeholder="Ex: 123456789012345678">
+        {% </field> %}
+        {{ <button label={text.staff_server_add_mapping_submit} kind="submit" variant="primary" full={true} /> }}
+    </form>
+    {% </modal> %}
+{% endif %}

@@ -1,10 +1,10 @@
 // What the cell does in a case opened: who follows it and when it looks at it
 // again, the referent of the network, the messages to who reported it, its
-// notes, tasks and documents, and its copy to print. Each write goes one at a
-// time through `open_case.js`, which reads the case again after it.
-import { asks, notices } from 'kotbo/notices';
+// notes, tasks and documents, and its copy to print. What it writes is in the
+// forms of the case; here is what stands around them.
+import { notices } from 'kotbo/notices';
 import { send } from 'kotbo/send';
-import { address, askToSignIn, change, pane, readAgain, showPart, shown, tellWhy, text, write } from './open_case.js';
+import { address, askToSignIn, pane, readAgain, showPart, shown, tellWhy, text } from './open_case.js';
 import { print } from './printed_copy.js';
 
 const NOTES_ONLY = 'kotbo:wellbeing:notes-only';
@@ -20,14 +20,6 @@ try {
 const unfolded = { of: null, groups: new Set() };
 
 const caseShown = () => shown.querySelector('[data-file]');
-const twoDigits = (value) => String(value).padStart(2, '0');
-
-/** The day in `days` days, where the member is. */
-function dayIn(days) {
-  const now = new Date();
-  const date = new Date(now.getFullYear(), now.getMonth(), now.getDate() + days);
-  return `${date.getFullYear()}-${twoDigits(date.getMonth() + 1)}-${twoDigits(date.getDate())}`;
-}
 
 /**
  * The notes always show; things done in a row fold into one line until the
@@ -85,7 +77,7 @@ pane.addEventListener('wb:case-drawn', () => {
 });
 
 pane.addEventListener('wb:note-asked', () => {
-  const note = shown.querySelector('[data-note-new] textarea');
+  const note = shown.querySelector('#wb-note-new textarea');
   if (!note) return;
   showPart('tab-timeline');
   note.focus();
@@ -101,10 +93,11 @@ function tellAlso(around) {
   if (!choice.value || told(list).length >= Number(around.dataset.most)) return;
   const member = document.createElement('li');
   member.dataset.toldMember = choice.value;
+  const sent = Object.assign(document.createElement('input'), { type: 'hidden', name: 'notifyUserIds', value: choice.value });
   const remove = Object.assign(document.createElement('button'), { type: 'button', textContent: '×' });
   remove.dataset.does = 'tell-no-more';
   remove.setAttribute('aria-label', around.dataset.removes.replace('{name}', choice.textContent));
-  member.append(choice.textContent, remove);
+  member.append(sent, choice.textContent, remove);
   list.append(member);
   list.hidden = false;
   choice.hidden = true;
@@ -147,7 +140,8 @@ async function printCase() {
   }
   const { item, exportedBy, exportedAt } = answer;
   const language = document.documentElement.lang || undefined;
-  const when = (date) => new Date(date).toLocaleString(language);
+  // In the timezone of the server, as the dates of the page.
+  const when = (date) => new Date(date).toLocaleString(language, { timeZone: printed.dataset.zone });
   print(copy, {
     title: item.title,
     under: printed.dataset.printedUnder,
@@ -168,14 +162,6 @@ async function printCase() {
 
 const STEPS = {
   print: printCase,
-  'referent-give'() {
-    const picked = shown.querySelector('#wb-network-referent').selectedOptions[0];
-    if (!picked.value) return;
-    write((address) => send('PUT', `${address}/network-referent`, { userId: picked.dataset.user, guildId: picked.dataset.guild }));
-  },
-  'referent-clear'() {
-    write((address) => send('PUT', `${address}/network-referent`, { userId: null }));
-  },
   'tell-also': (button) => tellAlso(button.closest('[data-told]')),
   'tell-no-more': (button) => tellNoMore(button.closest('[data-told-member]')),
   'fold-history'() {
@@ -190,34 +176,11 @@ const STEPS = {
   },
   'note-correct': (button) => correct(button.closest('[data-entry]'), true),
   'note-leave': (button) => correct(button.closest('[data-entry]'), false),
-  'note-save'(button) {
-    const note = button.closest('[data-entry]');
-    const content = note.querySelector('[data-note-corrected] textarea').value.trim();
-    if (!content) return;
-    write((address) => send('PATCH', `${address}/notes/${encodeURIComponent(note.dataset.entry)}`, { content }), text.noteFailed);
-  },
-  'task-remove'(button) {
-    const task = button.closest('[data-task]').dataset.task;
-    write((address) => send('DELETE', `${address}/tasks/${encodeURIComponent(task)}`));
-  },
-  'plan-apply'() {
-    const planId = shown.querySelector('#wb-task-plan').value;
-    if (planId) write((address) => send('POST', `${address}/plan`, { planId }));
-  },
-  async 'document-remove'(button) {
-    const held = button.closest('[data-document]').dataset.document;
-    if (!await asks(text.documentRemoves, { tone: 'danger' })) return;
-    write((address) => send('DELETE', `${address}/attachments/${encodeURIComponent(held)}`), text.documentFailed);
-  },
 };
 
 pane.addEventListener('click', ({ target }) => {
   const step = target.closest('[data-does]');
   if (step && STEPS[step.dataset.does]) return void STEPS[step.dataset.does](step);
-  const gives = target.closest('button[data-gives]');
-  if (gives) return void change({ [gives.dataset.gives]: gives.dataset.value || null });
-  const soon = target.closest('[data-review-in]');
-  if (soon) return void change({ reviewAt: dayIn(Number(soon.dataset.reviewIn)) });
   const unfolds = target.closest('[data-unfolds]');
   if (unfolds) {
     unfolded.groups.add(unfolds.dataset.unfolds);
@@ -233,45 +196,21 @@ pane.addEventListener('click', ({ target }) => {
   }
 });
 
-pane.addEventListener('change', ({ target }) => {
-  if (target.matches('select[data-gives]')) {
-    // Picking nobody leaves the case as it is.
-    if (target.value) change({ [target.dataset.gives]: target.value });
-  } else if (target.matches('input[data-gives]')) {
-    change({ [target.dataset.gives]: target.value || null });
-  } else if (target.matches('[data-task-done]')) {
-    const task = target.closest('[data-task]').dataset.task;
-    write((address) => send('PATCH', `${address}/tasks/${encodeURIComponent(task)}`, { done: target.checked }))
-      // Refused: the task stays as it was.
-      .then((isWritten) => { if (!isWritten) target.checked = !target.checked; });
-  }
+// Picking nobody leaves the case as it is.
+pane.addEventListener('change', (event) => {
+  if (event.target.matches('select[name="assigneeId"]') && !event.target.value) event.stopPropagation();
 });
 
-/** What a form of the case sends, or nothing while it only holds spaces. */
-const FORMS = {
-  noteNew(form) {
-    const content = form.elements.content.value.trim();
-    // The bot's reason for refusing a note isn't told: only that it wasn't added.
-    return content && [(address) => send('POST', `${address}/notes`, { content, notifyUserIds: told(form) }).catch(() => { throw new Error('note'); }), text.noteFailed];
-  },
-  reply(form) {
-    const message = form.elements.message.value.trim();
-    return message && [(address) => send('POST', `${address}/reporter-reply`, { message })];
-  },
-  taskNew(form) {
-    const label = form.elements.label.value.trim();
-    return label && [(address) => send('POST', `${address}/tasks`, { label, dueAt: form.elements.dueAt.value || null })];
-  },
-  documentNew(form) {
-    return [(address) => send('POST', `${address}/attachments`, { label: form.elements.label.value.trim(), url: form.elements.url.value.trim() }), text.documentFailed];
-  },
-};
-
+// A text of spaces isn't sent.
 pane.addEventListener('submit', (event) => {
-  const form = event.target;
-  const sends = Object.keys(FORMS).find((name) => name in form.dataset);
-  if (!sends) return;
+  if (![...event.target.elements].some((field) => field.required && !field.value.trim())) return;
   event.preventDefault();
-  const sent = FORMS[sends](form);
-  if (sent) write(...sent);
-});
+  event.stopPropagation();
+}, { capture: true });
+
+// Refused: the task stays as it was.
+for (const type of ['htmx:responseError', 'htmx:sendError']) {
+  pane.addEventListener(type, ({ target }) => {
+    if (target.matches('form') && target.querySelector('[data-task-done]')) target.reset();
+  });
+}

@@ -23,6 +23,8 @@ model! {
     },
     {
         guild_id: text [required],
+        // Guild of the network where the row was created.
+        origin_guild_id: text [nullable],
         kind: choice [enum(SanctionType), required, column: "type"],
         status: choice [enum(SanctionStatus), default: "ACTIVE"],
 
@@ -64,6 +66,10 @@ model! {
 
         sanction_table_id: Pk [nullable],
 
+        // Group sanction: id of the first one, carried by it and by its copies on
+        // the linked accounts.
+        group_id: text [nullable],
+
         created_at: timestamp [auto_now],
         updated_at: timestamp [auto_now_update],
 
@@ -86,6 +92,7 @@ model! {
             (status, next_action_at) as "sanctions_status_nextActionAt_idx",
             (sanction_table_id) as "sanctions_sanctionTableId_idx",
             (target_user_id, created_at) as "sanctions_targetUserId_createdAt_idx",
+            (guild_id, group_id) as "sanctions_guildId_groupId_idx",
         ],
     },
 }

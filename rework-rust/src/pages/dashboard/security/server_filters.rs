@@ -2,69 +2,50 @@
 //! servers, and the files, that the bot removes from the messages.
 use std::collections::BTreeMap;
 
-use runique::prelude::*;
+use runique::{
+    http::request::Request as Page,
+    prelude::{serde_json::json, *},
+};
 
-use super::filter_tabs::{FILTERS, filter_page, filter_tabs};
-use crate::common::response::Failure;
-use crate::guild::access::Own;
-use crate::guild::raid_protection;
-use crate::guild::raid_protection::file_rules;
-use crate::pages::dashboard::shared::route_answers::read_answer;
-use crate::pages::dashboard::{
-    layout::page_frame,
-    shared::{
-        form_choices::{self, Choice, Select, SelectOption},
-        measures::PageTab,
-        member_visit::Visit,
-        page_links::link_to,
-        translated_texts::{Texts, text, text_with, texts},
+use super::{
+    answers::{blank, done, from_bot},
+    filter_tabs::{FILTERS, filter_page, filter_tabs},
+};
+use crate::{
+    common::response::Failure,
+    entities::raid_protection_config,
+    formulaires::security::{FileRule, ServerFilters},
+    guild::{
+        access::Own,
+        raid_protection::{file_rules, settings},
+    },
+    pages::dashboard::{
+        layout::page_frame,
+        shared::{
+            form_choices::{self, Choice},
+            htmx_forms::{
+                check_action, check_token, is_from_htmx, refused, save_in_row_of_server, saved,
+            },
+            measures::PageTab,
+            member_visit::{OwnVisit, Visit, render_page},
+            page_links::link_to,
+            route_answers::read_answer,
+            translated_texts::{Texts, text, text_with, texts},
+        },
     },
 };
 
 const TEMPLATE: &str = "pages/dashboard/security/server_filters.html";
+/// What is under the tabs of the page, which its forms bring back.
+const PARTS: &str = "pages/dashboard/security/_server_filters.html";
 const TAB: &str = "servers";
 const MODULE: &str = "raid_protection";
 /// The limit of the bot (`MAX_OTHER_SERVERS`).
 const MOST_SERVERS: usize = 25;
 
-/// The values the bot takes, with their label: a text, or what is written the
-/// same in every language.
-type Labels = &'static [(&'static str, &'static str)];
-
-const SERVER_MODES: Labels = &[
-    ("OFF", "common_disabled"),
-    ("BLACKLIST", "sff_mode_blacklist"),
-    ("WHITELIST", "sff_mode_whitelist"),
-];
-const FILE_MODES: Labels = &[
-    ("OFF", "common_disabled"),
-    ("BLACKLIST", "sff_file_mode_blacklist"),
-    ("WHITELIST", "sff_file_mode_whitelist"),
-];
-const RULE_MODES: Labels = &[
-    ("BLACKLIST", "sff_blacklist"),
-    ("WHITELIST", "sff_whitelist"),
-];
-const FRIEND_INVITES: Labels = &[
-    ("FOLLOW", "sff_follow_list"),
-    ("ALLOW", "sff_always_allowed"),
-    ("BLOCK", "sff_always_deleted"),
-];
-const SANCTIONS: Labels = &[
-    ("DELETE", "sff_sanction_delete"),
-    ("WARN", "arx_sanction_warn"),
-    ("TIMEOUT", "Timeout"),
-    ("JAIL", "arx_jail_title"),
-    ("KICK", "arx_sanction_kick"),
-    ("BAN", "arx_sanction_ban"),
-];
-const DURATIONS: Labels = &[
-    ("10", "10 minutes"),
-    ("60", "arx_duration_1h"),
-    ("1440", "arx_duration_1d"),
-    ("10080", "arx_duration_7d"),
-];
-const FILE_GROUPS: Labels = &[
+/// The families of files, with their label: a text, or what is written the same
+/// in every language.
+const FILE_GROUPS: [(&str, &str); 6] = [
     ("EXECUTABLES", "sff_group_executables"),
     ("IMAGES", "sff_group_images"),
     ("VIDEOS", "sff_group_videos"),
@@ -75,30 +56,34 @@ const FILE_GROUPS: Labels = &[
 
 const TEXTS: &[&str] = &[
     "am_page_title",
+    "am_toast_saved",
     "common_reason_no_permission",
     "common_save",
     "mp_module_off_title",
     "nav_modules",
     "sff_add",
-    "sff_choose",
     "sff_disguised",
     "sff_disguised_help",
-    "sff_extra_ext",
-    "sff_extra_ext_ph",
     "sff_files_desc",
     "sff_files_title",
+    "sff_forwards",
     "sff_forwards_help",
     "sff_invite_ph",
+    "sff_invites",
     "sff_invites_help",
     "sff_load_error",
+    "sff_mode",
     "sff_no_jail",
     "sff_page_desc",
     "sff_remove_rule",
+    "sff_sanction",
     "sff_sanction_hint",
     "sff_server_list_empty",
+    "sff_server_rule",
     "sff_server_rule_help",
     "sff_servers_desc",
     "sff_servers_title",
+    "sff_tags",
     "sff_tags_help",
     "sff_target",
     "sff_whitelist_empty",
@@ -106,44 +91,18 @@ const TEXTS: &[&str] = &[
     "tam_tab",
 ];
 
-/// `/raid-protection`, of which this page reads the filters.
-#[derive(Deserialize)]
-struct Answer {
-    config: Settings,
-}
-
+/// The rules of the channels, as `file_rules::read` gives them.
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
-struct Settings {
-    other_invites_mode: String,
-    other_friend_invites: String,
-    other_forwards_mode: String,
-    other_tags_mode: String,
-    /// `<id>|<name>` each.
-    other_servers: Vec<String>,
-    other_sanction: String,
-    other_duration_min: Option<i64>,
-    file_filter_mode: String,
-    file_groups: Vec<String>,
-    file_extensions: Vec<String>,
-    file_reject_corrupted: bool,
-    file_sanction: String,
-    file_duration_min: Option<i64>,
-    jail_role_id: Option<String>,
-}
-
-/// `/raid-protection/file-rules`, as the bot answers it.
-#[derive(Deserialize)]
-#[serde(rename_all = "camelCase")]
-struct FileRules {
-    rules: Vec<FileRule>,
+struct SavedRules {
+    rules: Vec<SavedRule>,
     groups: BTreeMap<String, Vec<String>>,
     max_rules: usize,
 }
 
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
-struct FileRule {
+struct SavedRule {
     id: String,
     target_id: String,
     mode: String,
@@ -157,43 +116,30 @@ struct FiltersPage {
     is_off: bool,
     modules: String,
     tabs: Vec<PageTab>,
-    /// `None` when the bot doesn't answer.
+    /// This page, where its forms are sent.
+    here: String,
+    may_manage: bool,
+    /// `None` when the settings can't be read.
     content: Option<Content>,
     text: Texts,
 }
 
 #[derive(Serialize)]
 struct Content {
-    may_manage: bool,
-    invites: Select,
-    friend_invites: Select,
-    forwards: Select,
-    tags: Select,
     has_jail: bool,
     tags_page: String,
     servers: Vec<OtherServer>,
     server_count: String,
     has_room: bool,
-    server_sanction: Sanction,
-    files: Select,
     groups: Vec<Group>,
-    extensions: String,
-    rejects_disguised: bool,
-    file_sanction: Sanction,
     rules: Rules,
 }
 
 #[derive(Serialize)]
 struct OtherServer {
-    entry: String,
+    id: String,
     name: String,
     remove: String,
-}
-
-#[derive(Serialize)]
-struct Sanction {
-    kind: Select,
-    duration: Select,
 }
 
 /// A family of files, as a box to tick.
@@ -210,8 +156,8 @@ struct Rules {
     title: String,
     list: Vec<Rule>,
     has_room: bool,
-    mode: Select,
-    targets: Vec<Choice>,
+    /// The families the new rule names.
+    groups: Vec<Group>,
 }
 
 #[derive(Serialize)]
@@ -221,145 +167,251 @@ struct Rule {
     files: String,
 }
 
+/// A form refused, with its errors, or the one just saved.
+#[derive(Default)]
+struct Sent {
+    filters: Option<(ServerFilters, Vec<String>)>,
+    rule: Option<FileRule>,
+}
+
 pub async fn server_filters(
     Extension(engine): Extension<AEngine>,
     visit: Visit,
+    request: Page,
 ) -> Result<Response, Failure> {
-    let (shell, answer, rules, targets) = tokio::join!(
-        page_frame::load(&engine, &visit.member, FILTERS),
-        read_answer::<Answer>(raid_protection::settings::read(
-            visit.engine(),
-            Own(visit.member.clone())
-        )),
-        read_answer::<FileRules>(file_rules::read(visit.engine(), Own(visit.member.clone()))),
-        form_choices::categories_and_channels(&visit),
+    show(&engine, &visit, request, Sent::default()).await
+}
+
+/// `POST /security/filters/servers`
+pub async fn save_filters(
+    Extension(engine): Extension<AEngine>,
+    OwnVisit(visit): OwnVisit,
+    request: Page,
+) -> Result<Response, Failure> {
+    settings::check_write(&engine.db, &visit.member).await?;
+    let row = settings::of_server(&engine.db, visit.guild_id()).await?;
+    let (mut form, servers) = filters_form(&request, &row);
+    save_in_row_of_server(form.forms_mut(), ServerFilters::NAME, visit.guild_id());
+    let (form, is_saved) = match ValidationForm::try_form(form, &request).await {
+        Ok(accepted) => match accepted.save(&engine.db).await {
+            Ok(form) => (form, true),
+            Err(form) => (form, false),
+        },
+        Err(form) => (form, false),
+    };
+    if is_saved {
+        settings::written(&engine, &visit.member).await;
+        if !is_from_htmx(&request.headers) {
+            let page = filter_page(visit.guild_id(), TAB);
+            return Ok(done(&request, Some("am_toast_saved"), &page).await);
+        }
+    }
+    let sent = Sent {
+        filters: Some((form, servers)),
+        ..Default::default()
+    };
+    let shown = show(&engine, &visit, request, sent).await?;
+    Ok(if is_saved { saved(shown) } else { shown })
+}
+
+/// `POST …/servers/listed`: a server more, from an invitation that the bot reads
+/// on Discord.
+pub async fn add_server(
+    Extension(engine): Extension<AEngine>,
+    OwnVisit(visit): OwnVisit,
+    request: Page,
+) -> Result<Response, Failure> {
+    settings::check_write(&engine.db, &visit.member).await?;
+    let added = match check_token(&request) {
+        Ok(()) => {
+            let sent = request.prisme.checked_data();
+            let invite = sent.and_then(|sent| sent.get("invite"));
+            visit
+                .send_to_bot(
+                    Method::POST,
+                    "/raid-protection/other-servers",
+                    &json!({ "invite": invite }),
+                )
+                .await
+                .map(|_| ())
+                .map_err(from_bot)
+        }
+        Err(why) => Err(why),
+    };
+    answer(&engine, &visit, request, added).await
+}
+
+/// `POST …/servers/file-rules`: what a channel or a category accepts.
+pub async fn add_rule(
+    Extension(engine): Extension<AEngine>,
+    OwnVisit(visit): OwnVisit,
+    request: Page,
+) -> Result<Response, Failure> {
+    file_rules::check_write(&engine.db, &visit.member).await?;
+    let mut form = request.form::<FileRule>(FileRule::NAME);
+    form.offer(targets(&visit).await);
+    let added = match ValidationForm::try_form(form, &request).await {
+        Ok(form) => form.write(&engine, &visit.member).await,
+        Err(form) => {
+            let sent = Sent {
+                rule: Some(form),
+                ..Default::default()
+            };
+            return show(&engine, &visit, request, sent).await;
+        }
+    };
+    answer(&engine, &visit, request, added).await
+}
+
+/// `POST …/servers/file-rules/{rule_id}/remove`
+pub async fn remove_rule(
+    Extension(engine): Extension<AEngine>,
+    OwnVisit(visit): OwnVisit,
+    request: Page,
+) -> Result<Response, Failure> {
+    let rule_id = request.get_path("rule_id").unwrap_or_default();
+    let removed = match check_action(&request).await {
+        Ok(()) => file_rules::remove(&engine, &visit.member, rule_id).await,
+        Err(why) => Err(why),
+    };
+    answer(&engine, &visit, request, removed).await
+}
+
+/// What a button answers: the parts as they are now, or why it is refused.
+async fn answer(
+    engine: &AEngine,
+    visit: &Visit,
+    request: Page,
+    written: Result<(), Failure>,
+) -> Result<Response, Failure> {
+    let page = filter_page(visit.guild_id(), TAB);
+    if let Err(why) = written {
+        return Ok(refused(&request, why, &page).await);
+    }
+    if is_from_htmx(&request.headers) {
+        return show(engine, visit, request, Sent::default()).await;
+    }
+    Ok(done(&request, None, &page).await)
+}
+
+/// The form of the settings as it was sent, or else as saved, and the servers it
+/// lists.
+fn filters_form(
+    request: &Page,
+    row: &raid_protection_config::Model,
+) -> (ServerFilters, Vec<String>) {
+    let mut form = ServerFilters::from_model(request, ServerFilters::NAME, row);
+    let servers = form.complete(row);
+    (form, servers)
+}
+
+/// The channels and the categories a rule can be for, as `(id, name)`.
+async fn targets(visit: &Visit) -> Vec<(String, String)> {
+    let targets = form_choices::categories_and_channels(visit).await;
+    let targets = targets.unwrap_or_default().into_iter();
+    targets.map(|Choice { id, name }| (id, name)).collect()
+}
+
+/// The page, or its parts for htmx.
+async fn show(
+    engine: &AEngine,
+    visit: &Visit,
+    mut request: Page,
+    sent: Sent,
+) -> Result<Response, Failure> {
+    let (shell, row, rules, targets) = tokio::join!(
+        page_frame::load(engine, &visit.member, FILTERS),
+        settings::row(&engine.db, &visit.member),
+        read_answer::<SavedRules>(file_rules::read(visit.engine(), Own(visit.member.clone()))),
+        targets(visit),
     );
     let Some((shell, state)) = shell? else {
         return Ok(StatusCode::NOT_FOUND.into_response());
     };
     let id = visit.guild_id();
-    let may_manage = visit.member.access.can_manage_settings() || state.may_configure(MODULE);
+    let content = row.ok().zip(rules).map(|(row, rules)| {
+        let (form, servers) = sent.filters.unwrap_or_else(|| filters_form(&request, &row));
+        let mut rule = sent
+            .rule
+            .unwrap_or_else(|| blank::<FileRule>(&request, FileRule::NAME));
+        rule.offer(targets.clone());
+        let content = Content {
+            has_jail: row.jail_role_id.is_some(),
+            tags_page: filter_page(id, "tags"),
+            server_count: count_of("sff_server_list", servers.len(), MOST_SERVERS),
+            has_room: servers.len() < MOST_SERVERS,
+            servers: servers.into_iter().map(OtherServer::of).collect(),
+            groups: groups(&rules, form.forms(), ServerFilters::GROUPS),
+            rules: Rules {
+                title: count_of("sff_rules", rules.rules.len(), rules.max_rules),
+                has_room: rules.rules.len() < rules.max_rules,
+                groups: groups(&rules, rule.forms(), FileRule::GROUPS),
+                list: rules
+                    .rules
+                    .into_iter()
+                    .map(|rule| Rule::of(rule, &targets))
+                    .collect(),
+            },
+        };
+        request.context.insert("filters_form", &form);
+        request.context.insert("new_rule", &rule);
+        content
+    });
     let page = FiltersPage {
         is_off: state.is_off(MODULE),
         modules: link_to(id, "/modules"),
         tabs: filter_tabs(id, TAB),
-        content: answer.zip(rules).map(|(answer, rules)| Content {
-            may_manage,
-            tags_page: filter_page(id, "tags"),
-            ..Content::of(answer.config, rules, targets.unwrap_or_default())
-        }),
+        here: filter_page(id, TAB),
+        may_manage: visit.member.access.can_manage_settings() || state.may_configure(MODULE),
+        content,
         text: texts(TEXTS),
     };
-    Ok(visit.show(TEMPLATE, &shell, "filters", &page).await)
+    let is_parts = is_from_htmx(&request.headers) && page.content.is_some();
+    let (template, shell) = if is_parts {
+        (PARTS, None)
+    } else {
+        (TEMPLATE, Some(&shell))
+    };
+    Ok(render_page(request, template, shell, "filters", &page))
 }
 
-impl Content {
-    fn of(settings: Settings, rules: FileRules, targets: Vec<Choice>) -> Self {
-        let mode = |name, label, picked: &str| select(name, label, SERVER_MODES, picked);
-        let servers = settings.other_servers;
-        Self {
-            may_manage: false,
-            tags_page: String::new(),
-            invites: mode(
-                "otherInvitesMode",
-                "sff_invites",
-                &settings.other_invites_mode,
-            ),
-            friend_invites: select(
-                "otherFriendInvites",
-                "sff_friend_invites",
-                FRIEND_INVITES,
-                &settings.other_friend_invites,
-            ),
-            forwards: mode(
-                "otherForwardsMode",
-                "sff_forwards",
-                &settings.other_forwards_mode,
-            ),
-            tags: mode("otherTagsMode", "sff_tags", &settings.other_tags_mode),
-            has_jail: settings.jail_role_id.is_some(),
-            server_count: count_of("sff_server_list", servers.len(), MOST_SERVERS),
-            has_room: servers.len() < MOST_SERVERS,
-            servers: servers.into_iter().map(OtherServer::of).collect(),
-            server_sanction: Sanction {
-                kind: select(
-                    "otherSanction",
-                    "sff_sanction",
-                    SANCTIONS,
-                    &settings.other_sanction,
-                ),
-                duration: duration("otherDurationMin", settings.other_duration_min),
-            },
-            files: select(
-                "fileFilterMode",
-                "sff_server_rule",
-                FILE_MODES,
-                &settings.file_filter_mode,
-            ),
-            groups: FILE_GROUPS
-                .iter()
-                .map(|(value, label)| Group {
-                    value,
-                    label: written(label),
-                    extensions: rules
-                        .groups
-                        .get(*value)
-                        .map(|extensions| extensions.join(", "))
-                        .unwrap_or_default(),
-                    is_on: settings.file_groups.iter().any(|group| group == value),
-                })
-                .collect(),
-            extensions: settings.file_extensions.join(", "),
-            rejects_disguised: settings.file_reject_corrupted,
-            file_sanction: Sanction {
-                kind: select(
-                    "fileSanction",
-                    "sff_sanction",
-                    SANCTIONS,
-                    &settings.file_sanction,
-                ),
-                duration: duration("fileDurationMin", settings.file_duration_min),
-            },
-            rules: Rules::of(rules, targets),
-        }
-    }
+/// The families of files, ticked as in the field `name` of `form`.
+fn groups(rules: &SavedRules, form: &Forms, name: &str) -> Vec<Group> {
+    let ticked = form.fields()[name].value();
+    FILE_GROUPS
+        .iter()
+        .map(|(value, label)| Group {
+            value,
+            label: written(label),
+            extensions: rules
+                .groups
+                .get(*value)
+                .map(|extensions| extensions.join(", "))
+                .unwrap_or_default(),
+            is_on: ticked.split(',').any(|ticked| ticked.trim() == *value),
+        })
+        .collect()
 }
 
 impl OtherServer {
+    /// `entry`: `<id>|<name>`.
     fn of(entry: String) -> Self {
         let (id, name) = entry.split_once('|').unwrap_or((&entry, ""));
         let name = if name.is_empty() { id } else { name }.to_string();
         Self {
             remove: text_with("sff_remove_server", &[("name", &name)]),
             name,
-            entry,
-        }
-    }
-}
-
-impl Rules {
-    fn of(answer: FileRules, targets: Vec<Choice>) -> Self {
-        let count = answer.rules.len();
-        Self {
-            title: count_of("sff_rules", count, answer.max_rules),
-            has_room: count < answer.max_rules,
-            list: answer
-                .rules
-                .into_iter()
-                .map(|rule| Rule::of(rule, &targets))
-                .collect(),
-            mode: select("mode", "sff_mode", RULE_MODES, "BLACKLIST"),
-            targets,
+            id: id.to_string(),
         }
     }
 }
 
 impl Rule {
-    fn of(rule: FileRule, targets: &[Choice]) -> Self {
+    fn of(rule: SavedRule, targets: &[(String, String)]) -> Self {
         let target = targets
             .iter()
-            .find(|target| target.id == rule.target_id)
-            .map_or(rule.target_id.as_str(), |target| &target.name);
+            .find(|(id, _)| *id == rule.target_id)
+            .map_or(rule.target_id.as_str(), |(_, name)| name);
         let mode = text(if rule.mode == "WHITELIST" {
             "sff_whitelist_lower"
         } else {
@@ -395,46 +447,6 @@ fn count_of(label: &str, count: usize, most: usize) -> String {
         label,
         &[("count", &count.to_string()), ("max", &most.to_string())],
     )
-}
-
-fn select(name: &'static str, label: &str, values: Labels, picked: &str) -> Select {
-    Select {
-        name,
-        label: text(label),
-        options: values
-            .iter()
-            .map(|(value, label)| SelectOption {
-                value: value.to_owned().to_string(),
-                label: written(label),
-                picked: *value == picked,
-            })
-            .collect(),
-    }
-}
-
-/// A saved duration that isn't offered stays the picked one: saving another
-/// setting would change it.
-fn duration(name: &'static str, minutes: Option<i64>) -> Select {
-    let picked = minutes.map(|minutes| minutes.to_string());
-    let mut select = select(
-        name,
-        "arx_vision_duration",
-        DURATIONS,
-        picked.as_deref().unwrap_or_default(),
-    );
-    if !select.options.iter().any(|option| option.picked) {
-        select.options.insert(
-            0,
-            SelectOption {
-                label: picked
-                    .as_ref()
-                    .map_or_else(|| "-".to_string(), |minutes| format!("{minutes} minutes")),
-                value: picked.unwrap_or_default(),
-                picked: true,
-            },
-        );
-    }
-    select
 }
 
 fn written(label: &str) -> String {

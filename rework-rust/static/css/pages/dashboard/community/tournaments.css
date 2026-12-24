@@ -75,12 +75,16 @@
 .tournament-team__player button { display: grid; padding: 0; border: 0; background: transparent; color: var(--on-surface-variant); cursor: pointer; }
 .tournament-team__player button:hover { color: var(--error-color); }
 .tournament-team code { color: var(--on-surface); font-weight: 600; }
+/* What changes a row, in the place of what it shows. */
+#entrant-forms[hidden] { display: none; }
+.tournament-edit { display: contents; }
+.tournament-edit__fields { display: grid; flex: 1 1 12rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); gap: 0.5rem; min-width: 0; }
+.tournament-rows > .is-edited > :is(.tournament-rows__avatar, .tournament-rows__text, .tournament-rows__actions), [data-opens-row="add-player"]:has(+ .tournament-edit) { display: none; }
+.tournament-team .member-search { width: 14rem; flex: none; }
 .tournament-adds { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr)); gap: 0.75rem; }
 .tournament-adds__line { display: flex; gap: 0.5rem; }
 .tournament-adds__line > .input { min-width: 0; flex: 1; }
 .tournament-adds ~ .btn { justify-self: start; }
-/* The names found go out of a small dialog. */
-.modal:has(.member-search) { overflow: visible; }
 .tournament-layout { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); gap: 0.5rem; margin: 0; padding: 0; list-style: none; }
 .tournament-layout li { display: flex; align-items: center; gap: 0.75rem; min-width: 0; padding: 0.5rem 0.75rem; border: 1px solid var(--outline-variant); border-radius: 0.75rem; background: var(--surface-container-low); }
 .tournament-layout span { width: 1.5rem; flex: none; color: var(--on-surface-variant); font-size: 0.75rem; text-align: right; }

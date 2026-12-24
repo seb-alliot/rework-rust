@@ -1,4 +1,5 @@
-{# `public`: a `PublicPages` of `pages/dashboard/configuration/public_pages.rs`. #}
+{# `public`: a `PublicPages` of `pages/dashboard/configuration/public_pages.rs`;
+   `public_look` and `wrapped`: its two forms. #}
 {% extends "layouts/dashboard.html" %}
 {% block title %}
     {{ public.text.pph_title }} · {{ shell.guild.name }}
@@ -8,6 +9,9 @@
           href='{% static "components/actions/segmented.css" %}'>
     <link rel="stylesheet"
           href='{% static "components/feedback/empty_state.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/feedback/callout.css" %}'>
+    <link rel="stylesheet" href='{% static "components/forms/bare_fields.css" %}'>
     <link rel="stylesheet" href='{% static "components/forms/field.css" %}'>
     <link rel="stylesheet" href='{% static "components/forms/save_bar.css" %}'>
     <link rel="stylesheet"
@@ -24,117 +28,13 @@
 {% block content %}
     {% set text = public.text %}
     {{ <page_header title={text.pph_title} description={text.pph_desc} /> }}
-    {% if not public.look %}
+    {% if public_look is not defined %}
         {% <section_card flush={true}> %}{{ <empty_state title={text.pph_load_error} icon="palette" /> }}{% </section_card> %}
     {% else %}
-        {% set look = public.look %}{% set theme = look.theme %}
         <div class="public-look">
-            <form class="stack"
-                  data-public-look
-                  data-usual-radius="14"
-                  data-writes="PUT /api/dashboard/guilds/{{ shell.guild_id }}/public-theme"
-                  data-wraps="theme"
-                  data-numbers="borderRadius"
-                  data-tells-why
-                  data-guards>
-                <fieldset class="stack settings-form"
-                          {% if not public.may_manage %}disabled{% endif %}>
-                    {% <section_card title={text.pph_identity} icon="user"> %}
-                    <div class="stack">
-                        {% <field id="site-title" label={text.pph_site_title} hint={text.pph_site_title_hint}> %}
-                        <input class="input"
-                               id="site-title"
-                               name="siteTitle"
-                               maxlength="80"
-                               value="{{ theme.site_title }}"
-                               placeholder="{{ shell.guild.name }}"
-                               aria-describedby="site-title-help">
-                        {% </field> %}
-                        {% <field id="logo" label={text.pph_logo} hint={text.pph_image_hint}> %}
-                        <input class="input"
-                               id="logo"
-                               type="url"
-                               name="logoUrl"
-                               pattern="https://.+"
-                               value="{{ theme.logo_url }}"
-                               placeholder="https://…/logo.png"
-                               aria-describedby="logo-help">
-                        {% </field> %}
-                        {% <field id="banner" label={text.pph_banner} hint={text.pph_image_hint}> %}
-                        <input class="input"
-                               id="banner"
-                               type="url"
-                               name="bannerUrl"
-                               pattern="https://.+"
-                               value="{{ theme.banner_url }}"
-                               placeholder="https://…/banner.png"
-                               aria-describedby="banner-help">
-                        {% </field> %}
-                        {% <field
-                            id="welcome"
-                            label={text.pph_welcome}
-                            hint={text.pph_welcome_hint}
-                        > %}<textarea class="input" id="welcome" name="welcomeText" rows="3" maxlength="500" aria-describedby="welcome-help">{{ theme.welcome_text }}</textarea>{% </field> %}
-                    </div>
-                    {% </section_card> %}
-                    {% <section_card title={text.pph_look} icon="palette"> %}
-                    <div class="stack">
-                        <div class="public-look__colors">
-                            {% for color in look.colors %}{{ <optional_color color={color} reset={text.pph_color_reset} /> }}{% endfor %}
-                        </div>
-                        <p class="field__hint">{{ text.pph_colors_hint }}</p>
-                        {% <field id="font" label={text.pph_font}> %}
-                        <select class="input" id="font" name="fontFamily">
-                            <option value="">{{ text.pph_font_default }}</option>
-                            {% for font in look.fonts %}
-                                <option {% if font == theme.font_family %}selected{% endif %}>{{ font }}</option>
-                            {% endfor %}
-                        </select>
-                        {% </field> %}
-                        <div class="field">
-                            <label class="field__label" for="radius" data-radius="{{ text.pph_radius }}">{{ look.radius_label }}</label>
-                            <input class="public-look__radius"
-                                   id="radius"
-                                   type="range"
-                                   name="borderRadius"
-                                   min="0"
-                                   max="32"
-                                   value="{{ look.radius }}">
-                        </div>
-                        <div class="field">
-                            <p class="field__label" aria-hidden="true">{{ text.pph_background }}</p>
-                            <div>
-                                {{ <segmented name="background" label={text.pph_background} options={look.backgrounds} value={look.background} /> }}
-                            </div>
-                        </div>
-                        <div class="field">
-                            <p class="field__label" aria-hidden="true">{{ text.pph_density }}</p>
-                            <div>
-                                {{ <segmented name="density" label={text.pph_density} options={look.densities} value={look.density} /> }}
-                            </div>
-                        </div>
-                        {% <settings_row label={text.pph_glass}> %}{{ <toggle
-                            name="glass"
-                            label={text.pph_glass}
-                            checked={theme.glass}
-                        /> }}{% </settings_row> %}
-                    </div>
-                    {% </section_card> %}
-                    {% <section_card title={text.pph_css} description={text.pph_css_hint} icon="code"> %}
-                    <textarea class="input public-look__css"
-                              name="customCss"
-                              rows="6"
-                              spellcheck="false"
-                              placeholder=".pub-root .pub-card { border-color: gold; }"
-                              aria-label="{{ text.pph_css }}">{{ theme.custom_css }}</textarea>
-                    {% </section_card> %}
-                </fieldset>
-                {% <save_bar label={text.pph_save} refused={text.common_reason_no_permission} may_save={public.may_manage}> %}
-                <button class="btn btn-secondary btn-md" type="button" data-forgets-look>{{ text.pph_reset }}</button>
-                {% </save_bar> %}
-            </form>
+            {% include "pages/dashboard/configuration/_public_look_form.html" %}
             <div class="stack">
-                {{ <public_preview look={look} server={shell.guild} text={text} /> }}
+                {{ <public_preview look={public} server={shell.guild} text={text} /> }}
                 {% <section_card title={text.pph_pages} description={text.pph_pages_hint} icon="globe"> %}
                 <ul class="public-links">
                     {% for page in public.pages %}
@@ -147,42 +47,9 @@
                     {% endfor %}
                 </ul>
                 {% </section_card> %}
-                {% if public.wrapped %}
-                    {% set wrapped = public.wrapped %}
+                {% if wrapped is defined %}
                     {% <section_card title={text.wr_announce_title} description={text.wr_announce_desc} icon="trophy"> %}
-                    <form class="settings-list wrapped-announce"
-                          data-announces="/api/user/wrapped/guilds/{{ shell.guild_id }}/announce"
-                          data-failed="{{ text.wr_announce_save_error }}">
-                        {% <settings_row
-                            label={text.wr_announce_toggle}
-                            description={wrapped.note}
-                        > %}{{ <toggle
-                            name="enabled"
-                            label={text.wr_announce_toggle}
-                            checked={wrapped.is_on}
-                        /> }}{% </settings_row> %}
-                        <div class="stack shown-with-announce">
-                            {% <field
-                                id="wrapped-channel"
-                                label={text.wr_announce_channel}
-                                hint={text.wr_announce_channel_desc}
-                            > %}{{ <searchable_select
-                                id="wrapped-channel"
-                                name="channelId"
-                                options={wrapped.channels}
-                                value={wrapped.channel_id}
-                                placeholder={text.wr_announce_channel_auto}
-                                described_by="wrapped-channel-help"
-                                show_id={false}
-                            /> }}{% </field> %}
-                            <figure class="wrapped-announce__message">
-                                <figcaption>{{ text.wr_announce_preview }}</figcaption>
-                                <b>{{ wrapped.title }}</b>
-                                <p>{{ text.wr_announce_msg_body }}</p>
-                                <span>{{ text.wr_announce_msg_button }}</span>
-                            </figure>
-                        </div>
-                    </form>
+                    {% include "pages/dashboard/configuration/_wrapped_announce_form.html" %}
                     {% </section_card> %}
                 {% endif %}
             </div>
@@ -190,7 +57,7 @@
     {% endif %}
 {% endblock content %}
 {% block scripts %}
-    {% if public.look %}
+    {% if public_look is defined %}
         <script {% csp %}
                 type="module"
                 src='{% static "components/forms/search_select.js" %}'></script>
@@ -200,10 +67,5 @@
         <script {% csp %}
                 type="module"
                 src='{% static "js/pages/dashboard/configuration/public_pages/public_pages_preview.js" %}'></script>
-        {% if public.wrapped %}
-            <script {% csp %}
-                    type="module"
-                    src='{% static "js/pages/dashboard/configuration/public_pages/wrapped_announce.js" %}'></script>
-        {% endif %}
     {% endif %}
 {% endblock scripts %}

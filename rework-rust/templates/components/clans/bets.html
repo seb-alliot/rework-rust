@@ -1,18 +1,24 @@
 {# `bets`: a `BetsTab` of `pages/dashboard/leveling/clans/bets.rs`. The bot
    brings every setting back within its bounds, so the form sends them as they
    are written (`novalidate`). The debts and the last bets are read again when
-   the bot says they changed; `bets.js` clears a debt. #}
-{% component clan_bets(bets, api: string, may_manage: bool, text) %}
+   the bot says they changed. The debts are inside the form of the settings: their
+   own is after it. #}
+{% component clan_bets(bets, address: string, may_manage: bool, text) %}
 {% set settings = bets.settings %}
+{% set bets_form = bets.form %}
+{% set clearing_form = bets.clearing %}
 <form class="stack"
       id="clan-bets"
       novalidate
-      data-writes="PATCH {{ api }}"
+      method="post"
+      action="{{ address }}/bets"
+      hx-post="{{ address }}/bets"
+      hx-disabled-elt="find .save-bar button[type=submit]"
       data-version="{{ bets.version }}"
-      data-nulls="betChannelId betAnnouncementChannelId betSeasonRewardRoleId"
-      data-says="{{ text.clan_success_settings_saved }}"
-      data-tells-why
+      data-asks-bot
       data-guards>
+    {% form.bets_form.runique_form %}
+    {% form.bets_form.csrf_token %}
     {% set switch -%}
         {{ <toggle name="betsEnabled" label={text.clan_bets_heading} checked={settings.betsEnabled} disabled={not may_manage} /> }}
     {%- endset %}
@@ -53,8 +59,7 @@
                    name="betMinStake"
                    min="1"
                    max="1000000"
-                   value="{{ settings.betMinStake }}"
-                   data-number>
+                   value="{{ settings.betMinStake }}">
             {% </field> %}
             {% <field id="bet-max-stake" label={text.clan_bets_max_stake_label}> %}
             <input class="input"
@@ -63,8 +68,7 @@
                    name="betMaxStake"
                    min="1"
                    max="1000000"
-                   value="{{ settings.betMaxStake }}"
-                   data-number>
+                   value="{{ settings.betMaxStake }}">
             {% </field> %}
             {% <field id="bet-max-open" label={text.clan_bets_max_open_label}> %}
             <input class="input"
@@ -73,8 +77,7 @@
                    name="betMaxOpenPerMember"
                    min="1"
                    max="25"
-                   value="{{ settings.betMaxOpenPerMember }}"
-                   data-number>
+                   value="{{ settings.betMaxOpenPerMember }}">
             {% </field> %}
             {% <field id="bet-window" label={text.clan_bets_window_label}> %}
             <input class="input"
@@ -83,8 +86,7 @@
                    name="betAcceptWindowHours"
                    min="1"
                    max="720"
-                   value="{{ settings.betAcceptWindowHours }}"
-                   data-number>
+                   value="{{ settings.betAcceptWindowHours }}">
             {% </field> %}
         </div>
     </fieldset>
@@ -147,8 +149,7 @@
                    name="betMaxParticipants"
                    min="2"
                    max="50"
-                   value="{{ settings.betMaxParticipants }}"
-                   data-number>
+                   value="{{ settings.betMaxParticipants }}">
             {% </field> %}
             <fieldset class="settings-form"
                       data-when="betAllowTeams"
@@ -162,8 +163,7 @@
                        name="betMaxSides"
                        min="2"
                        max="5"
-                       value="{{ settings.betMaxSides }}"
-                       data-number>
+                       value="{{ settings.betMaxSides }}">
                 {% </field> %}
             </fieldset>
         </div>
@@ -199,8 +199,7 @@
                        name="betRewardTop1"
                        min="0"
                        max="100000"
-                       value="{{ settings.betRewardTop1 }}"
-                       data-number>
+                       value="{{ settings.betRewardTop1 }}">
                 {% </field> %}
                 {% <field id="bet-reward-2" label={text.clan_bets_reward_top2_label}> %}
                 <input class="input"
@@ -209,8 +208,7 @@
                        name="betRewardTop2"
                        min="0"
                        max="100000"
-                       value="{{ settings.betRewardTop2 }}"
-                       data-number>
+                       value="{{ settings.betRewardTop2 }}">
                 {% </field> %}
                 {% <field id="bet-reward-3" label={text.clan_bets_reward_top3_label}> %}
                 <input class="input"
@@ -219,8 +217,7 @@
                        name="betRewardTop3"
                        min="0"
                        max="100000"
-                       value="{{ settings.betRewardTop3 }}"
-                       data-number>
+                       value="{{ settings.betRewardTop3 }}">
                 {% </field> %}
             </div>
             <p class="field__hint">{{ text.clan_bets_reward_amounts_desc }}</p>
@@ -245,74 +242,29 @@
                        name="betMaxDebt"
                        min="0"
                        max="1000000"
-                       value="{{ settings.betMaxDebt }}"
-                       data-number>
+                       value="{{ settings.betMaxDebt }}">
                 {% </field> %}
                 {% <settings_row label={text.clan_bets_debt_reset_title} description={text.clan_bets_debt_reset_desc}> %}
                 {{ <toggle name="betDebtResetOnSeason" label={text.clan_bets_debt_reset_title} checked={settings.betDebtResetOnSeason} /> }}
                 {% </settings_row> %}
             </fieldset>
         </fieldset>
-        <div class="clan-debts"
-             id="clan-debts"
-             data-live-part="clans_updated clan_bets_updated"
-             data-api="{{ api }}/bets/debts"
-             data-drawn="{{ bets.drawn | json_encode }}">
-            {% if not bets.debts %}
-                <p class="clan-hint">{{ text.clan_bets_debt_empty }}</p>
-            {% else %}
-                <p class="clan-label">{{ text.clan_bets_debt_list_label }}</p>
-                {% for debt in bets.debts %}
-                    <div class="clan-debt">
-                        <span class="clan-debt__name">{{ debt.name }}</span>
-                        <span class="clan-debt__amount">
-                            {{ debt.amount }}
-                            {% if debt.engaged %}<small>{{ debt.engaged }}</small>{% endif %}
-                        </span>
-                        <button class="clan-debt__clear"
-                                type="button"
-                                data-opens="debt-{{ debt.user_id }}"
-                                aria-haspopup="dialog"
-                                {% if not may_manage %}disabled title="{{ text.common_reason_no_permission }}"{% endif %}>
-                            {{ text.clan_bets_debt_clear }}
-                        </button>
-                    </div>
-                {% endfor %}
-                {% if bets.more_debts %}<p class="clan-cut">{{ bets.more_debts }}</p>{% endif %}
-                {% if may_manage %}
-                    {% for debt in bets.debts %}
-                        {% set footer -%}
-                            <button class="btn btn-ghost" type="button" data-closes>{{ text.clan_cancel_btn }}</button>
-                            <button class="btn btn-danger"
-                                    type="button"
-                                    data-clears="{{ debt.user_id }}"
-                                    {% if debt.is_all_engaged %}data-needs-engaged disabled{% endif %}>
-                                {{ text.clan_bets_debt_clear }}
-                            </button>
-                        {%- endset %}
-                        {% <modal id={"debt-" ~ debt.user_id} title={text.clan_bets_debt_clear_title} close_label={text.clan_cancel_btn} size="sm" footer={footer}> %}
-                        <div class="stack">
-                            <p class="clan-debt__owed">{{ debt.name }} · {{ debt.amount }}</p>
-                            <p class="clan-hint">{{ text.clan_bets_debt_clear_desc }}</p>
-                            {% if debt.engaged_note %}
-                                <div class="clan-debt__engaged">
-                                    <p class="clan-hint">{{ debt.engaged_note }}</p>
-                                    <label>
-                                        <input type="checkbox" data-engaged>
-                                        {{ text.clan_bets_debt_clear_include_engaged }}
-                                    </label>
-                                </div>
-                            {% endif %}
-                        </div>
-                        {% </modal> %}
-                    {% endfor %}
-                {% endif %}
-            {% endif %}
-        </div>
+        {{ <clan_debts bets={bets} address={address} may_manage={may_manage} text={text} /> }}
     </div>
     {% </section_card> %}
     {{ <save_bar label={text.clan_save_btn} refused={text.common_reason_no_permission} may_save={may_manage} /> }}
 </form>
+{% if may_manage %}
+    <form id="debt-clearing"
+          method="post"
+          hx-post="{{ address }}/bets"
+          hx-target="#clan-debts"
+          data-asks-bot
+          hidden>
+        {% form.clearing_form.runique_form %}
+        {% form.clearing_form.csrf_token %}
+    </form>
+{% endif %}
 <div id="clan-wagers" data-live-part="clans_updated clan_bets_updated">
     {% <section_card title={text.clan_bets_history_heading} icon="calendar"> %}
     {% if not bets.bets %}
@@ -347,3 +299,65 @@
     {% </section_card> %}
 </div>
 {% endcomponent clan_bets %}
+{# What the members owe, with the window that clears each debt. #}
+{% component clan_debts(bets, address: string, may_manage: bool, text) %}
+<div class="clan-debts"
+     id="clan-debts"
+     data-live-part="clans_updated clan_bets_updated">
+    {% if not bets.debts %}
+        <p class="clan-hint">{{ text.clan_bets_debt_empty }}</p>
+    {% else %}
+        <p class="clan-label">{{ text.clan_bets_debt_list_label }}</p>
+        {% for debt in bets.debts %}
+            <div class="clan-debt">
+                <span class="clan-debt__name">{{ debt.name }}</span>
+                <span class="clan-debt__amount">
+                    {{ debt.amount }}
+                    {% if debt.engaged %}<small>{{ debt.engaged }}</small>{% endif %}
+                </span>
+                <button class="clan-debt__clear"
+                        type="button"
+                        data-opens="debt-{{ debt.user_id }}"
+                        aria-haspopup="dialog"
+                        {% if not may_manage %}disabled title="{{ text.common_reason_no_permission }}"{% endif %}>
+                    {{ text.clan_bets_debt_clear }}
+                </button>
+            </div>
+        {% endfor %}
+        {% if bets.more_debts %}<p class="clan-cut">{{ bets.more_debts }}</p>{% endif %}
+        {% if may_manage %}
+            {% for debt in bets.debts %}
+                {% set footer -%}
+                    <button class="btn btn-ghost" type="button" data-closes>{{ text.clan_cancel_btn }}</button>
+                    <button class="btn btn-danger"
+                            type="submit"
+                            form="debt-clearing"
+                            formaction="{{ address }}/bets/debts/{{ debt.user_id }}/clear"
+                            {% if debt.is_all_engaged %}data-needs-engaged disabled{% endif %}>
+                        {{ text.clan_bets_debt_clear }}
+                    </button>
+                {%- endset %}
+                {% <modal id={"debt-" ~ debt.user_id} title={text.clan_bets_debt_clear_title} close_label={text.clan_cancel_btn} size="sm" footer={footer}> %}
+                <div class="stack">
+                    <p class="clan-debt__owed">{{ debt.name }} · {{ debt.amount }}</p>
+                    <p class="clan-hint">{{ text.clan_bets_debt_clear_desc }}</p>
+                    {% if debt.engaged_note %}
+                        <div class="clan-debt__engaged">
+                            <p class="clan-hint">{{ debt.engaged_note }}</p>
+                            <label>
+                                <input type="checkbox"
+                                       name="engaged"
+                                       value="{{ debt.user_id }}"
+                                       form="debt-clearing"
+                                       data-engaged>
+                                {{ text.clan_bets_debt_clear_include_engaged }}
+                            </label>
+                        </div>
+                    {% endif %}
+                </div>
+                {% </modal> %}
+            {% endfor %}
+        {% endif %}
+    {% endif %}
+</div>
+{% endcomponent clan_debts %}

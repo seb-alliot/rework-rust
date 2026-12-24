@@ -5,11 +5,11 @@ mod event_catalog;
 mod event_routing;
 mod structural_changes;
 mod text_comparison;
+mod writes;
 
-use runique::{
-    axum::extract::rejection::{PathRejection, QueryRejection},
-    prelude::*,
-};
+use runique::{http::request::Request as Page, prelude::*};
+
+pub use self::writes::{save_routing, save_settings, try_event};
 
 use self::{
     automod_triggers::AutomodTriggers, event_routing::Publication,
@@ -17,18 +17,21 @@ use self::{
 };
 use super::journal_table::{Asked, Column, Entry, Journal, JournalTable, State};
 use crate::common::response::Failure;
+use crate::formulaires::discord_logs::{ChangeRecording, LogPlaces};
 use crate::pages::dashboard::shared::route_answers::read_state;
 use crate::pages::dashboard::{
     layout::page_frame,
     shared::{
+        htmx_forms::is_from_htmx,
         measures::PageTab,
-        member_visit::Visit,
+        member_visit::{Visit, render_page},
         page_links::link_to,
         translated_texts::{Texts, text, texts},
     },
 };
 
 const TEMPLATE: &str = "pages/dashboard/moderation/discord_logs.html";
+const PART: &str = "pages/dashboard/moderation/_discord_logs_content.html";
 const PATH: &str = "/logs";
 const MODULE: &str = "logs";
 
@@ -36,6 +39,10 @@ const TEXTS: &[&str] = &[
     "audit_after",
     "audit_before",
     "audit_by",
+    "audit_capture_channels",
+    "audit_capture_members",
+    "audit_capture_messages",
+    "audit_capture_roles",
     "audit_config_enabled",
     "audit_config_title",
     "audit_disabled_notice",
@@ -44,19 +51,17 @@ const TEXTS: &[&str] = &[
     "audit_filter_search",
     "audit_filter_to",
     "audit_hide_diff",
-    "audit_ignored_channels",
     "audit_ignored_help",
-    "audit_ignored_users",
     "audit_next",
     "audit_no_events",
     "audit_previous",
     "audit_reason",
-    "audit_retention_days",
     "audit_retention_help",
+    "audit_saved",
     "audit_subtitle",
     "audit_title",
     "audit_view_diff",
-    "commands_ph_user_id",
+    "banner_unsaved_leave",
     "common_reason_no_permission",
     "common_save",
     "dam_col_action",
@@ -78,11 +83,11 @@ const TEXTS: &[&str] = &[
     "lg_cat_enable_all",
     "lg_default_channel",
     "lg_default_channel_desc",
+    "lg_events_saved",
     "lg_filter_all",
     "lg_filter_dedicated",
     "lg_filter_off",
     "lg_filter_on",
-    "lg_ignored_channels",
     "lg_ignored_channels_desc",
     "lg_interactive_off_warn",
     "lg_no_match",
@@ -95,7 +100,6 @@ const TEXTS: &[&str] = &[
     "lg_routing_filter",
     "lg_routing_search",
     "lg_routing_search_ph",
-    "lg_select_channel_ph",
     "lg_test",
     "lg_test_save_first",
     "mp_module_off_title",
@@ -184,18 +188,18 @@ impl Tab {
     }
 }
 
-#[derive(Deserialize)]
-pub struct AskedTab {
-    tab: Option<String>,
+/// A form that was refused, shown again as it was sent.
+enum Sent {
+    Recording(ChangeRecording),
+    Places(LogPlaces),
 }
 
 /// What `pages/dashboard/moderation/discord_logs.html` shows: one of the tabs,
-/// none when the bot doesn't answer.
+/// none when nothing answers.
 #[derive(Serialize)]
 struct DiscordLogsPage {
     is_off: bool,
     modules: String,
-    api: String,
     tabs: Vec<PageTab>,
     journal: Option<JournalTable>,
     changes: Option<StructuralChanges>,
@@ -208,17 +212,35 @@ struct DiscordLogsPage {
 
 pub async fn discord_logs(
     Extension(engine): Extension<AEngine>,
-    asked_tab: Result<Path<AskedTab>, PathRejection>,
-    asked: Result<Query<Asked>, QueryRejection>,
-    changes: Result<Query<structural_changes::Asked>, QueryRejection>,
-    triggers: Result<Query<automod_triggers::Asked>, QueryRejection>,
     visit: Visit,
+    request: Page,
 ) -> Result<Response, Failure> {
-    let asked_tab = asked_tab.ok().and_then(|Path(AskedTab { tab })| tab);
-    let path = asked_tab.map_or_else(|| PATH.to_string(), |tab| format!("{PATH}/{tab}"));
+    show(&engine, &visit, request, None).await
+}
+
+/// The page, or its part for htmx, at the tab of the address.
+async fn show(
+    engine: &AEngine,
+    visit: &Visit,
+    request: Page,
+    sent: Option<Sent>,
+) -> Result<Response, Failure> {
+    let path = request
+        .get_path("tab")
+        .map_or_else(|| PATH.to_string(), |tab| format!("{PATH}/{tab}"));
+    show_at(engine, visit, request, &path, sent).await
+}
+
+async fn show_at(
+    engine: &AEngine,
+    visit: &Visit,
+    request: Page,
+    path: &str,
+    sent: Option<Sent>,
+) -> Result<Response, Failure> {
     let (shell, zone) = tokio::join!(
-        page_frame::load(&engine, &visit.member, PATH),
-        visit.timezone(&engine),
+        page_frame::load(engine, &visit.member, PATH),
+        visit.timezone(engine),
     );
     let (Some((shell, overview)), zone) = (shell?, zone?) else {
         return Ok(StatusCode::NOT_FOUND.into_response());
@@ -238,7 +260,6 @@ pub async fn discord_logs(
     let mut page = DiscordLogsPage {
         is_off,
         modules: link_to(id, "/modules"),
-        api: format!("/api/dashboard/guilds/{id}"),
         tabs: tabs
             .map(|(each, path, label, icon)| PageTab {
                 label: text(label),
@@ -261,22 +282,37 @@ pub async fn discord_logs(
     if !is_off {
         match tab {
             Tab::Journal => {
-                let Query(asked) = asked.unwrap_or_default();
-                let state = read_state::<State>(&visit).await;
+                let asked: Asked = request.query().unwrap_or_default();
+                let state = read_state::<State>(visit).await;
                 page.journal = state.map(|state| JOURNAL.table(state, asked, id, &zone));
             }
             Tab::Changes => {
-                let Query(asked) = changes.unwrap_or_default();
-                page.changes = StructuralChanges::ask(&visit, asked, &zone, is_admin).await;
+                let sent = match sent {
+                    Some(Sent::Recording(form)) => Some(form),
+                    _ => None,
+                };
+                page.changes =
+                    StructuralChanges::ask(visit, &request, &zone, is_admin, sent).await?;
             }
             Tab::Publication => {
-                page.publication = Publication::ask(&visit, &overview, is_admin).await;
+                let sent = match sent {
+                    Some(Sent::Places(form)) => Some(form),
+                    _ => None,
+                };
+                let address = link_to(id, tab.path());
+                let publication = Publication::ask(visit, &request, address, is_admin, sent);
+                page.publication = Some(publication.await?);
             }
             Tab::Automod => {
-                let Query(asked) = triggers.unwrap_or_default();
-                page.automod = AutomodTriggers::ask(&visit, &asked, &zone).await;
+                let asked: automod_triggers::Asked = request.query().unwrap_or_default();
+                page.automod = AutomodTriggers::ask(visit, &asked, &zone).await;
             }
         }
     }
-    Ok(visit.show(TEMPLATE, &shell, "logs", &page).await)
+    let template = if is_from_htmx(&request.headers) {
+        PART
+    } else {
+        TEMPLATE
+    };
+    Ok(render_page(request, template, Some(&shell), "logs", &page))
 }

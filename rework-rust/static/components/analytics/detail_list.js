@@ -4,7 +4,11 @@
 // in `data-volume`, and shows its place in its `data-rank` element.
 const filled = (pattern, values) => pattern.replace(/\{(\w+)\}/g, (_, name) => values[name] ?? '');
 
-for (const list of document.querySelectorAll('[data-detail-list]')) {
+const dressed = new WeakSet();
+
+function dress(list) {
+  if (dressed.has(list)) return;
+  dressed.add(list);
   const holder = list.querySelector('[data-detail-lines]');
   const lines = [...holder.children];
   const perPage = Number(list.dataset.perPage) || 50;
@@ -69,3 +73,7 @@ for (const list of document.querySelectorAll('[data-detail-list]')) {
   });
   show();
 }
+
+const dressAll = (within) => within.querySelectorAll('[data-detail-list]').forEach(dress);
+dressAll(document);
+document.addEventListener('kotbo:added', ({ target }) => dressAll(target));

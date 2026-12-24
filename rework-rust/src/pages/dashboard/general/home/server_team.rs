@@ -189,7 +189,13 @@ pub fn notifications(
         },
         title: notification.title.clone(),
         detail: Some(notification.message.clone()),
-        reads: Some(format!("/api/dashboard/notifications/{}", notification.id)),
+        reads: Some(format!(
+            "{}/home/notifications/{}/read?layout=notifications-{}-{}",
+            link_to(guild_id, "/"),
+            notification.id,
+            item.col_span,
+            item.row_span,
+        )),
         ..Line::default()
     });
     let lines = first_lines(

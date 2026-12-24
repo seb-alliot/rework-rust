@@ -1,0 +1,156 @@
+{# What the tickets of a server are connected to, each saved apart from their settings and
+   shown again whole after each write: outside of their form. A key never comes back from
+   the server: only that there is one is said. `connection.may_save`: the plan allows it.
+   `token`: what `set token` captured of the csrf tag. #}
+{# The key of AI of the server, which then pays for what its tickets ask. `connection`:
+   `{address, has_key, may_save}`. Its removal turns the automatic answer off. #}
+{% component ticket_ai_key(connection, text, token = "") %}
+<div id="ticket-ai-key" hx-target="this" hx-swap="outerHTML show:none" data-page-part>
+    <form id="ticket-ai-key-removal" hidden method="post">{{ token }}</form>
+    <form method="post" action="{{ connection.address }}" hx-post="{{ connection.address }}" hx-disabled-elt="find button[type=submit]" data-saved="{{ text.tkak_saved }}">
+        {{ token }}
+        {% <list_group title={text.tkak_title} footer={text.tkak_footer}> %}
+        {% <list_row label={text.tkak_label} description={text.tkak_kept if connection.has_key else text.tkak_hint}> %}
+        <div class="ticket-connection__key">
+            {{ <ticket_secret name="api_key" label={text.tkak_label} has_one={connection.has_key} example="sk-ant-…" required={true} /> }}
+            <button class="btn btn-primary btn-md" type="submit" {% if not connection.may_save %}disabled{% endif %}>{{ text.common_save }}</button>
+            {% if connection.has_key %}{{ <ticket_connection_removal form="ticket-ai-key-removal" address={connection.address} label={text.tkak_remove} title={text.tkak_remove_title} description={text.tkak_remove_desc} text={text} /> }}{% endif %}
+        </div>
+        {% </list_row> %}
+        {% </list_group> %}
+    </form>
+</div>
+{% endcomponent ticket_ai_key %}
+{# The repository of GitHub where the staff makes an issue of a ticket. `connection`:
+   `{address, may_save, is_set, repo, labels, has_token, created, last_ok, last_error,
+   last_error_at, test}`, the dates being `LocalDate`s; `test`, once it was asked for:
+   `{is_ok, error, is_private, has_issues}`. #}
+{% component ticket_github(connection, text, token = "") %}
+<div class="ticket-connection" id="ticket-github" hx-target="this" hx-swap="outerHTML show:none" data-page-part>
+    {% if not connection.may_save %}{{ <callout text={text.tkgh_plan_desc} level="warning" title={text.tkgh_plan_title} /> }}{% endif %}
+    <form class="ticket-connection" id="ticket-github-form" method="post" action="{{ connection.address }}" hx-post="{{ connection.address }}" data-saved="{{ text.tkgh_saved }}">
+        {{ token }}
+        {% <list_group title={text.tkgh_group} footer={text.tkgh_footer}> %}
+        {% <list_row label={text.tkgh_repo} description={text.tkgh_repo_desc} stacked={true}> %}
+        <input class="input" name="repo" value="{{ connection.repo }}" placeholder="Kotbo-Bot/Kotbo" aria-label="{{ text.tkgh_repo }}">
+        {% </list_row> %}
+        {% <list_row label={text.tkgh_token} description={text.tkgh_token_kept if connection.has_token else text.tkgh_token_desc}> %}
+        {{ <ticket_secret name="github_token" label={text.tkgh_token} has_one={connection.has_token} example="github_pat_…" /> }}
+        {% </list_row> %}
+        {% <list_row label={text.tkgh_labels} description={text.tkgh_labels_desc}> %}
+        <input class="input ticket-connection__field" name="labels" value="{{ connection.labels }}" placeholder="support" aria-label="{{ text.tkgh_labels }}">
+        {% </list_row> %}
+        {% </list_group> %}
+    </form>
+    {% if connection.is_set %}
+        {% <list_group title={text.tkgh_status}> %}
+        {% <list_row label={text.tkgh_created}> %}<span class="ticket-connection__figure">{{ connection.created }}</span>{% </list_row> %}
+        {{ <ticket_connection_state connection={connection} ok={text.tkgh_last_ok} error={text.tkgh_last_error} /> }}
+        {% </list_group> %}
+    {% endif %}
+    {% if connection.test %}
+        <div class="ticket-connection" role="status" aria-live="polite">
+            {% if connection.test.is_ok %}
+                {{ <callout text={text.tkgh_test_private if connection.test.is_private else text.tkgh_test_public_desc} level="success" title={text.tkgh_test_ok} /> }}
+                {% if not connection.test.is_private %}{{ <callout text={text.tkgh_public_desc} level="warning" title={text.tkgh_public_title} /> }}{% endif %}
+                {% if not connection.test.has_issues %}{{ <callout text={text.tkgh_issues_off_desc} level="danger" title={text.tkgh_issues_off} /> }}{% endif %}
+            {% else %}
+                {{ <callout text={connection.test.error} level="danger" title={text.tkgh_test_fail} /> }}
+            {% endif %}
+        </div>
+    {% endif %}
+    {{ <ticket_connection_foot connection={connection} form="ticket-github-form" test={text.tkgh_test} remove={text.tkgh_remove} title={text.tkgh_remove_title} description={text.tkgh_remove_desc} text={text} token={token} /> }}
+</div>
+{% endcomponent ticket_github %}
+{# The transcripts copied to the storage of the server, compatible with S3. `connection`:
+   that of `ticket_github`, with `{is_on, endpoint, region, bucket, prefix, access_key,
+   has_secret, archived}` in place of what is of GitHub. #}
+{% component ticket_transcript_storage(connection, text, token = "") %}
+<div class="ticket-connection" id="ticket-storage" hx-target="this" hx-swap="outerHTML show:none" data-page-part>
+    {% if not connection.may_save %}{{ <callout text={text.tks_plan_desc} level="warning" title={text.tks_plan_title} /> }}{% endif %}
+    <form class="ticket-connection" id="ticket-storage-form" method="post" action="{{ connection.address }}" hx-post="{{ connection.address }}" data-saved="{{ text.tks_saved }}">
+        {{ token }}
+        {% <list_group title={text.tks_group_connection} footer={text.tks_footer}> %}
+        {% <list_row label={text.tks_enable} description={text.tks_enable_desc}> %}{{ <toggle name="enabled" label={text.tks_enable} checked={connection.is_on} /> }}{% </list_row> %}
+        {% <list_row label={text.tks_endpoint} description={text.tks_endpoint_desc} stacked={true}> %}
+        <input class="input" name="endpoint" value="{{ connection.endpoint }}" placeholder="https://s3.eu-west-1.amazonaws.com" aria-label="{{ text.tks_endpoint }}">
+        {% </list_row> %}
+        {% <list_row label={text.tks_region} description={text.tks_region_desc}> %}
+        <input class="input ticket-connection__field ticket-connection__field--short" name="region" value="{{ connection.region }}" placeholder="auto" aria-label="{{ text.tks_region }}">
+        {% </list_row> %}
+        {% <list_row label={text.tks_bucket}> %}
+        <input class="input ticket-connection__field" name="bucket" value="{{ connection.bucket }}" placeholder="archives-tickets" aria-label="{{ text.tks_bucket }}">
+        {% </list_row> %}
+        {% <list_row label={text.tks_prefix} description={text.tks_prefix_desc}> %}
+        <input class="input ticket-connection__field" name="prefix" value="{{ connection.prefix }}" placeholder="support" aria-label="{{ text.tks_prefix }}">
+        {% </list_row> %}
+        {% </list_group> %}
+        {% <list_group title={text.tks_group_keys}> %}
+        {% <list_row label={text.tks_access_key}> %}
+        <input class="input ticket-connection__field" name="access_key" value="{{ connection.access_key }}" autocomplete="off" aria-label="{{ text.tks_access_key }}">
+        {% </list_row> %}
+        {% <list_row label={text.tks_secret_key} description={text.tks_secret_kept if connection.has_secret else ""}> %}
+        {{ <ticket_secret name="secret_key" label={text.tks_secret_key} has_one={connection.has_secret} example="" /> }}
+        {% </list_row> %}
+        {% </list_group> %}
+    </form>
+    {% if connection.is_set %}
+        {% <list_group title={text.tks_group_status}> %}
+        {% <list_row label={text.tks_archived}> %}<span class="ticket-connection__figure">{{ connection.archived }}</span>{% </list_row> %}
+        {{ <ticket_connection_state connection={connection} ok={text.tks_last_ok} error={text.tks_last_error} /> }}
+        {% </list_group> %}
+    {% endif %}
+    {% if connection.test %}
+        <div role="status" aria-live="polite">
+            {% if connection.test.is_ok %}
+                {{ <callout text={text.tks_test_ok_desc} level="success" title={text.tks_test_ok} /> }}
+            {% else %}
+                {{ <callout text={connection.test.error} level="danger" title={text.tks_test_fail} /> }}
+            {% endif %}
+        </div>
+    {% endif %}
+    {{ <ticket_connection_foot connection={connection} form="ticket-storage-form" test={text.tks_test} remove={text.tks_remove} title={text.tks_remove_title} description={text.tks_remove_desc} text={text} token={token} /> }}
+</div>
+{% endcomponent ticket_transcript_storage %}
+{% component ticket_secret(name: string, label: string, has_one: bool, example: string, required: bool = false) %}
+<input class="input ticket-connection__field"
+       type="password"
+       name="{{ name }}"
+       autocomplete="new-password"
+       placeholder="{{ "••••••••••••" if has_one else example }}"
+       aria-label="{{ label }}"
+       {% if required %}required{% endif %}>
+{% endcomponent ticket_secret %}
+{% component ticket_connection_state(connection, ok: string, error: string) %}
+{% if connection.last_ok %}
+    {% <list_row label={ok}> %}<span class="ticket-connection__figure">{{ <local_date date={connection.last_ok} /> }}</span>{% </list_row> %}
+{% endif %}
+{% if connection.last_error %}
+    {% <list_row label={error}> %}
+    <span class="ticket-connection__error">{{ connection.last_error }}{% if connection.last_error_at %}<small>{{ <local_date date={connection.last_error_at} /> }}</small>{% endif %}</span>
+    {% </list_row> %}
+{% endif %}
+{% endcomponent ticket_connection_state %}
+{% component ticket_connection_foot(connection, form: string, test: string, remove: string, title: string, description: string, text, token = "") %}
+<form class="ticket-connection__foot" id="{{ form }}-more" method="post" hx-disabled-elt="find button[value=test]">
+    {{ token }}
+    <button class="btn btn-primary btn-md" type="submit" form="{{ form }}" {% if not connection.may_save %}disabled{% endif %}>{{ text.common_save }}</button>
+    <button class="btn btn-secondary btn-md"
+            type="submit"
+            value="test"
+            formaction="{{ connection.address }}/test"
+            hx-post="{{ connection.address }}/test"
+            {% if not connection.is_set %}disabled{% endif %}>{{ <icon name="zap" size={15} /> }}{{ test }}</button>
+    {% if connection.is_set %}{{ <ticket_connection_removal form={form ~ "-more"} address={connection.address} label={remove} title={title} description={description} text={text} /> }}{% endif %}
+</form>
+{% endcomponent ticket_connection_foot %}
+{% component ticket_connection_removal(form: string, address: string, label: string, title: string, description: string, text) %}
+<button class="btn btn-ghost btn-md ticket-connection__removal"
+        type="submit"
+        form="{{ form }}"
+        formaction="{{ address }}/delete"
+        hx-post="{{ address }}/delete"
+        data-confirms="{{ title }}&#10;&#10;{{ description }}"
+        data-confirms-label="{{ text.common_delete }}"
+        data-confirms-tone="danger">{{ <icon name="trash" size={15} /> }}{{ label }}</button>
+{% endcomponent ticket_connection_removal %}

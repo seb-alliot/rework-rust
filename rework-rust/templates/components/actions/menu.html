@@ -1,7 +1,9 @@
 {# A button opening a list of links and buttons. `id`: unique in the page.
    `items`: a list of `{label, href, icon, description}`, the last two optional.
    Without `href`, an item is a button: `opens`, the id of a `modal`; `writes`
-   with `body`, `confirms` (its `confirm_label` and its `tone`), `says` and `goes_to`, as `declared_actions.js` reads them; or
+   with `body`, `confirms` (its `confirm_label` and its `tone`), `says` and `goes_to`, as `declared_actions.js` reads them; `sends`,
+   the address its `form` is sent to (`form` being an id), with the same `confirms` or with `undo`
+   (`data-undo` of `swapped_forms.js`); or
    `step`, for the script of the page. `text`: written on the button too. The browser opens and closes the menu
    (`popover`); `menu.js` places it. #}
 {% component menu(id: string, label: string, items, icon: string = "ellipsis", text: string = "") %}
@@ -31,6 +33,12 @@
                 {% if item.says %}data-says="{{ item.says }}"{% endif %}
                 {% if item.goes_to %}data-goes-to="{{ item.goes_to }}"{% endif %}
                 data-tells-why>{{ content }}</button>
+        {% elif item.sends %}
+            <button class="menu__item{% if item.danger %} menu__item--danger{% endif %}" type="submit" form="{{ item.form }}" formaction="{{ item.sends }}"
+                {% if item.undo %}data-undo="{{ item.undo }}"{% endif %}
+                {% if item.confirms %}data-confirms="{{ item.confirms }}"{% endif %}
+                {% if item.confirm_label %}data-confirms-label="{{ item.confirm_label }}"{% endif %}
+                {% if item.tone %}data-confirms-tone="{{ item.tone }}"{% endif %}>{{ content }}</button>
         {% elif item.opens %}
             <button class="menu__item"
                     type="button"

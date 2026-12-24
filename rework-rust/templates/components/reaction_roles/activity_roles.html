@@ -1,0 +1,112 @@
+{# The roles given to who was active enough. `activity`: `rules`, a list of `{id, role,
+   says}` (`says` is `activity_roles_rule_voice` or `activity_roles_rule_messages`
+   filled); `roles`, a list of `{id, name}`; `draft`, what the form holds: `{role_id,
+   metric, threshold, period_days, removes_inactive}`; `feedback`: what the last click
+   answered. `address`: where it is sent, and `/preview` and `/{id}/remove` under it; each
+   answers with this component. `token`: what `set token` captured of the csrf tag. #}
+{% component activity_roles(activity, address: string, may_manage: bool, text, token = "") %}
+<section class="activity-roles"
+         id="activity-roles"
+         hx-target="this"
+         hx-swap="outerHTML show:none"
+         data-page-part>
+    <div>
+        <h3>{{ text.activity_roles_title }}</h3>
+        <p class="activity-roles__quiet">{{ text.activity_roles_desc }}</p>
+    </div>
+    {% for rule in activity.rules %}
+        <div class="activity-roles__rule">
+            <b>{{ rule.role }}</b>
+            <span>{{ rule.says }}</span>
+            {% if may_manage %}
+                <button type="submit"
+                        form="activity-role-removal"
+                        formaction="{{ address }}/{{ rule.id }}/remove"
+                        hx-post="{{ address }}/{{ rule.id }}/remove"
+                        data-confirms="{{ text.activity_roles_delete }}"
+                        data-confirms-tone="danger"
+                        aria-label="{{ text.activity_roles_delete }}">
+                    {{ <icon name="trash-2" size={14} /> }}
+                </button>
+            {% endif %}
+        </div>
+    {% else %}
+        <p class="activity-roles__none">{{ text.activity_roles_empty }}</p>
+    {% endfor %}
+    {% if may_manage %}
+        {% set draft = activity.draft %}
+        <form class="activity-roles__form"
+              method="post"
+              action="{{ address }}"
+              hx-post="{{ address }}"
+              hx-disabled-elt="find button[type=submit]">
+            {{ token }}
+            <div class="activity-roles__fields">
+                <div class="activity-roles__field">
+                    <label for="activity-role">{{ text.activity_roles_role }}</label>
+                    <select class="input"
+                            id="activity-role"
+                            name="role_id"
+                            data-search-select
+                            required>
+                        <option value=""></option>
+                        {% for role in activity.roles %}
+                            <option value="{{ role.id }}"
+                                    {% if role.id == draft.role_id %}selected{% endif %}>@{{ role.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <label class="activity-roles__field">
+                    <span>{{ text.activity_roles_metric }}</span>
+                    <select class="input" name="metric">
+                        <option value="messages"
+                                {% if draft.metric == "messages" %}selected{% endif %}>
+                            {{ text.activity_roles_messages }}
+                        </option>
+                        <option value="voice"{% if draft.metric == "voice" %} selected{% endif %}>
+                            {{ text.activity_roles_voice }}
+                        </option>
+                    </select>
+                </label>
+                <label class="activity-roles__field">
+                    <span>{{ text.activity_roles_threshold }}</span>
+                    <input class="input"
+                           type="number"
+                           name="threshold"
+                           min="1"
+                           value="{{ draft.threshold }}"
+                           required>
+                </label>
+                <label class="activity-roles__field">
+                    <span>{{ text.activity_roles_period }}</span>
+                    <input class="input"
+                           type="number"
+                           name="period_days"
+                           min="1"
+                           max="90"
+                           value="{{ draft.period_days }}"
+                           required>
+                </label>
+            </div>
+            <div class="activity-roles__buttons">
+                {{ <toggle name="removes_inactive" label={text.activity_roles_remove} checked={draft.removes_inactive} /> }}
+                <span>{{ text.activity_roles_remove }}</span>
+                <button class="btn"
+                        type="submit"
+                        formaction="{{ address }}/preview"
+                        hx-post="{{ address }}/preview">{{ text.activity_roles_preview }}</button>
+                <button class="btn btn-primary" type="submit">{{ text.activity_roles_add }}</button>
+            </div>
+        </form>
+        <form id="activity-role-removal"
+              hidden
+              method="post"
+              action="{{ address }}">
+            {{ token }}
+        </form>
+    {% endif %}
+    <p class="activity-roles__quiet" role="status">
+        {% if activity.feedback %}{{ activity.feedback }}{% endif %}
+    </p>
+</section>
+{% endcomponent activity_roles %}

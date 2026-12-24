@@ -1,5 +1,6 @@
 {# `events`: an `Events` of `pages/dashboard/leveling/prestige/events.rs`. #}
-{% component prestige_events(events, api: string, may_manage: bool, text) %}
+{% component prestige_events(events, address: string, may_manage: bool, text) %}
+{% set event_form = events.form %}
 {% set adds -%}
     {% if may_manage %}
         {{ <button label={text.prg_btn_new_event} variant="primary" size="sm" icon="plus" opens="event-window" /> }}
@@ -19,9 +20,9 @@
                 <span class="prestige-events__result">{{ event.result }}</span>
                 {% if may_manage and event.may_cancel %}
                     <button class="btn btn-ghost btn-sm"
-                            type="button"
-                            data-writes="DELETE {{ api }}/events/{{ event.id }}"
-                            data-tells-why>{{ text.prg_btn_cancel_event }}</button>
+                            type="submit"
+                            form="event-cancellation"
+                            formaction="{{ address }}/evenements/{{ event.id }}/cancel">{{ text.prg_btn_cancel_event }}</button>
                 {% endif %}
             </li>
         {% endfor %}
@@ -36,9 +37,11 @@
     {% <modal id="event-window" title={text.prg_btn_new_event} close_label={text.prg_btn_cancel} footer={footer}> %}
     <form class="stack"
           id="event-form"
-          data-writes="POST {{ api }}/events"
-          data-omits="announceChannelId"
-          data-tells-why>
+          method="post"
+          action="{{ address }}/evenements"
+          hx-post="{{ address }}/evenements">
+        {% form.event_form.runique_form %}
+        {% form.event_form.csrf_token %}
         <div class="field-pair">
             {% <field id="event-type" label={text.prg_event_type}> %}
             <select class="input" id="event-type" name="type">
@@ -57,8 +60,7 @@
                    max="10"
                    step="0.5"
                    value="2"
-                   required
-                   data-number>
+                   required>
             {% </field> %}
             {% <field id="event-duration" label={text.prg_event_duration}> %}
             <input class="input"
@@ -68,8 +70,7 @@
                    min="5"
                    max="1440"
                    value="60"
-                   required
-                   data-number>
+                   required>
             {% </field> %}
         </div>
         {% <field id="event-channel" label={text.prg_event_channel}> %}
@@ -80,5 +81,6 @@
         {% </field> %}
     </form>
     {% </modal> %}
+    {{ <action_form id="event-cancellation" address={address ~ "/evenements"} only_htmx={true} hidden={true} /> }}
 {% endif %}
 {% endcomponent prestige_events %}

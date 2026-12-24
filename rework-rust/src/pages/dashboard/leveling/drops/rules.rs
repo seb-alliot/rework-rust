@@ -2,7 +2,9 @@
 //! which the bot applies when it saves them.
 use runique::prelude::*;
 
-pub const ITEM: &str = "RPG_ITEM";
+pub use crate::formulaires::drops::{
+    ALL_SHARES as ITEM_WEIGHT_TOTAL, ITEM_KIND as ITEM, MOST_ITEMS as ITEM_POOL_MOST,
+};
 
 #[derive(Clone, Copy, Serialize)]
 pub struct Range {
@@ -23,8 +25,6 @@ pub const LIFETIME_MINUTES: Range = range(5, 1_440);
 pub const ACTIVITY_MESSAGES: Range = range(1, 50);
 pub const ACTIVITY_WINDOW_MINUTES: Range = range(5, 120);
 pub const ITEM_WEIGHT: Range = range(1, 100);
-pub const ITEM_WEIGHT_TOTAL: i64 = 100;
-pub const ITEM_POOL_MOST: usize = 25;
 pub const CLAIM_DAILY_MOST: i64 = 100;
 pub const CLAIM_MEMBER_DAYS_MOST: i64 = 365;
 /// The catalogue is searched from that many items.

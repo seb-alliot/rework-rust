@@ -16,7 +16,7 @@ use crate::{
     cache::shared_with_bot::forget_server_at_once,
     common::response::Failure,
     guild::{
-        access::Own,
+        access::{InGuild, Own},
         features::{self, Changes},
     },
 };
@@ -24,7 +24,7 @@ use crate::{
 /// What is read of the server's state, as the bot sees it.
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
-struct Applied {
+pub struct Applied {
     #[serde(default)]
     plan: Option<String>,
     module_states: HashMap<String, bool>,
@@ -57,6 +57,12 @@ pub async fn apply(
         }
     };
 
+    record(&engine, &member, applied).await?;
+    Ok(answer)
+}
+
+/// Writes here the modules the bot runs, `applied`, once it applied a set.
+pub async fn record(engine: &AEngine, member: &InGuild, applied: Applied) -> Result<(), Failure> {
     let plan = applied.plan.as_deref().unwrap_or(FREE);
     let transaction = engine.db.begin().await?;
     // A module its plan closes doesn't say what the server chose for it.
@@ -74,6 +80,6 @@ pub async fn apply(
         features::change(&transaction, &member.guild_id, &module.key, changes).await?;
     }
     transaction.commit().await?;
-    forget_server_at_once(&engine, &member.guild_id).await;
-    Ok(answer)
+    forget_server_at_once(engine, &member.guild_id).await;
+    Ok(())
 }

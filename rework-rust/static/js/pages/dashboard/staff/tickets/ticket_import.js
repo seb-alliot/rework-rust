@@ -115,7 +115,7 @@ async function apply() {
     reset();
     progress('');
     setBusy(false);
-    if (imported > 0) location.reload();
+    if (imported > 0) window.htmx.ajax('GET', location.href, { source: '#tickets', target: '#tickets', swap: 'outerHTML show:none' });
   }
 }
 

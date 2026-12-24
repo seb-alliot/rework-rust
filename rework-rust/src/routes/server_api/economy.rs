@@ -28,6 +28,10 @@ pub fn routes() -> Routes {
         "/api/dashboard/guilds/{guild_id}/ranked/leaderboard" => get(prestige::leaderboard::read), name = "ranked_leaderboard",
         "/api/dashboard/guilds/{guild_id}/ranked/global" => get(prestige::global_ranking::read), name = "ranked_global_leaderboard",
         "/api/dashboard/guilds/{guild_id}/ranked/members/{user_id}" => get(prestige::member_sheet::read), name = "ranked_member",
+        // These two aren't tiers.
+        "/api/dashboard/guilds/{guild_id}/ranked/tier-roles/provision" => post(forward_to_bot), name = "ranked_tier_roles_provision",
+        "/api/dashboard/guilds/{guild_id}/ranked/tier-roles/sync" => get(forward_to_bot).post(forward_to_bot), name = "ranked_tier_roles_sync",
+        "/api/dashboard/guilds/{guild_id}/ranked/tier-roles/{tier_key}" => put(prestige::tier_roles::link).delete(prestige::tier_roles::unlink), name = "ranked_tier_role",
         // Running the pass writes the roles on Discord: the bot keeps `ranked/decay/run`.
         "/api/dashboard/guilds/{guild_id}/ranked/decay/preview" => get(prestige::inactivity_decay::read), name = "ranked_decay_preview",
         "/api/dashboard/guilds/{guild_id}/lotteries" => get(lotteries::listing::read).post(lotteries::drafts::create), name = "lotteries",

@@ -359,6 +359,12 @@ pub struct Standing {
 }
 
 impl Match {
+    /// Its two players are known: its score can be given.
+    pub fn is_ready(&self) -> bool {
+        let has_both = self.player1.is_some() && self.player2.is_some();
+        has_both && !matches!(self.status.as_str(), "waiting" | "bye")
+    }
+
     pub fn is_played(&self) -> bool {
         matches!(self.status.as_str(), "done" | "live")
     }

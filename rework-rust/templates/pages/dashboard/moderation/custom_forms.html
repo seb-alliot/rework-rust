@@ -18,77 +18,10 @@
           href='{% static "css/pages/dashboard/moderation/custom_forms.css" %}'>
 {% endblock styles %}
 {% block content %}
-    {% set text = forms.text %}
-    {% set may_manage = forms.may_manage %}
-    {% set content = forms.content %}
-    {% set server = "/api/dashboard/guilds/" ~ shell.guild_id %}
-    {% <page_header title={text.cf_page_title} description={text.cf_page_desc}> %}
-    <a class="btn btn-secondary" href="">{{ <icon name="refresh-cw" size={15} /> }}{{ text.common_refresh }}</a>
-    {% if content and may_manage %}
-        {{ <button label={text.cf_new_form} variant="primary" icon="plus" opens="new-form" /> }}
-    {% endif %}
-    {% </page_header> %}
-    {% if forms.is_off %}
-        {{ <module_off title={text.mp_module_off_title} action={text.nav_modules} modules={forms.modules} /> }}
-    {% elif content %}
-        <div class="forms" id="custom-forms" data-live-part>
-            {% if content.cards %}
-                <div class="form-cards">
-                    {% for card in content.cards %}
-                        {{ <custom_form_card card={card} server={server} may_manage={may_manage} text={text} /> }}
-                    {% endfor %}
-                </div>
-            {% else %}
-                {% <section_card flush={true}> %}{{ <empty_state
-                    title={text.cf_no_form_title}
-                    description={text.cf_no_form_desc}
-                    icon="clipboard"
-                /> }}{% </section_card> %}
-            {% endif %}
-            {{ <recruitment_panels list={content.panels} server={server} may_manage={may_manage} text={text} /> }}
-        </div>
-        {% if may_manage %}
-            {% <modal id="new-form" title={text.cf_create_modal_title} description={text.cf_create_modal_subtitle} close_label={text.common_close}> %}
-            <form class="stack"
-                  data-writes="POST {{ server }}/custom-forms"
-                  data-omits="description"
-                  data-goes-to="{{ content.builder }}"
-                  data-first-question="{{ content.first_question }}"
-                  data-tells-why>
-                {% <field id="form-name" label={text.cf_field_name_label} required={true}> %}
-                <input class="input"
-                       id="form-name"
-                       name="name"
-                       pattern=".*\S.*"
-                       required
-                       autocomplete="off"
-                       placeholder="{{ text.cf_field_name_ph }}">
-                {% </field> %}
-                {% <field id="form-description" label={text.cf_field_desc_label}> %}<textarea class="input"
-          id="form-description"
-          name="description"
-          rows="4"
-          placeholder="{{ text.cf_field_desc_ph }}"></textarea>{% </field> %}
-                <div class="form-buttons">
-                    <button class="btn btn-ghost" type="button" data-closes>{{ text.cf_btn_cancel }}</button>
-                    <button class="btn btn-primary" type="submit">{{ text.cf_btn_create_submit }}</button>
-                </div>
-            </form>
-            {% </modal> %}
-        {% endif %}
-    {% else %}
-        {% <section_card flush={true}> %}{% <empty_state
-            title={text.sea_load_error}
-            icon="clipboard"
-        > %}<a class="btn btn-secondary btn-sm" href="">{{ <icon
-            name="refresh-cw"
-            size={15}
-        /> }}{{ text.sea_retry }}</a>{% </empty_state> %}{% </section_card> %}
-    {% endif %}
+    {% include "pages/dashboard/moderation/_custom_forms_content.html" %}
 {% endblock content %}
 {% block scripts %}
     {% if forms.content %}
-        <script {% csp %} type="module" src='{% static "js/shared/live_parts.js" %}'></script>
         <script {% csp %}
                 type="module"
                 src='{% static "components/actions/copy.js" %}'></script>

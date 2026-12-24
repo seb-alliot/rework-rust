@@ -6,12 +6,23 @@ mod answer;
 mod channels_and_roles;
 mod feature_groups;
 mod member_file_tabs;
+mod member_file_writes;
 pub mod overview;
 pub mod saved_settings;
+mod writes;
 
 use runique::{
     axum::extract::rejection::{PathRejection, QueryRejection},
+    http::request::Request as Page,
     prelude::*,
+    success,
+};
+
+pub use self::{
+    member_file_writes::change_member_file,
+    writes::{
+        apply_preset, save_language, save_rights, save_section, save_settings, save_timezone,
+    },
 };
 
 use self::{
@@ -22,6 +33,11 @@ use self::{
     overview::Overview,
 };
 use crate::common::response::Failure;
+use crate::formulaires::{
+    management_center::{AccessRules, MemberFileRule, SectionLine, SharedSettings},
+    server_modules::AppliedModules,
+    server_settings::{BotLanguage, TimeZone},
+};
 use crate::guild::access::Own;
 use crate::guild::mcp_keys;
 use crate::guild::members::sheet_layout;
@@ -31,17 +47,24 @@ use crate::pages::dashboard::{
     configuration::modules::{PresetButton, presets},
     layout::page_frame,
     shared::{
+        htmx_forms::{is_from_htmx, moved_to, saved},
         measures::PageTab,
-        member_visit::Visit,
+        member_visit::{Visit, render_page},
         page_links::link_to,
-        translated_texts::{Texts, text, texts},
+        translated_texts::{Texts, text, text_with, texts},
     },
 };
 
 const TEMPLATE: &str = "pages/dashboard/configuration/management_center.html";
+/// The same without its title: what htmx swaps.
+const PART: &str = "pages/dashboard/configuration/_management_center_content.html";
 const PATH: &str = "/management";
 
+/// Said once a form is saved.
+const SAVED: &str = "nset_saved";
+
 const TEXTS: &[&str] = &[
+    "banner_unsaved_leave",
     "common_active",
     "common_inactive",
     "common_reason_no_permission",
@@ -105,6 +128,7 @@ const TEXTS: &[&str] = &[
     "mn_method_dm_label",
     "mn_webhook_url_desc",
     "mn_webhook_url_label",
+    SAVED,
     "server_locale_desc",
     "server_locale_title",
 ];
@@ -144,17 +168,20 @@ impl Section {
 
     /// The same with what it shows opened; the empty values are left out.
     fn opening(self, guild_id: &str, asked: &[(&str, &str)]) -> String {
-        let asked: Vec<_> = asked
-            .iter()
-            .filter(|(_, value)| !value.is_empty())
-            .map(|(name, value)| format!("{name}={}", urlencoding::encode(value)))
-            .collect();
-        let address = self.address(guild_id);
-        if asked.is_empty() {
-            address
-        } else {
-            format!("{address}?{}", asked.join("&"))
-        }
+        with_query(self.address(guild_id), asked)
+    }
+}
+
+fn with_query(address: String, asked: &[(&str, &str)]) -> String {
+    let asked: Vec<_> = asked
+        .iter()
+        .filter(|(_, value)| !value.is_empty())
+        .map(|(name, value)| format!("{name}={}", urlencoding::encode(value)))
+        .collect();
+    if asked.is_empty() {
+        address
+    } else {
+        format!("{address}?{}", asked.join("&"))
     }
 }
 
@@ -177,15 +204,48 @@ pub struct Asked {
     /// The rule of the member's file, and the role that previews it.
     rule: Option<String>,
     preview: Option<String>,
+    /// The rule an arrow moves.
+    moved: Option<usize>,
+}
+
+impl Asked {
+    /// What keeps the page as it is, in an address.
+    fn query(&self) -> [(&str, &str); 5] {
+        fn of(value: &Option<String>) -> &str {
+            value.as_deref().unwrap_or_default()
+        }
+        [
+            ("view", &self.view),
+            ("q", &self.q),
+            ("feature", of(&self.feature)),
+            ("holder", of(&self.holder)),
+            ("rule", of(&self.rule)),
+        ]
+    }
+
+    fn address(&self, section: Section, guild_id: &str) -> String {
+        section.opening(guild_id, &self.query())
+    }
+
+    /// Where a form of the page is sent: `what`, under the page's own address.
+    fn sent_to(&self, guild_id: &str, what: &str) -> String {
+        with_query(format!("{}/{what}", link_to(guild_id, PATH)), &self.query())
+    }
+
+    fn opened_rule(&self) -> Option<usize> {
+        self.rule.as_deref()?.parse().ok()
+    }
 }
 
 /// What `pages/dashboard/configuration/management_center.html` shows: one
 /// section at a time.
-#[derive(Default, Serialize)]
+#[derive(Serialize)]
 struct ManagementCenterPage {
     may_manage: bool,
     tabs: Vec<PageTab>,
-    api: String,
+    forms: PageForms,
+    /// Asked before another form is sent, which draws this one again.
+    unsaved: String,
     address: String,
     search: String,
     /// The bot didn't answer.
@@ -200,21 +260,95 @@ struct ManagementCenterPage {
     text: Texts,
 }
 
+/// The forms of all the sections, and where they are sent.
+#[derive(Serialize)]
+struct PageForms {
+    language: BotLanguage,
+    language_address: String,
+    timezone: TimeZone,
+    timezone_address: String,
+    settings: SharedSettings,
+    settings_address: String,
+    section: SectionLine,
+    section_address: String,
+    rights: AccessRules,
+    rights_address: String,
+    preset: AppliedModules,
+    preset_address: String,
+    rule: MemberFileRule,
+}
+
+impl PageForms {
+    fn of(request: &Page, guild_id: &str, asked: &Asked) -> Self {
+        let to = |what: &str| asked.sent_to(guild_id, what);
+        Self {
+            language: request.form(BotLanguage::NAME),
+            language_address: to("language"),
+            timezone: request.form(TimeZone::NAME),
+            timezone_address: to("timezone"),
+            settings: request.form(SharedSettings::NAME),
+            settings_address: to("settings"),
+            section: request.form(SectionLine::NAME),
+            section_address: to("section"),
+            rights: request.form(AccessRules::NAME),
+            rights_address: to("rights"),
+            preset: request.form(AppliedModules::NAME),
+            preset_address: to("preset"),
+            rule: request.form(MemberFileRule::NAME),
+        }
+    }
+}
+
 pub async fn management_center(
     Extension(engine): Extension<AEngine>,
     place: Result<Path<Place>, PathRejection>,
     asked: Result<Query<Asked>, QueryRejection>,
     visit: Visit,
+    request: Page,
 ) -> Result<Response, Failure> {
     let section = place.map_or(Section::default(), |Path(place)| place.section);
     let Query(asked) = asked.unwrap_or_default();
-    let Some((shell, state)) = page_frame::load(&engine, &visit.member, PATH).await? else {
+    show(&engine, &visit, request, section, &asked).await
+}
+
+/// Why one of our routes refused, for a button.
+fn refusal(why: String) -> Failure {
+    Failure::refused(StatusCode::BAD_REQUEST, &why)
+}
+
+/// The page as it is once something was written.
+async fn done(
+    engine: &AEngine,
+    visit: &Visit,
+    request: Page,
+    section: Section,
+    asked: &Asked,
+) -> Result<Response, Failure> {
+    let address = asked.address(section, visit.guild_id());
+    if !is_from_htmx(&request.headers) {
+        success!(request.notices => text(SAVED));
+        return Ok(Redirect::to(&address).into_response());
+    }
+    let part = show(engine, visit, request, section, asked).await?;
+    Ok(saved(moved_to(part, &address)))
+}
+
+/// The page, or its part for htmx.
+async fn show(
+    engine: &AEngine,
+    visit: &Visit,
+    request: Page,
+    section: Section,
+    asked: &Asked,
+) -> Result<Response, Failure> {
+    let Some((shell, state)) = page_frame::load(engine, &visit.member, PATH).await? else {
         return Ok(StatusCode::NOT_FOUND.into_response());
     };
     let id = visit.guild_id();
     let mut page = ManagementCenterPage {
         may_manage: visit.member.access.can_manage_settings(),
-        api: format!("/api/dashboard/guilds/{id}"),
+        forms: PageForms::of(&request, id, asked),
+        unsaved: text_with("banner_unsaved_desc", &[("page", &text("mgmt_page_title"))]),
         address: section.address(id),
         search: asked.q.clone(),
         tabs: Section::ALL
@@ -226,33 +360,45 @@ pub async fn management_center(
                 active: *tab == section,
             })
             .collect(),
+        is_unavailable: false,
+        overview: None,
+        channels: None,
+        access: None,
+        presets: Vec::new(),
+        member_file: None,
+        is_member_file_closed: false,
         text: texts(TEXTS),
-        ..Default::default()
     };
     if !page.may_manage {
-        return Ok(visit.show(TEMPLATE, &shell, "management", &page).await);
+        return Ok(render_page(
+            request,
+            TEMPLATE,
+            Some(&shell),
+            "management",
+            &page,
+        ));
     }
 
     match section {
         Section::Apercu | Section::Salons => {
-            let (saved, features) = tokio::join!(
-                saved_settings::read(&engine, id),
+            let (settings, features) = tokio::join!(
+                saved_settings::read(engine, id),
                 read_answer::<Features>(feature_settings::read(
                     visit.engine(),
                     visit.member.clone()
                 )),
             );
-            let Some(saved) = saved? else {
+            let Some(settings) = settings? else {
                 return Ok(StatusCode::NOT_FOUND.into_response());
             };
             // What the bot doesn't answer leaves the server's own settings.
             page.is_unavailable = features.is_none();
             let features = features.map_or_else(Vec::new, |answer| answer.features);
             if section == Section::Apercu {
-                page.overview = Some(Overview::of(id, &features, &state.modules, &saved));
+                page.overview = Some(Overview::of(id, &features, &state.modules, &settings));
             } else {
                 page.channels =
-                    Some(ChannelsAndRoles::of(&visit, &state, &features, saved, &asked).await);
+                    Some(ChannelsAndRoles::of(visit, &state, &features, settings, asked).await);
             }
         }
         Section::Acces => {
@@ -261,7 +407,7 @@ pub async fn management_center(
                     visit.engine(),
                     visit.member.clone()
                 )),
-                read_state::<Roles>(&visit),
+                read_state::<Roles>(visit),
                 read_answer::<Vec<McpKey>>(mcp_keys::read(visit.engine(), visit.member.clone())),
             );
             match features.zip(roles) {
@@ -273,7 +419,7 @@ pub async fn management_center(
                         &state.modules,
                         roles,
                         keys.unwrap_or_default(),
-                        &asked,
+                        asked,
                     ));
                 }
                 None => page.is_unavailable = true,
@@ -286,11 +432,20 @@ pub async fn management_center(
         .await
         {
             Some(layouts) => {
-                page.member_file = MemberFileTabs::of(&visit, layouts, &asked).await;
+                page.member_file = MemberFileTabs::of(visit, layouts, asked).await;
                 page.is_member_file_closed = page.member_file.is_none();
             }
             None => page.is_unavailable = true,
         },
     }
-    Ok(visit.show(TEMPLATE, &shell, "management", &page).await)
+    if is_from_htmx(&request.headers) {
+        return Ok(render_page(request, PART, None, "management", &page));
+    }
+    Ok(render_page(
+        request,
+        TEMPLATE,
+        Some(&shell),
+        "management",
+        &page,
+    ))
 }

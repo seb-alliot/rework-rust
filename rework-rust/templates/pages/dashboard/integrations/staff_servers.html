@@ -1,4 +1,4 @@
-{# `staff_server`: a `StaffServerPage` of `pages/dashboard/integrations/staff_servers.rs`. #}
+{# `staff_server`: a `StaffServerPage` of `pages/dashboard/integrations/staff_servers/mod.rs`. #}
 {% extends "layouts/dashboard.html" %}
 {% block title %}
     {{ staff_server.text.staff_server_page_title }} · {{ shell.guild.name }}
@@ -7,6 +7,8 @@
     <link rel="stylesheet" href='{% static "components/data/badge.css" %}'>
     <link rel="stylesheet"
           href='{% static "components/feedback/empty_state.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/feedback/inline_feedback.css" %}'>
     <link rel="stylesheet" href='{% static "components/forms/field.css" %}'>
     <link rel="stylesheet" href='{% static "components/forms/save_bar.css" %}'>
     <link rel="stylesheet"
@@ -20,293 +22,31 @@
 {% block content %}
     {% set text = staff_server.text %}
     {% <page_header title={text.staff_server_page_title} description={text.staff_server_page_desc}> %}
-    {% if staff_server.may_manage and staff_server.links is not none and not staff_server.is_off and not staff_server.form %}
-        {{ <button label={text.staff_server_link_btn} href={staff_server.address ~ "?new=1"} variant="primary" icon="plus" /> }}
-    {% endif %}
+    {# The address says which one is open. #}
+    <a class="btn btn-ghost btn-sm btn-icon"
+       href=""
+       hx-get=""
+       hx-target="#staff-server"
+       hx-swap="outerHTML show:none"
+       title="{{ text.common_refresh }}"
+       aria-label="{{ text.common_refresh }}">{{ <icon name="refresh-cw" size={16} /> }}</a>
     {% </page_header> %}
-    {% if staff_server.is_off %}
-        {{ <module_off title={text.mp_module_off_title} action={text.nav_modules} modules={staff_server.modules} /> }}
-    {% else %}
-        <div class="stack">
-            {% if staff_server.form %}
-                {% set form = staff_server.form %}
-                {% <section_card title={text.staff_server_modal_create_title} icon="link"> %}
-                <form class="stack"
-                      data-writes="POST {{ staff_server.api }}"
-                      data-nulls="simpleStaffRoleId mainLogChannelId"
-                      data-goes-to="{{ staff_server.address }}?link={id}"
-                      data-tells-why>
-                    <div class="field-pair">
-                        {% <field id="staff-guild" label={text.staff_server_field_staff_guild_id} hint={text.staff_server_hint_bot_present} required={true}> %}
-                        <input class="input"
-                               id="staff-guild"
-                               name="staffGuildId"
-                               inputmode="numeric"
-                               pattern="[0-9]{17,20}"
-                               required
-                               placeholder="123456789012345678"
-                               aria-describedby="staff-guild-help">
-                        {% </field> %}
-                        {{ <options id="mode" name="syncMode" label={text.staff_server_field_sync_mode} options={form.modes} /> }}
-                        {% <field
-                            id="simple-role"
-                            label={text.staff_server_field_simple_role}
-                        > %}{{ <searchable_select
-                            id="simple-role"
-                            name="simpleStaffRoleId"
-                            options={form.roles}
-                            placeholder={text.common_none}
-                            show_id={false}
-                        /> }}{% </field> %}
-                        {% <field
-                            id="log"
-                            label={text.staff_server_field_main_log}
-                        > %}{{ <searchable_select
-                            id="log"
-                            name="mainLogChannelId"
-                            options={form.channels}
-                            placeholder={text.common_none}
-                            show_id={false}
-                        /> }}{% </field> %}
-                    </div>
-                    <ul class="staff-modes">
-                        {% for hint in form.mode_hints %}<li>{{ hint }}</li>{% endfor %}
-                    </ul>
-                    <div class="form-buttons">
-                        {{ <button
-                            label={text.common_cancel}
-                            href={staff_server.address}
-                            variant="ghost"
-                        /> }}{{ <button
-                            label={text.staff_server_link_submit}
-                            kind="submit"
-                            variant="primary"
-                        /> }}
-                    </div>
-                </form>
-                {% </section_card> %}
-            {% endif %}
-            {% if staff_server.links is none %}
-                {% <section_card flush={true}> %}{{ <empty_state title={text.common_error_occurred} icon="shield" /> }}{% </section_card> %}
-            {% elif staff_server.links %}
-                <p class="staff-count">{{ staff_server.count }}</p>
-                {% for link in staff_server.links %}
-                    {% set api = staff_server.api ~ "/" ~ link.id %}
-                    {% <section_card> %}
-                    <div class="stack">
-                        <header class="staff-link">
-                            {% if link.icon_url %}
-                                <img src="{{ link.icon_url }}"
-                                     alt=""
-                                     width="40"
-                                     height="40"
-                                     crossorigin="anonymous">
-                            {% else %}
-                                <span>{{ <icon name="server" size={20} /> }}</span>
-                            {% endif %}
-                            <div>
-                                <h2>{{ link.name }}</h2>
-                                <p>
-                                    {{ <badge label={link.kind} tone="primary" /> }}{{ <badge label={link.mode} /> }}
-                                    {% if link.hierarchy %}{{ <badge label={link.hierarchy} /> }}{% endif %}
-                                </p>
-                            </div>
-                            <div class="staff-link__actions">
-                                <button class="toggle"
-                                        type="button"
-                                        role="switch"
-                                        aria-checked="{{ link.is_on }}"
-                                        aria-label="{{ link.name }}"
-                                        data-writes="PATCH {{ api }}"
-                                        data-body='{"enabled": {{ not link.is_on }}}'
-                                        data-tells-why
-                                        {% if not staff_server.may_manage %}disabled title="{{ text.common_reason_no_permission }}"{% endif %}>
-                                </button>
-                                {% if staff_server.may_manage %}
-                                    <button class="btn btn-ghost btn-sm btn-icon"
-                                            type="button"
-                                            data-writes="POST {{ api }}/sync"
-                                            data-says="{{ text.staff_server_sync_finished_toast }}"
-                                            data-tells-why
-                                            aria-label="{{ text.staff_server_sync_tooltip }}"
-                                            title="{{ text.staff_server_sync_tooltip }}">
-                                        {{ <icon name="refresh-cw" size={15} /> }}
-                                    </button>
-                                    <button class="btn btn-danger btn-sm btn-icon"
-                                            type="button"
-                                            data-writes="DELETE {{ api }}"
-                                            data-confirms="{{ link.delete_question }}"
-                                            data-goes-to="{{ staff_server.address }}"
-                                            data-tells-why
-                                            aria-label="{{ text.common_delete }}"
-                                            title="{{ text.common_delete }}">
-                                        {{ <icon name="trash-2" size={15} /> }}
-                                    </button>
-                                {% endif %}
-                                {% if not link.is_open %}
-                                    {{ <button
-                                        label={text.staff_server_details_tooltip}
-                                        href={staff_server.address ~ "?link=" ~ link.id}
-                                        size="sm"
-                                        icon="chevron-down"
-                                    /> }}
-                                {% endif %}
-                            </div>
-                        </header>
-                        {% if link.is_open %}
-                            <p class="field__hint">{{ link.mode_hint }}</p>
-                            <h3>{{ text.staff_server_mappings_heading }}</h3>
-                            {% if link.mappings %}
-                                <ul class="staff-pairs">
-                                    {% for pair in link.mappings %}
-                                        <li>
-                                            <span>
-                                                {% if pair.main %}
-                                                    <i {% if pair.main.color %}data-style="background: {{ pair.main.color }};"{% endif %}></i>{{ pair.main.name }}
-                                                {% else %}
-                                                    —
-                                                {% endif %}
-                                            </span>
-                                            {{ <icon name="arrow-right" size={14} /> }}
-                                            <span>
-                                                {% if pair.staff %}
-                                                    <i {% if pair.staff.color %}data-style="background: {{ pair.staff.color }};"{% endif %}></i>{{ pair.staff.name }}
-                                                {% else %}
-                                                    —
-                                                {% endif %}
-                                            </span>
-                                            {% if staff_server.may_manage %}
-                                                <button class="btn btn-ghost btn-sm btn-icon"
-                                                        type="button"
-                                                        data-writes="DELETE {{ api }}/mappings/{{ pair.id }}"
-                                                        data-tells-why
-                                                        aria-label="{{ text.common_delete }}">
-                                                    {{ <icon name="x" size={14} /> }}
-                                                </button>
-                                            {% endif %}
-                                        </li>
-                                    {% endfor %}
-                                </ul>
-                            {% else %}
-                                <p class="field__hint">{{ text.staff_server_no_mappings_desc }}</p>
-                            {% endif %}
-                            {% if staff_server.may_manage %}
-                                <form class="staff-add"
-                                      data-writes="POST {{ api }}/mappings"
-                                      data-nulls="mainDiscordRoleId staffDiscordRoleId"
-                                      data-needs-one="mainDiscordRoleId staffDiscordRoleId"
-                                      data-needs-one-text="{{ text.staff_server_err_role_required }}"
-                                      data-tells-why
-                                      aria-label="{{ text.staff_server_modal_mapping_title }}">
-                                    {% <field
-                                        id="main-role"
-                                        label={text.staff_server_field_main_role}
-                                    > %}{{ <searchable_select
-                                        id="main-role"
-                                        name="mainDiscordRoleId"
-                                        options={link.roles}
-                                        placeholder={text.common_select}
-                                        show_id={false}
-                                    /> }}{% </field> %}
-                                    {% <field id="staff-role" label={text.staff_server_field_staff_role_id}> %}
-                                    <input class="input"
-                                           id="staff-role"
-                                           name="staffDiscordRoleId"
-                                           inputmode="numeric"
-                                           pattern="[0-9]{17,20}"
-                                           placeholder="123456789012345678">
-                                    {% </field> %}
-                                    {{ <button label={text.staff_server_add_mapping_submit} kind="submit" icon="plus" /> }}
-                                </form>
-                            {% endif %}
-                            {% if link.notifications %}
-                                {% set told = link.notifications %}
-                                <form data-writes="PATCH {{ api }}"
-                                      data-nulls="{{ told.names }}"
-                                      data-tells-why
-                                      data-guards>
-                                    <fieldset class="settings-form stack"
-                                              {% if not staff_server.may_manage %}disabled{% endif %}>
-                                        <div>
-                                            <h3>{{ text.staff_server_cross_notifs_heading }}</h3>
-                                            <p class="field__hint">{{ text.staff_server_cross_notifs_desc }}</p>
-                                        </div>
-                                        <div class="field-pair">
-                                            {% for place in told.places %}
-                                                {% <field
-                                                    id={place.name}
-                                                    label={place.label}
-                                                    hint={place.hint}
-                                                > %}{{ <searchable_select
-                                                    id={place.name}
-                                                    name={place.name}
-                                                    options={told.channels}
-                                                    value={place.channel_id or ""}
-                                                    placeholder={text.common_none}
-                                                    described_by={place.name ~ "-help"}
-                                                    show_id={false}
-                                                /> }}{% </field> %}
-                                            {% endfor %}
-                                            {% <field
-                                                id="interviews-category"
-                                                label={text.staff_server_field_recruitment_category}
-                                                hint={text.staff_server_hint_recruitment_category}
-                                            > %}{{ <searchable_select
-                                                id="interviews-category"
-                                                name="staffRecruitmentCategoryId"
-                                                options={told.categories}
-                                                value={told.category_id or ""}
-                                                placeholder={text.common_none}
-                                                described_by="interviews-category-help"
-                                                show_id={false}
-                                            /> }}{% </field> %}
-                                        </div>
-                                        <div class="settings-list">
-                                            {% <settings_row
-                                                label={text.staff_server_toggle_onboarding_title}
-                                                description={text.staff_server_toggle_onboarding_desc}
-                                            > %}{{ <toggle
-                                                name="onboardingInviteEnabled"
-                                                label={text.staff_server_toggle_onboarding_title}
-                                                checked={told.invites}
-                                            /> }}{% </settings_row> %}
-                                            {% <settings_row
-                                                label={text.staff_server_toggle_recruitment_title}
-                                                description={text.staff_server_toggle_recruitment_desc}
-                                            > %}{{ <toggle
-                                                name="recruitmentOnStaffServer"
-                                                label={text.staff_server_toggle_recruitment_title}
-                                                checked={told.interviews}
-                                            /> }}{% </settings_row> %}
-                                        </div>
-                                        {{ <save_bar
-                                            label={text.common_save}
-                                            refused={text.common_reason_no_permission}
-                                            may_save={staff_server.may_manage}
-                                        /> }}
-                                    </fieldset>
-                                </form>
-                            {% endif %}
-                        {% endif %}
-                    </div>
-                    {% </section_card> %}
-                {% endfor %}
-            {% elif not staff_server.form %}
-                {% <section_card flush={true}> %}{% <empty_state
-                    title={text.staff_server_empty_title}
-                    description={text.staff_server_empty_desc}
-                    icon="shield"
-                > %}
-                {% if staff_server.may_manage %}
-                    {{ <button label={text.staff_server_link_btn} href={staff_server.address ~ "?new=1"} variant="primary" icon="plus" size="sm" /> }}
-                {% endif %}
-                {% </empty_state> %}{% </section_card> %}
-            {% endif %}
-        </div>
-    {% endif %}
+    {# What the last form of a window did, until the next one. #}
+    <div id="integration-feedback"></div>
+    {% include "pages/dashboard/integrations/_staff_servers_content.html" %}
+    {{ <asked_dialog /> }}
 {% endblock content %}
 {% block scripts %}
     <script {% csp %}
             type="module"
             src='{% static "components/forms/search_select.js" %}'></script>
+    <script {% csp %}
+            type="module"
+            src='{% static "components/forms/dependent_fields.js" %}'></script>
+    <script {% csp %}
+            type="module"
+            src='{% static "components/layout/asked_dialog.js" %}'></script>
+    <script {% csp %}
+            type="module"
+            src='{% static "js/pages/dashboard/integrations/refused_switches.js" %}'></script>
 {% endblock scripts %}

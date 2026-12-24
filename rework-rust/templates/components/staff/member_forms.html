@@ -1,13 +1,18 @@
 {# The dialogs that add a member to the staff, and to its poles: the forms of
 `pages/dashboard/staff/staff_management/member_forms.rs`. #}
 {# `form`: an `AddForm`. `member_dialogs.js` picks the grade of the member's
-   Discord roles, then adds them to the other poles one by one. #}
-{% component staff_add_form(form, server: string, text) %}
+   Discord roles. #}
+{% component staff_add_form(form, here: string, api: string, text, @csrf_token: string) %}
 {% <modal id="add-member" title={text.sm_btn_add_member} description={text.sx_add_member_sub} close_label={text.common_close}> %}
-<form class="stack"
-      data-writes="POST {{ server }}/members"
-      data-members="{{ server }}/members"
-      data-tells-why>
+<form id="member-form"
+      class="stack"
+      method="post"
+      action="{{ here }}/new/member"
+      hx-post="{{ here }}/new/member"
+      data-asks-bot
+      hx-disabled-elt="find button[type=submit]">
+    <input type="hidden" name="runique_form" value="staff_member">
+    {% csrf %}
     {% if not form.grades %}{{ <callout text={text.sx_need_role_first} level="warning" /> }}{% endif %}
     {% <field
         id="added-member"
@@ -20,7 +25,7 @@
         placeholder={text.sm_placeholder_mention_or_id}
         required={true}
         takes_ids={true}
-        asks={server ~ "/discord-members"}
+        asks={api ~ "/discord-members"}
     /> }}{% </field> %}
     <input type="hidden" name="username">
     <input type="hidden" name="avatarUrl">
@@ -47,7 +52,7 @@
             {% for pole in form.poles %}
                 <label data-pole="{{ pole.id }}">
                     <span>{{ pole.name }}</span>
-                    <select class="input" name="pole-{{ pole.id }}" data-unsent>
+                    <select class="input" name="pole-{{ pole.id }}">
                         <option value="">{{ text.common_none }}</option>
                         {% for grade in pole.grades %}<option value="{{ grade }}">{{ grade }}</option>{% endfor %}
                     </select>
@@ -72,11 +77,19 @@
 </form>
 {% </modal> %}
 {% endcomponent staff_add_form %}
-{# `form`: a `PolesForm`. Opens with the page, and again after each change. #}
-{% component staff_poles_form(form, server: string, text) %}
-{% set address = server ~ "/members/" ~ form.member_id ~ "/hierarchy-grade" %}
+{# `form`: a `PolesForm`. Opens with the page, and stays after each change. #}
+{% component staff_poles_form(form, here: string, text, @csrf_token: string) %}
+{% set address = here ~ "/members/" ~ form.member_id ~ "/poles" %}
 {% <modal id="member-poles" title={form.title} description={text.sx_grades_sub} close_label={text.common_close} closes_to={form.closes_to}> %}
-<form class="stack" data-writes="POST {{ address }}" data-tells-why>
+<form id="member-pole-form"
+      class="stack"
+      method="post"
+      action="{{ address }}"
+      hx-post="{{ address }}"
+      data-asks-bot
+      hx-disabled-elt="find button[type=submit]">
+    <input type="hidden" name="runique_form" value="staff_member_pole">
+    {% csrf %}
     <div>
         <p class="field__label">{{ text.sm_current_grades }}</p>
         {% if form.current %}
@@ -86,11 +99,12 @@
                         {{ <staff_held_grade held={held} /> }}
                         {% if form.deletes %}
                             <button class="btn btn-ghost btn-sm btn-icon"
-                                    type="button"
-                                    data-writes="DELETE {{ address }}/{{ held.pole_id }}"
+                                    type="submit"
+                                    form="staff-deeds"
+                                    formaction="{{ address }}/{{ held.pole_id }}/delete"
                                     data-confirms-label="{{ text.sm_confirm_remove_btn }}"
+                                    data-confirms-tone="danger"
                                     data-confirms="{{ text.sm_confirm_remove_member_hierarchy_title }}"
-                                    data-tells-why
                                     aria-label="{{ text.sm_confirm_remove_btn }}{% if held.pole %} {{ held.pole.name }}{% endif %}">
                                 {{ <icon name="x" size={15} /> }}
                             </button>

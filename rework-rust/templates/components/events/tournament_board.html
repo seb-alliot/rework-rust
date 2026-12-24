@@ -1,7 +1,7 @@
 {# The board of a tournament, drawn with its own colours: the image exported
    is this drawing. `board`: a `Board` of
    `pages/dashboard/moderation/event_control/tournament_board.rs`. A match
-   whose score can be given opens the dialog `tournament-match`. #}
+   whose score can be given opens its dialog, under `matches`. #}
 {% component bracket_shape(shape) %}
 {% if shape.kind == "rect" %}
     <rect x="{{ shape.x }}" y="{{ shape.y }}" width="{{ shape.width }}" height="{{ shape.height }}" {% if shape.is_frame %}fill="none" stroke="{{ shape.fill }}" stroke-width="1.5"{% else %}fill="{{ shape.fill }}"{% endif %} />
@@ -13,7 +13,7 @@
     <circle cx="{{ shape.x }}" cy="{{ shape.y }}" r="5" fill="{{ shape.fill }}" />
 {% endif %}
 {% endcomponent bracket_shape %}
-{% component bracket_board(board) %}
+{% component bracket_board(board, matches: string = "") %}
 <svg class="tournament-board"
      xmlns="http://www.w3.org/2000/svg"
      width="{{ board.width }}"
@@ -25,7 +25,7 @@
     {% for shape in board.shapes %}{{ <bracket_shape shape={shape} /> }}{% endfor %}
     {% for played in board.matches %}
         {% if played.scored %}
-            <g class="tournament-board__match" role="button" tabindex="0" aria-label="{{ played.label }}" data-match="{{ played.scored }}">
+            <g class="tournament-board__match" role="button" tabindex="0" aria-label="{{ played.label }}" hx-get="{{ matches }}/{{ played.scored }}" hx-target="#tournament-match-place" hx-swap="innerHTML show:none">
                 {% for shape in played.shapes %}{{ <bracket_shape shape={shape} /> }}{% endfor %}
             </g>
         {% else %}

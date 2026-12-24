@@ -1,0 +1,13 @@
+.origin-badge {
+  display: inline-block;
+  max-width: 10rem;
+  overflow: hidden;
+  padding: 0.125rem 0.5rem;
+  border-radius: 999px;
+  background: var(--surface-container-high);
+  color: var(--on-surface-variant);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

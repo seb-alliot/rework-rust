@@ -1,0 +1,45 @@
+/* `FormColorPicker.svelte` of `@kotbo/ui`: `components/forms/color_picker.html`. */
+.color-picker { display: block; width: 100%; }
+.color-picker__button {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  padding: 0.625rem 0.875rem;
+  border: 1px solid var(--field-border-color);
+  border-radius: 0.5rem;
+  background: color-mix(in srgb, var(--surface-container-high) 45%, transparent);
+  color: var(--on-surface);
+  font-family: inherit;
+  font-size: 0.875rem;
+  cursor: pointer;
+  transition: background-color 150ms ease;
+}
+.color-picker__button:hover { background: color-mix(in srgb, var(--surface-container-high) 70%, transparent); }
+.color-picker__button:disabled { opacity: 0.5; cursor: not-allowed; }
+.color-picker__swatch { flex: none; margin-right: 0.75rem; width: 1.5rem; height: 1.5rem; border: 1px solid rgb(128 128 128 / 0.35); border-radius: 9999px; }
+.color-picker__code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-weight: 700; }
+.color-picker__button > .icon { flex: none; margin-left: auto; color: var(--on-surface-variant); }
+
+.color-window { display: flex; flex-direction: column; gap: 1.25rem; }
+.color-window__preview { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; width: 100%; height: 6rem; overflow: hidden; border: 1px solid var(--outline-variant); border-radius: 0.625rem; }
+.color-window__preview::before { position: absolute; inset: 0; background: linear-gradient(to top, rgb(0 0 0 / 0.5), transparent); content: ""; }
+.color-window__preview > span { position: relative; z-index: 1; color: #fff; font-weight: 600; text-shadow: 0 1px 3px rgb(0 0 0 / 0.45); }
+.color-window__code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 1.125rem; }
+.color-window__said { font-size: 0.75rem; opacity: 0.85; }
+.color-window__pad { position: relative; width: 100%; height: 10rem; border: 1px solid var(--outline-variant); border-radius: 0.625rem; background-image: linear-gradient(to top, #000, transparent), linear-gradient(to right, #fff, transparent); cursor: crosshair; touch-action: none; }
+.color-window__pad:focus-visible { outline: 2px solid var(--primary-color); outline-offset: 2px; }
+.color-window__pad > span { position: absolute; width: 1.125rem; height: 1.125rem; margin: -0.5625rem 0 0 -0.5625rem; border: 2px solid #fff; border-radius: 9999px; box-shadow: 0 0 0 1px rgb(0 0 0 / 0.5), 0 1px 4px rgb(0 0 0 / 0.4); pointer-events: none; }
+.color-window__hue { appearance: none; width: 100%; height: 0.75rem; margin: 0; border-radius: 9999px; background: linear-gradient(to right, #f00, #ff0, #0f0, #0ff, #00f, #f0f, #f00); cursor: pointer; }
+.color-window__hue::-webkit-slider-thumb { width: 1.125rem; height: 1.125rem; border: 2px solid rgb(0 0 0 / 0.45); border-radius: 9999px; background: #fff; box-shadow: 0 1px 4px rgb(0 0 0 / 0.4); -webkit-appearance: none; }
+.color-window__hue::-moz-range-thumb { width: 1rem; height: 1rem; border: 2px solid rgb(0 0 0 / 0.45); border-radius: 9999px; background: #fff; box-shadow: 0 1px 4px rgb(0 0 0 / 0.4); }
+.color-window__hue:focus-visible { outline: 2px solid var(--primary-color); outline-offset: 3px; }
+.color-window__line { display: flex; align-items: flex-end; gap: 0.5rem; }
+.color-window__line > .field { flex: 1; }
+.color-window__hex { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; text-transform: uppercase; }
+.color-window__dropper { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 2.5rem; height: 2.5rem; border: 1px solid var(--field-border-color); border-radius: 0.5rem; background: transparent; color: var(--on-surface); cursor: pointer; }
+.color-window__dropper:hover { background: color-mix(in srgb, var(--surface-container-high) 70%, transparent); }
+.color-window__presets { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 0.625rem; }
+.color-window__presets > button { justify-self: center; width: 2.25rem; height: 2.25rem; padding: 0; border: 2px solid var(--outline-variant); border-radius: 9999px; cursor: pointer; transition: transform 120ms ease, box-shadow 120ms ease; }
+.color-window__presets > button:active { transform: scale(0.95); }
+.color-window__presets > .is-picked { border-color: var(--primary-color); box-shadow: 0 0 0 2px var(--surface-container-lowest), 0 0 0 4px var(--primary-color); }
+@media (max-width: 767px) { .color-window__presets { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0.5rem; } }

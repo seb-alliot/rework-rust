@@ -1,0 +1,139 @@
+//! What the page of the news writes without the bot: an article removed, and the
+//! channel each category is announced in. Writing an article stays with the bot, which
+//! posts it on Discord.
+use runique::{prelude::*, translation::t, utils::aliases::ADb};
+
+use super::NEWS;
+use crate::{
+    common::{
+        db::{create_or_change, now},
+        response::Failure,
+    },
+    discord::{DiscordError, server},
+    entities::{news_article as article, news_category_config as category_channel},
+    guild::{access::InGuild, features::sections::Sections, journal, network::data_server},
+};
+
+/// Refuses a server where the module is off, and who may not moderate. Gives the
+/// server whose data this one uses.
+async fn enter(db: &ADb, member: &InGuild) -> Result<String, Failure> {
+    Sections::of(db, member, NEWS).await?;
+    if !member.access.can_moderate() {
+        let why = t("api.news_moderators_only");
+        return Err(Failure::refused(StatusCode::FORBIDDEN, &why));
+    }
+    Ok(data_server(db, &member.guild_id).await)
+}
+
+fn gone(why: &str) -> Failure {
+    Failure::refused(StatusCode::NOT_FOUND, &t(why))
+}
+
+async fn note(engine: &AEngine, member: &InGuild, action: &str, details: &str) {
+    let entry = journal::Entry {
+        module: "Actualités",
+        action,
+        details,
+        kind: "Manuel",
+        channel_id: None,
+    };
+    journal::note(&engine.db, member, entry).await;
+}
+
+pub async fn remove_article(engine: &AEngine, member: &InGuild, id: &str) -> Result<(), Failure> {
+    let db = &engine.db;
+    let data_id = enter(db, member).await?;
+    let Some(article) = article::Entity::find_by_id(id)
+        .filter(article::Column::GuildId.eq(data_id))
+        .one(db)
+        .await?
+    else {
+        return Err(gone("api.news_article_not_found"));
+    };
+    let details = format!("Article \"{}\" supprimé.", article.title);
+    article.delete(db).await?;
+    note(engine, member, "Suppression actualité", &details).await;
+    Ok(())
+}
+
+/// Has the articles of a category announced in a channel; one channel by category and
+/// subcategory, the last picked.
+pub async fn link_category(
+    engine: &AEngine,
+    member: &InGuild,
+    category: &str,
+    subcategory: &str,
+    channel_id: &str,
+) -> Result<(), Failure> {
+    let db = &engine.db;
+    let data_id = enter(db, member).await?;
+    if category.is_empty() || channel_id.is_empty() {
+        let why = t("api.news_link_incomplete");
+        return Err(Failure::refused(StatusCode::BAD_REQUEST, &why));
+    }
+    let Some(channel) = channel_name(&data_id, channel_id).await? else {
+        let why = t("api.news_channel_unreachable");
+        return Err(Failure::refused(StatusCode::BAD_REQUEST, &why));
+    };
+    let row = category_channel::ActiveModel {
+        guild_id: Set(data_id),
+        category: Set(category.to_string()),
+        subcategory: Set(subcategory.to_string()),
+        channel_id: Set(channel_id.to_string()),
+        updated_at: Set(now()),
+        ..<category_channel::ActiveModel as Default>::default()
+    };
+    let key = [
+        category_channel::Column::GuildId,
+        category_channel::Column::Category,
+        category_channel::Column::Subcategory,
+    ];
+    create_or_change(db, row, &key).await?;
+    let details = format!(
+        "Configuration du salon #{channel} pour la catégorie \"{category}\"{}.",
+        under(subcategory)
+    );
+    note(engine, member, "Config catégorie actualité", &details).await;
+    Ok(())
+}
+
+pub async fn unlink_category(engine: &AEngine, member: &InGuild, id: &str) -> Result<(), Failure> {
+    let db = &engine.db;
+    let data_id = enter(db, member).await?;
+    let Some(link) = category_channel::Entity::find_by_id(id)
+        .filter(category_channel::Column::GuildId.eq(data_id))
+        .one(db)
+        .await?
+    else {
+        return Err(gone("api.news_link_not_found"));
+    };
+    let details = format!(
+        "Configuration de catégorie \"{}\"{} supprimée.",
+        link.category,
+        under(&link.subcategory)
+    );
+    link.delete(db).await?;
+    let action = "Suppression config catégorie actualité";
+    note(engine, member, action, &details).await;
+    Ok(())
+}
+
+fn under(subcategory: &str) -> String {
+    if subcategory.is_empty() {
+        String::new()
+    } else {
+        format!(" ({subcategory})")
+    }
+}
+
+/// The name of a channel of the server. One just created isn't in the kept answer yet:
+/// Discord is asked again.
+async fn channel_name(guild_id: &str, id: &str) -> Result<Option<String>, DiscordError> {
+    let kept = server::server(guild_id).await?;
+    let name = |server: &server::Server| server.channel(id).map(|channel| channel.name.clone());
+    if let Some(name) = (*kept).as_ref().and_then(name) {
+        return Ok(Some(name));
+    }
+    let fresh = server::ask_server(guild_id).await?;
+    Ok(fresh.as_ref().and_then(name))
+}

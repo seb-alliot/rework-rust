@@ -6,9 +6,11 @@ mod entries;
 mod overview;
 mod settings;
 mod texts;
+mod writes;
 
 use runique::{
     axum::extract::rejection::{PathRejection, QueryRejection},
+    http::request::Request as Page,
     prelude::*,
 };
 
@@ -17,9 +19,11 @@ use crate::guild::starboard::overview as guild_overview;
 use crate::pages::dashboard::{
     layout::page_frame,
     shared::{
+        emojis::Emojis,
         form_choices::{self, Choice},
+        htmx_forms::is_from_htmx,
         measures::CountedTab,
-        member_visit::Visit,
+        member_visit::{Visit, render_page},
         page_links::{link_to, query_of},
         route_answers::read_answer,
         shown_members::MemberFiles,
@@ -32,8 +36,11 @@ use cards::{Reader, named};
 use entries::Entries;
 use overview::Overview;
 use settings::Settings;
+pub use writes::{change_entry, exclude_author, new_threshold, new_tier, save_settings};
 
 const TEMPLATE: &str = "pages/dashboard/community/starboard.html";
+/// What the tabs and the forms change: alone when htmx asks.
+const PART: &str = "pages/dashboard/community/_starboard_content.html";
 const PATH: &str = "/starboard";
 const MODULE: &str = "starboard";
 
@@ -74,6 +81,8 @@ pub struct Asked {
 /// What `pages/dashboard/community/starboard.html` shows.
 #[derive(Serialize)]
 struct StarboardPage {
+    /// Where the forms go.
+    address: String,
     is_off: bool,
     modules: String,
     may_manage: bool,
@@ -84,6 +93,8 @@ struct StarboardPage {
     overview: Option<Overview>,
     entries: Option<Entries>,
     settings: Option<Settings>,
+    /// The panel of the emojis, which stays in the page as the tabs change.
+    emojis: Option<Emojis>,
     text: Texts,
 }
 
@@ -92,18 +103,30 @@ pub async fn starboard(
     in_path: Result<Path<InPath>, PathRejection>,
     asked: Result<Query<Asked>, QueryRejection>,
     visit: Visit,
+    request: Page,
 ) -> Result<Response, Failure> {
     let in_path = in_path.ok().and_then(|Path(InPath { tab })| tab);
     let Query(asked) = asked.unwrap_or_default();
-    let name = in_path.as_deref().unwrap_or_default();
+    let name = in_path.unwrap_or_default();
+    show(&engine, &visit, request, &name, asked).await
+}
+
+/// The tab `name` of the page, or its part for htmx.
+async fn show(
+    engine: &AEngine,
+    visit: &Visit,
+    request: Page,
+    name: &str,
+    asked: Asked,
+) -> Result<Response, Failure> {
     let Some((tab, ..)) = Tab::ALL.into_iter().find(|(_, each, ..)| *each == name) else {
         return Ok(StatusCode::NOT_FOUND.into_response());
     };
     let (shell, zone, answer, channels) = tokio::join!(
-        page_frame::load(&engine, &visit.member, PATH),
-        visit.timezone(&engine),
+        page_frame::load(engine, &visit.member, PATH),
+        visit.timezone(engine),
         read_answer::<Answer>(guild_overview::read(visit.engine(), visit.member.clone())),
-        form_choices::writable_channels(&visit),
+        form_choices::writable_channels(visit),
     );
     let Some((shell, state)) = shell? else {
         return Ok(StatusCode::NOT_FOUND.into_response());
@@ -118,7 +141,9 @@ pub async fn starboard(
         let channel = named(answer.config.channel_id.as_deref(), &channels);
         overview::advice(answer, &channel)
     });
+    let is_whole = !is_from_htmx(&request.headers);
     let mut page = StarboardPage {
+        address: link_to(id, PATH),
         is_off: state.is_off(MODULE),
         modules: link_to(id, "/modules"),
         may_manage,
@@ -138,16 +163,17 @@ pub async fn starboard(
         overview: None,
         entries: None,
         settings: None,
+        emojis: (is_whole && may_manage && answer.is_some()).then(|| Emojis::of(id)),
         text: texts(texts::TEXTS),
     };
     if let Some(answer) = answer {
         if tab == Tab::Settings {
-            page.settings = Some(settings::load(&visit, &state, answer, channels).await);
+            page.settings = Some(settings::load(visit, &state, answer, channels).await);
         } else {
             let reader = Reader {
                 guild_id: id,
                 zone,
-                files: MemberFiles::of(&visit, &state),
+                files: MemberFiles::of(visit, &state),
                 settles: state.may_settle(MODULE, access),
                 may_manage,
                 excluded: answer.config.blocked_user_ids.clone(),
@@ -157,11 +183,16 @@ pub async fn starboard(
                 page.overview = Some(overview::load(answer, advice, &reader));
             } else {
                 let threshold = answer.config.threshold;
-                page.entries = Some(entries::load(&visit, threshold, &reader, &asked).await);
+                page.entries = Some(entries::load(visit, threshold, &reader, &asked).await);
             }
         }
     }
-    Ok(visit.show(TEMPLATE, &shell, "starboard", &page).await)
+    let (template, shell) = if is_whole {
+        (TEMPLATE, Some(&shell))
+    } else {
+        (PART, None)
+    };
+    Ok(render_page(request, template, shell, "starboard", &page))
 }
 
 /// The address of a tab with its filters.

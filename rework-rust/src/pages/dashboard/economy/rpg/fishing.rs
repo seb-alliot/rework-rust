@@ -104,7 +104,7 @@ struct Card {
     origin: String,
     facts: [String; 3],
     is_on: bool,
-    /// Turns it on or off.
+    /// Turns it on or off, once `/on` or `/off` follows.
     switches: String,
     edit: String,
     edit_label: String,
@@ -114,7 +114,7 @@ struct Card {
 
 #[derive(Serialize)]
 struct Delete {
-    writes: String,
+    address: String,
     label: String,
     icon: &'static str,
     question: String,
@@ -142,7 +142,7 @@ enum Form {
 #[derive(Serialize)]
 struct FishForm {
     title: String,
-    writes: String,
+    saves: String,
     kept: String,
     name: String,
     /// It is what finds the original again.
@@ -158,7 +158,7 @@ struct FishForm {
 #[derive(Serialize)]
 struct RewardForm {
     title: String,
-    writes: String,
+    saves: String,
     prizes: Prizes,
     points: [Figure; 1],
     offered: Offered,
@@ -241,7 +241,7 @@ impl Fish {
 impl Card {
     fn of(fish: &Fish, known: &Known) -> Self {
         let key = urlencoding::encode(&fish.key);
-        let address = format!("{}/fish/{key}", known.api);
+        let address = format!("{}/fish/{key}", known.home);
         let coins = format!("+{} {}", number(fish.value), known.config.currency_name);
         Self {
             emoji: pieces(&fish.emoji),
@@ -253,7 +253,7 @@ impl Card {
                 text_with("eco_fish_caught", &[("count", &number(fish.caught))]),
             ],
             is_on: fish.enabled,
-            switches: format!("PATCH {address}"),
+            switches: address.clone(),
             edit: format!("{}?edit={key}", known.address),
             edit_label: text(if fish.is_shipped() {
                 "eco_fish_customize_btn"
@@ -267,10 +267,10 @@ impl Card {
 
 impl Delete {
     fn of(fish: &Fish, address: &str) -> Self {
-        let writes = format!("DELETE {address}");
+        let address = format!("{address}/delete");
         if fish.overrides_default {
             Self {
-                writes,
+                address,
                 label: text("eco_fish_restore_btn"),
                 icon: "rotate-ccw",
                 question: format!(
@@ -283,7 +283,7 @@ impl Delete {
             }
         } else {
             Self {
-                writes,
+                address,
                 label: text("eco_fish_delete_btn"),
                 icon: "trash-2",
                 question: text_with("eco_fish_delete_confirm", &[("name", &fish.name)]),
@@ -327,7 +327,7 @@ impl Series {
             is_custom: reward.custom,
             facts,
             edit: format!("{}?reward={}", known.address, reward.tier),
-            resets: format!("DELETE {}/fish/rewards/{}", known.api, reward.tier),
+            resets: format!("{}/fish-rewards/{}/reset", known.home, reward.tier),
         }
     }
 }
@@ -373,7 +373,7 @@ impl FishForm {
             } else {
                 "eco_fish_modal_new"
             }),
-            writes: format!("POST {}/fish", known.api),
+            saves: format!("{}/fish/save", known.home),
             // The field is off when it is locked, and isn't sent.
             kept: edited
                 .map_or_else(
@@ -409,7 +409,7 @@ impl RewardForm {
         let titles = titles::saved(known.visit).await;
         Self {
             title: reward.name(),
-            writes: format!("PUT {}/fish/rewards/{}", known.api, reward.tier),
+            saves: format!("{}/fish-rewards/{}/save", known.home, reward.tier),
             prizes: Prizes::of(&prize, &REWARD, "XP".to_owned(), known),
             points: [Figure::of(
                 "clanPoints",

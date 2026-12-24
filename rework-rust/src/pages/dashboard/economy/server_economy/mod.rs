@@ -7,12 +7,15 @@ mod players;
 pub mod quick_setup;
 mod settings;
 mod shop;
+pub mod shop_writes;
+pub mod writes;
 
 use runique::{
     axum::{
         extract::rejection::{PathRejection, QueryRejection},
         response::Redirect,
     },
+    http::request::Request as Page,
     prelude::*,
 };
 
@@ -29,14 +32,17 @@ use crate::pages::dashboard::{
     shared::{
         emojis::Emojis,
         form_choices,
+        htmx_forms::is_from_htmx,
         measures::PageTab,
-        member_visit::Visit,
+        member_visit::{Visit, render_page},
         page_links::link_to,
         translated_texts::{Texts, text, texts},
     },
 };
 
 const TEMPLATE: &str = "pages/dashboard/economy/server_economy.html";
+/// What the tabs and the forms change, for htmx.
+const PART: &str = "pages/dashboard/economy/_server_economy_content.html";
 const PATH: &str = "/economy";
 /// The module, and the section of the dashboard.
 const MODULE: &str = "economy";
@@ -61,6 +67,7 @@ const TEXTS: &[&str] = &[
     "common_cancel",
     "common_close",
     "common_delete",
+    "common_reason_no_changes",
     "common_reason_no_permission",
     "common_save",
     "common_search",
@@ -326,6 +333,29 @@ enum Tab {
     Players,
 }
 
+impl Asked {
+    /// Without what it opens: the list it was opened from.
+    fn closed(self) -> Self {
+        Self {
+            kind: self.kind,
+            q: self.q,
+            page: self.page,
+            ..Self::default()
+        }
+    }
+
+    /// What follows the `?` of the address of the list.
+    fn search(&self) -> String {
+        if let Some(kind) = &self.kind {
+            return format!("kind={}", urlencoding::encode(kind));
+        }
+        players::search_of(
+            self.q.as_deref().unwrap_or_default(),
+            self.page.unwrap_or(1),
+        )
+    }
+}
+
 impl Tab {
     const ALL: [Self; 5] = [
         Self::Settings,
@@ -357,7 +387,7 @@ impl Tab {
     }
 
     fn at(segment: &str) -> Option<Self> {
-        if segment == "config" {
+        if matches!(segment, "" | "config") {
             return Some(Self::Settings);
         }
         let is_there = |tab: &Self| tab.path().strip_prefix("/economy/") == Some(segment);
@@ -390,11 +420,14 @@ struct EconomyPage {
     quick_setup: String,
     /// Of the open tab.
     address: String,
-    api: String,
+    /// Of the page, under which its forms are sent.
+    home: String,
     may_manage: bool,
     tabs: Vec<PageTab>,
     /// `None` when the bot doesn't answer.
     content: Option<Content>,
+    /// For the whole page only: its panel stays when a tab changes.
+    emojis: Option<Emojis>,
     text: Texts,
 }
 
@@ -423,8 +456,22 @@ struct Known<'a> {
     config: &'a Config,
     asked: &'a Asked,
     address: &'a str,
-    api: &'a str,
+    home: &'a str,
     may_manage: bool,
+}
+
+impl Known<'_> {
+    /// The address of the open tab with what it lists, and `opens`: `edit=…`, or nothing.
+    fn listing(&self, opens: &str) -> String {
+        let search = self.asked.search();
+        let search = [search.as_str(), opens];
+        let search: Vec<_> = search.into_iter().filter(|part| !part.is_empty()).collect();
+        if search.is_empty() {
+            self.address.to_owned()
+        } else {
+            format!("{}?{}", self.address, search.join("&"))
+        }
+    }
 }
 
 #[derive(Deserialize)]
@@ -437,22 +484,31 @@ pub async fn economy(
     segment: Result<Path<Segment>, PathRejection>,
     asked: Result<Query<Asked>, QueryRejection>,
     visit: Visit,
+    request: Page,
 ) -> Result<Response, Failure> {
     let segment = segment.ok().and_then(|Path(Segment { tab })| tab);
-    let tab = match segment.as_deref() {
-        None => Tab::Settings,
-        Some(old) if GAME_TABS.contains(&old) => {
-            let game = link_to(visit.guild_id(), &format!("/rpg/{old}"));
-            return Ok(Redirect::to(&game).into_response());
-        }
-        Some(segment) => match Tab::at(segment) {
-            Some(tab) => tab,
-            None => return Ok(StatusCode::NOT_FOUND.into_response()),
-        },
-    };
+    let segment = segment.unwrap_or_default();
+    if GAME_TABS.contains(&segment.as_str()) {
+        let game = link_to(visit.guild_id(), &format!("/rpg/{segment}"));
+        return Ok(Redirect::to(&game).into_response());
+    }
     let Query(asked) = asked.unwrap_or_default();
+    show(&engine, &visit, request, &segment, asked).await
+}
+
+/// The tab `name`, empty for the first one: the whole page, or its part for htmx.
+async fn show(
+    engine: &AEngine,
+    visit: &Visit,
+    request: Page,
+    name: &str,
+    asked: Asked,
+) -> Result<Response, Failure> {
+    let Some(tab) = Tab::at(name) else {
+        return Ok(StatusCode::NOT_FOUND.into_response());
+    };
     let (shell, config) = tokio::join!(
-        page_frame::load(&engine, &visit.member, PATH),
+        page_frame::load(engine, &visit.member, PATH),
         read_answer::<answer::Saved>(economy::settings::read(
             visit.engine(),
             visit.member.clone()
@@ -463,17 +519,17 @@ pub async fn economy(
     };
     let id = visit.guild_id();
     let address = link_to(id, tab.path());
-    let api = format!("/api/dashboard/guilds/{id}/economy");
+    let home = link_to(id, PATH);
     let may_manage = visit.member.access.can_manage_settings() || state.may_configure(MODULE);
     let content = match config {
         None => None,
         Some(answer::Saved { config }) => {
             let known = Known {
-                visit: &visit,
+                visit,
                 config: &config,
                 asked: &asked,
                 address: &address,
-                api: &api,
+                home: &home,
                 may_manage,
             };
             let shown = match tab {
@@ -487,13 +543,13 @@ pub async fn economy(
                     Shown::Items(Box::new(ItemsTab::of(&known, items)))
                 }
                 Tab::Shop => {
-                    let zone = visit.timezone(&engine).await?;
+                    let zone = visit.timezone(engine).await?;
                     Shown::Shop(ShopTab::of(&known, zone).await.map(Box::new))
                 }
                 Tab::BlackMarket => {
                     let (channels, roles) = tokio::join!(
-                        form_choices::writable_channels(&visit),
-                        form_choices::roles(&visit),
+                        form_choices::writable_channels(visit),
+                        form_choices::roles(visit),
                     );
                     Shown::BlackMarket(Box::new(BlackMarket::of(
                         &config,
@@ -517,18 +573,25 @@ pub async fn economy(
             })
         }
     };
+    let is_whole = !is_from_htmx(&request.headers);
     let page = EconomyPage {
+        emojis: (is_whole && may_manage).then(|| Emojis::of(id)),
         is_off: state.is_off(MODULE),
         modules: link_to(id, "/modules"),
         quick_setup: link_to(id, "/economy-setup"),
         may_manage,
         tabs: tabs(id, tab),
         address,
-        api,
+        home,
         content,
         text: texts(TEXTS),
     };
-    Ok(visit.show(TEMPLATE, &shell, "economy", &page).await)
+    let (template, shell) = if is_whole {
+        (TEMPLATE, Some(&shell))
+    } else {
+        (PART, None)
+    };
+    Ok(render_page(request, template, shell, "economy", &page))
 }
 
 fn tabs(guild_id: &str, open: Tab) -> Vec<PageTab> {
@@ -546,7 +609,7 @@ fn tabs(guild_id: &str, open: Tab) -> Vec<PageTab> {
         .collect()
 }
 
-/// The emoji picker, for the forms that need it.
+/// What the fields of the emoji picker need.
 fn emojis(known: &Known) -> Option<Emojis> {
     known.may_manage.then(|| Emojis::of(known.visit.guild_id()))
 }

@@ -3,13 +3,15 @@
    most, `full` being what to say then. `options_from`: the shared list its
    options come from (`shared_options.js`); only the picked ones are then written
    here. `if_changed`: not sent while it holds what the page was opened with.
+   `form`: the id of its form, when it isn't in it.
    Left empty, `no_results`, `all_selected` and `remove_label` are those of the
    `<body>` (`data-select-…`, `layouts/dashboard.html`). #}
-{% component multi_select(id: string, name: string, options, values, placeholder: string = "", described_by: string = "", disabled: bool = false, accent: string = "primary", no_results: string = "", all_selected: string = "", remove_label: string = "", most: integer = 0, full: string = "", options_from: string = "", if_changed: bool = false) %}
+{% component multi_select(id: string, name: string, options, values, placeholder: string = "", described_by: string = "", disabled: bool = false, accent: string = "primary", no_results: string = "", all_selected: string = "", remove_label: string = "", most: integer = 0, full: string = "", options_from: string = "", if_changed: bool = false, form: string = "") %}
 <div class="multi-select">
     <select id="{{ id }}"
             name="{{ name }}"
             multiple
+            {% if form %}form="{{ form }}"{% endif %}
             data-multi-select
             data-placeholder="{{ placeholder }}"
             data-no-results="{{ no_results }}"

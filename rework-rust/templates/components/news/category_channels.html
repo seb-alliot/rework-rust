@@ -1,7 +1,7 @@
 {# The channel each category is announced in. `linked`: a `CategoryChannels` of
-   `pages/dashboard/communication/news/category_channels.rs`. `news.js` refuses
-   a link without a category or a channel. #}
-{% component news_category_channels(linked, categories, text) %}
+   `pages/dashboard/communication/news/category_channels.rs`. `here`: the
+   page. `news.js` refuses a link without a category or a channel. #}
+{% component news_category_channels(linked, here: string, categories, text, @csrf_token: string) %}
 <section class="section-card nw-links">
     <header class="nw-links__head">
         <div>
@@ -23,11 +23,14 @@
             <p>{{ text.news_config_new_desc }}</p>
             <form class="stack"
                   id="nw-link-form"
-                  data-writes="{{ linked.writes }}"
-                  data-omits="subcategory"
-                  data-says="{{ text.news_toast_config_saved }}"
-                  data-needs-both="{{ text.news_err_category_channel_req }}"
-                  data-tells-why>
+                  method="post"
+                  action="{{ here }}/configs/new"
+                  hx-post="{{ here }}/configs/new"
+                  hx-disabled-elt="find button[type=submit]"
+                  data-needs="category channelId"
+                  data-needs-both="{{ text.news_err_category_channel_req }}">
+                <input type="hidden" name="runique_form" value="category_link">
+                {% csrf %}
                 {% <field id="nw-link-category" label={text.news_config_rubric_label}> %}
                 <input class="input"
                        id="nw-link-category"
@@ -69,6 +72,9 @@
                 <span>{{ text.news_config_public_badge }}</span>
             </div>
             {% if linked.rows %}
+                {% if linked.may_edit %}
+                    {{ <action_form id="nw-link-deeds" address={here ~ "/configs"} only_htmx={true} hidden={true} /> }}
+                {% endif %}
                 {% for row in linked.rows %}
                     <article class="nw-link">
                         <div class="nw-link__top">
@@ -84,11 +90,10 @@
                                 <span class="nw-chip nw-chip--quiet">{{ text.news_config_dedicated_rss }}</span>
                                 {% if linked.may_edit %}
                                     <button class="btn btn-ghost btn-sm"
-                                            type="button"
-                                            data-writes="{{ row.delete }}"
+                                            type="submit"
+                                            form="nw-link-deeds"
+                                            formaction="{{ here }}/configs/{{ row.id }}/remove"
                                             data-confirms="{{ text.news_confirm_delete_config }}"
-                                            data-says="{{ text.news_toast_config_deleted }}"
-                                            data-tells-why
                                             title="{{ text.reaction_roles_delete_tooltip }}">
                                         {{ <icon name="trash" size={14} /> }}{{ text.reaction_roles_delete_tooltip }}
                                     </button>

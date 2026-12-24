@@ -7,9 +7,10 @@ use runique::prelude::*;
 
 use super::{
     Asked,
-    list::{LONGEST_SOURCE, optional_percent},
+    list::optional_percent,
     saved::{Details, Join, Listed},
 };
+use crate::formulaires::members::LONGEST_SOURCE;
 use crate::pages::dashboard::shared::{
     charts::{Chart, Kind, Plot, Series},
     measures::{Change, MetricTab},
@@ -84,7 +85,7 @@ pub struct Sheet {
     timing: Option<TimingView>,
     people: Option<People>,
     source: String,
-    longest_source: usize,
+    longest_source: u32,
     purge_confirm: String,
     delete_confirm: String,
 }

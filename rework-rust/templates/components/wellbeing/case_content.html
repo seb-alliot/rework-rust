@@ -1,8 +1,8 @@
 {# What a case holds. `file`: a `CaseFile` of
    `pages/dashboard/staff/wellbeing/case_file.rs`, whose `content` is a
    `Content` of `case_content.rs`. What a member wrote waits in `template`s, as
-   the summary does; `case_content.js` writes what the buttons ask. #}
-{% component wb_case_followed(file, text) %}
+   the summary does. The buttons send the forms of `wb_case_file`, or their own. #}
+{% component wb_case_followed(file, text, @csrf_token: string) %}
 {% set followed = file.content.follow_up %}
 <div class="wb-follow">
     <div class="field">
@@ -12,9 +12,10 @@
                 {{ <linked_user member={followed.assignee} /> }}
                 {% if file.may_write %}
                     <button class="btn btn-ghost btn-sm"
-                            type="button"
-                            data-gives="assigneeId"
-                            data-value=""
+                            type="submit"
+                            form="wb-case-change"
+                            name="assigneeId"
+                            value=""
                             aria-label="{{ text.wb_assignee_clear }}">
                         {{ <icon name="x" size={15} /> }}
                     </button>
@@ -23,16 +24,18 @@
         {% elif file.may_write %}
             <select class="input"
                     id="wb-assignee"
-                    data-gives="assigneeId"
+                    name="assigneeId"
+                    form="wb-case-assignee"
                     aria-describedby="wb-assignee-help">
                 <option value="">{{ text.wb_member_pick }}</option>
                 {% for member in followed.candidates %}<option value="{{ member.id }}">{{ member.name }}</option>{% endfor %}
             </select>
             {% if followed.takes %}
                 <button class="btn btn-ghost btn-sm wb-follow__more"
-                        type="button"
-                        data-gives="assigneeId"
-                        data-value="{{ followed.takes }}">
+                        type="submit"
+                        form="wb-case-change"
+                        name="assigneeId"
+                        value="{{ followed.takes }}">
                     {{ <icon name="user" size={15} /> }}{{ text.wb_assign_me }}
                 </button>
             {% endif %}
@@ -48,14 +51,16 @@
                    id="wb-review"
                    type="date"
                    value="{{ followed.review }}"
-                   data-gives="reviewAt"
+                   name="reviewAt"
+                   form="wb-case-review"
                    aria-describedby="wb-review-help"
                    {% if not file.may_write %}disabled{% endif %}>
             {% if followed.review and file.may_write %}
                 <button class="btn btn-ghost btn-sm"
-                        type="button"
-                        data-gives="reviewAt"
-                        data-value=""
+                        type="submit"
+                        form="wb-case-change"
+                        name="reviewAt"
+                        value=""
                         aria-label="{{ text.wb_review_clear }}">
                     {{ <icon name="x" size={15} /> }}
                 </button>
@@ -67,8 +72,10 @@
                  aria-label="{{ text.wb_review_shortcuts }}">
                 {% for shortcut in followed.shortcuts %}
                     <button class="btn btn-ghost btn-sm"
-                            type="button"
-                            data-review-in="{{ shortcut.days }}">{{ shortcut.label }}</button>
+                            type="submit"
+                            form="wb-case-change"
+                            name="reviewAt"
+                            value="{{ shortcut.date }}">{{ shortcut.label }}</button>
                 {% endfor %}
             </div>
         {% endif %}
@@ -77,6 +84,7 @@
 </div>
 {% if file.content.referent %}
     {% set referent = file.content.referent %}
+    {% set gives = file.here ~ "/referent" %}
     <section class="wb-box">
         <h3>
             {{ <icon name="globe" size={15} /> }}{{ text.wb_network_referent_title }}
@@ -90,28 +98,29 @@
                     <span class="wb-quiet">{{ text.wb_network_referent_suspended }}</span>
                 {% endif %}
                 {% if file.may_write %}
-                    <button class="btn btn-ghost btn-sm" type="button" data-does="referent-clear">
+                    {% <wb_deed name="network_referent" address={gives} class="wb-part"> %}
+                    <button class="btn btn-ghost btn-sm"
+                            type="submit"
+                            name="referent"
+                            value="">
                         {{ <icon name="x" size={15} /> }}{{ text.wb_network_referent_clear }}
                     </button>
+                    {% </wb_deed> %}
                 {% endif %}
             </div>
         {% elif file.may_write and referent.candidates %}
-            <div class="wb-box__row">
-                <label class="sr-only" for="wb-network-referent">{{ text.wb_network_referent_title }}</label>
-                <select class="input" id="wb-network-referent">
-                    <option value="">{{ text.wb_network_referent_ph }}</option>
-                    {% for entry in referent.candidates %}
-                        <option value="{{ entry.guild_id }}:{{ entry.user_id }}"
-                                data-user="{{ entry.user_id }}"
-                                data-guild="{{ entry.guild_id }}">{{ entry.label }}</option>
-                    {% endfor %}
-                </select>
-                <button class="btn btn-secondary btn-sm"
-                        type="button"
-                        data-does="referent-give">
-                    {{ <icon name="user-plus" size={15} /> }}{{ text.wb_network_referent_assign }}
-                </button>
-            </div>
+            {% <wb_deed name="network_referent" address={gives} class="wb-box__row"> %}
+            <label class="sr-only" for="wb-network-referent">{{ text.wb_network_referent_title }}</label>
+            <select class="input" id="wb-network-referent" name="referent" required>
+                <option value="">{{ text.wb_network_referent_ph }}</option>
+                {% for entry in referent.candidates %}
+                    <option value="{{ entry.guild_id }}:{{ entry.user_id }}">{{ entry.label }}</option>
+                {% endfor %}
+            </select>
+            <button class="btn btn-secondary btn-sm" type="submit">
+                {{ <icon name="user-plus" size={15} /> }}{{ text.wb_network_referent_assign }}
+            </button>
+            {% </wb_deed> %}
         {% elif file.may_write %}
             <p class="wb-quiet">{{ text.wb_network_referent_none }}</p>
         {% endif %}
@@ -140,7 +149,8 @@
             </div>
         {% endif %}
         {% if file.may_write %}
-            <form class="wb-box__form" data-reply>
+            {% set answers = file.here ~ "/reply" %}
+            {% <wb_deed name="reporter_answer" address={answers} class="wb-box__form"> %}
                 <textarea class="input"
                           name="message"
                           rows="2"
@@ -151,12 +161,12 @@
                 <button class="btn btn-primary btn-sm" type="submit">
                     {{ <icon name="send" size={15} /> }}{{ text.wb_reply_save }}
                 </button>
-            </form>
+            {% </wb_deed> %}
         {% endif %}
     </section>
 {% endif %}
 {% endcomponent wb_case_followed %}
-{% component wb_case_content(file, text) %}
+{% component wb_case_content(file, text, @csrf_token: string) %}
 {% set content = file.content %}
 <div class="wb-detail stack">
     {{ <tabs label={text.wb_detail_tabs_label} tabs={content.tabs} active="timeline" /> }}
@@ -165,7 +175,8 @@
          role="tabpanel"
          aria-labelledby="tab-timeline">
         {% if file.may_write %}
-            <form class="wb-note-new" data-note-new>
+            {% set notes = file.here ~ "/notes" %}
+            {% <wb_deed id="wb-note-new" name="case_note" address={notes} class="wb-note-new"> %}
                 <textarea class="input"
                           name="content"
                           rows="2"
@@ -198,7 +209,7 @@
                 <button class="btn btn-primary btn-sm" type="submit">
                     {{ <icon name="plus" size={15} /> }}{{ text.wb_note_add }}
                 </button>
-            </form>
+            {% </wb_deed> %}
         {% endif %}
         {% if content.timeline.entries %}
             <div class="wb-timeline__bar">
@@ -254,12 +265,15 @@
                                             {% endif %}
                                         </div>
                                         {% if entry.note.may_edit %}
-                                            <div class="wb-entry__correct" data-note-corrected hidden>
-                                                <textarea class="input" rows="3" aria-label="{{ text.wb_note_edit_label }}">{{ entry.note.content }}</textarea>
+                                            {% set corrects = file.here ~ "/notes/" ~ entry.id %}
+                                            <div data-note-corrected hidden>
+                                                {% <wb_deed name="note_text" address={corrects} class="wb-entry__correct"> %}
+                                                <textarea class="input" name="content" rows="3" required aria-label="{{ text.wb_note_edit_label }}">{{ entry.note.content }}</textarea>
                                                 <div>
                                                     <button class="btn btn-ghost btn-sm" type="button" data-does="note-leave">{{ text.common_cancel }}</button>
-                                                    <button class="btn btn-primary btn-sm" type="button" data-does="note-save">{{ text.common_save }}</button>
+                                                    <button class="btn btn-primary btn-sm" type="submit">{{ text.common_save }}</button>
                                                 </div>
+                                                {% </wb_deed> %}
                                             </div>
                                         {% endif %}
                                     </template>
@@ -311,13 +325,18 @@
                     <li class="wb-task"
                         data-task="{{ task.id }}"
                         {% if task.is_done %}data-done{% endif %}>
+                        {% set ticks = file.here ~ "/tasks/" ~ task.id %}
+                        {% <wb_deed name="step_state" address={ticks} class="wb-part" on_change={true}> %}
                         <input type="checkbox"
+                               name="done"
+                               value="on"
                                data-task-done
                                data-hidden-label="{{ text.wb_tasks_toggle_hidden }}"
                                data-shown-label="{{ text.wb_tasks_toggle }}"
                                aria-label="{{ text.wb_tasks_toggle_hidden }}"
                                {% if task.is_done %}checked{% endif %}
                                {% if not file.may_write %}disabled{% endif %}>
+                        {% </wb_deed> %}
                         <div class="wb-task__about">
                             <div data-held>
                                 <p class="wb-quiet" data-kept-hidden>{{ text.wb_tasks_hidden }}</p>
@@ -334,8 +353,9 @@
                         </div>
                         {% if file.may_write %}
                             <button class="btn btn-ghost btn-sm"
-                                    type="button"
-                                    data-does="task-remove"
+                                    type="submit"
+                                    form="wb-case-deeds"
+                                    formaction="{{ ticks }}/remove"
                                     aria-label="{{ text.wb_tasks_remove }}">
                                 {{ <icon name="trash" size={15} /> }}
                             </button>
@@ -347,7 +367,8 @@
             <p class="wb-note">{{ text.wb_tasks_empty }}</p>
         {% endif %}
         {% if content.tasks.may_add %}
-            <form class="wb-task-new" data-task-new>
+            {% set tasks = file.here ~ "/tasks" %}
+            {% <wb_deed name="case_step" address={tasks} class="wb-task-new"> %}
                 <input class="input"
                        name="label"
                        maxlength="200"
@@ -361,17 +382,22 @@
                 <button class="btn btn-secondary btn-sm" type="submit">
                     {{ <icon name="plus" size={15} /> }}{{ text.common_add }}
                 </button>
-            </form>
+            {% </wb_deed> %}
             {% if content.tasks.plans %}
-                <div class="wb-box__row">
-                    <select class="input" id="wb-task-plan" aria-label="{{ text.wb_plan_pick }}">
-                        <option value="">{{ text.wb_plan_pick_ph }}</option>
-                        {% for plan in content.tasks.plans %}<option value="{{ plan.id }}">{{ plan.name }}</option>{% endfor %}
-                    </select>
-                    <button class="btn btn-secondary btn-sm" type="button" data-does="plan-apply">
-                        {{ <icon name="list-checks" size={15} /> }}{{ text.wb_plan_apply }}
-                    </button>
-                </div>
+                {% set plans = file.here ~ "/plan" %}
+                {% <wb_deed name="case_plan" address={plans} class="wb-box__row"> %}
+                <select class="input"
+                        id="wb-task-plan"
+                        name="planId"
+                        required
+                        aria-label="{{ text.wb_plan_pick }}">
+                    <option value="">{{ text.wb_plan_pick_ph }}</option>
+                    {% for plan in content.tasks.plans %}<option value="{{ plan.id }}">{{ plan.name }}</option>{% endfor %}
+                </select>
+                <button class="btn btn-secondary btn-sm" type="submit">
+                    {{ <icon name="list-checks" size={15} /> }}{{ text.wb_plan_apply }}
+                </button>
+                {% </wb_deed> %}
             {% endif %}
         {% endif %}
     </div>
@@ -387,7 +413,7 @@
                 <template>
                     <ul class="wb-documents">
                         {% for document in content.documents.documents %}
-                            <li data-document="{{ document.id }}">
+                            <li>
                                 <span class="wb-documents__name">{{ <icon name="file-text" size={14} /> }}
                                     {% if document.href %}
                                         <a href="{{ document.href }}" target="_blank" rel="noopener noreferrer">{{ document.label }}</a>
@@ -398,8 +424,11 @@
                                 <span class="wb-documents__by">{{ document.by }}
                                     {% if file.may_write %}
                                         <button class="btn btn-ghost btn-sm"
-                                                type="button"
-                                                data-does="document-remove"
+                                                type="submit"
+                                                form="wb-case-deeds"
+                                                formaction="{{ file.here }}/documents/{{ document.id }}/remove"
+                                                data-confirms="{{ text.wb_attachment_remove_q }}&#10;{{ text.wb_attachment_remove_warn }}"
+                                                data-confirms-tone="danger"
                                                 aria-label="{{ document.removes }}">
                                             {{ <icon name="trash" size={15} /> }}
                                         </button>
@@ -412,7 +441,8 @@
             </div>
         {% endif %}
         {% if content.documents.may_add %}
-            <form class="wb-document-new" data-document-new>
+            {% set documents = file.here ~ "/documents" %}
+            {% <wb_deed name="case_document" address={documents} class="wb-document-new"> %}
                 <input class="input"
                        name="label"
                        maxlength="120"
@@ -428,7 +458,7 @@
                 <button class="btn btn-secondary btn-sm" type="submit">
                     {{ <icon name="plus" size={15} /> }}{{ text.common_add }}
                 </button>
-            </form>
+            {% </wb_deed> %}
         {% endif %}
     </div>
 </div>

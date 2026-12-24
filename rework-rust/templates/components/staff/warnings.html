@@ -1,6 +1,6 @@
 {# `warnings`: a `Warnings` of `pages/dashboard/staff/staff_management/warnings.rs`.
    `writes`: the member warns too. #}
-{% component staff_warnings(warnings, server: string, writes: bool, text) %}
+{% component staff_warnings(warnings, here: string, writes: bool, text) %}
 {% if warnings.near %}
     {% <callout level="warning" title={warnings.near.title} text={warnings.near.text}> %}
     {% for close in warnings.near.members %}
@@ -13,7 +13,7 @@
     {% endfor %}
     {% </callout> %}
 {% endif %}
-<div class="staff-toolbar">
+<div class="staff-toolbar" hx-boost="true">
     <form class="staff-search"
           action="{{ warnings.address }}"
           data-submits-on-change>
@@ -53,12 +53,12 @@
         title={text.sx_no_match_title}
         description={warnings.no_match}
         icon="search"
-    > %}{{ <button
+    > %}<div hx-boost="true">{{ <button
         label={text.sx_show_all_warnings}
         href={warnings.everything}
         size="sm"
         icon="list"
-    /> }}{% </empty_state> %}
+    /> }}</div>{% </empty_state> %}
 {% else %}
     <ul class="staff-rows">
         {% for warning in warnings.rows %}
@@ -82,10 +82,10 @@
                     {% endif %}
                     {% if warnings.deletes %}
                         <button class="btn btn-ghost btn-sm btn-icon"
-                                type="button"
-                                data-writes="DELETE {{ server }}/warnings/{{ warning.id }}"
+                                type="submit"
+                                form="staff-deeds"
+                                formaction="{{ here }}/warnings/{{ warning.id }}/delete"
                                 data-undo="{{ text.sx_toast_warning_deleted }}"
-                                data-tells-why
                                 aria-label="{{ text.sm_title_delete_warning }}"
                                 title="{{ text.sm_title_delete_warning }}">
                             {{ <icon name="trash-2" size={15} /> }}

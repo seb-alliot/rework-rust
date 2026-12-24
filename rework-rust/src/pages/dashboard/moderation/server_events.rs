@@ -1,22 +1,31 @@
 //! `/dashboard/{guild_id}/events`: the server's quizzes, tournaments and other
 //! events. One is edited in `event_editor`, and run in `event_control`.
 use chrono_tz::Tz;
-use runique::prelude::serde_json::json;
-use runique::{axum::extract::rejection::QueryRejection, prelude::*};
+use runique::{
+    axum::extract::rejection::QueryRejection,
+    http::request::Request as Page,
+    prelude::{serde_json::json, *},
+};
 
 use crate::common::response::Failure;
+use crate::entities::event::EventType;
+use crate::formulaires::events::NewEvent;
 use crate::guild::events;
+use crate::pages::dashboard::moderation::answers::from_bot;
 use crate::pages::dashboard::shared::route_answers::read_answer;
 use crate::pages::dashboard::{
     layout::page_frame,
     shared::{
-        member_visit::Visit,
+        htmx_forms::{check_action, is_from_htmx, leaving_for, refused, why_refused},
+        member_visit::{OwnVisit, Visit, render_page},
         page_links::link_to,
         translated_texts::{Texts, day, number, text, text_with, texts},
     },
 };
 
 const TEMPLATE: &str = "pages/dashboard/moderation/server_events.html";
+/// What the filters and the removal of an event change, for htmx.
+const PART: &str = "pages/dashboard/moderation/_server_events_content.html";
 const PATH: &str = "/events";
 
 const TEXTS: &[&str] = &[
@@ -135,7 +144,7 @@ pub struct Asked {
     status: Shown,
 }
 
-/// `/events`, as the bot answers it.
+/// What `guild::events::reading::read` answers.
 #[derive(Deserialize)]
 struct Answer {
     events: Vec<Event>,
@@ -174,12 +183,15 @@ impl Counts {
 /// What `pages/dashboard/moderation/server_events.html` shows.
 #[derive(Serialize)]
 struct EventsPage {
-    /// `None` when the bot doesn't answer.
+    address: String,
+    /// The filter, as the buttons add it to their address.
+    query: String,
+    /// `None` when the events can't be read.
     content: Option<Content>,
     /// Empty for who can't create one.
     kinds: Vec<KindCard>,
-    /// Where a new one opens, `{event.id}` being the bot's answer.
-    opens: String,
+    /// A kind, sent by its button.
+    form: NewEvent,
     text: Texts,
 }
 
@@ -229,25 +241,83 @@ struct Action {
 
 #[derive(Serialize)]
 struct KindCard {
+    key: &'static str,
     icon: &'static str,
     tone: &'static str,
     label: String,
     tag: String,
     description: String,
-    /// What creates it, in JSON.
-    body: String,
 }
 
 pub async fn events(
     Extension(engine): Extension<AEngine>,
     asked: Result<Query<Asked>, QueryRejection>,
     visit: Visit,
+    request: Page,
 ) -> Result<Response, Failure> {
     let Query(Asked { status: shown }) = asked.unwrap_or_default();
+    show(&engine, &visit, request, shown).await
+}
+
+/// `POST /events`: a new draft of the kind picked, which opens in its editor.
+pub async fn create_event(
+    Extension(engine): Extension<AEngine>,
+    visit: Visit,
+    request: Page,
+) -> Result<Response, Failure> {
+    let id = visit.guild_id();
+    let created =
+        match ValidationForm::try_form(request.form::<NewEvent>(NewEvent::NAME), &request).await {
+            Err(form) => Err(why_refused(form.forms())),
+            Ok(form) => {
+                let kind = form.kind().unwrap_or(EventType::Custom);
+                let title = KINDS.iter().find(|shown| shown.key == kind.db_value());
+                let title = text(title.map_or("ev_new_event", |kind| kind.title));
+                events::creation::add_draft(&engine, &visit.member, kind, &title).await
+            }
+        };
+    match created {
+        Ok(event) => {
+            let editor = link_to(id, &format!("/events/edit/{event}"));
+            Ok(leaving_for(&request, &editor))
+        }
+        Err(why) => Ok(refused(&request, why, &link_to(id, PATH)).await),
+    }
+}
+
+/// `POST /events/{event_id}/delete`. The bot does it: it takes its messages off
+/// Discord too.
+pub async fn delete_event(
+    Extension(engine): Extension<AEngine>,
+    asked: Result<Query<Asked>, QueryRejection>,
+    OwnVisit(visit): OwnVisit,
+    request: Page,
+) -> Result<Response, Failure> {
+    check_action(&request).await?;
+    let Query(Asked { status: shown }) = asked.unwrap_or_default();
+    let page = format!("{}{}", link_to(visit.guild_id(), PATH), shown.query());
+    let event = request.get_path("event_id").unwrap_or_default();
+    let path = format!("{PATH}/{}", urlencoding::encode(event));
+    if let Err(refusal) = visit.send_to_bot(Method::DELETE, &path, &json!({})).await {
+        return Ok(refused(&request, from_bot(refusal), &page).await);
+    }
+    if !is_from_htmx(&request.headers) {
+        return Ok(Redirect::to(&page).into_response());
+    }
+    show(&engine, &visit, request, shown).await
+}
+
+/// The page, or its part for htmx.
+async fn show(
+    engine: &AEngine,
+    visit: &Visit,
+    request: Page,
+    shown: Shown,
+) -> Result<Response, Failure> {
     let (shell, answer, zone) = tokio::join!(
-        page_frame::load(&engine, &visit.member, PATH),
+        page_frame::load(engine, &visit.member, PATH),
         read_answer::<Answer>(events::reading::read(visit.engine(), visit.member.clone())),
-        visit.timezone(&engine),
+        visit.timezone(engine),
     );
     let (Some((shell, state)), zone) = (shell?, zone?) else {
         return Ok(StatusCode::NOT_FOUND.into_response());
@@ -263,10 +333,17 @@ pub async fn events(
             .filter(|_| may_manage)
             .map(KindCard::of)
             .collect(),
-        opens: link_to(id, "/events/edit/{event.id}"),
+        address: link_to(id, PATH),
+        query: shown.query(),
+        form: request.form(NewEvent::NAME),
         text: texts(TEXTS),
     };
-    Ok(visit.show(TEMPLATE, &shell, "events", &page).await)
+    let (template, shell) = if is_from_htmx(&request.headers) {
+        (PART, None)
+    } else {
+        (TEMPLATE, Some(&shell))
+    };
+    Ok(render_page(request, template, shell, "events", &page))
 }
 
 impl Shown {
@@ -276,6 +353,12 @@ impl Shown {
         (Self::Live, "ev_filter_live", "live"),
         (Self::Done, "ev_filter_done", "done"),
     ];
+
+    /// What the address holds for it.
+    fn query(self) -> String {
+        let shown = Self::ALL.iter().find(|(choice, ..)| *choice == self);
+        shown.map_or_else(String::new, |(.., key)| format!("?status={key}"))
+    }
 
     fn has(self, event: &Event) -> bool {
         let status = event.status.as_str();
@@ -297,9 +380,9 @@ impl Content {
             people: number(events.iter().map(|event| event.counts.people()).sum()),
             filters: Shown::ALL
                 .into_iter()
-                .map(|(choice, label, key)| StatusLink {
+                .map(|(choice, label, _)| StatusLink {
                     label: text(label),
-                    href: format!("{}?status={key}", link_to(guild_id, PATH)),
+                    href: format!("{}{}", link_to(guild_id, PATH), choice.query()),
                     count: count(choice),
                     active: choice == shown,
                 })
@@ -409,18 +492,13 @@ impl Event {
 
 impl KindCard {
     fn of(kind: &Kind) -> Self {
-        let body = json!({
-            "title": text(kind.title),
-            "type": kind.key,
-            "description": "",
-        });
         Self {
+            key: kind.key,
             icon: kind.icon,
             tone: kind.tone,
             label: text(kind.label),
             tag: text(kind.tag),
             description: text(kind.description),
-            body: body.to_string(),
         }
     }
 }

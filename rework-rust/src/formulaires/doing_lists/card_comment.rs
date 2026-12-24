@@ -1,9 +1,17 @@
 //! `POST` and `PATCH …/doing-lists/{list_id}/items/{item_id}/comments`: what a
 //! member writes under a card (`guild::doing_lists::card_thread`).
-use runique::{prelude::*, translation::t};
+use runique::{
+    prelude::{
+        serde_json::{Value, json},
+        *,
+    },
+    translation::t,
+};
 
 use crate::{
-    common::sent_values::cut, entities::doing_list_event, formulaires::shared::leave_labels_to_page,
+    common::sent_values::cut,
+    entities::doing_list_event,
+    formulaires::shared::{leave_labels_to_page, settings_parts::written},
 };
 
 const LONGEST_COMMENT: usize = 4000;
@@ -12,16 +20,19 @@ const LONGEST_COMMENT: usize = 4000;
 pub struct CardComment;
 
 impl CardComment {
-    /// `save` changes the comment of the address, `{event_id}`, and creates one
-    /// without it.
     pub const NAME: &'static str = "event";
+
+    /// What the route reads.
+    pub fn body(&self) -> Value {
+        json!({ "body": written(&self.form, "body") })
+    }
 }
 
 #[async_trait]
 impl RuniqueForm for CardComment {
     fn customize(form: &mut Forms) {
         // Two rows are the browser's own; the page's sheet sets the height.
-        let mut body = TextField::textarea("body").rows(2);
+        let mut body = TextField::plaintext("body").rows(2);
         body.set_required(true, Some(&t("api.list_comment_empty")));
         form.field(&body);
         let ask = t("dashboard.dl_comment_ph");

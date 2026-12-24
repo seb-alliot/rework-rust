@@ -10,13 +10,15 @@
     <link rel="stylesheet"
           href='{% static "components/feedback/callout.css" %}'>
     <link rel="stylesheet"
+          href='{% static "components/feedback/inline_feedback.css" %}'>
+    <link rel="stylesheet"
           href='{% static "components/layout/section_card.css" %}'>
     <link rel="stylesheet" href='{% static "components/discord/scope.css" %}'>
     <link rel="stylesheet"
           href='{% static "components/discord/embed_preview.css" %}'>
     <link rel="stylesheet"
           href='{% static "components/discord/button_message_preview.css" %}'>
-    {% if roles.form %}
+    {% if roles.may_manage %}
         <link rel="stylesheet" href='{% static "components/layout/modal.css" %}'>
         <link rel="stylesheet" href='{% static "components/forms/field.css" %}'>
         <link rel="stylesheet" href='{% static "components/forms/toggle.css" %}'>
@@ -32,77 +34,21 @@
           href='{% static "css/pages/dashboard/community/reaction_roles.css" %}'>
 {% endblock styles %}
 {% block content %}
-    {% set text = roles.text %}
-    {{ <page_header title={text.reaction_roles_title} description={text.reaction_roles_desc} /> }}
-    {% if roles.is_off %}
-        {{ <module_off title={text.mp_module_off_title} action={text.nav_modules} modules={roles.modules} /> }}
-    {% elif roles.cards is none %}
-        {% <section_card flush={true}> %}{{ <empty_state title={text.common_error_occurred} icon="mouse-pointer" /> }}{% </section_card> %}
-    {% else %}
-        <div class="stack rr">
-            <div class="rr__bar">
-                <h3 class="rr__heading">
-                    {{ <icon name="list" size={20} /> }}{{ roles.heading }}
-                </h3>
-                {% if roles.may_manage %}
-                    <a class="btn btn-primary" href="{{ roles.new_href }}">{{ <icon name="plus" size={16} /> }}{{ text.reaction_roles_deploy_panel_btn }}</a>
-                {% endif %}
-            </div>
-            {% if roles.cards %}
-                <div class="rr__cards">
-                    {% for card in roles.cards %}
-                        {{ <reaction_role_card card={card} api={roles.api} may_manage={roles.may_manage} text={text} /> }}
-                    {% endfor %}
-                </div>
-            {% else %}
-                <div class="rr__none">
-                    {{ <icon name="mouse-pointer" size={32} /> }}
-                    <p class="rr__none-title">{{ text.reaction_roles_empty_title }}</p>
-                    <p class="rr__quiet">{{ text.reaction_roles_empty_desc }}</p>
-                    {% if roles.may_manage %}
-                        <div class="rr__starts">
-                            {% for preset in roles.presets %}
-                                <a class="rr__start" href="{{ preset.href }}"><span class="rr__start-icon">{{ <icon
-                                    name={preset.icon}
-                                    size={18}
-                                /> }}</span><span class="rr__start-name">{{ preset.label }}</span><span class="rr__quiet">{{ preset.description }}</span></a>
-                            {% endfor %}
-                            <a class="rr__start rr__start--blank" href="{{ roles.new_href }}"><span class="rr__start-icon">{{ <icon
-                                name="plus"
-                                size={18}
-                            /> }}</span><span class="rr__start-name">{{ text.reaction_roles_empty_btn }}</span><span class="rr__quiet">{{ text.reaction_roles_empty_blank_desc }}</span></a>
-                        </div>
-                    {% endif %}
-                </div>
-            {% endif %}
-            {% if roles.workflows %}
-                <p class="rr__hint">
-                    {{ <icon
-                        name="smile"
-                        size={14}
-                    /> }}{{ text.reaction_roles_emoji_hint }} <a href="{{ roles.workflows }}">{{ text.reaction_roles_emoji_hint_link }}</a>
-                </p>
-            {% endif %}
-        </div>
-        {% if roles.form %}
-            {{ <reaction_role_form
-                form={roles.form}
-                presets={roles.presets}
-                new_href={roles.new_href}
-                here={roles.here}
-                emojis={roles.emojis}
-                lang={lang}
-                text={text}
-            /> }}
-        {% endif %}
+    {% include "pages/dashboard/community/_reaction_roles_content.html" %}
+    {% if roles.may_manage and not roles.is_off and roles.cards is not none %}
+        {{ <emojis emojis={roles.emojis} lang={lang} /> }}
     {% endif %}
 {% endblock content %}
+{# The form of a menu opens in place: its scripts are there. #}
 {% block scripts %}
     {% if not roles.is_off and roles.cards is not none %}
         <script {% csp %}
                 type="module"
                 src='{% static "js/pages/dashboard/community/reaction_roles/cards.js" %}'></script>
-        {% if roles.form %}
+        {% if roles.may_manage %}
+            <script {% csp %}
+                    type="module"
+                    src='{% static "components/feedback/page_feedback.js" %}'></script>
             <script {% csp %}
                     type="module"
                     src='{% static "components/layout/modal.js" %}'></script>

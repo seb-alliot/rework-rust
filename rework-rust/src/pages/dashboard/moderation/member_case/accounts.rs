@@ -1,6 +1,5 @@
 //! Who the member talks with and their accounts elsewhere, the accounts linked to
 //! theirs, and their applications to the staff.
-use runique::prelude::serde_json::json;
 use runique::prelude::*;
 
 use super::{
@@ -129,7 +128,7 @@ impl Applications {
 /// The tab « Comptes liés ».
 #[derive(Serialize)]
 pub struct LinkedAccounts {
-    /// `POST …`: links an account to theirs.
+    /// Where an account is linked to theirs.
     links: String,
     elsewhere: Option<Elsewhere>,
     accounts: Vec<Linked>,
@@ -149,8 +148,9 @@ struct Suggested {
     is_absent: bool,
     on: Vec<LinkedOn>,
     score: String,
-    /// What links it here too; `None` when it is already.
-    body: Option<String>,
+    id: String,
+    /// Why it is linked here too; `None` when it is already.
+    links_for: Option<String>,
 }
 
 #[derive(Serialize)]
@@ -167,16 +167,15 @@ struct Linked {
     status: String,
     is_validated: bool,
     about: String,
-    /// `DELETE …`, for an administrator.
+    /// Where it is unlinked, for an administrator.
     unlinks: Option<String>,
 }
 
 impl LinkedAccounts {
     pub fn of(case: &Case<'_>) -> Self {
-        let address = format!("{}/members/{}/link", case.api(), case.id);
+        let address = case.tab("linked-accounts");
         let may_unlink = case.may_moderate && case.visit.member.access.can_manage_settings();
         Self {
-            links: format!("POST {address}"),
             elsewhere: Elsewhere::of(case),
             accounts: case
                 .file
@@ -192,9 +191,10 @@ impl LinkedAccounts {
                     is_validated: account.status == "VALIDATED",
                     status: account.status.clone(),
                     about: format!("{} · {}", account.kind, account.user_id),
-                    unlinks: may_unlink.then(|| format!("DELETE {address}/{}", account.user_id)),
+                    unlinks: may_unlink.then(|| format!("{address}/{}/remove", account.user_id)),
                 })
                 .collect(),
+            links: address,
         }
     }
 }
@@ -244,17 +244,17 @@ impl Elsewhere {
                     })
                     .collect(),
                 score: text_with("mcm_xlink_score", &[("score", &link.score.to_string())]),
-                // The reason says where the link comes from.
-                body: (!link.already_linked_here).then(|| {
-                    let reason = text_with(
+                // Where the link comes from.
+                links_for: (!link.already_linked_here).then(|| {
+                    text_with(
                         "mcm_xlink_apply_reason",
                         &[
                             ("count", &link.server_count.to_string()),
                             ("servers", &servers.join(", ")),
                         ],
-                    );
-                    json!({ "targetAccountId": link.user_id, "reason": reason }).to_string()
+                    )
                 }),
+                id: link.user_id.clone(),
             }
         });
         Some(Self {

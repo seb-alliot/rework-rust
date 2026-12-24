@@ -1,0 +1,18 @@
+.network-team {
+  display: grid;
+  gap: 0.75rem;
+  width: 100%;
+  max-width: 42rem;
+  margin: 0 auto;
+  padding: 1.25rem;
+  border: 1px solid color-mix(in srgb, var(--outline-variant) 40%, transparent);
+  border-radius: 0.75rem;
+  background: var(--surface-container-low);
+}
+.network-team h2 { font-size: 0.875rem; font-weight: 600; }
+.network-team__error { color: var(--error-color); font-size: 0.875rem; }
+.network-team__none { color: var(--on-surface-variant); font-size: 0.8125rem; }
+.network-team__members form { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; padding: 0.5rem 0; font-size: 0.875rem; }
+.network-team__members form + form { border-top: 1px solid var(--outline-variant); }
+.network-team__members span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.network-team__members .input { width: auto; }

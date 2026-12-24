@@ -1,8 +1,8 @@
 {# Where the journal and the interviews of the recruitment go, and what each
    role may do in it. `settings`: a `Settings` of
-   `pages/dashboard/staff/recruitment/settings.rs`. Needs `search_select.js`,
+   `pages/dashboard/staff/recruitment/settings.rs`. `here`: the address of the page. Needs `search_select.js`,
    and `repeated_rows.js` for the rights. #}
-{% component recruitment_settings(settings, text) %}
+{% component recruitment_settings(settings, here: string, text, @csrf_token: string) %}
 {% set footer -%}
     <button class="btn btn-ghost" type="button" data-closes>{{ text.common_cancel }}</button>
     <button class="btn btn-primary" type="submit" form="rc-config-form">{{ text.common_save }}</button>
@@ -16,12 +16,14 @@
     footer={footer}
 > %}
 <div class="stack">
-    <form class="stack"
-          id="rc-config-form"
-          data-writes="{{ settings.writes }}"
-          data-nulls="recruitmentCategoryId recruitmentLogChannelId"
-          data-says="{{ text.recruit_config_saved }}"
-          data-tells-why>
+    <form class="stack" id="rc-config-form"
+          method="post"
+          action="{{ here }}/settings"
+          hx-post="{{ here }}/settings"
+          hx-disabled-elt="[form=rc-config-form]"
+          data-saved="{{ text.recruit_config_saved }}">
+        <input type="hidden" name="runique_form" value="recruitment">
+        {% csrf %}
         {% <field
             id="rc-journal"
             label={text.recruit_field_log_channel}

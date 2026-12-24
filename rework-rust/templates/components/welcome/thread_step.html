@@ -3,13 +3,14 @@
    `sender`: who says it when it names nobody. Its fields have no id: the
    labels hold them. #}
 {% component welcome_thread_step(step, sender: string, example, text) %}
-<div class="welcome-row stack" data-row data-item="steps">
+<div class="welcome-row stack" data-row>
+    <input type="hidden" name="step" value="{{ step.at }}">
     <div class="welcome-row__head">
         <b data-numbered="{{ text.announcements_thread_message_num }}"></b>
         {{ <welcome_row_buttons text={text} /> }}
     </div>
     <textarea class="input welcome-message welcome-message--short"
-              name="content"
+              name="step_{{ step.at }}_content"
               maxlength="2000"
               placeholder="{{ text.announcements_thread_message_content_placeholder }}"
               aria-label="{{ text.announcements_thread_message_content_placeholder }}">{{ step.content }}</textarea>
@@ -18,7 +19,7 @@
             <span class="field__label">{{ text.announcements_thread_step_name_label }}</span>
             <input class="input"
                    type="text"
-                   name="name"
+                   name="step_{{ step.at }}_name"
                    value="{{ step.name }}"
                    placeholder="{{ sender or example.sender }}"
                    data-says-sender="{{ example.sender }}">
@@ -27,7 +28,7 @@
             <span class="field__label">{{ text.announcements_thread_step_avatar_label }}</span>
             <input class="input"
                    type="url"
-                   name="avatarUrl"
+                   name="step_{{ step.at }}_avatarUrl"
                    value="{{ step.avatar_url }}"
                    placeholder="https://...">
         </label>
@@ -35,12 +36,11 @@
             <span class="field__label">{{ text.announcements_thread_step_delay_label }}</span>
             <input class="input"
                    type="number"
-                   name="delayMs"
+                   name="step_{{ step.at }}_delayMs"
                    min="250"
                    max="120000"
                    step="250"
-                   value="{{ step.delay }}"
-                   data-number>
+                   value="{{ step.delay }}">
         </label>
     </div>
 </div>

@@ -27,6 +27,7 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
                     .col(ColumnDef::new(Alias::new("rewardCoins")).integer().not_null().default(0))
                     .col(ColumnDef::new(Alias::new("categories")).array(ColumnType::Text).null().default("{}"))
                     .col(ColumnDef::new(Alias::new("showVoters")).boolean().not_null().default(false))
+                    .col(ColumnDef::new(Alias::new("votersForModerators")).boolean().not_null().default(false))
                     .col(ColumnDef::new(Alias::new("createdAt")).date_time().not_null().default(Expr::current_timestamp()))
                     .col(ColumnDef::new(Alias::new("updatedAt")).date_time().not_null().default(Expr::current_timestamp()))
                     .to_owned()

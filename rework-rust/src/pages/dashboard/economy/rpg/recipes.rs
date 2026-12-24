@@ -3,6 +3,7 @@ use runique::prelude::serde_json::json;
 use runique::prelude::*;
 
 use super::Known;
+use crate::formulaires::economy::role_playing::MOST_MATERIALS;
 use crate::guild::economy;
 use crate::guild::economy::recipes;
 use crate::pages::dashboard::shared::route_answers::read_answer;
@@ -15,8 +16,6 @@ use crate::pages::dashboard::{
     },
 };
 
-/// The bot's own limit.
-const MOST_MATERIALS: usize = 6;
 const MATERIAL: &str = "MATERIAL";
 
 /// `/economy/recipes`, as the bot answers it.
@@ -74,13 +73,14 @@ struct Row {
 struct Own {
     edit: String,
     delete: String,
-    question: String,
 }
 
 #[derive(Serialize)]
 struct Form {
     title: String,
-    writes: String,
+    saves: String,
+    /// Gives one more line.
+    adds: String,
     kept: String,
     made: String,
     items: Vec<Choice>,
@@ -145,8 +145,7 @@ impl Row {
             is_shipped: !recipe.editable,
             own: (recipe.editable && known.may_manage).then(|| Own {
                 edit: format!("{}?edit={}", known.address, recipe.id),
-                delete: format!("DELETE {}/recipes/{}", known.api, recipe.id),
-                question: format!("{} : {name} ?", text("eco_btn_delete")),
+                delete: format!("{}/recipes/{}/delete", known.home, recipe.id),
             }),
         }
     }
@@ -164,7 +163,8 @@ impl Form {
             } else {
                 "eco_recipe_new"
             }),
-            writes: format!("POST {}/recipes", known.api),
+            saves: format!("{}/recipes/save", known.home),
+            adds: known.adds("recipes", edited.map(|recipe| recipe.id.as_str())),
             kept: edited
                 .map_or_else(|| json!({}), |recipe| json!({ "id": recipe.id }))
                 .to_string(),

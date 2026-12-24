@@ -1,0 +1,39 @@
+.winter-sky { position: fixed; inset: 0; z-index: 1; overflow: hidden; pointer-events: none; }
+.winter-sky > * { position: absolute; }
+/* As long as `CROSSING_MS` of `winter_sky.js`. */
+.winter-sky__sleigh { top: var(--top); left: 0; opacity: 0.9; animation: winter-sky-pass 2.5s linear both; will-change: transform; }
+.winter-sky__sleigh.is-reverse { animation-name: winter-sky-pass-reverse; }
+.winter-sky__flip { display: flex; align-items: flex-start; }
+.is-reverse .winter-sky__flip { transform: scaleX(-1); }
+.winter-sky__body { display: block; padding: 0; border: 0; background: none; cursor: pointer; pointer-events: auto; }
+.winter-sky__body > span { display: block; animation: winter-sky-bob 0.72s step-end infinite; }
+.winter-sky__says {
+  position: absolute;
+  top: -1.5rem;
+  left: 50%;
+  padding: 0.125rem 0.5rem;
+  border: 2px solid #212121;
+  background: #fafafa;
+  color: #c62828;
+  font: 700 0.75rem/1.2 ui-monospace, monospace;
+  white-space: nowrap;
+  transform: translateX(-50%);
+}
+.winter-sky__says[hidden] { display: none; }
+.winter-sky__gift { top: var(--top); left: var(--left); animation: winter-sky-gift 2.2s ease-in forwards; }
+.winter-sky__burst { top: var(--top); left: var(--left); animation: winter-sky-burst 1.4s steps(7) forwards; }
+@keyframes winter-sky-pass {
+  from { transform: translate3d(-320px, 2vh, 0); }
+  to { transform: translate3d(calc(100vw + 20px), -3vh, 0); }
+}
+@keyframes winter-sky-pass-reverse {
+  from { transform: translate3d(calc(100vw + 20px), 2vh, 0); }
+  to { transform: translate3d(-320px, -3vh, 0); }
+}
+@keyframes winter-sky-bob { 50% { transform: translateY(-4px); } }
+@keyframes winter-sky-gift { to { transform: translate3d(var(--drift), 100vh, 0); } }
+@keyframes winter-sky-burst {
+  from { transform: scale(0.3); }
+  60% { opacity: 1; transform: scale(1); }
+  to { opacity: 0; transform: scale(1.2); }
+}

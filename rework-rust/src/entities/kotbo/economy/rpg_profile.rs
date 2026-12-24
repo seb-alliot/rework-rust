@@ -79,6 +79,11 @@ model! {
         // deviendrait le moyen le plus sûr de monter ses statistiques.
         active_title_id: Pk [nullable],
 
+        // Hero look: colour, crest and headgear. NULL = original outfit.
+        hero_cape: text [nullable],
+        hero_crest: text [nullable],
+        hero_headgear: text [nullable],
+
         // État de voyage
         is_traveling: bool [default: false],
         travel_destination: text [nullable],

@@ -1,0 +1,35 @@
+{# `regulation`: a `RegulationPage` of
+   `pages/dashboard/communication/regulation/mod.rs`. What the tabs and the forms
+   change: alone when htmx asks. #}
+<div class="stack"
+     id="regulation"
+     data-page-part
+     hx-target="this"
+     hx-swap="outerHTML show:none">
+    {% set text = regulation.text %}
+    {% set may_manage = regulation.may_manage %}
+    {% set address = regulation.address %}
+    {% if regulation.is_off %}
+        {{ <module_off title={text.mp_module_off_title} action={text.nav_modules} modules={regulation.modules} /> }}
+    {% else %}
+        {% if regulation.tabs %}
+            <div hx-boost="true">{{ <page_tabs label={text.regulation_page_title} tabs={regulation.tabs} /> }}</div>
+        {% endif %}
+        {% if regulation.rules %}
+            {{ <regulation_publication rules={regulation.rules} address={address} may_manage={may_manage} text={text} /> }}
+            <div>{{ <regulation_articles rules={regulation.rules} address={address} may_manage={may_manage} text={text} /> }}</div>
+        {% elif regulation.arrival %}
+            {{ <regulation_arrival arrival={regulation.arrival} address={address} text={text} /> }}
+        {% elif regulation.access %}
+            {% <section_card> %}{{ <role_rights rights={regulation.access} description={text.regulation_access_desc} /> }}{% </section_card> %}
+        {% else %}
+            {% <section_card flush={true}> %}{% <empty_state
+                title={text.sea_load_error}
+                icon="book"
+            > %}<a class="btn btn-secondary btn-sm" href="">{{ <icon
+                name="refresh-cw"
+                size={15}
+            /> }}{{ text.sea_retry }}</a>{% </empty_state> %}{% </section_card> %}
+        {% endif %}
+    {% endif %}
+</div>

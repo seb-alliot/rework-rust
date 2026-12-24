@@ -1,11 +1,20 @@
 //! `POST /api/dashboard/guilds/{guild_id}/doing-lists/{list_id}/items`: a card
 //! with a title (`guild::doing_lists::cards`). Sent from three places.
-use runique::{prelude::*, translation::t};
+use runique::{
+    prelude::{
+        serde_json::{Value, json},
+        *,
+    },
+    translation::t,
+};
 
 use crate::{
     common::sent_values::cut,
     entities::doing_list_item,
-    formulaires::shared::{leave_labels_to_page, sent_as, sent_in_camel_case},
+    formulaires::shared::{
+        leave_labels_to_page, sent_as, sent_in_camel_case,
+        settings_parts::{id_sent, written},
+    },
 };
 
 const KINDS: [&str; 4] = ["TASK", "BUG", "STORY", "EPIC"];
@@ -17,8 +26,17 @@ pub struct NewCard;
 impl NewCard {
     pub const NAME: &'static str = "card";
 
-    /// At the bottom of a step of the board. `columnId` comes from the
-    /// `data-body` of the page.
+    /// What the route reads.
+    pub fn body(&self) -> Value {
+        json!({
+            "title": written(&self.form, "title"),
+            "columnId": id_sent(&self.form, "column_id"),
+            "parentId": id_sent(&self.form, "parent_id"),
+            "type": id_sent(&self.form, "kind"),
+        })
+    }
+
+    /// At the bottom of a step of the board.
     pub fn on_board(&mut self) {
         self.ask("dashboard.dl_add_item_ph");
         self.stop_when_blank();
@@ -58,6 +76,7 @@ impl NewCard {
 #[async_trait]
 impl RuniqueForm for NewCard {
     fn customize(form: &mut Forms) {
+        form.field(&TextField::plaintext("title"));
         if let Some(title) = form.field_mut("title") {
             title.set_required(true, Some(&t("api.list_card_title_missing")));
         }

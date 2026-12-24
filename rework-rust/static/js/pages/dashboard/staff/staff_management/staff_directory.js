@@ -14,9 +14,10 @@ function folded() {
   }
 }
 
-const directory = document.querySelector('[data-directory]');
-const body = directory?.querySelector('tbody');
-if (directory && body) {
+function dress(part) {
+  const directory = part.querySelector('[data-directory]');
+  const body = directory?.querySelector('tbody');
+  if (!directory || !body) return;
   const rows = [...body.rows];
   // Each member once, in the order of the list.
   const single = rows.filter((row) => row.dataset.at && !row.matches('.staff-person--again'))
@@ -56,3 +57,5 @@ if (directory && body) {
   });
   show();
 }
+dress(document);
+document.addEventListener('kotbo:added', ({ target }) => target.id === 'staff' && dress(target));

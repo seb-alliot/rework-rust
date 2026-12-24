@@ -1,16 +1,50 @@
 {# The dialogs of `/staff-management`: the forms of
 `pages/dashboard/staff/staff_management/`. #}
+{# What acts at once, without a field, and a member moved along the grades: the buttons
+   name these forms (`DEEDS` of `person.rs`). #}
+{% component staff_deeds(here: string, @csrf_token: string) %}
+{{ <action_form id="staff-deeds" address={here} only_htmx={true} asks_bot={true} disables="[form=staff-deeds]" hidden={true} /> }}
+<form id="staff-grade"
+      method="post"
+      hx-post="{{ here }}"
+      hx-disabled-elt="[form=staff-grade]"
+      data-asks-bot
+      hidden>
+    <input type="hidden" name="runique_form" value="staff_member_grade">
+    {% csrf %}
+</form>
+{% endcomponent staff_deeds %}
+{# What is dragged: `staff_moves.js` fills it and says where it goes. #}
+{% component staff_move_form(here: string, @csrf_token: string) %}
+<form id="staff-move"
+      method="post"
+      hx-post="{{ here }}"
+      data-asks-bot
+      hidden>
+    <input type="hidden" name="runique_form" value="staff_move">
+    {% csrf %}
+    <input type="hidden" name="before">
+    <input type="hidden" name="pole">
+    <input type="hidden" name="from">
+    <input type="hidden" name="grade">
+    <button type="submit"></button>
+</form>
+{% endcomponent staff_move_form %}
 {# `form`: a `WarningForm`; `staff_management.js` shows the stage of the member
    picked. #}
-{% component staff_warning_form(form, server: string, text) %}
+{% component staff_warning_form(form, here: string, text, @csrf_token: string) %}
 {% <modal id="warn-member" title={text.sm_btn_new_warning} description={text.sm_warn_desc} close_label={text.common_close}> %}
-<form class="stack"
-      data-writes="POST {{ server }}/warnings"
-      data-instants="expiresAt"
-      data-nulls="expiresAt"
-      data-tells-why
+<form id="warning-form"
+      class="stack"
+      method="post"
+      action="{{ here }}/new/warning"
+      hx-post="{{ here }}/new/warning"
+      data-asks-bot
+      hx-disabled-elt="find button[type=submit]"
       data-pick-first="{{ text.sm_toast_select_member }}"
       data-next="{{ form.next | json_encode }}">
+    <input type="hidden" name="runique_form" value="staff_warning">
+    {% csrf %}
     {{ <staff_preset text={text} /> }}
     {% <field
         id="warned-member"
@@ -67,11 +101,17 @@
 </div>
 {% endcomponent staff_preset %}
 {# `form`: a `BlacklistForm`. #}
-{% component staff_blacklist_form(form, server: string, text) %}
+{% component staff_blacklist_form(form, here: string, text, @csrf_token: string) %}
 {% <modal id="blacklist-member" title={text.sm_btn_blacklist} description={text.sm_blacklist_desc} close_label={text.common_close}> %}
-<form class="stack"
-      data-writes="POST {{ server }}/blacklist"
-      data-tells-why>
+<form id="blacklist-form"
+      class="stack"
+      method="post"
+      action="{{ here }}/new/blacklisted"
+      hx-post="{{ here }}/new/blacklisted"
+      data-asks-bot
+      hx-disabled-elt="find button[type=submit]">
+    <input type="hidden" name="runique_form" value="staff_blacklisted">
+    {% csrf %}
     {{ <staff_preset text={text} /> }}
     {% <field
         id="blacklisted-member"
@@ -95,8 +135,6 @@
            id="blacklist-end"
            type="date"
            name="endDate"
-           data-sent-at="00:00:00"
-           data-or-null
            aria-describedby="blacklist-end-help">
     {% </field> %}
     <div data-preset-only hidden>
@@ -109,17 +147,18 @@
 </form>
 {% </modal> %}
 {% endcomponent staff_blacklist_form %}
-{# `form`: a `PollForm`. #}
-{% component staff_poll_form(form, server: string, text) %}
+{% component staff_poll_form(here: string, text, @csrf_token: string) %}
 {% <modal id="new-poll" title={text.sm_btn_new_poll} description={text.sm_polls_desc} close_label={text.common_close}> %}
-<form class="stack"
-      data-writes="POST {{ server }}/polls"
-      data-lists="options"
-      data-instants="closesAt"
-      data-omits="closesAt"
-      data-needs-two="{{ text.sm_toast_poll_min_options }}"
-      data-goes-to="{{ form.after }}"
-      data-tells-why>
+<form id="poll-form"
+      class="stack"
+      method="post"
+      action="{{ here }}/new/poll"
+      hx-post="{{ here }}/new/poll"
+      data-asks-bot
+      hx-disabled-elt="find button[type=submit]"
+      data-needs-two="{{ text.sm_toast_poll_min_options }}">
+    <input type="hidden" name="runique_form" value="staff_poll">
+    {% csrf %}
     {% <field id="poll-title" label={text.sm_field_poll_title} required={true}> %}
     <input class="input"
            id="poll-title"
@@ -173,16 +212,20 @@
     </button>
 </div>
 {% endcomponent staff_poll_option %}
-{# `settings`: a `Settings`. Each change is saved at once; the page is read again
+{# `settings`: a `Settings`. Each change is saved at once; the page is drawn again
    once it is closed (`staff_management.js`). #}
-{% component staff_sanction_settings(settings, server: string, text) %}
+{% component staff_sanction_settings(settings, here: string, text, @csrf_token: string) %}
 {% <modal id="staff-settings" title={text.sm_config_modal_title} description={text.sm_config_modal_desc} close_label={text.common_close} size="lg"> %}
-<form class="staff-settings"
-      data-writes="PATCH {{ server }}/config"
-      data-numbers="warnsToDemote warnsToBlacklist"
-      data-submits-on-change
-      data-stays
-      data-tells-why>
+<form id="discipline-form"
+      class="staff-settings"
+      method="post"
+      action="{{ here }}/discipline"
+      hx-post="{{ here }}/discipline"
+      hx-swap="none"
+      hx-disabled-elt="find footer button"
+      data-submits-on-change>
+    <input type="hidden" name="runique_form" value="staff_discipline">
+    {% csrf %}
     <fieldset>
         <legend>{{ text.sm_execution_mode }}</legend>
         <p class="field__hint">{{ text.sm_sanctions_thresholds_desc }}</p>

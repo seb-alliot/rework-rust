@@ -3,9 +3,12 @@
 //! key); `?new` alone shows the templates.
 mod form;
 pub(in crate::pages) mod objectives;
+pub mod writes;
 
 use runique::prelude::serde_json::{self, Value};
-use runique::{axum::extract::rejection::QueryRejection, prelude::*};
+use runique::{
+    axum::extract::rejection::QueryRejection, http::request::Request as Page, prelude::*,
+};
 
 use self::{
     form::Form,
@@ -15,7 +18,8 @@ use crate::pages::dashboard::{
     layout::page_frame,
     shared::{
         form_choices,
-        member_visit::Visit,
+        htmx_forms::is_from_htmx,
+        member_visit::{Visit, render_page},
         page_links::link_to,
         translated_texts::{Texts, number, text, text_with, texts},
     },
@@ -29,6 +33,8 @@ use crate::{
 };
 
 const TEMPLATE: &str = "pages/dashboard/economy/quests.html";
+/// What the buttons and the form change, for htmx.
+const PART: &str = "pages/dashboard/economy/_quests_content.html";
 const PATH: &str = "/quests";
 const MODULE: &str = "quests";
 
@@ -145,9 +151,6 @@ struct Quest {
     target: i64,
     window_hours: i64,
     repeatable: bool,
-    scope: String,
-    team_mode: String,
-    reward_clan_points: i64,
     reward_coins: i64,
     reward_xp: i64,
     conditions: Option<Conditions>,
@@ -226,8 +229,8 @@ struct QuestsPage {
     modules: String,
     may_write: bool,
     may_delete: bool,
+    /// Of the page, under which its forms are sent.
     address: String,
-    api: String,
     /// `None` when they are closed to the member.
     list: Option<List>,
     /// Shown to pick from, before the form.
@@ -272,13 +275,22 @@ pub async fn quests(
     Extension(engine): Extension<AEngine>,
     asked: Result<Query<Asked>, QueryRejection>,
     visit: Visit,
+    request: Page,
 ) -> Result<Response, Failure> {
     let Query(asked) = asked.unwrap_or_default();
-    let (shell, answer, places, roles) = tokio::join!(
-        page_frame::load(&engine, &visit.member, PATH),
-        read(&engine, &visit.member),
-        form_choices::places(&visit),
-        form_choices::roles(&visit),
+    show(&engine, &visit, request, asked).await
+}
+
+/// What `asked` opens: the whole page, or its part for htmx.
+async fn show(
+    engine: &AEngine,
+    visit: &Visit,
+    request: Page,
+    asked: Asked,
+) -> Result<Response, Failure> {
+    let (shell, answer) = tokio::join!(
+        page_frame::load(engine, &visit.member, PATH),
+        read(engine, &visit.member),
     );
     let Some((shell, state)) = shell? else {
         return Ok(StatusCode::NOT_FOUND.into_response());
@@ -287,26 +299,16 @@ pub async fn quests(
     let id = visit.guild_id();
     let address = link_to(id, PATH);
     let may_write = rights.as_ref().is_some_and(QuestRights::may_write);
-    let form = answer.as_ref().filter(|_| may_write).and_then(|answer| {
-        let edited = asked.edit.as_deref();
-        let edited = edited.and_then(|id| answer.definitions.iter().find(|quest| quest.id == id));
-        let template = asked.new.as_deref();
-        let template = template.and_then(|key| TEMPLATES.iter().find(|start| start.key == key));
-        let is_blank = asked.new.as_deref() == Some("blank");
-        let known = form::Known {
-            answer,
-            places: places.unwrap_or_default(),
-            roles: roles.unwrap_or_default(),
-        };
-        (edited.is_some() || template.is_some() || is_blank).then(|| known.form(edited, template))
-    });
+    let form = match &answer {
+        Some(answer) if may_write => form_of(engine, visit, answer, &asked).await?,
+        _ => None,
+    };
     let shows_templates = may_write && form.is_none() && asked.new.is_some();
     let page = QuestsPage {
         is_off: state.is_off(MODULE),
         modules: link_to(id, "/modules"),
         may_write,
         may_delete: rights.as_ref().is_some_and(QuestRights::may_delete),
-        api: format!("/api/dashboard/guilds/{id}/quests"),
         list: answer.as_ref().map(Answer::list),
         templates: if shows_templates {
             starters(&address)
@@ -317,7 +319,56 @@ pub async fn quests(
         form,
         text: texts(TEXTS),
     };
-    Ok(visit.show(TEMPLATE, &shell, "quests", &page).await)
+    let (template, shell) = if is_from_htmx(&request.headers) {
+        (PART, None)
+    } else {
+        (TEMPLATE, Some(&shell))
+    };
+    Ok(render_page(request, template, shell, "quests", &page))
+}
+
+/// The form `asked` opens, for a member who may write quests.
+async fn read_form(
+    engine: &AEngine,
+    visit: &Visit,
+    asked: &Asked,
+) -> Result<Option<Form>, Failure> {
+    match read(engine, &visit.member).await? {
+        Some((answer, rights)) if rights.may_write() => {
+            form_of(engine, visit, &answer, asked).await
+        }
+        _ => Ok(None),
+    }
+}
+
+/// `None` when `asked` opens none.
+async fn form_of(
+    engine: &AEngine,
+    visit: &Visit,
+    answer: &Answer,
+    asked: &Asked,
+) -> Result<Option<Form>, Failure> {
+    let edited = asked.edit.as_deref();
+    let edited = edited.and_then(|id| answer.definitions.iter().find(|quest| quest.id == id));
+    let template = asked.new.as_deref();
+    let template = template.and_then(|key| TEMPLATES.iter().find(|start| start.key == key));
+    let is_blank = asked.new.as_deref() == Some("blank");
+    if edited.is_none() && template.is_none() && !is_blank {
+        return Ok(None);
+    }
+    let (places, roles, zone) = tokio::join!(
+        form_choices::places(visit),
+        form_choices::roles(visit),
+        visit.timezone(engine),
+    );
+    let known = form::Known {
+        answer,
+        places: places.unwrap_or_default(),
+        roles: roles.unwrap_or_default(),
+        address: &link_to(visit.guild_id(), PATH),
+        zone: zone?,
+    };
+    Ok(Some(known.form(edited, template)))
 }
 
 /// The quests, with what the member may do; `None` when they are closed to them.

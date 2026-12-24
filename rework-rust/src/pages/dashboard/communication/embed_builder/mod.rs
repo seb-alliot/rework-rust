@@ -3,8 +3,11 @@
 //! channel or put in place of a message the bot already sent.
 //!
 //! The page keeps nothing on the server: the models of a member stay in their
-//! browser, and `embed_builder.js` draws the preview and sends the message.
+//! browser, and `embed_builder.js` draws the preview. The bot sends the message.
 mod texts;
+mod writes;
+
+pub use writes::send_message;
 
 use runique::prelude::serde_json::{Map, Value as Json, json};
 use runique::prelude::*;
@@ -25,6 +28,7 @@ use crate::{
 };
 
 const TEMPLATE: &str = "pages/dashboard/communication/embed_builder.html";
+const MESSAGE_ID: &str = "pages/dashboard/communication/_embed_message_id.html";
 const PATH: &str = "/embed-builder";
 const MODULE: &str = "embed_builder";
 /// What Discord takes in one embed.
@@ -38,7 +42,9 @@ struct EmbedBuilderPage {
     is_off: bool,
     modules: String,
     may_manage: bool,
-    api: String,
+    address: String,
+    /// The message to change: none until the member names one or sends one.
+    message_id: &'static str,
     /// The models of a server are kept under its id.
     guild_id: String,
     channels: Vec<Choice>,
@@ -68,7 +74,8 @@ pub async fn embed_builder(
         is_off: state.is_off(MODULE),
         modules: link_to(id, "/modules"),
         may_manage: visit.member.access.can_manage_settings() || state.may_configure(MODULE),
-        api: format!("/api/dashboard/guilds/{id}/embed-builder"),
+        address: link_to(id, PATH),
+        message_id: "",
         guild_id: id.to_string(),
         mentioned: mentioned(server, &channels).to_string(),
         channels: channels.iter().map(form_choices::with_sign).collect(),

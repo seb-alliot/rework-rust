@@ -14,6 +14,10 @@ pub struct PollAnswer;
 impl PollAnswer {
     /// Not `update`: `{update_id}` would be taken for the vote to change.
     pub const NAME: &'static str = "vote";
+
+    pub fn option(&self) -> Option<i32> {
+        self.cleaned("option_index")
+    }
 }
 
 impl RuniqueForm for PollAnswer {

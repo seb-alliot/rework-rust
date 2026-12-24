@@ -1,18 +1,30 @@
 {# Members moved towards the smaller clans. `rebalance`: a `Rebalance` of
-   `pages/dashboard/leveling/clans/clan_list.rs`. `rebalance.js` asks the bot
-   for the plan, draws it, and launches only the plan that is shown. #}
-{% component clan_rebalance(rebalance, api: string, text) %}
+   `pages/dashboard/leveling/clans/clan_list.rs`. The plan
+   (`_clan_rebalance_plan.html`) is put under the settings, inside their form;
+   `rebalance.js` takes it away once they change. #}
+{% component clan_rebalance(rebalance, address: string, text) %}
+{% set rebalance_form = rebalance.form %}
 {% set footer -%}
     <button class="btn btn-ghost" type="button" data-closes>{{ text.clan_cancel_btn }}</button>
-    <button class="btn btn-danger" type="button" data-launches disabled>{{ text.clan_rebalance_launch_btn }}</button>
+    <button class="btn btn-danger"
+            type="submit"
+            form="clan-rebalance-form"
+            formaction="{{ address }}/rebalance/launch"
+            data-launches
+            data-busy="{{ text.clan_rebalance_launching }}"
+            disabled>{{ text.clan_rebalance_launch_btn }}</button>
 {%- endset %}
 {% <modal id="clan-rebalance" title={text.clan_rebalance_title} description={text.clan_rebalance_desc} close_label={text.clan_cancel_btn} size="lg" footer={footer}> %}
 <form class="stack clan-rebalance"
       id="clan-rebalance-form"
-      data-api="{{ api }}/rebalance"
-      data-word="{{ rebalance.word }}"
-      data-clans="{{ rebalance.clans | json_encode }}"
-      data-texts="{{ rebalance.texts | json_encode }}">
+      method="post"
+      action="{{ address }}/rebalance/preview"
+      hx-post="{{ address }}/rebalance/preview"
+      hx-target="#clan-rebalance-plan"
+      hx-sync="this:replace"
+      data-asks-bot>
+    {% form.rebalance_form.runique_form %}
+    {% form.rebalance_form.csrf_token %}
     <div class="stack">
         <p class="clan-label">{{ text.clan_rebalance_mode_label }}</p>
         <div class="clan-modes">
@@ -42,7 +54,7 @@
                         <input type="checkbox"
                                name="target"
                                value="{{ clan.id }}"
-                               {% if clan.id in rebalance.targets %}checked{% endif %}>
+                               {% if clan.is_small %}checked{% endif %}>
                         <span>{{ clan.name }}</span>
                     </span>
                     <small>{{ clan.members }}</small>
@@ -76,50 +88,17 @@
         <button class="btn btn-sm clan-btn--distribute"
                 type="submit"
                 data-refused="{{ text.common_reason_select_one }}">
-            {{ <icon name="refresh-cw" size={12} /> }}<span data-previews>{{ text.clan_rebalance_preview_btn }}</span>
+            {{ <icon name="refresh-cw" size={12} /> }}<span data-previews data-busy="{{ text.clan_rebalance_computing }}">{{ text.clan_rebalance_preview_btn }}</span>
         </button>
     </div>
-    <p class="clan-error" data-error role="alert" hidden></p>
-    <section class="stack clan-plan" data-plan hidden>
-        <p class="clan-plan__basis">
-            {{ <icon name="info" size={14} /> }}<span data-basis></span>
-        </p>
-        <div class="table-scroll">
-            <table class="table clan-plan__table">
-                <thead>
-                    <tr>
-                        <th>{{ text.clan_rebalance_col_clan }}</th>
-                        <th>{{ text.clan_rebalance_col_before }}</th>
-                        <th>{{ text.clan_rebalance_col_after }}</th>
-                    </tr>
-                </thead>
-                <tbody data-sizes>
-                </tbody>
-            </table>
-        </div>
-        <div class="clan-chips" data-left-out></div>
-        <p class="clan-plan__none" data-no-moves hidden>{{ text.clan_rebalance_no_moves }}</p>
-        <div class="stack" data-moves hidden>
-            <p class="clan-label" data-moves-count></p>
-            <ul class="clan-moves" data-moves-list>
-            </ul>
-        </div>
-        <div class="stack" data-excluded hidden>
-            <p class="clan-label">{{ text.clan_rebalance_excluded_heading }}</p>
-            <div class="clan-chips" data-excluded-list></div>
-        </div>
-        <div class="stack clan-plan__check" data-check hidden>
-            <p class="clan-hint" data-check-said></p>
-            {% <field id="rebalance-confirm" label={rebalance.asks_word}> %}
-            <input class="input"
-                   id="rebalance-confirm"
-                   type="text"
-                   name="confirm"
-                   autocomplete="off"
-                   placeholder="{{ rebalance.word }}">
-            {% </field> %}
-        </div>
-    </section>
+    <div id="clan-rebalance-plan" hidden></div>
 </form>
 {% </modal> %}
 {% endcomponent clan_rebalance %}
+{# Why there is no plan, or why it wasn't launched. #}
+{% component clan_rebalance_error(error: string) %}
+<p class="clan-error"
+   id="clan-rebalance-error"
+   role="alert"
+   {% if not error %}hidden{% endif %}>{{ error }}</p>
+{% endcomponent clan_rebalance_error %}

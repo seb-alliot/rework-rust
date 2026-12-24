@@ -1,5 +1,6 @@
 //! The window a case is opened from: the button of the page, the file of
 //! someone the cell follows, or a distress signal.
+use chrono_tz::Tz;
 use runique::prelude::*;
 
 use super::case_content::{Shortcut, review_shortcuts};
@@ -45,7 +46,7 @@ struct Colleague {
 }
 
 impl NewCase {
-    pub fn of(custom: &Customization, team: &[TeamMember], viewer: &str) -> Self {
+    pub fn of(custom: &Customization, team: &[TeamMember], viewer: &str, zone: &Tz) -> Self {
         let usual;
         let categories = if custom.categories.is_empty() {
             usual = labels::usual_categories();
@@ -91,7 +92,7 @@ impl NewCase {
                     name: member.name.clone(),
                 })
                 .collect(),
-            shortcuts: review_shortcuts(),
+            shortcuts: review_shortcuts(zone),
         }
     }
 }

@@ -22,11 +22,11 @@
 {% set form_preview = "js/pages/dashboard/moderation/custom_forms/form_builder/preview.js" %}
 {% set staff_moves = "js/pages/dashboard/staff/staff_management/staff_moves.js" %}
 {% set xlsx = "js/shared/xlsx_file.js" %}
-{% set tag_automod = "components/tag_automod/tag_automod.js" %}
 {% set public_look = "js/shared/public_look.js" %}
 {% set rich_editor = "js/vendor/rich_editor.js" %}
 {% set search_focus = "components/forms/search_focus.js" %}
 {% set palette_search = "components/navigation/palette_search.js" %}
+{% set sheet_magnet = "components/layout/sheet_magnet.js" %}
 {% set site_shared = "js/shared/site/index.js" %}
 {# The texts of the automations' catalogue, in the visitor's language. #}
 {% set workflow_texts = "js/shared/workflow/texts.fr.js" if lang == "fr" else "js/shared/workflow/texts.en.js" %}
@@ -61,6 +61,19 @@
     ["build-sequence", "components/onboarding/build_sequence.js"],
     ["count-up", "components/onboarding/count_up.js"]
 ] %}
+{# Read by the pages of the studio only (`components/studio/`). #}
+{% set studio_modules = [
+    ["studio-role-icon-drawing", "components/studio/role_icon_drawing.js"],
+    ["studio-emoji-row-drawing", "components/studio/emoji_row_drawing.js"],
+    ["studio-moving-text-drawing", "components/studio/moving_text_drawing.js"],
+    ["studio-sticker-drawing", "components/studio/sticker_drawing.js"],
+    ["studio-image-files", "components/studio/image_files.js"],
+    ["studio-bound-fields", "components/studio/bound_fields.js"],
+    ["color-picker", "components/forms/color_picker.js"],
+    ["studio-icon-picker", "components/studio/icon_picker.js"],
+    ["image-picker", "components/forms/image_picker.js"],
+    ["gif-encoder", "js/vendor/gifenc.js"]
+] %}
 <script {% csp %} type="importmap">
 {
   "imports": {
@@ -85,10 +98,10 @@
     "kotbo/form-preview": "{{ form_preview | static | safe }}",
     "kotbo/staff-moves": "{{ staff_moves | static | safe }}",
     "kotbo/xlsx": "{{ xlsx | static | safe }}",
-    "kotbo/tag-automod": "{{ tag_automod | static | safe }}",
     "kotbo/public-look": "{{ public_look | static | safe }}",
     "kotbo/search-focus": "{{ search_focus | static | safe }}",
     "kotbo/palette-search": "{{ palette_search | static | safe }}",
+    "kotbo/sheet-magnet": "{{ sheet_magnet | static | safe }}",
     "kotbo/rich-editor": "{{ rich_editor | static | safe }}",
     "kotbo/site": "{{ site_shared | static | safe }}",
     "kotbo/workflow-texts": "{{ workflow_texts | static | safe }}"
@@ -97,6 +110,9 @@
     {%- endfor %}{% endif %}
     {%- if onboarding is defined %}{% for module in onboarding_modules %},
     "kotbo/onboarding-{{ module[0] }}": "{{ module[1] | static | safe }}"
+    {%- endfor %}{% endif %}
+    {%- if studio is defined %}{% for module in studio_modules %},
+    "kotbo/{{ module[0] }}": "{{ module[1] | static | safe }}"
     {%- endfor %}{% endif %}
   }{% if send | static_integrity %},
   "integrity": {
@@ -121,10 +137,10 @@
     "{{ form_preview | static | safe }}": "{{ form_preview | static_integrity | safe }}",
     "{{ staff_moves | static | safe }}": "{{ staff_moves | static_integrity | safe }}",
     "{{ xlsx | static | safe }}": "{{ xlsx | static_integrity | safe }}",
-    "{{ tag_automod | static | safe }}": "{{ tag_automod | static_integrity | safe }}",
     "{{ public_look | static | safe }}": "{{ public_look | static_integrity | safe }}",
     "{{ search_focus | static | safe }}": "{{ search_focus | static_integrity | safe }}",
     "{{ palette_search | static | safe }}": "{{ palette_search | static_integrity | safe }}",
+    "{{ sheet_magnet | static | safe }}": "{{ sheet_magnet | static_integrity | safe }}",
     "{{ rich_editor | static | safe }}": "{{ rich_editor | static_integrity | safe }}",
     "{{ site_shared | static | safe }}": "{{ site_shared | static_integrity | safe }}",
     "{{ workflow_texts | static | safe }}": "{{ workflow_texts | static_integrity | safe }}"
@@ -132,6 +148,9 @@
     "{{ module[1] | static | safe }}": "{{ module[1] | static_integrity | safe }}"
     {%- endfor %}{% endif %}
     {%- if onboarding is defined %}{% for module in onboarding_modules %},
+    "{{ module[1] | static | safe }}": "{{ module[1] | static_integrity | safe }}"
+    {%- endfor %}{% endif %}
+    {%- if studio is defined %}{% for module in studio_modules %},
     "{{ module[1] | static | safe }}": "{{ module[1] | static_integrity | safe }}"
     {%- endfor %}{% endif %}
   }{% endif %}

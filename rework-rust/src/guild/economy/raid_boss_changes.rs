@@ -377,6 +377,7 @@ pub async fn restore(
             defense: Set(shipped.defense),
             speed: Set(shipped.speed),
             spells: Set(Value::Array(spells(shipped.spells))),
+            artwork: Set(None),
             enabled: Set(true),
             created_at: Set(now()),
             updated_at: Set(now()),

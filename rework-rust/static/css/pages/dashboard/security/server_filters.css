@@ -18,9 +18,9 @@
 .filter-rules b { font-weight: 500; }
 .filter-rules p { margin: 0; overflow: hidden; color: var(--on-surface-variant); font-size: 0.75rem; text-overflow: ellipsis; white-space: nowrap; }
 /* What only matters with another setting. */
-form:has([name="otherInvitesMode"] [value="OFF"]:checked) .shown-with-invites,
-form:has([name="otherTagsMode"] [value="OFF"]:checked) .shown-with-tags,
-form:has([name="fileFilterMode"] [value="OFF"]:checked) .shown-with-files,
+form:has([name="other_invites_mode"] [value="OFF"]:checked) .shown-with-invites,
+form:has([name="other_tags_mode"] [value="OFF"]:checked) .shown-with-tags,
+form:has([name="file_filter_mode"] [value="OFF"]:checked) .shown-with-files,
 .filter-sanction:not(:has([value="TIMEOUT"]:checked, [value="BAN"]:checked, [value="JAIL"]:checked)) > :last-child,
-form:not(:has([name="fileFilterMode"] [value="WHITELIST"]:checked)) .shown-with-empty-list,
-.shown-with-files:has(:checked, #extensions:not(:placeholder-shown)) .shown-with-empty-list { display: none; }
+form:not(:has([name="file_filter_mode"] [value="WHITELIST"]:checked)) .shown-with-empty-list,
+.shown-with-files:has(:checked, [name="own_extensions"]:not(:placeholder-shown)) .shown-with-empty-list { display: none; }

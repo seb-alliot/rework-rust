@@ -1,10 +1,9 @@
 // The first screen: the server as the bot guessed it, then what to set up. The steps
 // `kind` and `tracks` share it.
 import { notices } from 'kotbo/notices';
-import { send } from 'kotbo/send';
 import { celebrateStep } from 'kotbo/onboarding-rewards';
 import { attempt, filled, onScreen, prepare } from 'kotbo/onboarding-screens';
-import { server } from 'kotbo/onboarding-server';
+import { sendForm, server } from 'kotbo/onboarding-server';
 import { setup, stepsOf, usualTracks, wizard } from 'kotbo/onboarding-wizard';
 
 const EXPRESS = ['structure', 'moderation', 'greeting'];
@@ -14,7 +13,8 @@ const LEAST_MINUTES = 3;
 onScreen('tracks', (root) => {
   const box = root.querySelector('.tracks');
   const said = JSON.parse(box.dataset.said);
-  /** What the server has: nothing is written again if nothing changes. */
+  /** What the server has, empty when it couldn't be read: nothing is written then, nor
+   * if nothing changes. */
   const saved = { language: box.dataset.language, timezone: box.dataset.timezone };
   const wanted = { ...saved };
   /** `null` until a box is touched: the usual ones then follow the kind of server. */
@@ -55,15 +55,18 @@ onScreen('tracks', (root) => {
 
   /** The template names its channels in the language of the server: written first. */
   async function saveServer() {
-    if (wanted.language !== saved.language) {
-      await send('PATCH', `${setup.api}/language`, { language: wanted.language });
-      saved.language = wanted.language;
-      await server.refresh();
-    }
-    if (wanted.timezone !== saved.timezone) {
-      await send('PATCH', `${setup.api}/timezone`, { timezone: wanted.timezone });
-      saved.timezone = wanted.timezone;
-    }
+    if (await write('language')) await server.refresh();
+    await write('timezone');
+  }
+
+  /** `true` when there was something to write. */
+  async function write(name) {
+    if (!saved[name] || wanted[name] === saved[name]) return false;
+    const form = box.querySelector(`[data-writes-${name}]`);
+    form.elements[name].value = wanted[name];
+    await sendForm(form);
+    saved[name] = wanted[name];
+    return true;
   }
 
   const start = (tracks, options) => attempt(async () => {

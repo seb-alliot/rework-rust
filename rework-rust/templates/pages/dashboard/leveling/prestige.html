@@ -14,6 +14,8 @@
           href='{% static "components/feedback/empty_state.css" %}'>
     <link rel="stylesheet"
           href='{% static "components/feedback/simple_mode_notice.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/forms/bare_fields.css" %}'>
     <link rel="stylesheet" href='{% static "components/forms/field.css" %}'>
     <link rel="stylesheet" href='{% static "components/forms/save_bar.css" %}'>
     <link rel="stylesheet"
@@ -30,78 +32,29 @@
           href='{% static "css/pages/dashboard/leveling/prestige.css" %}'>
 {% endblock styles %}
 {% block content %}
-    {% set text = prestige.text %}
-    {% set api = "/api/dashboard/guilds/" ~ shell.guild_id ~ "/ranked" %}
-    {% set may_manage = prestige.may_manage %}
-    {% <page_header title={text.prg_page_title} description={text.prg_page_desc}> %}
-    {% if not prestige.is_off %}
-        {% if prestige.is_home %}
-            {{ <button label={text.prg_presets_open_advanced} href={prestige.other_side} variant="primary" icon="settings" /> }}
-        {% else %}
-            {{ <button label={text.prg_presets_back} href={prestige.other_side} variant="primary" icon="arrow-left" /> }}
-        {% endif %}
-    {% endif %}
-    {% </page_header> %}
-    {% if prestige.is_off %}
-        {{ <module_off title={text.mp_module_off_title} action={text.nav_modules} modules={prestige.modules} /> }}
-    {% else %}
-        <div class="stack levels prestige">
-            {% if not prestige.is_home %}{{ <page_tabs label={text.prg_page_title} tabs={prestige.tabs} /> }}{% endif %}
-            {% if prestige.home %}
-                {{ <prestige_presets home={prestige.home} api={api} may_manage={may_manage} retiered={prestige.retiered} text={text} /> }}
-{% elif prestige.gains %}
-{{ <prestige_gains gains={prestige.gains} api={api} may_manage={may_manage} retiered={prestige.retiered} text={text} /> }}
-{% elif prestige.ladder %}
-{{ <prestige_ladder ladder={prestige.ladder} api={api} may_manage={may_manage} retiered={prestige.retiered} text={text} /> }}
-{% elif prestige.announcements %}
-{{ <prestige_announcements announced={prestige.announcements} api={api} may_manage={may_manage} retiered={prestige.retiered} text={text} /> }}
-{% elif prestige.events %}
-{{ <prestige_events events={prestige.events} api={api} may_manage={may_manage} text={text} /> }}
-{% elif prestige.board %}
-{{ <prestige_board board={prestige.board} api={api} may_manage={may_manage} text={text} /> }}
-{% else %}
-{% <section_card flush={true}> %}{% <empty_state
-    title={text.prg_load_error}
-    description={text.prg_load_error_hint}
-    icon="alert-triangle"
-> %}{{ <button
-    label={text.prg_load_retry}
-    href="?"
-    variant="primary"
-    icon="refresh-cw"
-/> }}{% </empty_state> %}{% </section_card> %}
-{% endif %}
-</div>
-{% endif %}
+    {% include "pages/dashboard/leveling/_prestige_content.html" %}
 {% endblock content %}
+{# The tabs change in place: the scripts of them all are there. #}
 {% block scripts %}
-{% if prestige.gains or prestige.ladder %}
-<script {% csp %} type="module" src='{% static "components/forms/simple_mode.js" %}'></script>
-{% endif %}
-{% if prestige.home or prestige.gains or prestige.ladder %}
-<script {% csp %} type="module" src='{% static "components/forms/dependent_fields.js" %}'></script>
-{% endif %}
-{% if prestige.home or prestige.gains or prestige.ladder or prestige.announcements %}
-<script {% csp %} type="module" src='{% static "js/pages/dashboard/leveling/prestige/saved_settings.js" %}'></script>
-{% endif %}
-{% if prestige.ladder or prestige.announcements or prestige.board %}
-<script {% csp %} type="module" src='{% static "js/shared/live_parts.js" %}'></script>
-{% endif %}
-{% if prestige.ladder or prestige.announcements %}
-<script {% csp %} type="module" src='{% static "js/pages/dashboard/leveling/prestige/instant_settings.js" %}'></script>
-{% endif %}
-{% if prestige.gains %}
-<script {% csp %} type="module" src='{% static "js/pages/dashboard/leveling/prestige/gains.js" %}'></script>
-{% elif prestige.ladder %}
-<script {% csp %} type="module" src='{% static "js/pages/dashboard/leveling/prestige/ladder.js" %}'></script>
-<script {% csp %} type="module" src='{% static "js/pages/dashboard/leveling/prestige/tier_roles.js" %}'></script>
-{% elif prestige.announcements %}
-<script {% csp %} type="module" src='{% static "js/pages/dashboard/leveling/prestige/announcements.js" %}'></script>
-{% elif prestige.events %}
-<script {% csp %} type="module" src='{% static "components/layout/modal.js" %}'></script>
-<script {% csp %} type="module" src='{% static "js/pages/dashboard/leveling/prestige/events.js" %}'></script>
-{% elif prestige.board %}
-<script {% csp %} type="module" src='{% static "components/actions/copy.js" %}'></script>
-<script {% csp %} type="module" src='{% static "js/pages/dashboard/leveling/prestige/board.js" %}'></script>
-{% endif %}
+    <script {% csp %}
+            type="module"
+            src='{% static "components/forms/simple_mode.js" %}'></script>
+    <script {% csp %}
+            type="module"
+            src='{% static "components/forms/dependent_fields.js" %}'></script>
+    <script {% csp %}
+            type="module"
+            src='{% static "components/layout/modal.js" %}'></script>
+    <script {% csp %}
+            type="module"
+            src='{% static "components/actions/copy.js" %}'></script>
+    <script {% csp %}
+            type="module"
+            src='{% static "js/pages/dashboard/leveling/prestige/gains.js" %}'></script>
+    <script {% csp %}
+            type="module"
+            src='{% static "js/pages/dashboard/leveling/prestige/ladder.js" %}'></script>
+    <script {% csp %}
+            type="module"
+            src='{% static "js/pages/dashboard/leveling/prestige/announcements.js" %}'></script>
 {% endblock scripts %}

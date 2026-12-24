@@ -1,0 +1,40 @@
+.creature-artwork { display: grid; gap: 0.5rem; }
+.creature-artwork__label { margin-left: 0.5rem; color: var(--on-surface-variant); font-size: 0.75rem; font-weight: 600; }
+.creature-artwork summary {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem;
+  border: 1px solid var(--field-border-color);
+  border-radius: 0.5rem;
+  background: color-mix(in srgb, var(--surface-container-high) 40%, transparent);
+  list-style: none;
+  cursor: pointer;
+}
+.creature-artwork summary::-webkit-details-marker { display: none; }
+.creature-artwork summary img { flex: none; width: 4rem; height: 4rem; object-fit: contain; }
+.creature-artwork__text { flex: 1; min-width: 0; }
+.creature-artwork__text b { display: block; font-size: 0.75rem; font-weight: 600; overflow-wrap: break-word; }
+.creature-artwork__text small { display: block; margin-top: 0.125rem; color: var(--on-surface-variant); font-size: 0.6875rem; line-height: 1.625; }
+.creature-artwork__opens, .creature-artwork__closes { flex: none; color: var(--primary-color); font-size: 0.75rem; font-weight: 600; }
+.creature-artwork summary:hover > :is(.creature-artwork__opens, .creature-artwork__closes) { text-decoration: underline; }
+.creature-artwork details[open] .creature-artwork__opens, .creature-artwork details:not([open]) .creature-artwork__closes { display: none; }
+.creature-artwork__gallery { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.5rem; max-height: 18rem; margin-top: 0.5rem; padding: 0.25rem; overflow-y: auto; }
+.creature-artwork__gallery label {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.5rem;
+  border: 1px solid color-mix(in srgb, var(--outline-variant) 20%, transparent);
+  border-radius: 0.5rem;
+  cursor: pointer;
+}
+.creature-artwork__gallery label:hover { background: color-mix(in srgb, var(--surface-container-high) 60%, transparent); }
+.creature-artwork__gallery label:has(:checked) { border-color: var(--primary-color); background: color-mix(in srgb, var(--primary-color) 10%, transparent); }
+.creature-artwork__gallery label:has(:focus-visible) { outline: 2px solid var(--primary-color); }
+.creature-artwork__gallery img { width: 3.5rem; height: 3.5rem; object-fit: contain; }
+.creature-artwork__gallery [data-suggested-drawing] { opacity: 0.6; }
+.creature-artwork__gallery span { color: var(--on-surface-variant); font-size: 0.6875rem; line-height: 1.25; text-align: center; }
+@media (min-width: 640px) { .creature-artwork__gallery { grid-template-columns: repeat(5, minmax(0, 1fr)); } }

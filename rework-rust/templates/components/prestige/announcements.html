@@ -1,46 +1,49 @@
-{# `announced`: an `Announcements` of
-   `pages/dashboard/leveling/prestige/announcements.rs`. The channel and the
-   switches are written at once by `instant_settings.js`; the texts wait for
-   their form to be saved. #}
-{% component prestige_announcements(announced, api: string, may_manage: bool, retiered: string, text) %}
+{# `place`: a `Place` of `pages/dashboard/leveling/prestige/announcements.rs`,
+   saved as soon as it is picked. #}
+{% component prestige_announce_place(place, address: string, may_manage: bool, text) %}
+{% set place_form = place.form %}
 <div id="announce-place"
-     data-live-part
-     data-api="{{ api }}"
-     data-failed="{{ text.prg_save_error }}">
+     hx-target="this"
+     hx-swap="outerHTML show:none">
     {% <section_card title={text.prg_section_announce} description={text.prg_section_announce_hint} icon="bell"> %}
-    <div class="stack">
+    <form class="stack"
+          method="post"
+          action="{{ address }}/annonces/place"
+          hx-post="{{ address }}/annonces/place"
+          data-submits-on-change>
+        {% form.place_form.runique_form %}
+        {% form.place_form.csrf_token %}
         <div class="prestige-channel">
             {% <field id="announce-channel" label={text.prg_field_announce_channel}> %}
             <select class="input"
                     id="announce-channel"
-                    data-patches="announceChannelId"
+                    name="announceChannelId"
                     {% if not may_manage %}disabled{% endif %}>
                 <option value="">{{ text.prg_announce_channel_none }}</option>
-                {% for channel in announced.channels %}
+                {% for channel in place.channels %}
                     <option value="{{ channel.id }}"
-                            {% if channel.id == announced.channel_id %}selected{% endif %}>{{ channel.name }}</option>
+                            {% if channel.id == place.channel_id %}selected{% endif %}>{{ channel.name }}</option>
                 {% endfor %}
             </select>
             {% </field> %}
-            {% if may_manage and announced.may_create %}
+            {% if may_manage and place.may_create %}
                 <button class="btn btn-primary"
-                        type="button"
-                        data-writes="POST {{ api }}/announce-channel"
-                        data-says="{{ text.prg_announce_created }}"
-                        data-tells-why>
+                        type="submit"
+                        form="announce-channel-creation">
                     {{ <icon name="sparkles" size={16} /> }}{{ text.prg_announce_create }}
                 </button>
             {% endif %}
         </div>
-        <p class="field__hint">{{ announced.said }}</p>
+        <p class="field__hint">{{ place.said }}</p>
         <div class="prestige-switches">
             <label class="prestige-switch">
                 <span>{{ text.prg_field_announce_promotions }}</span>
                 <input class="toggle"
                        type="checkbox"
                        role="switch"
-                       data-patches="announcePromotions"
-                       {% if announced.says_promotions %}checked{% endif %}
+                       name="announcePromotions"
+                       value="true"
+                       {% if place_form.fields.announcePromotions.value == "true" %}checked{% endif %}
                        {% if not may_manage %}disabled{% endif %}>
             </label>
             <label class="prestige-switch">
@@ -48,8 +51,9 @@
                 <input class="toggle"
                        type="checkbox"
                        role="switch"
-                       data-patches="announceDemotions"
-                       {% if announced.says_demotions %}checked{% endif %}
+                       name="announceDemotions"
+                       value="true"
+                       {% if place_form.fields.announceDemotions.value == "true" %}checked{% endif %}
                        {% if not may_manage %}disabled{% endif %}>
             </label>
             <label class="prestige-switch">
@@ -57,24 +61,35 @@
                 <input class="toggle"
                        type="checkbox"
                        role="switch"
-                       data-patches="globalLeaderboard"
-                       {% if announced.is_in_global %}checked{% endif %}
+                       name="globalLeaderboard"
+                       value="true"
+                       {% if place_form.fields.globalLeaderboard.value == "true" %}checked{% endif %}
                        {% if not may_manage %}disabled{% endif %}>
             </label>
         </div>
-    </div>
+    </form>
+    {% if may_manage and place.may_create %}
+        {{ <action_form id="announce-channel-creation" address={address ~ "/annonces/channel"} asks_bot={true} hidden={true} /> }}
+    {% endif %}
     {% </section_card> %}
 </div>
+{% endcomponent prestige_announce_place %}
+{# `announced`: an `Announcements` of the same file. #}
+{% component prestige_announcements(announced, address: string, may_manage: bool, text) %}
+{% set messages_form = announced.messages %}
+{{ <prestige_announce_place place={announced.place} address={address} may_manage={may_manage} text={text} /> }}
 <form class="stack"
       id="prestige-messages"
-      data-writes="PATCH {{ api }}/config"
-      data-saved="{{ announced.saved | json_encode }}"
-      data-nulls="announcePromotionMessage announceDemotionMessage"
-      data-says-if="retiered"
-      data-says="{{ retiered }}"
-      data-tells-why
+      method="post"
+      action="{{ address }}/annonces"
+      hx-post="{{ address }}/annonces"
+      hx-disabled-elt="find .save-bar button[type=submit]"
+      data-saved="{{ text.prg_saved }}"
       data-guards
       data-sample="{{ announced.sample | json_encode }}">
+    {% form.messages_form.runique_form %}
+    {% form.messages_form.csrf_token %}
+    {% for error in messages_form.form_errors %}{{ <callout text={error} level="danger" /> }}{% endfor %}
     <fieldset class="stack settings-form"
               {% if not may_manage %}disabled{% endif %}>
         {% <section_card title={text.prg_section_messages} description={text.prg_section_messages_hint} icon="pencil"> %}
@@ -84,27 +99,17 @@
             </p>
             <div class="field-pair">
                 <div class="field">
-                    <label class="field__label" for="promotion-message">{{ text.prg_field_promotion_message }}</label>
-                    <textarea class="input level-code"
-                              id="promotion-message"
-                              name="announcePromotionMessage"
-                              rows="3"
-                              maxlength="1800"
-                              placeholder="{{ text.prg_message_default_promotion }}">{{ announced.promotion }}</textarea>
+                    <label class="field__label" for="id_messages-announcePromotionMessage">{{ text.prg_field_promotion_message }}</label>
+                    <div class="bare-fields">{% form.messages_form.announcePromotionMessage %}</div>
                     <p class="level-said"
-                       data-previews="promotion-message"
+                       data-previews="id_messages-announcePromotionMessage"
                        data-usual="{{ text.prg_message_default_promotion }}"></p>
                 </div>
                 <div class="field">
-                    <label class="field__label" for="demotion-message">{{ text.prg_field_demotion_message }}</label>
-                    <textarea class="input level-code"
-                              id="demotion-message"
-                              name="announceDemotionMessage"
-                              rows="3"
-                              maxlength="1800"
-                              placeholder="{{ text.prg_message_default_demotion }}">{{ announced.demotion }}</textarea>
+                    <label class="field__label" for="id_messages-announceDemotionMessage">{{ text.prg_field_demotion_message }}</label>
+                    <div class="bare-fields">{% form.messages_form.announceDemotionMessage %}</div>
                     <p class="level-said"
-                       data-previews="demotion-message"
+                       data-previews="id_messages-announceDemotionMessage"
                        data-usual="{{ text.prg_message_default_demotion }}"></p>
                 </div>
             </div>

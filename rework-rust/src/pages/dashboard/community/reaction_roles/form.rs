@@ -7,14 +7,16 @@ use super::{
     rules::{self, Known},
     saved::{Menu, NewRole, Preset},
 };
-use crate::pages::dashboard::shared::{
-    form_choices::{Choice, Color},
-    translated_texts::text,
-    translated_texts::text_with,
+use crate::{
+    formulaires::reaction_roles::{LONGEST_LABEL, MOST_BUTTONS},
+    pages::dashboard::shared::{
+        emojis::Emojis,
+        form_choices::{Choice, Color},
+        translated_texts::{Texts, text, text_with},
+    },
 };
 
-/// The bot's limits.
-const MOST_BUTTONS: u32 = 20;
+/// The bot's limit.
 const LONGEST_DESCRIPTION: u32 = 1000;
 /// The role of a new one that has no color.
 const NO_COLOR: &str = "#99aab5";
@@ -33,8 +35,8 @@ pub struct Form {
     heading: String,
     description: String,
     save: String,
+    /// Where it is sent.
     writes: String,
-    says: String,
     /// Only a new menu starts from a preset.
     is_new: bool,
     /// Said when the bot didn't give the preset asked.
@@ -49,16 +51,32 @@ pub struct Form {
     show_counts: bool,
     color: Color,
     rows: Vec<Row>,
-    blank: Row,
-    styles: Vec<Named>,
-    second_clicks: Vec<Named>,
-    roles: Vec<Choice>,
+    /// What a button offers.
+    offers: Offers,
     channels: Vec<Choice>,
     /// The roles, what the bot may give and the members of each role, for the script.
     known: String,
-    most_buttons: u32,
-    longest_label: usize,
+    most_buttons: usize,
     longest_description: u32,
+}
+
+/// The choices of the fields of a button.
+#[derive(Serialize)]
+struct Offers {
+    styles: Vec<Named>,
+    second_clicks: Vec<Named>,
+    /// Written once in the page (`shared_options.js`): empty for an added button.
+    roles: Vec<Choice>,
+    longest_label: usize,
+}
+
+/// A button added to the form.
+#[derive(Serialize)]
+pub struct NewRow {
+    row: Row,
+    offers: Offers,
+    emojis: Emojis,
+    text: Texts,
 }
 
 /// As `components/forms/choice_cards.html` takes it.
@@ -96,6 +114,39 @@ struct Proposed {
     color: String,
     /// What is sent of it.
     sent: String,
+}
+
+impl Offers {
+    fn of(roles: Vec<Choice>) -> Self {
+        let named = |(value, label): &(&'static str, &str)| Named {
+            value,
+            label: text(label),
+        };
+        Self {
+            styles: rules::STYLES.iter().map(named).collect(),
+            second_clicks: [
+                ("", "reaction_roles_mode_inherit"),
+                (rules::TOGGLE, "reaction_roles_button_mode_toggle"),
+                (rules::ADD_ONLY, "reaction_roles_button_mode_add_only"),
+            ]
+            .iter()
+            .map(named)
+            .collect(),
+            roles,
+            longest_label: LONGEST_LABEL,
+        }
+    }
+}
+
+impl NewRow {
+    pub fn at(at: usize, emojis: Emojis, text: Texts) -> Self {
+        Self {
+            row: Row::blank(&at.to_string()),
+            offers: Offers::of(Vec::new()),
+            emojis,
+            text,
+        }
+    }
 }
 
 impl Row {
@@ -150,7 +201,7 @@ fn rows_of_preset(preset: &Preset) -> Vec<Row> {
     rows.collect()
 }
 
-pub fn form(source: &Source, known: &Known, api: &str) -> Form {
+pub fn form(source: &Source, known: &Known, here: &str) -> Form {
     let edited = match source {
         Source::Edited(menu) => Some(*menu),
         _ => None,
@@ -184,10 +235,6 @@ pub fn form(source: &Source, known: &Known, api: &str) -> Form {
         .map(|menu| menu.button_mode.as_deref())
         .or(preset.map(|preset| preset.button_mode.as_deref()))
         .flatten();
-    let named = |(value, label): &(&'static str, &str)| Named {
-        value,
-        label: text(label),
-    };
     Form {
         heading: if edited.is_some() {
             text("reaction_roles_modal_title_edit")
@@ -205,13 +252,8 @@ pub fn form(source: &Source, known: &Known, api: &str) -> Form {
             text("reaction_roles_deploy_confirm")
         },
         writes: match edited {
-            Some(menu) => format!("PATCH {api}/{}", menu.id),
-            None => format!("POST {api}"),
-        },
-        says: if edited.is_some() {
-            text("reaction_roles_update_success")
-        } else {
-            text("reaction_roles_deploy_success")
+            Some(menu) => format!("{here}/menus/{}/change", menu.id),
+            None => format!("{here}/menus/add"),
         },
         is_new: edited.is_none(),
         preset_failed: matches!(source, Source::Preset(None)),
@@ -242,28 +284,19 @@ pub fn form(source: &Source, known: &Known, api: &str) -> Form {
             usual: rules::USUAL_COLOR,
         },
         rows,
-        blank: Row::blank("NEW"),
-        styles: rules::STYLES.iter().map(named).collect(),
-        second_clicks: [
-            ("", "reaction_roles_mode_inherit"),
-            (rules::TOGGLE, "reaction_roles_button_mode_toggle"),
-            (rules::ADD_ONLY, "reaction_roles_button_mode_add_only"),
-        ]
-        .iter()
-        .map(named)
-        .collect(),
-        roles: known
-            .roles
-            .iter()
-            .map(|role| Choice {
-                id: role.id.clone(),
-                name: format!("@{}", role.name),
-            })
-            .collect(),
+        offers: Offers::of(
+            known
+                .roles
+                .iter()
+                .map(|role| Choice {
+                    id: role.id.clone(),
+                    name: format!("@{}", role.name),
+                })
+                .collect(),
+        ),
         channels: known.channels.clone(),
         known: known_to_script(known).to_string(),
         most_buttons: MOST_BUTTONS,
-        longest_label: rules::LONGEST_LABEL,
         longest_description: LONGEST_DESCRIPTION,
     }
 }

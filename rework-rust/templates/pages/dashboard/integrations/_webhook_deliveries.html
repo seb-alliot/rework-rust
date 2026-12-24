@@ -1,0 +1,21 @@
+{# `log`: a `Log` of `pages/dashboard/integrations/outgoing_webhooks/mod.rs`. Its last
+   line is replaced by the next ones, alone when htmx asks. #}
+{% for line in log.lines %}
+    <li>
+        <button type="button"
+                hx-get="{{ line.href }}"
+                hx-target="#asked-dialog"
+                hx-swap="innerHTML">{{ <badge label={line.result} tone={line.tone} /> }}<code>{{ line.event }}</code><small>
+            {% for fact in line.facts %}<span>{{ fact }}</span>{% endfor %}
+        </small></button>
+    </li>
+{% endfor %}
+{% if log.more %}
+    <li class="hook-more">
+        <a class="btn btn-ghost btn-sm"
+           href="{{ log.more }}"
+           hx-get="{{ log.more }}"
+           hx-target="closest li"
+           hx-swap="outerHTML">{{ log.more_label }}</a>
+    </li>
+{% endif %}

@@ -220,7 +220,7 @@ pub async fn load(ask: &Ask<'_>, members: &MemberFiles<'_>) -> Option<Commands> 
         member_id: &ask.visit.member.session.user_id,
         may_delete_any: ask.may_delete_any,
         forecast_allowed: !settings.is_custom(),
-        api: ask.api.clone(),
+        here: ask.here.clone(),
     }
     .draw(None, None);
     let mut users_figure = Figure::new("anx_cmd_users", written_number(totals.users));

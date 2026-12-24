@@ -1,6 +1,6 @@
 {# What happened to a member, by month. `timeline`: a `Timeline` of
-   `pages/dashboard/moderation/member_sheet/timeline.rs`. Its link adds the
-   events before these under them, with `member_sheet.js`. #}
+   `pages/dashboard/moderation/member_sheet/timeline.rs`. Its link takes
+   its place with the events before these, or says that they can't be read. #}
 {% component member_timeline(timeline, text) %}
 <div class="member-timeline" data-timeline>
     {% for month in timeline.months %}
@@ -40,8 +40,12 @@
         <p class="member-timeline__more">
             <a class="btn btn-ghost btn-sm"
                href="{{ timeline.next }}"
-               data-loads-more
-               data-fails="{{ text.mp_timeline_error }}">{{ text.mp_load_more }}</a>
+               hx-get="{{ timeline.next }}&part=1"
+               hx-target="closest .member-timeline__more"
+               hx-select="[data-timeline] > *"
+               hx-swap="outerHTML">
+                {% if timeline.has_failed %}{{ text.mp_timeline_error }}{% else %}{{ text.mp_load_more }}{% endif %}
+            </a>
         </p>
     {% endif %}
 </div>

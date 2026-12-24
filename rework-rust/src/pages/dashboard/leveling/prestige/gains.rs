@@ -1,13 +1,16 @@
 //! What earns prestige points, and what a streak of active days adds.
-use runique::prelude::serde_json::{Value, json};
-use runique::prelude::*;
+use runique::prelude::serde_json::json;
+use runique::{http::request::Request as Page, prelude::*};
 
 use super::{
     answer::Overview,
     ladder_curve::GAIN_STEPS,
-    steps::{Slider, percent, step_of},
+    steps::{Slider, step_of},
 };
-use crate::pages::dashboard::shared::translated_texts::{Texts, number, text, texts};
+use crate::{
+    formulaires::prestige::PointGains,
+    pages::dashboard::shared::translated_texts::{Texts, number, text, texts},
+};
 
 /// The notches of the streaks: bonus of a day and its ceiling, in percent, days
 /// of absence forgiven, freezes given each week, freezes kept at most.
@@ -31,20 +34,9 @@ const DRAWN: &[&str] = &[
 #[derive(Serialize)]
 pub struct GainsTab {
     figures: Vec<Figure>,
-    saved: Value,
-    rp_per_xp: String,
+    form: PointGains,
     rp_step: &'static str,
-    reaction_rp: i64,
-    reaction_daily_cap: i64,
-    daily_rp_cap: i64,
     gains: Slider,
-    has_streaks: bool,
-    /// In percent.
-    streak_bonus: i64,
-    streak_most: i64,
-    streak_grace_days: i64,
-    streak_weekly_freezes: i64,
-    streak_max_freezes: i64,
     streaks: Slider,
     drawn: Texts,
 }
@@ -57,7 +49,8 @@ struct Figure {
     tone: &'static str,
 }
 
-pub fn load(overview: &Overview) -> GainsTab {
+/// `sent`: what was refused.
+pub fn load(overview: &Overview, request: &Page, sent: Option<PointGains>) -> GainsTab {
     let Overview { config, stats, .. } = overview;
     GainsTab {
         figures: [
@@ -79,12 +72,8 @@ pub fn load(overview: &Overview) -> GainsTab {
             tone,
         })
         .collect(),
-        saved: config.saved(),
-        rp_per_xp: config.rp_per_xp.to_string(),
+        form: sent.unwrap_or_else(|| config.form(request, PointGains::NAME)),
         rp_step: step_of(config.rp_per_xp, "0.05"),
-        reaction_rp: config.reaction_rp,
-        reaction_daily_cap: config.reaction_daily_cap,
-        daily_rp_cap: config.daily_rp_cap,
         gains: Slider::new(
             GAIN_STEPS
                 .iter()
@@ -105,12 +94,6 @@ pub fn load(overview: &Overview) -> GainsTab {
                 "prg_gains_level_5",
             ],
         ),
-        has_streaks: config.streak_enabled,
-        streak_bonus: percent(config.streak_bonus_per_day),
-        streak_most: percent(config.streak_max_bonus),
-        streak_grace_days: config.streak_grace_days,
-        streak_weekly_freezes: config.streak_weekly_freezes,
-        streak_max_freezes: config.streak_max_freezes,
         streaks: Slider::new(
             STREAK_STEPS
                 .iter()

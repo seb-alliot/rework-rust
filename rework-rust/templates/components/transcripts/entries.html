@@ -1,0 +1,145 @@
+{# The entries of a transcript, picked as in a file explorer, searched and filtered by
+   `entries.js`. `entries`: `id`, that of the transcript; `address`, which takes the
+   writes of a copy that `is_editable`, each answered with this component; `types`, those
+   there are; `masks`, the fields that can be, `{field, label}`; `rows`, a list of `{id,
+   date, type, actor, target, summary, content, fields, roles, searched, is_deleted,
+   is_gone, has_members}`: `actor` and `target` their names, or their pseudonyms;
+   `summary`, `content` and each of the `fields` `{field, label, value, is_masked}`, a
+   masked one holding `███`; `roles`, `{name, address, label}`; `searched`, what the
+   search reads; `has_members`, whether someone in it has no pseudonym yet. `token`: what
+   `set token` captured of the csrf tag. #}
+{% component transcript_entries(entries, text, token = "") %}
+<section class="transcript-entries"
+         id="transcript-entries"
+         {% if entries.is_editable %}hx-target="this" hx-swap="outerHTML show:none" hx-sync="this:drop" data-page-part{% endif %}
+         data-transcript-entries="{{ entries.id }}">
+    {% if entries.is_editable %}
+        <form id="transcript-edits" hidden method="post">{{ token }}<span data-picked></span></form>
+    {% endif %}
+    <div class="transcript-entries__head">
+        <div class="transcript-entries__line">
+            <label class="transcript-search">
+                <span class="sr-only">{{ text.tls_search_label }}</span>
+                {{ <icon name="search" size={15} /> }}
+                <input class="input" id="transcript-entries-search" type="search" placeholder="{{ text.tls_search_ph }}" data-searches>
+            </label>
+            <p class="transcript-entries__count" role="status" aria-live="polite" data-count="{{ text.tls_count_of }}"></p>
+        </div>
+        {% if entries.types | length > 1 %}
+            <ul class="transcript-chips" aria-label="{{ text.tls_types_label }}">
+                {% for type in entries.types %}
+                    <li><label class="transcript-chip"><input class="sr-only" type="checkbox" value="{{ type }}" data-type-filter>{{ type }}</label></li>
+                {% endfor %}
+            </ul>
+        {% endif %}
+        <div class="transcript-entries__tools" role="toolbar" aria-label="{{ text.tls_toolbar_label }}">
+            {% if entries.is_editable %}
+                <button class="btn btn-secondary btn-sm"
+                        id="transcript-remove"
+                        type="submit"
+                        form="transcript-edits"
+                        formaction="{{ entries.address }}/remove"
+                        hx-post="{{ entries.address }}/remove"
+                        title="{{ text.tls_remove_title }}"
+                        data-removes-picked
+                        disabled>{{ <icon name="trash" size={15} /> }}{{ text.tl_remove }}</button>
+                <button class="btn btn-secondary btn-sm"
+                        id="transcript-restore"
+                        type="submit"
+                        form="transcript-edits"
+                        formaction="{{ entries.address }}/restore"
+                        hx-post="{{ entries.address }}/restore"
+                        title="{{ text.tls_restore_title }}"
+                        data-restores-picked
+                        hidden>{{ <icon name="rotate-ccw" size={15} /> }}{{ text.tl_restore }}</button>
+                <button class="btn btn-secondary btn-sm"
+                        id="transcript-mask"
+                        type="button"
+                        popovertarget="transcript-masks"
+                        data-masks-picked
+                        disabled>{{ <icon name="eye-off" size={15} /> }}{{ text.tl_mask }}</button>
+                <div class="menu transcript-masks" id="transcript-masks" popover role="group" aria-label="{{ text.tl_mask_fields }}">
+                    {% for mask in entries.masks %}
+                        <button class="menu__item" type="submit" form="transcript-edits" name="field" value="{{ mask.field }}" formaction="{{ entries.address }}/mask" hx-post="{{ entries.address }}/mask" data-masks>{{ <icon name="eye-off" size={15} /> }}<span>{{ mask.label }}</span></button>
+                        <button class="menu__item" type="submit" form="transcript-edits" name="field" value="{{ mask.field }}" formaction="{{ entries.address }}/unmask" hx-post="{{ entries.address }}/unmask" data-unmasks>{{ <icon name="eye" size={15} /> }}<span>{{ mask.label }}</span></button>
+                    {% endfor %}
+                </div>
+                <button class="btn btn-secondary btn-sm"
+                        id="transcript-pseudonymize"
+                        type="submit"
+                        form="transcript-edits"
+                        formaction="{{ entries.address }}/pseudonymize"
+                        hx-post="{{ entries.address }}/pseudonymize"
+                        title="{{ text.tls_pseudonymize_title }}"
+                        data-renames-picked
+                        disabled>{{ <icon name="user" size={15} /> }}{{ text.tls_pseudonymize }}</button>
+                <button class="btn btn-secondary btn-sm" id="transcript-anchor" type="button" data-anchors disabled>{{ <icon name="map-pin" size={15} /> }}{{ text.tl_use_anchor }}</button>
+            {% endif %}
+            <span class="transcript-entries__picked">
+                <span class="transcript-entries__count" role="status" aria-live="polite" data-picked-one="{{ text.tls_selected_one }}" data-picked-count="{{ text.tls_selected }}"></span>
+                <button class="btn btn-ghost btn-sm" type="button" title="{{ text.tls_select_all_title }}" data-picks-all>{{ <icon name="check-square" size={15} /> }}{{ text.tls_select_all }}</button>
+                <button class="btn btn-ghost btn-sm" type="button" title="{{ text.tls_clear_title }}" data-picks-none disabled>{{ <icon name="x" size={15} /> }}{{ text.tls_clear }}</button>
+            </span>
+        </div>
+    </div>
+    <div class="transcript-entries__scroller" data-scroller>
+        <p class="transcript-entries__none" data-none {% if entries.rows %}hidden{% endif %}>{% if entries.rows %}{{ text.tls_no_match }}{% else %}{{ text.tl_no_entries }}{% endif %}</p>
+        {% if entries.is_editable %}<p class="sr-only" id="transcript-entries-hint">{{ text.tls_keys_hint }}</p>{% endif %}
+        <ul class="transcript-entries__list"
+            id="transcript-entries-list"
+            role="listbox"
+            aria-multiselectable="true"
+            aria-label="{{ text.tl_entries_label }}"
+            {% if entries.is_editable %}aria-describedby="transcript-entries-hint"{% endif %}
+            tabindex="0"
+            {% if not entries.rows %}hidden{% endif %}>
+            {% for row in entries.rows %}{{ <transcript_entry row={row} text={text} /> }}{% endfor %}
+        </ul>
+        <div class="transcript-entries__more" data-more hidden>
+            <button class="btn btn-secondary btn-sm" type="button" data-label="{{ text.d7_ts_show_more }}"></button>
+        </div>
+    </div>
+</section>
+{% endcomponent transcript_entries %}
+{% component transcript_entry(row, text) %}
+<li class="transcript-entry{% if row.is_gone %} is-gone{% endif %}"
+    id="transcript-entry-{{ row.id }}"
+    role="option"
+    aria-selected="false"
+    data-entry="{{ row.id }}"
+    data-type="{{ row.type }}"
+    data-searched="{{ row.searched }}"
+    {% if row.has_members %}data-has-members{% endif %}>
+    <div class="transcript-entry__head">
+        {{ <local_date date={row.date} /> }}
+        {{ <badge label={row.type} /> }}
+        {% if row.is_deleted %}{{ <badge label={text.tl_deleted_badge} tone="warning" /> }}{% endif %}
+        <span data-anchor-badge hidden>{{ <badge label={text.tl_anchor_badge} tone="primary" /> }}</span>
+        {% if row.is_gone %}{{ <badge label={text.tl_removed_badge} tone="danger" /> }}{% endif %}
+    </div>
+    <p class="transcript-entry__summary">
+        {%- if row.actor %}<b>{{ row.actor }}</b>{% endif %}
+        {%- if row.actor and row.target %}<i> → </i>{% endif %}
+        {%- if row.target %}<b>{{ row.target }}</b>{% endif %}
+        {%- if row.actor or row.target %}<i> · </i>{% endif -%}
+        <span data-field="{{ row.summary.field }}" {% if row.summary.is_masked %}data-is-masked{% endif %}>{{ row.summary.value }}</span>
+    </p>
+    {% if row.content %}
+        <p class="transcript-entry__content" data-field="{{ row.content.field }}" {% if row.content.is_masked %}data-is-masked{% endif %}>{{ row.content.value }}</p>
+    {% endif %}
+    {% if row.roles %}
+        <p class="transcript-entry__roles">
+            <span>{{ text.lgj_role }}</span>
+            {% for role in row.roles %}<a href="{{ role.address }}" aria-label="{{ role.label }}" data-opens-sheet>{{ role.name }}</a>{% endfor %}
+        </p>
+    {% endif %}
+    {% if row.fields %}
+        <dl class="transcript-entry__fields">
+            {% for field in row.fields %}
+                <dt>{{ field.label }}</dt>
+                <dd data-field="{{ field.field }}" {% if field.is_masked %}data-is-masked{% endif %}>{{ field.value }}</dd>
+            {% endfor %}
+        </dl>
+    {% endif %}
+</li>
+{% endcomponent transcript_entry %}

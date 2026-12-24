@@ -7,6 +7,6 @@
 {% elif content and content.open %}
     {{ <plan_peek open={content.open} text={text} /> }}
     {% if content.open.removal and not content.open.removal.question %}
-        {{ <plan_delete_meeting writes={content.open.removal.writes} here={planning.here} text={text} /> }}
+        {{ <plan_delete_meeting sends={content.open.removal.sends} text={text} /> }}
     {% endif %}
 {% endif %}

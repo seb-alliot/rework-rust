@@ -1,18 +1,17 @@
 //! The cases of the other servers of the network entrusted to the member as
 //! their referent there. They read and annotate them here; the cell they come
 //! from keeps the rest.
+use chrono_tz::Tz;
 use runique::prelude::*;
 
 use super::labels;
-use super::saved::{Customization, EntrustedCase};
-use crate::pages::dashboard::shared::translated_texts::text_with;
+use super::saved::{Customization, EntrustedCase, EntrustedItem, NetworkNote};
+use crate::pages::dashboard::shared::translated_texts::{date_and_time, text_with};
 
 /// As `wb_network_cases` of `components/wellbeing/network_cases.html` takes it.
 #[derive(Serialize)]
 pub struct Entrusted {
     title: String,
-    /// Who the case is about, with `{name}` left for the script which opens it.
-    about: String,
     cases: Vec<Case>,
 }
 
@@ -40,7 +39,6 @@ impl Entrusted {
                 "wb_network_cases_title",
                 &[("count", &cases.len().to_string())],
             ),
-            about: text_with("wb_network_cases_subject", &[("name", "{name}")]),
             cases: cases
                 .into_iter()
                 .map(|case| Case {
@@ -55,5 +53,48 @@ impl Entrusted {
                 })
                 .collect(),
         })
+    }
+}
+
+/// One of them opened, as `wb_entrusted_file` takes it.
+#[derive(Serialize)]
+pub struct EntrustedFile {
+    id: String,
+    about: String,
+    summary: String,
+    notes: Vec<ShownNote>,
+}
+
+#[derive(Serialize)]
+pub struct ShownNote {
+    by: String,
+    content: String,
+}
+
+impl EntrustedFile {
+    pub fn of(case: EntrustedItem, zone: &Tz) -> Self {
+        Self {
+            about: text_with("wb_network_cases_subject", &[("name", &case.subject_name)]),
+            id: case.id,
+            summary: case.summary,
+            notes: case
+                .notes
+                .into_iter()
+                .map(|note| ShownNote::of(note, zone))
+                .collect(),
+        }
+    }
+}
+
+impl ShownNote {
+    pub fn of(note: NetworkNote, zone: &Tz) -> Self {
+        Self {
+            by: format!(
+                "{} · {}",
+                note.author_name,
+                date_and_time(&note.created_at, zone)
+            ),
+            content: note.content,
+        }
     }
 }

@@ -2,7 +2,7 @@
    `pages/dashboard/economy/rpg/recipes.rs`. #}
 {% component rpg_recipes(recipes, address: string, text) %}
 {% set actions -%}
-    {{ <button label={text.eco_recipe_new} href={address ~ "?new=1"} variant="primary" size="sm" icon="plus" disabled={not recipes.may_add} /> }}
+    <div hx-boost="true">{{ <button label={text.eco_recipe_new} href={address ~ "?new=1"} variant="primary" size="sm" icon="plus" disabled={not recipes.may_add} /> }}</div>
 {%- endset %}
 {% <section_card title={text.eco_recipes_title} description={text.eco_recipes_desc} icon="wrench" actions={actions}> %}
 <div class="stack">
@@ -21,12 +21,11 @@
                         <small>{{ recipe.details }}</small>
                     </div>
                     {% if recipe.own %}
-                        <span class="rpg-actions">{{ <button label={text.eco_btn_edit} href={recipe.own.edit} variant="ghost" size="sm" icon="edit-3" /> }}
+                        <span class="rpg-actions" hx-boost="true">{{ <button label={text.eco_btn_edit} href={recipe.own.edit} variant="ghost" size="sm" icon="edit-3" /> }}
                             <button class="btn btn-ghost btn-sm"
-                                    type="button"
-                                    data-writes="{{ recipe.own.delete }}"
-                                    data-confirms="{{ recipe.own.question }}"
-                                    data-tells-why>
+                                    type="submit"
+                                    form="rpg-action"
+                                    formaction="{{ recipe.own.delete }}">
                                 {{ <icon name="trash-2" size={15} /> }}{{ text.eco_btn_delete }}
                             </button>
                         </span>
@@ -39,15 +38,12 @@
 </div>
 {% </section_card> %}
 {% endcomponent rpg_recipes %}
-{% component rpg_recipe_form(form, address: string, text) %}
-<form class="stack"
-      data-writes="{{ form.writes }}"
-      data-body="{{ form.kept }}"
-      data-goes-to="{{ address }}"
-      data-tells-why
-      data-guards
-      data-live-errors>
-    {% <section_card title={form.title} icon="wrench"> %}
+{% component rpg_recipe_form(form, address: string, text, @csrf_token: string) %}
+{% <modal id="edits-recipe-form" title={form.title} close_label={text.common_close} size="md" closes_to={address}> %}
+<div data-feedback="recipe-form" hidden></div>
+{% <sent_form name="recipe_details" address={form.saves} id="recipe-form" checks={true}> %}
+    <input type="hidden" name="kept" value="{{ form.kept }}">
+    {% <section_card> %}
     <div class="stack">
         {% <field id="recipe-made" label={text.eco_recipe_result} required={true}> %}
         <select class="input"
@@ -65,17 +61,13 @@
              data-rows
              data-least="1"
              data-most="{{ form.most_materials }}">
+            <input type="hidden" name="ingredients" value="" data-listed>
             <h3>{{ text.eco_recipe_materials }}</h3>
             {% for material in form.materials %}
-                {{ <rpg_material form={form} text={text} name={material.name} quantity={material.quantity} /> }}
+                {{ <rpg_material form={form} text={text} at={loop.index0} name={material.name} quantity={material.quantity} /> }}
             {% endfor %}
-            {% if not form.materials %}{{ <rpg_material form={form} text={text} /> }}{% endif %}
-            <template>{{ <rpg_material form={form} text={text} /> }}</template>
-            <p>
-                <button class="btn btn-secondary btn-sm" type="button" data-adds>
-                    {{ <icon name="plus" size={14} /> }}{{ text.eco_recipe_add_material }}
-                </button>
-            </p>
+            {% if not form.materials %}{{ <rpg_material form={form} text={text} at={0} /> }}{% endif %}
+            {{ <rpg_adds address={form.adds} label={text.eco_recipe_add_material} /> }}
         </div>
         <div class="field-pair">
             {{ <rpg_number id="recipe-cost" name="coinCost" label={text.eco_recipe_coin_cost} value={form.cost} /> }}
@@ -83,13 +75,16 @@
         </div>
     </div>
     {% </section_card> %}
-    {{ <rpg_form_end address={address} text={text} /> }}
-</form>
+    {{ <rpg_form_end text={text} /> }}
+{% </sent_form> %}
+{% </modal> %}
 {% endcomponent rpg_recipe_form %}
-{% component rpg_material(form, text, name: string = "", quantity: integer = 1) %}
-<fieldset class="rpg-row rpg-row--material" data-row data-item="ingredients">
+{% component rpg_material(form, text, at: integer, name: string = "", quantity: integer = 1) %}
+{% set start = "ingredients_" ~ at ~ "_" %}
+<fieldset class="rpg-row rpg-row--material" data-row>
+    <input type="hidden" name="ingredients" value="{{ at }}" data-listed>
     {{ <rpg_item
-        name="itemName"
+        name={start ~ "itemName"}
         label={text.eco_recipe_material_select}
         empty={text.eco_recipe_material_select}
         items={form.offered}
@@ -99,8 +94,7 @@
     /> }}
     <input class="input"
            type="number"
-           name="quantity"
-           data-number
+           name="{{ start }}quantity"
            required
            min="1"
            max="999"

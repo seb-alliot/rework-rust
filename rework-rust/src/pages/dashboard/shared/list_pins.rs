@@ -10,9 +10,10 @@ use super::{
     page_links::link_to,
     translated_texts::{text, text_with},
 };
-use crate::guild::doing_lists;
+use crate::common::{request::JsonBody, response::Failure};
+use crate::guild::{access::Own, doing_lists};
 use crate::pages::dashboard::layout::page_frame::Overview;
-use crate::pages::dashboard::shared::route_answers::{path_with, read_answer};
+use crate::pages::dashboard::shared::route_answers::{path_of, path_with, read_answer};
 
 const MODULE: &str = "doing_lists";
 /// Every list takes them.
@@ -72,34 +73,58 @@ impl PinLists {
     }
 
     pub fn pins_of(&self, element: &str) -> Pins {
+        self.pins(element, |list, pinned| {
+            let path = format!(
+                "/api/dashboard/guilds/{}/doing-lists/{list}/items",
+                self.guild_id
+            );
+            MenuItem {
+                writes: match pinned {
+                    Some(pin) => format!("DELETE {path}/{pin}"),
+                    None => format!("POST {path}"),
+                },
+                body: json!({ "sourceModule": self.source, "sourceId": element }).to_string(),
+                ..MenuItem::default()
+            }
+        })
+    }
+
+    /// The same for a page that writes under `address`, with its form `form`:
+    /// `{address}/{list}` pins the element, `{address}/{list}/{pin}/remove` takes it out.
+    pub fn pins_sent(&self, element: &str, address: &str, form: &'static str) -> Pins {
+        self.pins(element, |list, pinned| MenuItem {
+            sends: match pinned {
+                Some(pin) => format!("{address}/{list}/{pin}/remove"),
+                None => format!("{address}/{list}"),
+            },
+            form,
+            ..MenuItem::default()
+        })
+    }
+
+    /// `writes`: what an item of the menu does, from the list and from the pin of the
+    /// element in it.
+    fn pins(&self, element: &str, writes: impl Fn(&str, Option<&str>) -> MenuItem) -> Pins {
         let Known { lists, items } = &self.known;
         let pinned = |list: &str| {
             items
                 .iter()
                 .find(|item| item.source_id.as_deref() == Some(element) && item.list_id == list)
+                .map(|item| item.id.as_str())
         };
         let mut menu: Vec<_> = lists
             .iter()
             .map(|list| {
-                let path = format!(
-                    "/api/dashboard/guilds/{}/doing-lists/{}/items",
-                    self.guild_id, list.id
-                );
-                let (state, icon, writes) = match pinned(&list.id) {
-                    Some(item) => (
-                        "dl_pin_in_list",
-                        "check",
-                        format!("DELETE {path}/{}", item.id),
-                    ),
-                    None => ("dl_pin_add", "plus", format!("POST {path}")),
+                let pin = pinned(&list.id);
+                let (state, icon) = match pin {
+                    Some(_) => ("dl_pin_in_list", "check"),
+                    None => ("dl_pin_add", "plus"),
                 };
                 MenuItem {
                     label: list.name.clone(),
                     description: text(state),
                     icon,
-                    writes,
-                    body: json!({ "sourceModule": self.source, "sourceId": element }).to_string(),
-                    ..MenuItem::default()
+                    ..writes(&list.id, pin)
                 }
             })
             .collect();
@@ -127,4 +152,22 @@ impl PinLists {
             count: (count > 0).then(|| text_with("dl_pin_count", &[("count", &count.to_string())])),
         }
     }
+}
+
+/// Pins the element `element` of the module `source` in the list `list_id`.
+pub async fn pin(
+    visit: &Visit,
+    list_id: &str,
+    source: &str,
+    element: &str,
+) -> Result<Response, Failure> {
+    let list = path_with("list_id", list_id)?;
+    let body = JsonBody(json!({ "sourceModule": source, "sourceId": element }));
+    doing_lists::cards::add(visit.engine(), Own(visit.member.clone()), list, body).await
+}
+
+/// Takes the pin `pin_id` out of the list `list_id`.
+pub async fn unpin(visit: &Visit, list_id: &str, pin_id: &str) -> Result<Response, Failure> {
+    let pin = path_of(json!({ "list_id": list_id, "item_id": pin_id }))?;
+    doing_lists::cards::remove(visit.engine(), Own(visit.member.clone()), pin).await
 }

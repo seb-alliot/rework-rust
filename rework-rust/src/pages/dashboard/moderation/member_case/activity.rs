@@ -6,11 +6,13 @@ use super::{
     Case,
     said::{day, lasting},
 };
+use crate::guild::reputation::member_summary;
 use crate::pages::dashboard::{
     community::reputation::Adjustment,
     shared::{
         local_dates::{LocalDate, Written},
         page_links::{channel_sheet, link_to},
+        route_answers::{path_with, read_answer},
         translated_texts::{number, text, text_with},
     },
 };
@@ -36,7 +38,7 @@ struct Channel {
     percent: f64,
 }
 
-/// `/reputation/members/{id}`.
+/// What `guild::reputation::member_summary` answers.
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 struct Answer {
@@ -120,8 +122,12 @@ impl Reputation {
         if case.state.is_off(REPUTATION) || !(is_admin || case.state.may_view(REPUTATION)) {
             return None;
         }
-        let path = format!("/reputation/members/{}", case.id);
-        let answer = case.visit.ask_bot::<Answer>(&path).await?;
+        let visit = case.visit;
+        let answer = read_answer::<Answer>(async {
+            let member = path_with("user_id", case.id)?;
+            member_summary::read(visit.engine(), visit.member.clone(), member).await
+        })
+        .await?;
         let has_votes =
             answer.received_votes > 0 || answer.given_votes > 0 || !answer.recent.is_empty();
         let has_points = answer.total_rep != 0 || !answer.recent.is_empty();

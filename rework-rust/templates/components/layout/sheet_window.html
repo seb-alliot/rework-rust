@@ -1,0 +1,29 @@
+{# The sheets of the members and of the roles over the page, as `fiche/FicheShell.svelte`: a
+   wide window, or a sheet pulled by its head on a phone. Once by page, out of what htmx
+   draws again. A link with `data-opens-sheet` to `/dashboard/{guild}/members/{id}/case/{tab}`
+   or `/dashboard/{guild}/roles/{id}` opens it; without script, it opens the page.
+   `sheet_window.js` shows the `.member-sheet` of that page, with its styles and scripts. #}
+{% component sheet_window(text) %}
+<dialog class="modal sheet-window" aria-label="{{ text.common_loading }}" data-sheet-window>
+    <div class="sheet-window__top" data-grab>
+        <button class="sheet-window__grabber" type="button" aria-label="{{ text.fiche_resize }}" data-sheet-does="resize"></button>
+        <div class="sheet-window__title">
+            <button class="sheet-window__identity" type="button" aria-expanded="false" data-sheet-does="info">
+                <span data-sheet-part="avatar"></span>
+                <span class="sheet-window__names">
+                    <span class="sheet-window__name"><b data-sheet-part="name">{{ text.common_loading }}</b>{{ <icon name="chevron-down" size={14} /> }}</span>
+                    <small data-sheet-part="subtitle"></small>
+                </span>
+            </button>
+            <button class="btn btn-ghost btn-sm btn-icon" type="button" data-closes aria-label="{{ text.common_close }}">{{ <icon name="x" size={14} /> }}</button>
+        </div>
+    </div>
+    <div class="sheet-window__content" data-sheet-part="content"></div>
+    <template data-sheet-loading>
+        <div class="sheet-window__loading" aria-busy="true"><span class="sr-only">{{ text.common_loading }}</span><i></i><i></i><i></i></div>
+    </template>
+    <template data-sheet-close>
+        <button class="btn btn-ghost btn-sm btn-icon sheet-window__close" type="button" data-closes aria-label="{{ text.common_close }}">{{ <icon name="x" size={14} /> }}</button>
+    </template>
+</dialog>
+{% endcomponent sheet_window %}

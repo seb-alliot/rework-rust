@@ -2,8 +2,10 @@
 //! the articles the server publishes, and the channel each category is
 //! announced in.
 //!
-//! Writing an article and choosing a channel stay with the bot: it posts the
-//! article on Discord.
+//! Their writes are routed to the bot, which posts the articles on Discord. The page
+//! has `changes` write what doesn't reach it.
+pub mod changes;
+
 use runique::prelude::serde_json::{Value, json};
 use runique::{prelude::*, translation::t, utils::aliases::ADb};
 

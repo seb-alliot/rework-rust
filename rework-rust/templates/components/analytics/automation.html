@@ -1,12 +1,11 @@
 {# The automations of Analytics: the alerts on a threshold and the scheduled
    reports. Each rule, each report and each ready-made one has its own dialog,
-   whose form says what it writes (`declared_actions.js`); `alert_rules.js`
-   keeps the choices of an alert to what its measure allows and rewrites its
-   sentence. #}
+   `AlertDialog` and `ReportDialog` of `src/formulaires/analytics/`;
+   `alert_rules.js` keeps the choices of an alert to what its measure allows and
+   rewrites its sentence. The switches and the buttons send the forms of the page
+   they name. #}
 {% component analytics_recipients(prefix: string, channel_name: string, users_name: string, channel: string, users, recipients, text) %}
-<div class="automation__fields"
-     data-needs-one="{{ channel_name }} {{ users_name }}"
-     data-needs-one-text="{{ text.anx_alert_err_recipients }}">
+<div class="automation__fields">
     <div class="field">
         <label class="field__label" for="{{ prefix }}-channel">{{ text.anx_rcpt_channel }}</label>
         {{ <searchable_select
@@ -43,17 +42,19 @@
     {% for member in recipients.staff %}<option value="{{ member.id }}">{{ member.name }}</option>{% endfor %}
 </template>
 {% endcomponent analytics_recipient_options %}
-{% component analytics_alert_form(form, alerts, text) %}
+{% component analytics_alert_form(form, alerts, text, @csrf_token: string) %}
 {% <modal id={form.dialog} title={form.title} close_label={text.common_close}> %}
 <form class="automation__form"
-      data-writes="{{ form.writes }}"
-      data-body='{"enabled": {{ form.is_on }}}'
-      data-numbers="threshold cooldownHours"
-      data-nulls="channelId notifyChannelId"
-      data-tells-why
+      method="post"
+      action="{{ form.save_to }}"
+      hx-post="{{ form.save_to }}"
+      hx-disabled-elt="find button[type=submit]"
       data-alert-form
       data-sentence="{{ text.anx_alert_sentence }}"
       data-in="{{ text.anx_alert_in }}">
+    <input type="hidden" name="runique_form" value="alert_dialog">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    {% if form.is_on %}<input type="hidden" name="enabled" value="on">{% endif %}
     <div class="field">
         <label class="field__label" for="{{ form.dialog }}-name">{{ text.anx_alert_f_name }}</label>
         <input class="input"
@@ -104,11 +105,6 @@
                    required>
         </div>
     </div>
-    <span data-when="metric"
-          data-is="channelRate"
-          data-needs-one="channelId"
-          data-needs-one-text="{{ text.anx_alert_err_channel }}"
-          {% if form.metric != "channelRate" %}hidden{% endif %}></span>
     <fieldset class="field automation__part"
               data-when="metric"
               data-is="channelRate messages"
@@ -161,7 +157,7 @@
 </form>
 {% </modal> %}
 {% endcomponent analytics_alert_form %}
-{% component analytics_alerts(alerts, text) %}
+{% component analytics_alerts(alerts, text, @csrf_token: string) %}
 <div class="automation">
     {% set new_alert -%}
         {% if alerts.may_edit %}
@@ -182,17 +178,13 @@
                     </div>
                     {% if alerts.may_edit %}
                         <div class="automation__actions">
-                            <form data-writes="{{ rule.writes }}"
-                                  data-body="{{ rule.toggled }}"
-                                  data-submits-on-change
-                                  data-tells-why>
-                                <input class="toggle"
-                                       type="checkbox"
-                                       role="switch"
-                                       name="enabled"
-                                       aria-label="{{ text.anx_alert_enabled }}"
-                                       {% if rule.is_on %}checked{% endif %}>
-                            </form>
+                            <button class="toggle"
+                                    type="submit"
+                                    role="switch"
+                                    form="analytics-change"
+                                    formaction="{{ rule.switches }}"
+                                    aria-checked="{{ rule.is_on }}"
+                                    aria-label="{{ text.anx_alert_enabled }}"></button>
                             <button class="btn btn-ghost btn-sm btn-icon"
                                     type="button"
                                     data-opens="{{ rule.form.dialog }}"
@@ -201,10 +193,10 @@
                                 {{ <icon name="pencil" size={15} /> }}
                             </button>
                             <button class="btn btn-ghost btn-sm btn-icon"
-                                    type="button"
-                                    data-writes="{{ rule.removes }}"
+                                    type="submit"
+                                    form="analytics-change"
+                                    formaction="{{ rule.removes }}"
                                     data-undo="{{ text.anx_alert_deleted }}"
-                                    data-tells-why
                                     aria-label="{{ text.anx_alert_delete }}">
                                 {{ <icon name="trash-2" size={15} /> }}
                             </button>
@@ -258,14 +250,16 @@
     {% endif %}
 </div>
 {% endcomponent analytics_alerts %}
-{% component analytics_report_form(form, reports, text) %}
+{% component analytics_report_form(form, reports, text, @csrf_token: string) %}
 {% <modal id={form.dialog} title={form.title} close_label={text.common_close}> %}
 <form class="automation__form"
-      data-writes="{{ form.writes }}"
-      data-body='{"enabled": {{ form.is_on }}}'
-      data-numbers="weekday monthDay hour"
-      data-nulls="channelId"
-      data-tells-why>
+      method="post"
+      action="{{ form.save_to }}"
+      hx-post="{{ form.save_to }}"
+      hx-disabled-elt="find button[type=submit]">
+    <input type="hidden" name="runique_form" value="report_dialog">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    {% if form.is_on %}<input type="hidden" name="enabled" value="on">{% endif %}
     <div class="automation__grid automation__grid--three">
         <div class="field">
             <label class="field__label" for="{{ form.dialog }}-frequency">{{ text.anx_rep_f_frequency }}</label>
@@ -308,9 +302,7 @@
             </select>
         </div>
     </div>
-    <fieldset class="field automation__part"
-              data-needs-one="sections"
-              data-needs-one-text="{{ text.anx_rep_err_sections }}">
+    <fieldset class="field automation__part">
         <legend class="field__label">{{ text.anx_rep_f_sections }}</legend>
         <div class="automation__pills">
             {% for section in reports.sections %}
@@ -318,7 +310,6 @@
                     <input type="checkbox"
                            name="sections"
                            value="{{ section.id }}"
-                           data-listed
                            {% if section.id in form.sections %}checked{% endif %}>
                     {{ section.label }}
                 </label>
@@ -342,7 +333,7 @@
 </form>
 {% </modal> %}
 {% endcomponent analytics_report_form %}
-{% component analytics_reports(reports, text) %}
+{% component analytics_reports(reports, text, @csrf_token: string) %}
 <div class="automation">
     {% set new_report -%}
         {% if reports.may_edit %}
@@ -364,22 +355,16 @@
                     {% if reports.may_edit %}
                         <div class="automation__actions">
                             <button class="btn btn-ghost btn-sm"
-                                    type="button"
-                                    data-writes="{{ schedule.tests }}"
-                                    data-stays
-                                    data-says="{{ text.anx_rep_test_sent }}"
-                                    data-tells-why>{{ text.anx_rep_test }}</button>
-                            <form data-writes="{{ schedule.writes }}"
-                                  data-body="{{ schedule.toggled }}"
-                                  data-submits-on-change
-                                  data-tells-why>
-                                <input class="toggle"
-                                       type="checkbox"
-                                       role="switch"
-                                       name="enabled"
-                                       aria-label="{{ text.anx_alert_enabled }}"
-                                       {% if schedule.is_on %}checked{% endif %}>
-                            </form>
+                                    type="submit"
+                                    form="analytics-ask"
+                                    formaction="{{ schedule.tests }}">{{ text.anx_rep_test }}</button>
+                            <button class="toggle"
+                                    type="submit"
+                                    role="switch"
+                                    form="analytics-change"
+                                    formaction="{{ schedule.switches }}"
+                                    aria-checked="{{ schedule.is_on }}"
+                                    aria-label="{{ text.anx_alert_enabled }}"></button>
                             <button class="btn btn-ghost btn-sm btn-icon"
                                     type="button"
                                     data-opens="{{ schedule.form.dialog }}"
@@ -388,10 +373,10 @@
                                 {{ <icon name="pencil" size={15} /> }}
                             </button>
                             <button class="btn btn-ghost btn-sm btn-icon"
-                                    type="button"
-                                    data-writes="{{ schedule.removes }}"
+                                    type="submit"
+                                    form="analytics-change"
+                                    formaction="{{ schedule.removes }}"
                                     data-undo="{{ text.anx_rep_deleted }}"
-                                    data-tells-why
                                     aria-label="{{ text.anx_alert_delete }}">
                                 {{ <icon name="trash-2" size={15} /> }}
                             </button>

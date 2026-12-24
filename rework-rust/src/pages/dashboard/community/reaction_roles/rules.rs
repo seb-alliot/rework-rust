@@ -3,9 +3,12 @@
 use std::collections::HashMap;
 
 use super::saved::{BotRoleAccess, MenuOption};
-use crate::pages::dashboard::shared::{
-    form_choices::Choice,
-    translated_texts::{text, text_with},
+use crate::{
+    formulaires::reaction_roles::LONGEST_LABEL,
+    pages::dashboard::shared::{
+        form_choices::Choice,
+        translated_texts::{text, text_with},
+    },
 };
 
 pub const TOGGLE: &str = "toggle";
@@ -19,8 +22,6 @@ pub const STYLES: [(&str, &str); 4] = [
     ("success", "reaction_roles_style_success_label"),
     ("danger", "reaction_roles_style_danger_label"),
 ];
-/// Discord's limit for the text of a button.
-pub const LONGEST_LABEL: usize = 80;
 /// The bar of the embed when the staff picked no color.
 pub const USUAL_COLOR: &str = "#5865F2";
 

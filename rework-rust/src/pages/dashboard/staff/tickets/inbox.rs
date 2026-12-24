@@ -3,7 +3,7 @@
 //! `TicketComposer`, `TicketSidePanel`, `TicketProperties` and
 //! `TicketMemberPanel`.
 use chrono_tz::Tz;
-use runique::prelude::serde_json::{self, json};
+use runique::prelude::serde_json;
 use runique::prelude::*;
 
 use super::PATH;
@@ -25,6 +25,8 @@ use crate::pages::dashboard::{
 };
 use crate::settings::SETTINGS;
 
+/// The form of the buttons that act at once.
+const DEEDS: &str = "ticket-deeds";
 const PAGE_SIZE: usize = 75;
 const DISCORD_IMAGES: &str = "https://cdn.discordapp.com/";
 const VIEWS: [&str; 8] = [
@@ -379,6 +381,8 @@ struct ShownRow {
 #[derive(Serialize)]
 struct Opened {
     id: String,
+    /// Where what is done with it is sent.
+    writes: String,
     title: String,
     status: String,
     status_label: String,
@@ -474,8 +478,8 @@ struct Side {
 /// Into the confidential follow-up of the wellbeing team.
 #[derive(Serialize)]
 struct Transfer {
-    body: String,
-    goes_to: String,
+    /// The ticket still open, which then closes.
+    closes: bool,
 }
 
 #[derive(Serialize)]
@@ -489,7 +493,6 @@ struct Choice {
 struct Tag {
     tag: String,
     label: String,
-    body: String,
 }
 
 #[derive(Serialize)]
@@ -1002,6 +1005,7 @@ async fn open(
     };
     Opened {
         id: ticket.id.clone(),
+        writes: written_at(visit, &ticket.id),
         title,
         status: ticket.status.clone(),
         status_label: status_label(status),
@@ -1048,6 +1052,10 @@ async fn open(
             })
             .collect(),
     }
+}
+
+fn written_at(visit: &Visit, ticket_id: &str) -> String {
+    format!("{}/inbox/{ticket_id}", link_to(visit.guild_id(), PATH))
 }
 
 async fn list_at(visit: &Visit, path: &str) -> Option<ListAnswer> {
@@ -1221,8 +1229,7 @@ async fn side_of(
     let wellbeing = wellbeing
         .filter(|status| status.enabled && status.is_team_member)
         .map(|_| Transfer {
-            body: json!({ "ticketId": ticket.id, "closeTicket": status != "CLOSED" }).to_string(),
-            goes_to: link_to(visit.guild_id(), "/wellbeing?case={caseId}"),
+            closes: status != "CLOSED",
         });
     let rename = detail
         .channel_id
@@ -1250,9 +1257,6 @@ async fn side_of(
             .map(|tag| Tag {
                 tag: tag.clone(),
                 label: text_with("th_remove_tag", &[("tag", tag)]),
-                body:
-                    json!({ "tags": tags.iter().filter(|each| *each != tag).collect::<Vec<_>>() })
-                        .to_string(),
             })
             .collect(),
         tags_json: serde_json::to_string(tags).unwrap_or_else(|_| "[]".into()),
@@ -1289,7 +1293,10 @@ async fn side_of(
             .is_some_and(|text| text.chars().count() > LONG),
         description,
         wellbeing,
-        pins: pins.map(|lists| lists.pins_of(&ticket.id)),
+        pins: pins.map(|lists| {
+            let pins = format!("{}/pins", written_at(visit, &ticket.id));
+            lists.pins_sent(&ticket.id, &pins, DEEDS)
+        }),
         transcript,
         rename,
         member: member_of(

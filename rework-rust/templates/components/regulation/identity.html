@@ -1,15 +1,25 @@
 {# `identity`: an `Identity` of
-   `pages/dashboard/communication/regulation/identity.rs`. Its module is turned on
-   before its settings are written, and off after them: `identity_form.js`. #}
-{% component regulation_identity(identity, server: string, guild_id: string, text) %}
+   `pages/dashboard/communication/regulation/identity.rs`. `address`: where it is
+   saved, by `identity_writes.rs`, which has the bot turn its module on and off;
+   `deploys`: where the button that posts its message is sent;
+   `also_draws`: what else of the page is drawn again then. #}
+{% component regulation_identity(identity, address: string, deploys: string, text, also_draws: string = "", @csrf_token: string) %}
+<div id="identity-check">
+{{ <action_form id="identity-deploy" address={deploys} asks_bot={true} includes="#identity-channel" target="this" hidden={true} /> }}
 <form class="stack"
       id="identity-form"
-      data-module="{{ server }}/modules/security_verification"
-      data-settings="{{ server }}/verification"
-      {% if identity.is_module_on %}data-module-on{% endif %}
-      data-nulls="verificationChannelId verificationRoleId verificationLogChannelId verificationFallbackChannelId"
-      data-guards
-      data-changes-parts>
+      method="post"
+      action="{{ address }}"
+      hx-post="{{ address }}"
+      hx-target="#identity-check"
+      hx-select="#identity-check"
+      {% if also_draws %}hx-select-oob="{{ also_draws }}"{% endif %}
+      hx-swap="outerHTML show:none"
+      hx-disabled-elt="find .save-bar button[type=submit]"
+      data-asks-bot
+      data-guards>
+    <input type="hidden" name="runique_form" value="identity_check">
+    {% csrf %}
     <div class="regulation-rows">
         {% <settings_row
             label={text.da_verification}
@@ -127,7 +137,7 @@
         </div>
         {% if identity.warns %}
             {% set warns = identity.warns %}
-            {# Shown by Security > Multi-accounts only. 0 stands for none: `identity_form.js`. #}
+            {# Shown by Security > Multi-accounts only. 0 stands for none. #}
             <section class="regulation-warns stack">
                 <div class="regulation-warns__head">
                     {{ <icon name="alert-triangle" size={15} /> }}
@@ -145,9 +155,7 @@
                            min="0"
                            max="99"
                            placeholder="{{ text.da_disabled_zero }}"
-                           value="{% if warns.threshold %}{{ warns.threshold }}{% endif %}"
-                           data-number
-                           data-zero-null>
+                           value="{% if warns.threshold %}{{ warns.threshold }}{% endif %}">
                     {% </field> %}
                     {{ <options id="identity-warn-mode" name="verificationWarnAutoMode" label={text.da_trigger_mode} options={warns.modes} /> }}
                 </div>
@@ -178,9 +186,7 @@
                            min="0"
                            max="3650"
                            placeholder="{{ text.da_never_zero }}"
-                           value="{% if warns.archive_days %}{{ warns.archive_days }}{% endif %}"
-                           data-number
-                           data-zero-null>
+                           value="{% if warns.archive_days %}{{ warns.archive_days }}{% endif %}">
                     {% </field> %}
                     <label class="regulation-check">
                         <input type="checkbox"
@@ -198,8 +204,7 @@
                 {% <field id="identity-warn-weight" label={text.da_automod_warn_weight} hint={text.da_automod_warn_weight_hint}> %}
                 <select class="input"
                         id="identity-warn-weight"
-                        name="automodWarnWeight"
-                        data-number>
+                        name="automodWarnWeight">
                     {% for option in warns.weights %}
                         <option value="{{ option.value }}"{% if option.picked %} selected{% endif %}>{{ option.label }}</option>
                     {% endfor %}
@@ -217,9 +222,7 @@
                            min="0"
                            max="3650"
                            placeholder="{{ text.da_never_zero }}"
-                           value="{% if warns.decay_days %}{{ warns.decay_days }}{% endif %}"
-                           data-number
-                           data-zero-null>
+                           value="{% if warns.decay_days %}{{ warns.decay_days }}{% endif %}">
                     {% </field> %}
                     <p class="regulation-note">
                         {{ <icon name="info" size={13} /> }}<span>{{ warns.weight_note }}</span>
@@ -241,11 +244,8 @@
         {% endif %}
         <div data-deploys hidden>
             <button class="btn btn-secondary"
-                    type="button"
-                    data-writes="POST /api/verify/{{ guild_id }}/deploy"
-                    data-stays
-                    data-tells-why
-                    data-says="{{ text.da_embed_sent }}">
+                    type="submit"
+                    form="identity-deploy">
                 {{ <icon name="send" size={15} /> }}{{ text.da_deploy_embed }}
             </button>
         </div>
@@ -253,4 +253,5 @@
 </fieldset>
 {{ <edits_bar may_save={true} text={text} /> }}
 </form>
+</div>
 {% endcomponent regulation_identity %}

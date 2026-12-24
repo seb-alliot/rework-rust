@@ -1,0 +1,117 @@
+{# `linked_channels`: a `LinkedChannelsPage` of
+   `pages/dashboard/integrations/linked_channels/mod.rs`. Alone when htmx asks, or beside
+   what a window asked for. #}
+{% set text = linked_channels.text %}
+{% set may_manage = linked_channels.may_manage %}
+{% set address = linked_channels.address %}
+<div id="linked-channels"
+     data-page-part
+     {% if linked_channels.is_beside %}hx-swap-oob="true"{% endif %}
+     hx-target="this"
+     hx-swap="outerHTML show:none">
+    {% if linked_channels.is_off %}
+        {{ <module_off title={text.mp_module_off_title} action={text.nav_modules} modules={linked_channels.modules} /> }}
+    {% else %}
+        <div class="stack">
+            {% if linked_channels.links is none %}
+                {% <section_card flush={true}> %}{{ <empty_state title={text.channel_links_load_error} icon="link" /> }}{% </section_card> %}
+            {% else %}
+                <div class="link-bar">
+                    <p>{{ linked_channels.count }}</p>
+                    {% if may_manage %}
+                        <button class="btn btn-primary btn-md"
+                                type="button"
+                                hx-get="{{ address }}?new=1"
+                                hx-target="#asked-dialog"
+                                hx-swap="innerHTML">{{ <icon name="plus" size={16} /> }}{{ text.channel_links_create_btn }}</button>
+                    {% endif %}
+                </div>
+                {% for link in linked_channels.links %}
+                    {% set of_link = address ~ "/" ~ link.id %}
+                    {% <section_card> %}
+                    <div class="stack">
+                        <header class="link-head">
+                            <div>
+                                <h2>{{ link.title }}</h2>
+                                <p class="field__hint">{{ link.servers }}</p>
+                            </div>
+                            <div class="link-actions">
+                                <form method="post"
+                                      action="{{ of_link }}/switch"
+                                      hx-post="{{ of_link }}/switch"
+                                      data-asks-bot
+                                      data-submits-on-change
+                                      {% if not may_manage %}title="{{ text.common_reason_no_permission }}"{% endif %}>
+                                    <input type="hidden" name="runique_form" value="link_switch">
+                                    {% csrf %}
+                                    {{ <toggle name="enabled" label={link.title} checked={link.is_on} disabled={not may_manage} /> }}
+                                </form>
+                                {% if may_manage %}
+                                    <button class="btn btn-ghost btn-sm btn-icon"
+                                            type="button"
+                                            hx-get="{{ address }}?link={{ link.id }}"
+                                            hx-target="#asked-dialog"
+                                            hx-swap="innerHTML"
+                                            aria-label="{{ text.channel_links_config_tooltip }}"
+                                            title="{{ text.channel_links_config_tooltip }}">
+                                        {{ <icon name="settings" size={16} /> }}
+                                    </button>
+                                    <button class="btn btn-danger btn-sm btn-icon"
+                                            type="submit"
+                                            form="link-deeds"
+                                            formaction="{{ of_link }}/remove"
+                                            data-confirms="{{ link.delete_question }}"
+                                            data-confirms-label="{{ text.common_delete }}"
+                                            data-confirms-tone="danger"
+                                            aria-label="{{ text.common_delete }}"
+                                            title="{{ text.common_delete }}">
+                                        {{ <icon name="trash-2" size={15} /> }}
+                                    </button>
+                                {% endif %}
+                            </div>
+                        </header>
+                        <ul class="link-members">
+                            {% for member in link.members %}
+                                <li>
+                                    {{ <linked_server icon_url={member.icon_url or ""} name={member.server} channel={member.channel} /> }}
+                                    <span title="{{ member.mode }}" aria-label="{{ member.mode }}" role="img">{{ member.arrow }}</span>
+                                    {% if member.traffic %}
+                                        <span class="link-traffic" title="{{ member.traffic.detail }}">{{ member.traffic.text }}</span>
+                                    {% endif %}
+                                    {% if not member.is_on %}{{ <badge label={text.channel_links_member_paused} /> }}{% endif %}
+                                    {% if member.warnings %}
+                                        <span title="{{ member.warnings | join(sep=' ') }}">{{ <badge
+                                            label={text.channel_links_perm_badge}
+                                            tone="warning"
+                                        /> }}</span>
+                                    {% endif %}
+                                </li>
+                            {% endfor %}
+                        </ul>
+                        <div class="link-month">
+                            {% if link.traffic %}
+                                {% if link.traffic.curve %}{{ <sparkline id={link.id} points={link.traffic.curve} fill={false} /> }}{% endif %}
+                                <span>{{ link.traffic.detail }}</span>
+                                {% if link.traffic.failed %}<strong>{{ link.traffic.failed }}</strong>{% endif %}
+                            {% else %}
+                                <span>{{ text.channel_links_stats_empty }}</span>
+                            {% endif %}
+                        </div>
+                        <p class="link-badges">
+                            {% for relay in link.relays %}
+                                {% if relay.is_on and relay.is_told %}{{ <badge label={relay.label} tone="primary" /> }}{% endif %}
+                            {% endfor %}
+                        </p>
+                    </div>
+                    {% </section_card> %}
+                {% endfor %}
+                {% if not linked_channels.links %}
+                    {{ <empty_state title={text.channel_links_empty_title} description={text.channel_links_empty_desc} icon="link" /> }}
+                {% endif %}
+            {% endif %}
+            {% if may_manage %}
+                {{ <action_form id="link-deeds" address={address} only_htmx={true} asks_bot={true} hidden={true} disables="[form='link-deeds']" /> }}
+            {% endif %}
+        </div>
+    {% endif %}
+</div>

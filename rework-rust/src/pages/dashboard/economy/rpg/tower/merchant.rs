@@ -5,7 +5,7 @@ use super::{
     Tower,
     navigation::{Links, reward_parts},
     rules::SHOWN_FLOORS,
-    settings::{Merchant, Settings},
+    settings::Merchant,
 };
 use crate::pages::dashboard::{
     economy::rpg::{Known, figures::Figure},
@@ -23,8 +23,6 @@ const HEALED: (i64, i64) = (5, 100);
 #[derive(Serialize)]
 pub struct MerchantForm {
     parts: Links,
-    writes: String,
-    kept: String,
     goods: [Good; 3],
     potion_heals: [Figure; 1],
     preview: Vec<Preview>,
@@ -49,12 +47,9 @@ struct Preview {
 
 impl MerchantForm {
     pub fn of(tower: &Tower, known: &Known) -> Self {
-        let settings = &tower.settings;
-        let merchant = &settings.merchant;
+        let merchant = &tower.settings.merchant;
         Self {
             parts: reward_parts(MERCHANT, tower, known.address),
-            writes: Settings::writes(known.api),
-            kept: settings.with(|_| {}),
             goods: goods(merchant),
             potion_heals: [Figure::of(
                 "merchant.potionHealPercent",

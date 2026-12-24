@@ -1,0 +1,3 @@
+{# `part`: a `SignalsPart` of `pages/dashboard/staff/wellbeing/mod.rs`: the distress
+   signals still to look at, if any. #}
+{% if part.waiting %}{{ <wb_signals waiting={part.waiting} here={part.here} text={part.text} /> }}{% endif %}

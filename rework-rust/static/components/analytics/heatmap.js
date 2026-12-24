@@ -1,7 +1,11 @@
 // The busy hours: [data-heatmap-switch="change"] shows the change since the
 // period before in place of the period, [data-heatmap-switch="values"] writes
 // the values in the slots.
-for (const heatmap of document.querySelectorAll('[data-heatmap]')) {
+const dressed = new WeakSet();
+
+function dress(heatmap) {
+  if (dressed.has(heatmap)) return;
+  dressed.add(heatmap);
   for (const button of heatmap.querySelectorAll('[data-heatmap-switch]')) {
     button.addEventListener('click', () => {
       const isOn = button.getAttribute('aria-pressed') !== 'true';
@@ -16,3 +20,7 @@ for (const heatmap of document.querySelectorAll('[data-heatmap]')) {
     });
   }
 }
+
+const dressAll = (within) => within.querySelectorAll('[data-heatmap]').forEach(dress);
+dressAll(document);
+document.addEventListener('kotbo:added', ({ target }) => dressAll(target));

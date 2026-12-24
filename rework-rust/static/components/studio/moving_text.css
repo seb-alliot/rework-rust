@@ -1,0 +1,4 @@
+.studio-moving { display: grid; gap: 1rem; }
+@media (min-width: 1024px) { .studio-moving { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.studio-moving__shown { display: flex; align-items: center; justify-content: center; min-height: 10rem; padding: 1rem; border-radius: 0.375rem; background: #313338; }
+.studio-moving__buttons { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.75rem; }

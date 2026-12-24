@@ -208,7 +208,6 @@ pub struct Start<'a> {
     pub channels: Vec<Choice>,
     pub roles: Vec<Choice>,
     pub address: &'a str,
-    pub api: &'a str,
     pub zone: Tz,
 }
 
@@ -236,7 +235,13 @@ impl Studio {
             is_started: saved.is_some_and(|saved| saved.status.has_started()),
             draws_at,
             format: FormatPicture::of(&state, start.saved, start.zone),
-            details: Details::of(saved, start.channels, start.roles, start.api, &close),
+            details: Details::of(
+                saved,
+                start.channels,
+                start.roles,
+                start.address,
+                &start.zone,
+            ),
             close,
         }
     }

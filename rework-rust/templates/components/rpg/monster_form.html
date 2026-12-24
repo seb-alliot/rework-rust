@@ -1,15 +1,11 @@
 {# One creature. `form`: a `Form` of
    `pages/dashboard/economy/rpg/bestiary/form.rs`. #}
-{% component rpg_monster_form(form, text) %}
-<form class="stack"
-      data-writes="{{ form.writes }}"
-      data-body="{{ form.kept }}"
-      data-nulls="winTitleId firstKillItemName firstKillRoleId firstKillTitleId"
-      data-goes-to="{{ form.closes_to }}"
-      data-tells-why
-      data-guards
-      data-live-errors>
-    {% <section_card title={form.title} icon="ghost"> %}
+{% component rpg_monster_form(form, address: string, text, @csrf_token: string) %}
+{% <modal id="edits-monster-form" title={form.title} close_label={text.common_close} size="lg" closes_to={address}> %}
+<div data-feedback="monster-form" hidden></div>
+{% <sent_form name="creature_details" address={form.saves} id="monster-form" checks={true}> %}
+    <input type="hidden" name="kept" value="{{ form.kept }}">
+    {% <section_card> %}
     <div class="stack">
         <div class="rpg-named">
             <div class="field">
@@ -99,7 +95,6 @@
                    type="checkbox"
                    role="switch"
                    name="hasFirstKill"
-                   data-unsent
                    aria-label="{{ text.eco_bestiary_first_kill_title }}"
                    {% if form.has_first_kill %}checked{% endif %}>
             {% </settings_row> %}
@@ -116,7 +111,6 @@
                     {% else %}
                         <input type="hidden"
                                name="firstKillClanPoints"
-                               data-number
                                value="{{ form.first_kill_points }}">
                     {% endif %}
                     <div class="field">
@@ -157,28 +151,27 @@
             {% </section_card> %}
             {% <section_card title={text.eco_bestiary_drops_title} description={text.eco_bestiary_drops_desc} icon="package"> %}
             <div class="stack" data-rows data-most="{{ form.most_loot }}">
+                <input type="hidden" name="drops" value="" data-listed>
                 {% for loot in form.loot %}
-                    {{ <rpg_loot form={form} text={text} item={loot.item} emoji={loot.emoji} chance={loot.chance} bonus={loot.bonus} /> }}
+                    {{ <rpg_loot form={form} text={text} at={loop.index0} item={loot.item} emoji={loot.emoji} chance={loot.chance} bonus={loot.bonus} /> }}
                 {% endfor %}
-                <template>{{ <rpg_loot form={form} text={text} /> }}</template>
                 <p class="field__hint rpg-no-row">{{ text.eco_bestiary_drops_empty }}</p>
-                <p>
-                    <button class="btn btn-secondary btn-sm" type="button" data-adds>
-                        {{ <icon name="plus" size={14} /> }}{{ text.eco_bestiary_drop_add }}
-                    </button>
-                </p>
+                {{ <rpg_adds address={form.adds} label={text.eco_bestiary_drop_add} before="previous .rpg-no-row" /> }}
             </div>
             {% </section_card> %}
-            {{ <rpg_form_end address={form.closes_to} text={text} /> }}
-        </form>
+            {{ <rpg_form_end text={text} /> }}
+        {% </sent_form> %}
+{% </modal> %}
     {% endcomponent rpg_monster_form %}
     {# The emoji is that of the item: `js/pages/dashboard/economy/rpg.js`. #}
-    {% component rpg_loot(form, text, item: string = "", emoji: string = "📦", chance: integer = 25, bonus: integer = 0) %}
-    <fieldset class="rpg-row rpg-row--loot" data-row data-item="drops">
-        <input type="hidden" name="emoji" value="{{ emoji }}">
+    {% component rpg_loot(form, text, at: integer, item: string = "", emoji: string = "📦", chance: integer = 25, bonus: integer = 0) %}
+    {% set start = "drops_" ~ at ~ "_" %}
+    <fieldset class="rpg-row rpg-row--loot" data-row>
+        <input type="hidden" name="drops" value="{{ at }}" data-listed>
+        <input type="hidden" name="{{ start }}emoji" value="{{ emoji }}">
         <div class="field">
             <span class="field__label">{{ text.eco_bestiary_drop_item }}</span>{{ <rpg_item
-                name="itemName"
+                name={start ~ "itemName"}
                 label={text.eco_bestiary_drop_item}
                 empty={text.eco_bestiary_drop_select}
                 items={form.items}
@@ -190,8 +183,7 @@
                 <span class="field__label">{{ text.eco_bestiary_drop_chance }}</span>
                 <input class="input"
                        type="number"
-                       name="chance"
-                       data-percent
+                       name="{{ start }}chance"
                        required
                        min="1"
                        max="100"
@@ -201,8 +193,7 @@
                 <span class="field__label">{{ text.eco_bestiary_drop_bonus }}</span>
                 <input class="input"
                        type="number"
-                       name="coinBonus"
-                       data-number
+                       name="{{ start }}coinBonus"
                        required
                        min="0"
                        max="1000000"

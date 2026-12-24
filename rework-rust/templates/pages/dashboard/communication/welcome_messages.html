@@ -19,6 +19,8 @@
           href='{% static "components/feedback/callout.css" %}'>
     <link rel="stylesheet"
           href='{% static "components/feedback/empty_state.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/feedback/inline_feedback.css" %}'>
     <link rel="stylesheet" href='{% static "components/forms/emojis.css" %}'>
     <link rel="stylesheet" href='{% static "components/forms/field.css" %}'>
     <link rel="stylesheet" href='{% static "components/forms/save_bar.css" %}'>
@@ -32,85 +34,22 @@
           href='{% static "css/pages/dashboard/communication/welcome_messages.css" %}'>
 {% endblock styles %}
 {% block content %}
-    {% set text = welcome.text %}
-    {% set api = "/api/dashboard/guilds/" ~ shell.guild_id %}
-    {% set may_manage = welcome.may_manage %}
-    {{ <page_header title={text.announcements_page_title} description={text.announcements_page_desc} /> }}
-    {% if welcome.is_off %}
-        {{ <module_off title={text.mp_module_off_title} action={text.nav_modules} modules={welcome.modules} /> }}
-    {% else %}
-        <div class="stack welcome">
-            {{ <page_tabs label={text.announcements_page_title} tabs={welcome.tabs} /> }}
-            <section class="welcome-guide">
-                <h2>{{ <icon name="info" size={16} /> }}{{ welcome.guide.title }}</h2>
-                <p>{{ welcome.guide.description }}</p>
-                {% if welcome.guide.words %}
-                    <ul>
-                        {% for word in welcome.guide.words %}
-                            <li>
-                                <code>{{ word.code }}</code> : {{ word.means }}
-                            </li>
-                        {% endfor %}
-                    </ul>
-                {% endif %}
-            </section>
-            {% if welcome.message %}
-                {{ <welcome_message
-                    form={welcome.message}
-                    example={welcome.example}
-                    api={api}
-                    may_manage={may_manage}
-                    text={text}
-                /> }}
-            {% elif welcome.auto_roles %}
-                {{ <welcome_auto_roles
-                    auto={welcome.auto_roles}
-                    api={api}
-                    may_manage={may_manage}
-                    text={text}
-                /> }}
-            {% elif welcome.thread %}
-                {{ <welcome_thread
-                    thread={welcome.thread}
-                    example={welcome.example}
-                    api={api}
-                    may_manage={may_manage}
-                    text={text}
-                /> }}
-                {{ <emojis emojis={welcome.thread.emojis} lang={lang} /> }}
-            {% elif welcome.experiments %}
-                {{ <welcome_experiments
-                    tests={welcome.experiments}
-                    api={api}
-                    text={text}
-                /> }}
-            {% else %}
-                {% <section_card flush={true}> %}
-                {% <empty_state title={text.common_error} icon="alert-triangle"> %}
-                {{ <button label={text.common_retry} href="?" variant="primary" icon="refresh-cw" /> }}
-                {% </empty_state> %}
-                {% </section_card> %}
-            {% endif %}
-        </div>
-    {% endif %}
+    {% include "pages/dashboard/communication/_welcome_messages_content.html" %}
+    {% if not welcome.is_off %}{{ <emojis emojis={welcome.emojis} lang={lang} /> }}{% endif %}
 {% endblock content %}
+{# The tabs change in place: the scripts of them all are there. #}
 {% block scripts %}
-    {% if welcome.message or welcome.auto_roles or welcome.thread %}
+    {% if not welcome.is_off %}
+        <script {% csp %} type="module" src='{% static "components/feedback/page_feedback.js" %}'></script>
         <script {% csp %} type="module" src='{% static "components/forms/search_select.js" %}'></script>
         <script {% csp %} type="module" src='{% static "components/forms/dependent_fields.js" %}'></script>
-    {% endif %}
-    {% if welcome.message %}
-        <script {% csp %} type="module" src='{% static "js/pages/dashboard/communication/welcome_messages/message_form.js" %}'></script>
-    {% elif welcome.auto_roles %}
-        <script {% csp %} type="module" src='{% static "js/pages/dashboard/communication/welcome_messages/auto_roles.js" %}'></script>
-    {% elif welcome.thread %}
         <script {% csp %} type="module" src='{% static "components/forms/repeated_rows.js" %}'></script>
         <script {% csp %} type="module" src='{% static "components/forms/emojis.js" %}'></script>
+        <script {% csp %} type="module" src='{% static "components/layout/modal.js" %}'></script>
+        <script {% csp %} type="module" src='{% static "js/pages/dashboard/communication/welcome_messages/message_form.js" %}'></script>
+        <script {% csp %} type="module" src='{% static "js/pages/dashboard/communication/welcome_messages/auto_roles.js" %}'></script>
         <script {% csp %} type="module" src='{% static "js/pages/dashboard/communication/welcome_messages/thread_forms.js" %}'></script>
         <script {% csp %} type="module" src='{% static "js/pages/dashboard/communication/welcome_messages/thread_menu_preview.js" %}'></script>
-    {% elif welcome.experiments %}
-        <script {% csp %} type="module" src='{% static "components/forms/repeated_rows.js" %}'></script>
-        <script {% csp %} type="module" src='{% static "components/layout/modal.js" %}'></script>
         <script {% csp %} type="module" src='{% static "js/pages/dashboard/communication/welcome_messages/experiments.js" %}'></script>
     {% endif %}
 {% endblock scripts %}

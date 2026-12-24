@@ -24,6 +24,8 @@ model! {
         status: choice [enum(TaskStatus), default: "PENDING"],
         priority: choice [enum(TaskPriority), default: "MEDIUM"],
         due_date: timestamp [nullable],
+        // Length shown in the planning (null = 1 hour).
+        duration_minutes: int [nullable],
 
         // ID du StaffMember assigné
         assignee_id: Pk [required],

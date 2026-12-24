@@ -1,0 +1,41 @@
+{# `news`: a `NewsPage` of `pages/dashboard/communication/news/mod.rs`. What the tabs,
+   the editor and the forms change: alone when htmx asks. #}
+<div id="news"
+     data-page-part
+     hx-target="this"
+     hx-swap="outerHTML show:none">
+    {% set text = news.text %}
+    {% <page_header title={text.news_page_title} description={text.news_page_desc_admin}> %}
+    {% if news.editor %}
+        <a class="btn btn-secondary" hx-boost="true" hx-replace-url="true" href="{{ news.here }}">{{ text.news_back_to_list }}</a>
+    {% elif news.may_edit %}
+        <a class="btn btn-primary" hx-boost="true" hx-replace-url="true" href="{{ news.new_href }}">{{ text.news_create_btn }}</a>
+    {% endif %}
+    {% </page_header> %}
+    <div data-feedback="nw-form nw-deeds nw-link-form nw-link-deeds" hidden></div>
+    {% if news.editor %}
+        {{ <news_editor editor={news.editor} categories={news.categories} here={news.here} text={text} /> }}
+    {% else %}
+        <div class="nw-tabs" hx-boost="true">
+            {{ <page_tabs label={text.news_page_title} tabs={news.tabs} /> }}
+        </div>
+        {% if news.shows_channels %}
+            {{ <news_category_channels linked={news.category_channels} here={news.here} categories={news.categories} text={text} /> }}
+        {% elif news.articles %}
+            {{ <news_articles
+                articles={news.articles}
+                here={news.here}
+                feed={news.feed}
+                public_page={news.public_page}
+                categories={news.categories}
+                new_href={news.new_href}
+                text={text}
+            /> }}
+        {% else %}
+            <section class="section-card nw-failed">
+                <p>{{ text.news_load_error }}</p>
+                <a class="btn btn-secondary btn-sm" href="">{{ text.common_retry }}</a>
+            </section>
+        {% endif %}
+    {% endif %}
+</div>

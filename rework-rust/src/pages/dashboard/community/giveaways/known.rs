@@ -1,5 +1,6 @@
 //! What the scripts of the page work from: the settings as they stand, the
 //! templates, the saved settings, and what the forms offer to pick.
+use chrono_tz::Tz;
 use runique::prelude::serde_json::{Value as Json, json};
 use runique::prelude::*;
 
@@ -16,9 +17,6 @@ use crate::pages::dashboard::shared::{
 pub struct Known {
     /// The settings of the server over those the bot has without them.
     pub config: Json,
-    /// What a server has before it changes any: an answer of the bot is read
-    /// over it.
-    untouched: Json,
     /// The look and the texts of the bot, in the language of the server;
     /// `null` when the bot didn't say.
     pub of_the_bot: Json,
@@ -29,6 +27,8 @@ pub struct Known {
     pub roles: Vec<Choice>,
     pub channels: Vec<Choice>,
     sample: Sample,
+    /// The clock of the server, on which the end of a contest is written.
+    zone: &'static str,
     prizes_to_set: [&'static str; 2],
     /// The names proposed, `{n}` being the first number still free.
     template_name: String,
@@ -107,7 +107,7 @@ fn untouched() -> Json {
 
 /// The answer of the bot over what it has without settings: a key it leaves
 /// out keeps the bot's.
-fn merged(saved: &SavedSettings) -> Json {
+pub fn settings_in(saved: &SavedSettings) -> Json {
     let mut config = untouched();
     let (Some(fields), Some(written)) = (config.as_object_mut(), saved.config.as_object()) else {
         return config;
@@ -133,6 +133,7 @@ pub struct From {
     pub channels: Vec<Choice>,
     pub host: String,
     pub server: String,
+    pub zone: Tz,
 }
 
 impl Known {
@@ -148,8 +149,7 @@ impl Known {
                 .map_or_else(|| text(otherwise), str::to_string)
         };
         Self {
-            config: merged(&saved),
-            untouched: untouched(),
+            config: settings_in(&saved),
             labels: Labels {
                 rewards_title: said("rewardsTitle", "giv_preview_rewards"),
                 coins: said("coins", "giv_preview_coins"),
@@ -192,6 +192,7 @@ impl Known {
                 server: from.server,
                 role: text("giv_preview_role_fallback"),
             },
+            zone: from.zone.name(),
             prizes_to_set: PRIZES_TO_SET,
             template_name: text_with("giv_tpl_name_default", &[("n", "{n}")]),
             settings_name: text_with("giv_cfg_preset_default", &[("n", "{n}")]),
@@ -206,16 +207,9 @@ pub struct Said {
     launch_failed: String,
     template_failed: String,
     settings_failed: String,
-    name_taken: String,
-    saved_not_deleted: String,
     applies: String,
     applies_what: String,
-    applies_label: String,
     applies_backup: String,
-    deletes_saved: String,
-    deletes_saved_what: String,
-    /// The prize a template made from saved settings waits with.
-    prize_to_set: String,
 }
 
 impl Said {
@@ -225,15 +219,9 @@ impl Said {
             launch_failed: text("e8_giveaways_error_create"),
             template_failed: text("giv_tpl_error_save"),
             settings_failed: text("giv_cfg_error_save"),
-            name_taken: text("giv_cfg_preset_error_name"),
-            saved_not_deleted: text("giv_cfg_preset_error_delete"),
             applies: text_with("giv_cfg_preset_confirm_apply_title", &named),
             applies_what: text("giv_cfg_preset_confirm_apply_desc"),
-            applies_label: text("giv_cfg_preset_apply"),
             applies_backup: text_with("giv_cfg_preset_confirm_apply_backup", &named),
-            deletes_saved: text("giv_cfg_preset_confirm_delete_title"),
-            deletes_saved_what: text("giv_cfg_preset_confirm_delete_desc"),
-            prize_to_set: text("giv_tpl_config_prize"),
         }
     }
 }

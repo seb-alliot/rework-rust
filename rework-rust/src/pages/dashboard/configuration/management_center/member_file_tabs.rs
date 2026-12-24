@@ -1,9 +1,9 @@
 //! The tabs of a member's file each role of the staff sees, and their order.
 //! The first rule that names one of someone's roles is theirs.
-use runique::prelude::serde_json::{Value, json};
 use runique::prelude::*;
 
-use super::{Asked, Section};
+use super::{Asked, Section, member_file_writes::sent_to};
+use crate::formulaires::management_center::MemberFileRule;
 use crate::pages::dashboard::shared::{
     form_choices::{self, Choice, SelectOption, keeping},
     member_visit::Visit,
@@ -15,7 +15,7 @@ const ALWAYS_SHOWN: &str = "resume";
 /// The most rules the bot keeps.
 const MOST_RULES: usize = 20;
 /// `?rule=new`
-const NEW: &str = "new";
+pub(super) const NEW: &str = "new";
 
 /// The tabs in their usual order (`MEMBER_CASE_TABS` of the bot): their id, name
 /// and icon.
@@ -40,23 +40,22 @@ const TABS: [(&str, &str, &str); 14] = [
 #[derive(Deserialize)]
 pub struct Layouts {
     /// Only sent to an administrator.
-    rules: Option<Vec<LayoutRule>>,
+    pub(super) rules: Option<Vec<LayoutRule>>,
 }
 
 /// As it is saved too: always with all the others.
 #[derive(Clone, Default, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase")]
-struct LayoutRule {
-    name: String,
-    role_ids: Vec<String>,
+pub(super) struct LayoutRule {
+    pub(super) name: String,
+    pub(super) role_ids: Vec<String>,
     /// The tabs it moves; the others follow in their usual order.
-    tab_order: Vec<String>,
-    hidden_tabs: Vec<String>,
+    pub(super) tab_order: Vec<String>,
+    pub(super) hidden_tabs: Vec<String>,
 }
 
 #[derive(Serialize)]
 pub struct MemberFileTabs {
-    writes: String,
     /// All of them, the new one included, in the order they are tried.
     rules: Vec<RuleRow>,
     opened: Option<Opened>,
@@ -81,19 +80,21 @@ struct RuleRow {
 #[derive(Serialize)]
 struct Move {
     label: String,
-    body: Value,
-    /// The page with the same rule still opened.
-    then: String,
+    /// Where it is sent.
+    address: String,
 }
 
 #[derive(Serialize)]
 struct Opened {
     title: String,
+    /// Where it is saved.
     address: String,
     roles: Vec<Choice>,
     tabs: Vec<Tab>,
-    /// What is left without this rule; `None` for a new one.
-    others: Option<Value>,
+    /// The tabs it moves, as its field holds them.
+    tab_order: String,
+    /// Where it is taken away; `None` for a new one.
+    delete: Option<String>,
 }
 
 #[derive(Serialize)]
@@ -146,38 +147,31 @@ impl MemberFileTabs {
             let last = saved.len().checked_sub(1);
             last.map(|last| asked.unwrap_or(0).min(last))
         };
-        let moved = |label: &str, from: usize, to: Option<usize>| {
-            let to = to.filter(|to| from < saved.len() && *to < saved.len())?;
-            let mut rules = saved.clone();
-            rules.swap(from, to);
+        let moved = |label: &str, change: &str, from: usize, to: Option<usize>| {
+            to.filter(|to| from < saved.len() && *to < saved.len())?;
             Some(Move {
                 label: text_with(label, &[("name", &saved[from].name)]),
-                body: json!({ "rules": rules }),
-                then: address(match opened {
-                    Some(opened) if opened == from => to,
-                    Some(opened) if opened == to => from,
-                    opened => opened.unwrap_or(0),
-                }),
+                address: sent_to(id, change, &opened.unwrap_or(0).to_string(), Some(from)),
             })
         };
 
         Some(Self {
-            writes: format!("PUT /api/dashboard/guilds/{id}/member-case-layout"),
             new_rule: has_room.then(|| Section::FicheMembre.opening(id, &[("rule", NEW)])),
             preview: Preview::of(&rules, opened, &roles, asked),
             opened: opened.map(|at| Opened {
                 title: text_with("mcl_editor_label", &[("name", &rules[at].name)]),
-                address: address(at),
+                address: if is_new {
+                    sent_to(id, "save", NEW, None)
+                } else {
+                    sent_to(id, "save", &at.to_string(), None)
+                },
                 roles: {
                     let given: Vec<_> = rules[at].role_ids.iter().cloned().map(Some).collect();
                     keeping(roles.clone(), &given.iter().collect::<Vec<_>>(), "@")
                 },
                 tabs: tabs_of(Some(&rules[at])),
-                others: (!is_new).then(|| {
-                    let mut others = saved.clone();
-                    others.remove(at);
-                    json!({ "rules": others })
-                }),
+                tab_order: rules[at].tab_order.join(","),
+                delete: (!is_new).then(|| sent_to(id, "delete", &at.to_string(), None)),
             }),
             rules: rules
                 .into_iter()
@@ -193,8 +187,8 @@ impl MemberFileTabs {
                     ),
                     is_opened: opened == Some(at),
                     is_saved: at < saved.len(),
-                    up: moved("mcl_rule_up", at, at.checked_sub(1)),
-                    down: moved("mcl_rule_down", at, Some(at + 1)),
+                    up: moved("mcl_rule_up", "up", at, at.checked_sub(1)),
+                    down: moved("mcl_rule_down", "down", at, Some(at + 1)),
                     rule,
                 })
                 .collect(),
@@ -278,4 +272,44 @@ fn tabs_of(rule: Option<&LayoutRule>) -> Vec<Tab> {
             }
         })
         .collect()
+}
+
+impl LayoutRule {
+    /// What was sent for this rule.
+    pub(super) fn take(&mut self, sent: &MemberFileRule) {
+        self.name = sent.rule_name();
+        self.role_ids = sent.role_ids();
+        self.tab_order = sent.tab_order();
+        let shown = sent.shown_tabs();
+        // What this page doesn't list stays hidden.
+        self.hidden_tabs
+            .retain(|tab| !TABS.iter().any(|(id, ..)| tab == id));
+        let hidden = TABS
+            .iter()
+            .map(|(id, ..)| (*id).to_string())
+            .filter(|tab| tab != ALWAYS_SHOWN && !shown.contains(tab));
+        self.hidden_tabs.extend(hidden);
+        if let Some((tab, goes_up)) = sent.moved_tab() {
+            self.move_tab(&tab, goes_up);
+        }
+    }
+
+    fn move_tab(&mut self, tab: &str, goes_up: bool) {
+        let mut order: Vec<_> = tabs_of(Some(self))
+            .into_iter()
+            .map(|tab| tab.id.to_string())
+            .collect();
+        let Some(from) = order.iter().position(|id| id == tab) else {
+            return;
+        };
+        let to = if goes_up {
+            from.checked_sub(1)
+        } else {
+            Some(from + 1).filter(|to| *to < order.len())
+        };
+        if let Some(to) = to {
+            order.swap(from, to);
+            self.tab_order = order;
+        }
+    }
 }

@@ -1,6 +1,6 @@
 /* Community > Automations (`pages/dashboard/community/workflows.html`): the
    list, its journal and the starting points. */
-.wf-page, .wf-page > .stack { display: flex; flex-direction: column; gap: 1.5rem; }
+.wf-page, .wf-list { display: flex; flex-direction: column; gap: 1.5rem; }
 .wf-quiet { color: var(--on-surface-variant); font-size: 0.75rem; line-height: 1.45; }
 .wf-strong { color: var(--on-surface); font-size: 0.875rem; font-weight: 600; }
 .wf-title { color: var(--on-surface); font-size: 0.875rem; font-weight: 700; }
@@ -11,7 +11,7 @@
 /* The filters. */
 .wf-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem; padding: 1rem; border: 1px solid var(--outline-variant); border-radius: 1rem; background: var(--surface-container-low); }
 .wf-filters { display: flex; gap: 0.25rem; padding: 0.25rem; border: 1px solid var(--outline-variant); border-radius: 0.75rem; background: var(--surface-container); }
-.wf-filter { padding: 0.375rem 0.75rem; border-radius: 0.5rem; color: var(--on-surface-variant); font-size: 0.75rem; font-weight: 500; text-decoration: none; }
+.wf-filter { padding: 0.375rem 0.75rem; border: 0; border-radius: 0.5rem; background: none; color: var(--on-surface-variant); font-family: inherit; font-size: 0.75rem; font-weight: 500; line-height: inherit; cursor: pointer; }
 .wf-filter:hover { color: var(--on-surface); }
 .wf-filter.is-on { background: var(--primary-color); color: var(--on-primary-color); }
 .wf-search { position: relative; display: flex; flex: 0 1 18rem; align-items: center; min-width: min(100%, 16rem); }
@@ -23,6 +23,7 @@
 .wf-none__icon { display: inline-flex; padding: 0.75rem; border-radius: 1rem; background: var(--surface-container-high); color: var(--on-surface-variant); }
 
 /* The automations. */
+.wf-none[hidden], .wf-cards[hidden], .wf-card[hidden] { display: none; }
 .wf-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 26rem), 1fr)); gap: 0.75rem; }
 .wf-card { display: flex; flex-direction: column; gap: 0.75rem; padding: 1rem; border: 1px solid var(--outline-variant); border-radius: 1rem; background: var(--surface-container-low); }
 .wf-card:hover { border-color: color-mix(in srgb, var(--on-surface-variant) 40%, transparent); }
@@ -69,7 +70,7 @@
 .wf-run__resume { color: var(--warning-color); }
 .wf-run__date { margin-left: auto; }
 .wf-run__error { display: -webkit-box; flex-basis: 100%; overflow: hidden; color: var(--error-color); font-size: 0.6875rem; line-height: 1.4; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; }
-.wf-more { width: 100%; padding: 0.5rem 0.75rem; border: 0; border-radius: 0.75rem; background: var(--surface-container-high); color: var(--on-surface-variant); font-size: 0.75rem; font-weight: 500; cursor: pointer; }
+.wf-more { display: block; width: 100%; padding: 0.5rem 0.75rem; border: 0; border-radius: 0.75rem; background: var(--surface-container-high); color: var(--on-surface-variant); font-size: 0.75rem; font-weight: 500; text-align: center; text-decoration: none; cursor: pointer; }
 .wf-more:hover { color: var(--on-surface); }
 
 /* The starting points. */

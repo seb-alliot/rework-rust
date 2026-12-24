@@ -1,13 +1,12 @@
 //! The tower of the clans: open some days a week, each clan climbs it on its own
 //! side, and what they reach pays the clan. The bot keeps what isn't sent.
-use runique::prelude::serde_json::{Value, json};
+use runique::prelude::serde_json::Value;
 use runique::prelude::*;
 
 use super::{
     leaderboards::{Detail, Line, floor, share},
     overview::Tile,
     rules::Way,
-    settings::Change,
 };
 use crate::pages::dashboard::{
     economy::rpg::{Known, figures::Figure},
@@ -135,7 +134,6 @@ struct Awards {
 #[derive(Serialize)]
 pub struct ClanRules {
     is_missing_clans: bool,
-    writes: String,
     name: String,
     channels: Vec<Choice>,
     channel: String,
@@ -149,25 +147,12 @@ pub struct ClanRules {
 #[derive(Serialize)]
 pub struct ClanRewards {
     is_missing_clans: bool,
-    writes: String,
     per_floor: [Figure; 1],
     podium: Vec<Figure>,
     milestones: Vec<Figure>,
 }
 
 impl ClanTower {
-    fn writes(api: &str) -> String {
-        format!("POST {api}/tower/clan")
-    }
-
-    pub fn switch(&self, api: &str) -> Change {
-        Change {
-            writes: Self::writes(api),
-            body: json!({ "enabled": !self.settings.enabled }).to_string(),
-            is_on: self.settings.enabled,
-        }
-    }
-
     /// When it opens, while it is closed.
     fn next(&self, known: &Known) -> String {
         if !self.settings.enabled {
@@ -306,7 +291,6 @@ impl ClanRules {
         let channel = &settings.announce_channel_id;
         Self {
             is_missing_clans: !clan.clans_enabled,
-            writes: ClanTower::writes(known.api),
             name: settings.name.clone(),
             channels: keeping(channels.unwrap_or_default(), &[channel], "#"),
             channel: channel.clone().unwrap_or_default(),
@@ -320,7 +304,7 @@ impl ClanRules {
                 })
                 .collect(),
             hour: [
-                Figure::of("hour", "eco_clan_tower_hour", settings.hour, HOUR)
+                Figure::of("clan.hour", "eco_clan_tower_hour", settings.hour, HOUR)
                     .hinted("eco_clan_tower_attempts_hint"),
             ],
             durations: durations(settings.duration_hours),
@@ -348,14 +332,13 @@ fn durations(picked: i64) -> Vec<SelectOption> {
 }
 
 impl ClanRewards {
-    pub fn of(clan: &ClanTower, known: &Known) -> Self {
+    pub fn of(clan: &ClanTower) -> Self {
         let settings = &clan.settings;
         let ranked = |rank: usize| rank.to_string();
         Self {
             is_missing_clans: !clan.clans_enabled,
-            writes: ClanTower::writes(known.api),
             per_floor: [Figure::of(
-                "pointsPerFloor",
+                "clan.pointsPerFloor",
                 "eco_clan_tower_per_floor",
                 settings.points_per_floor,
                 PER_FLOOR,
@@ -365,7 +348,7 @@ impl ClanRewards {
                 .zip(&settings.podium_points)
                 .map(|(rank, points)| {
                     let label = text_with("eco_clan_tower_podium", &[("rank", &ranked(rank))]);
-                    Figure::labelled("podiumPoints", label, *points, PODIUM)
+                    Figure::labelled("clan.podiumPoints", label, *points, PODIUM)
                 })
                 .collect(),
             milestones: (1..)
@@ -376,7 +359,7 @@ impl ClanRewards {
                         "eco_clan_tower_milestone",
                         &[("rank", &ranked(rank)), ("bonus", &bonus)],
                     );
-                    Figure::labelled("milestones", label, *floors, MILESTONE)
+                    Figure::labelled("clan.milestones", label, *floors, MILESTONE)
                 })
                 .collect(),
         }

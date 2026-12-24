@@ -8,6 +8,8 @@ model! {
     {
         form_id: Pk [required],
         guild_id: text [required],
+        // Guild of the network where the row was created.
+        origin_guild_id: text [nullable],
         // Discord user ID (si soumis via bouton Discord)
         user_id: text [nullable],
         username: text [nullable],

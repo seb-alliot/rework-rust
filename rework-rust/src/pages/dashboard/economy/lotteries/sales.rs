@@ -11,11 +11,9 @@ use super::{
 };
 use crate::common::format::is_discord_id;
 use crate::guild::lotteries::{member_purchases, sales};
-use crate::guild::members::search;
-use crate::pages::dashboard::shared::route_answers::{path_of, path_with, query_in, read_answer};
+use crate::pages::dashboard::shared::route_answers::{path_of, path_with, read_answer};
 use crate::pages::dashboard::shared::{
     charts::{Chart, Kind, Plot, Series},
-    form_choices,
     member_visit::Visit,
     translated_texts::{day_and_time, decimal, number, short_day, text, text_with},
 };
@@ -24,8 +22,6 @@ const COLOR: &str = "var(--series-1)";
 /// Sold over a longer time, the tickets are counted by day.
 const LONGEST_BY_HOUR: TimeDelta = TimeDelta::hours(48);
 const HOURS: usize = 24;
-/// How many members a name can lead to.
-const MOST_FOUND: usize = 8;
 
 /// `/lotteries/{id}/stats`, as the bot answers it.
 #[derive(Deserialize)]
@@ -94,27 +90,11 @@ struct Purchase {
     refunded: bool,
 }
 
-/// `/members/search`, as the bot answers it.
-#[derive(Deserialize)]
-struct Search {
-    members: Vec<Found>,
-}
-
-#[derive(Deserialize)]
-#[serde(rename_all = "camelCase")]
-struct Found {
-    id: String,
-    username: Option<String>,
-    display_name: Option<String>,
-    avatar_url: Option<String>,
-}
-
 /// As `components/lotteries/sales.html` takes it.
 #[derive(Serialize)]
 pub struct SalesPage {
     id: String,
     title: String,
-    close: String,
     /// `None` when it can't be read.
     figures: Option<Figures>,
     lookup: Lookup,
@@ -156,14 +136,11 @@ struct BuyerRow {
     name: String,
     avatar_url: Option<String>,
     detail: String,
-    href: String,
 }
 
-/// What a member bought, or the members a name leads to.
-#[derive(Serialize)]
+/// What a member bought.
+#[derive(Default, Serialize)]
 struct Lookup {
-    asked: String,
-    found: Vec<BuyerRow>,
     sheet: Option<MemberSheet>,
     /// What went wrong, or that there is nothing.
     message: Option<String>,
@@ -188,9 +165,6 @@ pub struct SalesReader<'a> {
     pub visit: &'a Visit,
     pub labels: &'a Labels<'a>,
     pub lottery: &'a Lottery,
-    /// The address of the page, and the one the sales are left for.
-    pub address: &'a str,
-    pub close: String,
     pub zone: Tz,
 }
 
@@ -208,7 +182,6 @@ impl SalesReader<'_> {
             title: self.lottery.title.clone(),
             figures: stats.map(|stats| self.figures(stats)),
             lookup,
-            close: self.close,
         }
     }
 
@@ -250,7 +223,6 @@ impl SalesReader<'_> {
                             "lot_stats_buyer_line",
                             &[("tickets", &number(buyer.tickets)), ("chance", &chance)],
                         ),
-                        href: self.member_address(&buyer.user_id),
                         name: buyer.name.unwrap_or(buyer.user_id),
                         avatar_url: buyer.avatar_url,
                     }
@@ -319,97 +291,37 @@ impl SalesReader<'_> {
         })
     }
 
-    fn member_address(&self, member: &str) -> String {
-        format!(
-            "{}?stats={}&member={member}#member",
-            self.address, self.lottery.id
-        )
-    }
-
-    async fn lookup(&self, asked: &str) -> Lookup {
-        let mut lookup = Lookup {
-            asked: asked.to_owned(),
-            found: Vec::new(),
-            sheet: None,
-            message: None,
-        };
-        if asked.is_empty() {
-            return lookup;
+    async fn lookup(&self, member: &str) -> Lookup {
+        if !is_discord_id(member) {
+            return Lookup::default();
         }
-        if is_discord_id(asked) {
-            match self.sheet(asked).await {
-                Ok(sheet) => lookup.sheet = Some(sheet),
-                Err(message) => lookup.message = Some(text(message)),
-            }
-            return lookup;
-        }
-        let path = format!(
-            "/members/search?q={}&limit={MOST_FOUND}&page=1",
-            urlencoding::encode(asked)
-        );
-        match read_answer::<Search>(async {
-            search::read(
-                self.visit.engine(),
-                self.visit.member.clone(),
-                query_in(&path)?,
-            )
-            .await
-        })
-        .await
-        {
-            None => lookup.message = Some(text("lot_member_error")),
-            Some(search) if search.members.is_empty() => {
-                lookup.message = Some(text("member_search_no_results"));
-            }
-            Some(search) => {
-                let members = search.members.into_iter().take(MOST_FOUND);
-                lookup.found = members.map(|member| self.found(member)).collect();
-            }
-        }
-        lookup
-    }
-
-    fn found(&self, member: Found) -> BuyerRow {
-        let href = self.member_address(&member.id);
-        let username = member.username.unwrap_or_default();
-        BuyerRow {
-            detail: if username.is_empty() {
-                member.id.clone()
-            } else {
-                format!("@{username}")
+        match self.sheet(member).await {
+            Ok(sheet) => Lookup {
+                sheet: Some(sheet),
+                message: None,
             },
-            name: member
-                .display_name
-                .or((!username.is_empty()).then_some(username))
-                .unwrap_or(member.id),
-            avatar_url: member.avatar_url,
-            href,
+            Err(message) => Lookup {
+                sheet: None,
+                message: Some(text(message)),
+            },
         }
     }
 
     /// The name of the message to show when there is nothing to list.
     async fn sheet(&self, id: &str) -> Result<MemberSheet, &'static str> {
-        let ids = [id];
-        let (sheet, names) = tokio::join!(
-            read_answer::<Sheet>(async {
-                let buyer = path_of(json!({
-                    "lottery_id": self.lottery.id,
-                    "user_id": id,
-                }))?;
-                member_purchases::read(self.visit.engine(), self.visit.member.clone(), buyer).await
-            }),
-            form_choices::members(self.visit, &ids),
-        );
-        let sheet = sheet.ok_or("lot_member_error")?;
+        let sheet = read_answer::<Sheet>(async {
+            let buyer = path_of(json!({
+                "lottery_id": self.lottery.id,
+                "user_id": id,
+            }))?;
+            member_purchases::read(self.visit.engine(), self.visit.member.clone(), buyer).await
+        });
+        let sheet = sheet.await.ok_or("lot_member_error")?;
         if sheet.tickets == 0 && sheet.purchases.is_empty() {
             return Err("lot_member_none");
         }
-        let name = names
-            .get(id)
-            .map_or(id, |identity| identity.display_name.as_str());
-        let tickets = text_with("lot_member_tickets", &[("tickets", &number(sheet.tickets))]);
         Ok(MemberSheet {
-            title: format!("{name} · {tickets}"),
+            title: text_with("lot_member_tickets", &[("tickets", &number(sheet.tickets))]),
             purchases: sheet
                 .purchases
                 .iter()

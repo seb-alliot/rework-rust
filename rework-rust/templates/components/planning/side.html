@@ -1,24 +1,24 @@
 {# What is beside the planning: a `Side` of
    `pages/dashboard/staff/planning/side.rs`. #}
-{% component plan_side(side, api: string, text) %}
+{% component plan_side(side, text, @csrf_token: string) %}
 <aside class="plan-side"
        id="plan-side"
        aria-label="{{ text.planning_side_aria }}">
     <p class="plan-drop" data-plan-drop hidden></p>
     {{ <page_tabs label={text.planning_side_aria} tabs={side.tabs} /> }}
     {% if side.day %}
-        {{ <plan_my_day day={side.day} adds={side.adds or ""} api={api} text={text} /> }}
+        {{ <plan_my_day day={side.day} adds={side.adds or ""} text={text} /> }}
     {% else %}
         <section>
             <h3>{{ text.pln_c_todo_title }}</h3>
-            {% if side.adds %}{{ <plan_add_task adds={side.adds} api={api} text={text} /> }}{% endif %}
+            {% if side.adds %}{{ <plan_add_task adds={side.adds} text={text} /> }}{% endif %}
             {% if side.todos %}
                 <ul class="plan-list">
                     {% for todo in side.todos %}
                         <li class="plan-todo-line">
                             <a class="plan-todo layer--task"
                                href="{{ todo.href }}"
-                               data-todo="{{ todo.writes }}"><b>{{ todo.title }}</b><small>{{ todo.priority }}</small></a>
+                               data-todo="{{ todo.sends }}"><b>{{ todo.title }}</b><small>{{ todo.priority }}</small></a>
                             <button class="btn btn-secondary btn-sm" type="button" data-arms>{{ text.pln_m_place }}</button>
                         </li>
                     {% endfor %}
@@ -35,12 +35,18 @@
     {% endif %}
 </aside>
 {% endcomponent plan_side %}
-{# `adds`: what the task already has, in JSON. #}
-{% component plan_add_task(adds: string, api: string, text) %}
+{# `adds`: an `Adds` of `side.rs`. #}
+{% component plan_add_task(adds, text, @csrf_token: string) %}
 <form class="plan-add"
-      data-writes="POST {{ api }}/tasks"
-      data-body="{{ adds }}"
-      data-tells-why>
+      method="post"
+      action="{{ adds.sends }}"
+      hx-post="{{ adds.sends }}"
+      hx-disabled-elt="find button"
+      data-asks-bot>
+    <input type="hidden" name="runique_form" value="task">
+    {% csrf %}
+    <input type="hidden" name="priority" value="MEDIUM">
+    <input type="hidden" name="assigneeId" value="{{ adds.assignee }}">
     <input class="input"
            name="title"
            required
@@ -54,7 +60,7 @@
     </button>
 </form>
 {% endcomponent plan_add_task %}
-{% component plan_my_day(day, adds: string, api: string, text) %}
+{% component plan_my_day(day, adds, text, @csrf_token: string) %}
 <header class="plan-side__day">
     <p>{{ day.title }}</p>
     <button class="btn btn-ghost btn-sm"
@@ -106,7 +112,7 @@
 {% endif %}
 <section>
     <h3>{{ text.planning_my_tasks }}</h3>
-    {% if adds %}{{ <plan_add_task adds={adds} api={api} text={text} /> }}{% endif %}
+    {% if adds %}{{ <plan_add_task adds={adds} text={text} /> }}{% endif %}
     {% if day.tasks %}
         <ul class="plan-list">
             {% for task in day.tasks %}{{ <plan_task task={task} text={text} /> }}{% endfor %}
@@ -127,14 +133,13 @@
 {% component plan_task(task, text) %}
 <li class="plan-task{% if task.is_done %} is-done{% endif %}">
     <button class="plan-task__tick"
-            type="button"
+            type="submit"
+            form="plan-deeds"
+            formaction="{{ task.sends }}"
             role="checkbox"
             aria-checked="{{ task.is_done }}"
             aria-label="{{ task.label }}"
-            title="{{ task.label }}"
-            data-writes="{{ task.writes }}"
-            data-body="{{ task.body }}"
-            data-tells-why>
+            title="{{ task.label }}">
         {% if task.is_done %}{{ <icon name="check" size={12} /> }}{% endif %}
     </button>
     <a href="{{ task.href }}"><b>{{ task.title }}</b>

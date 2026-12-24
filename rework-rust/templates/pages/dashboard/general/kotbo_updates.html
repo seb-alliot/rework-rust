@@ -12,40 +12,5 @@
           href='{% static "components/dashboard/update.css" %}'>
 {% endblock styles %}
 {% block content %}
-    {% set text = updates.text %}
-    {{ <page_header title={text.upd_title} description={text.upd_subtitle} /> }}
-    <div class="stack">
-        {% if updates.channel %}
-            {% <section_card title={text.upd_channel_title} description={text.upd_channel_desc} icon="megaphone"> %}
-            <form class="update__channel"
-                  data-writes="PUT /api/dashboard/guilds/{{ shell.guild_id }}/patch-notes"
-                  data-warns-if="oldFollowKept"
-                  data-warning="{{ text.upd_channel_old_kept }}"
-                  data-warning-tone="error">
-                <select class="input"
-                        name="channelId"
-                        aria-label="{{ text.upd_channel_placeholder }}"
-                        required>
-                    <option value="">{{ text.upd_channel_placeholder }}</option>
-                    {% for option in updates.channel.options %}
-                        <option value="{{ option.id }}"
-                                {% if option.id == updates.channel.picked %}selected{% endif %}>
-                            {{ option.name }}
-                        </option>
-                    {% endfor %}
-                </select>
-                {{ <button label={text.upd_channel_save} kind="submit" variant="primary" /> }}
-            </form>
-            {% </section_card> %}
-        {% endif %}
-        {% if updates.updates %}
-            {% for update in updates.updates %}{{ <update update={update} text={text} guild_id={shell.guild_id} /> }}{% endfor %}
-        {% else %}
-            {% <section_card flush={true}> %}{{ <empty_state
-                title={text.upd_empty_title}
-                description={text.upd_empty_desc}
-                icon="megaphone"
-            /> }}{% </section_card> %}
-        {% endif %}
-    </div>
+    {% include "pages/dashboard/general/_kotbo_updates_content.html" %}
 {% endblock content %}

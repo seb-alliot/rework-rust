@@ -1,0 +1,174 @@
+{# `command_access`: a `CommandAccessPage` of
+   `pages/dashboard/configuration/command_access.rs`. What the filters, the
+   switches and the rules change: alone when htmx asks. #}
+{% set text = command_access.text %}
+{% set may_configure = command_access.may_configure %}
+<div id="command-access"
+     data-page-part
+     hx-target="this"
+     hx-swap="outerHTML show:none">
+{% <page_header title={text.commands_page_title} description={text.commands_page_desc}> %}
+{% if command_access.opened %}
+    <div hx-boost="true">{{ <button label={text.common_back} href={command_access.address} icon="arrow-left" size="sm" /> }}</div>
+{% endif %}
+{% </page_header> %}
+<div class="stack">
+    {% if command_access.opened %}
+        {% set opened = command_access.opened %}
+        {% set rule_form = opened.rule %}
+        {% <section_card> %}
+        <div class="stack">
+            <header class="command-head">
+                <div>
+                    <h2>
+                        <code>/{{ opened.card.name }}</code>
+                        {% if not opened.card.is_on %}{{ <badge label={text.commands_badge_disabled} tone="danger" /> }}{% endif %}
+                    </h2>
+                    <p>{{ opened.card.description }}</p>
+                </div>
+            </header>
+            {% if not opened.card.is_on %}
+                <p class="field__hint">{{ text.commands_disabled_notice }}</p>
+            {% else %}
+                <form method="post"
+                      action="{{ command_access.action }}"
+                      hx-post="{{ command_access.action }}"
+                      hx-disabled-elt="find button[type=submit]"
+                      data-saved="{{ text.commands_saved_toast }}"
+                      data-guards>
+                    {% form.rule_form.runique_form %}
+                    {% form.rule_form.csrf_token %}
+                    <fieldset class="settings-form stack"
+                              {% if not may_configure %}disabled{% endif %}>
+                        <div class="stack">
+                            {% <field
+                                id="id_command_rule-allowed_role_ids"
+                                label={text.commands_roles_allowed}
+                            > %}<div class="bare-fields">{% form.rule_form.allowed_role_ids %}</div>
+                            <p class="field__hint" id="command-roles-help">{{ text.commands_roles_hint }}</p>{% </field> %}
+                            <h3>{{ text.commands_advanced }}</h3>
+                            <div class="field-pair">
+                                {% <field
+                                    id="id_command_rule-allowed_channel_ids"
+                                    label={text.commands_channels_allowed}
+                                > %}<div class="bare-fields">{% form.rule_form.allowed_channel_ids %}</div>{% </field> %}
+                                {% <field
+                                    id="id_command_rule-blocked_role_ids"
+                                    label={text.commands_roles_blocked}
+                                > %}<div class="bare-fields">{% form.rule_form.blocked_role_ids %}</div>{% </field> %}
+                                {% <field
+                                    id="id_command_rule-allowed_user_ids"
+                                    label={text.commands_sec_members ~ " : " ~ text.commands_users_allow_btn}
+                                > %}<div class="bare-fields">{% form.rule_form.allowed_user_ids %}</div>{% </field> %}
+                                {% <field
+                                    id="id_command_rule-blocked_user_ids"
+                                    label={text.commands_sec_members ~ " : " ~ text.commands_users_block_btn}
+                                > %}<div class="bare-fields">{% form.rule_form.blocked_user_ids %}</div>{% </field> %}
+                            </div>
+                        </div>
+                        {% <save_bar label={text.common_save} refused={text.common_reason_no_permission} may_save={may_configure}> %}
+                        {% if opened.card.restrictions %}
+                            <button class="btn btn-danger"
+                                    type="submit"
+                                    name="clears"
+                                    value="true"
+                                    formnovalidate
+                                    data-confirms-label="{{ text.commands_clear_all }}"
+                                    data-confirms-tone="warning"
+                                    data-confirms="{{ text.commands_clear_all }} ?">{{ text.commands_clear_all }}</button>
+                        {% endif %}
+                        {% </save_bar> %}
+                    </fieldset>
+                </form>
+            {% endif %}
+            {% if opened.usages %}
+                <h3>{{ text.commands_tab_structure }}</h3>
+                <ul class="command-usages">
+                    {% for usage in opened.usages %}
+                        <li>
+                            <code>{{ usage.typed }}</code>
+                            {% if usage.description %}<p>{{ usage.description }}</p>{% endif %}
+                        </li>
+                    {% endfor %}
+                </ul>
+            {% endif %}
+        </div>
+        {% </section_card> %}
+    {% elif command_access.commands %}
+        {% set commands = command_access.commands %}
+        <ul class="command-figures">
+            {% for figure in commands.figures %}<li>{{ figure }}</li>{% endfor %}
+        </ul>
+        <p class="field__hint">{{ text.commands_info_discord }}</p>
+        <div hx-boost="true">{{ <filters label={text.commands_page_title} filters={commands.filters} /> }}</div>
+        <form role="search"
+              action="{{ command_access.address }}"
+              hx-get="{{ command_access.address }}"
+              hx-replace-url="true"
+              hx-trigger="submit, input changed delay:300ms from:find input[type=search]"
+              hx-sync="this:replace">
+            <input type="hidden" name="filter" value="{{ commands.filter }}">
+            <input class="input"
+                   id="command-search"
+                   type="search"
+                   name="q"
+                   value="{{ commands.query }}"
+                   placeholder="{{ text.commands_search_ph }}"
+                   aria-label="{{ text.commands_search_ph }}">
+        </form>
+        {% if commands.cards %}
+            {% set switches = commands.switches %}
+            <form method="post"
+                  action="{{ command_access.action }}"
+                  hx-post="{{ command_access.action }}"
+                  hx-disabled-elt="find button[type=submit]"
+                  data-saved="{{ text.commands_saved_toast }}"
+                  data-guards>
+                {% form.switches.runique_form %}
+                {% form.switches.csrf_token %}
+                <fieldset class="settings-form"{% if not may_configure %} disabled{% endif %}>
+                    {% if commands.shown and may_configure %}
+                        <label class="command-all">
+                            <span>{{ commands.shown }}</span>
+                            <input class="toggle"
+                                   type="checkbox"
+                                   role="switch"
+                                   data-checks-all
+                                   aria-label="{{ text.commands_bulk_enable }} / {{ text.commands_bulk_disable }}">
+                        </label>
+                    {% endif %}
+                    <ul class="command-list">
+                        {% for command in commands.cards %}
+                            <li>
+                                <div>
+                                    <h2>
+                                        <a href="{{ command_access.address }}?command={{ command.name }}"
+                                           hx-get="{{ command_access.address }}?command={{ command.name }}"
+                                           hx-push-url="true"
+                                           hx-swap="outerHTML show:window:top"><code>/{{ command.name }}</code></a>
+                                        {% if command.restrictions %}{{ <badge label={command.restrictions ~ ""} tone="success" icon="lock" /> }}{% endif %}
+                                    </h2>
+                                    <p>{{ command.description }}</p>
+                                </div>
+                                <input type="hidden" name="shown" value="{{ command.name }}">
+                                <input class="toggle"
+                                       type="checkbox"
+                                       role="switch"
+                                       name="on"
+                                       value="{{ command.name }}"
+                                       aria-label="{{ command.switch_label }}"
+                                       {% if command.is_on %}checked{% endif %}>
+                            </li>
+                        {% endfor %}
+                    </ul>
+                    {{ <save_bar label={text.common_save} refused={text.common_reason_no_permission} may_save={may_configure} /> }}
+                </fieldset>
+            </form>
+        {% else %}
+            {% <section_card flush={true}> %}{{ <empty_state title={text.commands_no_results} icon="search" /> }}{% </section_card> %}
+        {% endif %}
+    {% else %}
+        {% <section_card flush={true}> %}{{ <empty_state title={text.common_error_occurred} icon="terminal" /> }}{% </section_card> %}
+    {% endif %}
+</div>
+</div>

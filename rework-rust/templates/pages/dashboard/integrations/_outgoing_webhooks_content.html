@@ -1,0 +1,273 @@
+{# `webhooks`: a `WebhooksPage` of `pages/dashboard/integrations/outgoing_webhooks/mod.rs`.
+   Alone when htmx asks. #}
+<div id="outgoing-webhooks"
+     data-page-part
+     hx-target="this"
+     hx-swap="outerHTML show:none">
+    {% set text = webhooks.text %}
+    {% set address = webhooks.address %}
+    {% set may_add = webhooks.may_manage and not webhooks.open %}
+    {% <page_header title={text.nav_outgoing_webhooks} description={text.owh_page_desc}> %}
+    {% if may_add and webhooks.full %}
+        <button class="btn btn-primary"
+                type="button"
+                disabled
+                title="{{ webhooks.full }}">{{ <icon name="plus" size={15} /> }}{{ text.owh_add }}</button>
+    {% elif may_add %}
+        <button class="btn btn-primary"
+                type="button"
+                hx-get="{{ address }}?new=1"
+                hx-target="#asked-dialog"
+                hx-swap="innerHTML">{{ <icon name="plus" size={15} /> }}{{ text.owh_add }}</button>
+    {% endif %}
+    {% </page_header> %}
+    <div class="stack">
+        {% if not webhooks.may_manage %}
+            {% <section_card flush={true}> %}{{ <empty_state title={text.common_reason_no_permission} icon="lock" /> }}{% </section_card> %}
+        {% elif webhooks.is_missing %}
+            {% <section_card flush={true}> %}{% <empty_state
+                title={text.owh_not_found}
+                description={text.owh_not_found_desc}
+                icon="alert-circle"
+            > %}
+            <a class="btn btn-secondary btn-sm"
+               href="{{ address }}"
+               hx-get="{{ address }}"
+               hx-push-url="true">{{ <icon name="arrow-left" size={15} /> }}{{ text.owh_back }}</a>
+            {% </empty_state> %}{% </section_card> %}
+        {% elif webhooks.open %}
+            {% set hook = webhooks.open %}
+            <div>
+                <a class="btn btn-ghost btn-sm"
+                   href="{{ address }}"
+                   hx-get="{{ address }}"
+                   hx-push-url="true">{{ <icon name="arrow-left" size={15} /> }}{{ text.owh_back }}</a>
+            </div>
+            {% <section_card> %}
+            <div class="hook-head">
+                <div>
+                    <h2>
+                        {{ hook.row.name }} {{ <badge label={hook.row.state} tone={hook.row.tone} /> }}
+                    </h2>
+                    <p class="hook-url">
+                        <b>{{ hook.row.host }}</b>{{ hook.row.path }}
+                    </p>
+                    <p>{{ hook.about }}</p>
+                </div>
+                <div class="hook-head__actions">
+                    <form method="post"
+                          action="{{ hook.deeds }}/switch{{ hook.kept }}"
+                          hx-post="{{ hook.deeds }}/switch{{ hook.kept }}"
+                          data-submits-on-change>
+                        <input type="hidden" name="runique_form" value="webhook_switch">
+                        {% csrf %}
+                        <label class="hook-switch">
+                            {{ <toggle name="enabled" label={text.owh_toggle_label} checked={hook.enabled} /> }}
+                            {% if hook.enabled %}{{ text.owh_enabled }}{% else %}{{ text.owh_disabled }}{% endif %}
+                        </label>
+                    </form>
+                    <button class="btn btn-secondary btn-sm"
+                            type="submit"
+                            form="hook-deeds"
+                            formaction="{{ hook.deeds }}/test{{ hook.kept }}"
+                            {% if not hook.enabled %}disabled title="{{ text.owh_reason_paused }}"{% endif %}>
+                        {{ <icon name="send" size={14} /> }}{{ text.owh_test }}
+                    </button>
+                    <button class="btn btn-secondary btn-sm"
+                            type="button"
+                            hx-get="{{ hook.edit }}"
+                            hx-target="#asked-dialog"
+                            hx-swap="innerHTML">{{ <icon name="pencil" size={15} /> }}{{ text.owh_edit }}</button>
+                    <button class="btn btn-danger btn-sm btn-icon"
+                            type="submit"
+                            form="hook-deeds"
+                            formaction="{{ hook.deeds }}/remove"
+                            data-confirms="{{ hook.delete_question }}"
+                            data-confirms-tone="danger"
+                            aria-label="{{ text.common_delete }}"
+                            title="{{ text.common_delete }}">
+                        {{ <icon name="trash-2" size={14} /> }}
+                    </button>
+                </div>
+            </div>
+            {% </section_card> %}
+            {{ <action_form id="hook-deeds" address={address} only_htmx={true} hidden={true} disables="[form='hook-deeds']:not([disabled])" /> }}
+            {{ <action_form id="hook-secret" address={address} only_htmx={true} hidden={true} target="#asked-dialog" swap="innerHTML" disables="[form='hook-secret']" /> }}
+            {% if hook.cut %}
+                {% <callout level="danger" title={text.owh_cut_title} text={hook.cut ~ " " ~ text.owh_cut_hint}> %}
+                <form method="post"
+                      action="{{ hook.deeds }}/switch{{ hook.kept }}"
+                      hx-post="{{ hook.deeds }}/switch{{ hook.kept }}">
+                    <input type="hidden" name="runique_form" value="webhook_switch">
+                    <input type="hidden" name="enabled" value="on">
+                    {% csrf %}
+                    {{ <button label={text.owh_reactivate} kind="submit" size="sm" /> }}
+                </form>
+                {% </callout> %}
+            {% elif hook.failing %}
+                {{ <callout level="warning" title={hook.failing.title} text={hook.failing.hint} /> }}
+            {% endif %}
+            <dl class="hook-figures">
+                <div>
+                    <dt>{{ text.owh_kpi_success_rate }}</dt>
+                    <dd>
+                        {{ hook.row.success }}<small>{{ hook.last_day }}</small>
+                    </dd>
+                </div>
+                <div>
+                    <dt>{{ text.owh_kpi_last_delivery }}</dt>
+                    <dd>
+                        {{ hook.last_delivery }}<small>{{ hook.last_answer }}</small>
+                    </dd>
+                </div>
+                <div>
+                    <dt>{{ text.owh_kpi_pending }}</dt>
+                    <dd>
+                        {{ hook.pending }}<small>{{ hook.pending_hint }}</small>
+                    </dd>
+                </div>
+            </dl>
+            <div class="hook-columns">
+                <div class="stack">
+                    {% <section_card title={text.owh_secret_title} description={text.owh_secret_desc} icon="lock"> %}
+                    <div class="stack">
+                            <code>whsec_••••••••••••••••</code>
+                            <div class="hook-buttons">
+                                <button class="btn btn-secondary btn-sm"
+                                        type="submit"
+                                        form="hook-secret"
+                                        formaction="{{ hook.deeds }}/secret{{ hook.kept }}">
+                                    {{ <icon name="eye" size={14} /> }}{{ text.owh_reveal }}
+                                </button>
+                                <button class="btn btn-ghost btn-sm"
+                                        type="submit"
+                                        form="hook-secret"
+                                        formaction="{{ hook.deeds }}/secret/rotate{{ hook.kept }}"
+                                        data-confirms-label="{{ text.owh_rotate_confirm }}"
+                                        data-confirms-tone="warning"
+                                        data-confirms="{{ hook.rotate_question }}">
+                                    {{ <icon name="refresh-cw" size={14} /> }}{{ text.owh_rotate }}
+                                </button>
+                            </div>
+                    </div>
+                    {% </section_card> %}
+                    {% <section_card title={text.owh_subscribed_title} icon="zap"> %}
+                    {% if hook.hears_all %}
+                        <p class="hook-heard">{{ text.owh_events_all_future }}</p>
+                    {% else %}
+                        <ul class="hook-heard">
+                            {% for event in hook.events %}
+                                <li>
+                                    <code>{{ event }}</code>
+                                </li>
+                            {% endfor %}
+                        </ul>
+                    {% endif %}
+                    {% </section_card> %}
+                </div>
+                {% set refresh -%}
+                    <a class="btn btn-ghost btn-sm btn-icon"
+                       href="{{ hook.address }}"
+                       hx-get="{{ hook.address }}"
+                       hx-push-url="true"
+                       aria-label="{{ text.owh_refresh }}">{{ <icon name="refresh-cw" size={15} /> }}</a>
+                {%- endset %}
+                {% <section_card title={text.owh_log_title} description={hook.log_hint} actions={refresh} flush={true}> %}
+                <div class="hook-filters" hx-boost="true">
+                    {{ <filters label={text.owh_filter_label} filters={hook.filters} /> }}
+                </div>
+                {% set log = hook.log %}
+                {% if not log.lines %}
+                    {% <empty_state title={text.owh_log_empty} description={text.owh_log_empty_desc}> %}
+                    {% if hook.enabled %}
+                        <button class="btn btn-primary btn-sm"
+                                type="submit"
+                                form="hook-deeds"
+                                formaction="{{ hook.deeds }}/test{{ hook.kept }}">
+                            {{ <icon name="send" size={14} /> }}{{ text.owh_test }}
+                        </button>
+                    {% endif %}
+                    {% </empty_state> %}
+                {% else %}
+                    <ul class="hook-rows">
+                        {% include "pages/dashboard/integrations/_webhook_deliveries.html" %}
+                    </ul>
+                {% endif %}
+                {% </section_card> %}
+            </div>
+        {% else %}
+            {% if webhooks.list %}
+                {% <section_card title={text.owh_list_title} description={webhooks.count} flush={true}> %}
+                <ul class="hook-rows" hx-boost="true" hx-swap="outerHTML show:window:top">
+                    {% for hook in webhooks.list %}
+                        <li>
+                            <a href="{{ hook.href }}"><span class="hook-rows__name"><b>{{ hook.name }}</b><span class="hook-url">{{ hook.host }}{{ hook.path }}</span></span><small><span>{{ hook.events }}</span><span title="{{ text.owh_kpi_success_rate }}">{{ hook.success }}</span></small>{{ <badge
+                                label={hook.state}
+                                tone={hook.tone}
+                            /> }}</a>
+                        </li>
+                    {% endfor %}
+                </ul>
+                {% </section_card> %}
+            {% else %}
+                {% <section_card flush={true}> %}{% <empty_state
+                    title={text.owh_empty_title}
+                    description={text.owh_empty_desc}
+                    icon="send"
+                > %}
+                <button class="btn btn-primary btn-sm"
+                        type="button"
+                        hx-get="{{ address }}?new=1"
+                        hx-target="#asked-dialog"
+                        hx-swap="innerHTML">{{ <icon name="plus" size={15} /> }}{{ text.owh_add }}</button>
+                {% </empty_state> %}{% </section_card> %}
+            {% endif %}
+            <div class="hook-help">
+                {% <section_card title={text.owh_howto_title} description={text.owh_howto_desc} icon="shield"> %}
+                <div class="stack">
+                    <dl class="hook-headers">
+                        <dt>Kotbo-Signature</dt>
+                        <dd>
+                            {{ text.owh_header_signature }}
+                        </dd>
+                        <dt>Kotbo-Event</dt>
+                        <dd>
+                            {{ text.owh_header_event }}
+                        </dd>
+                        <dt>Kotbo-Event-Id</dt>
+                        <dd>
+                            {{ text.owh_header_event_id }}
+                        </dd>
+                        <dt>Kotbo-Delivery</dt>
+                        <dd>
+                            {{ text.owh_header_delivery }}
+                        </dd>
+                    </dl>
+                    <pre class="hook-code" id="signature-check">{{ webhooks.signature_check }}</pre>
+                    <div>
+                        <button class="btn btn-ghost btn-sm"
+                                type="button"
+                                data-copies="signature-check"
+                                data-copied="{{ text.owh_copied }}">{{ text.owh_copy_snippet }}</button>
+                    </div>
+                </div>
+                {% </section_card> %}
+                {% <section_card title={text.owh_retry_title} icon="refresh-cw"> %}
+                <ul class="hook-rules">
+                    <li>{{ text.owh_retry_rule_2xx }}</li>
+                    <li>{{ webhooks.schedule }}</li>
+                    <li>{{ text.owh_retry_rule_cut }}</li>
+                    <li>{{ text.owh_retry_rule_dedupe }}</li>
+                    <li>{{ text.owh_retry_rule_privacy }}</li>
+                </ul>
+                {% </section_card> %}
+            </div>
+        {% endif %}
+    </div>
+</div>
+{% if webhooks.window %}
+    {% set window = webhooks.window %}
+    <div id="asked-dialog" hx-swap-oob="true">{% include "pages/dashboard/integrations/_webhook_window.html" %}</div>
+{% elif webhooks.closes_window %}
+    <div id="asked-dialog" hx-swap-oob="true"></div>
+{% endif %}

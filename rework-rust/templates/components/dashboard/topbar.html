@@ -44,12 +44,7 @@
        aria-label="{{ shell.text.wr_nav }}"
        data-wrapped-link
        hidden><span data-wrapped-mark="30"></span></a>
-    <a class="btn btn-ghost btn-sm btn-icon topbar__inbox"
-       href="{{ shell.inbox.href }}"
-       aria-label="{{ shell.inbox.label }}">
-        {{ <icon name="bell" size={17} /> }}
-        {% if shell.inbox.count %}<span class="topbar__unread" aria-hidden="true">{{ shell.inbox.count }}</span>{% endif %}
-    </a>
+    {{ <topbar_inbox inbox={shell.inbox} /> }}
     <button class="topbar__pill"
             type="button"
             popovertarget="account-menu"

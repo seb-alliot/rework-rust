@@ -8,7 +8,10 @@ use runique::axum::{
 };
 
 use super::files;
-use crate::{bot::relay::forward_to_bot_at, settings::SETTINGS};
+use crate::{
+    bot::relay::{forward_page_to_bot_at, forward_to_bot_at},
+    settings::SETTINGS,
+};
 
 /// The host the website is served under: the bot only serves those of a
 /// dashboard it knows.
@@ -59,7 +62,7 @@ pub fn bot_path_of(uri: &Uri) -> Option<String> {
 /// The bot's page at `target`, under this host.
 pub async fn serve_bot_page(mut request: Request, target: &str) -> Response {
     mark_as_website_request(request.headers_mut());
-    forward_to_bot_at(request, target).await
+    forward_page_to_bot_at(request, target).await
 }
 
 pub fn is_preview_crawler(headers: &HeaderMap) -> bool {

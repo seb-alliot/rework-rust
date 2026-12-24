@@ -4,7 +4,6 @@
 use chrono::{DateTime, Utc};
 use chrono_tz::Tz;
 use runique::prelude::Serialize;
-use runique::prelude::serde_json::json;
 
 use super::saved::{Comment, PageSummary, Rights, SiteState};
 use crate::pages::dashboard::shared::{
@@ -58,8 +57,6 @@ struct PageList {
     rows: Vec<Row>,
     /// The wiki pages a new one can go under.
     parents: Vec<Parent>,
-    /// Where a new page is edited: `{page.id}` is read in the bot's answer.
-    edits_new: String,
 }
 
 #[derive(Serialize)]
@@ -73,7 +70,7 @@ struct Row {
     visibility: Visibility,
     status: Status,
     edits: String,
-    /// The list of its siblings once it went up, or down, as the bot takes it;
+    /// The ids of its siblings, in the order they have once it went up, or down;
     /// `None` at the edge, in the blog and in a search.
     up: Option<String>,
     down: Option<String>,
@@ -290,7 +287,6 @@ fn page_list(state: &SiteState, kind: &'static str, here: &str, asked: &Asked) -
         } else {
             Vec::new()
         },
-        edits_new: link_to(asked.guild_id, "/site/edit/{page.id}"),
     }
 }
 
@@ -324,7 +320,7 @@ fn walk<'a>(
     }
 }
 
-/// The body of `POST …/pages/reorder` that swaps `page` with its neighbour
+/// What `POST …/pages/reorder` takes to swap `page` with its neighbour
 /// among its siblings: all the pages, or those of the same parent in the wiki.
 fn moved_among(
     pages: &[&PageSummary],
@@ -344,7 +340,7 @@ fn moved_among(
         .filter(|target| *target < siblings.len())?;
     siblings.swap(at, target);
     let ids: Vec<&str> = siblings.iter().map(|each| each.id.as_str()).collect();
-    Some(json!({ "kind": kind, "ids": ids }).to_string())
+    Some(ids.join(","))
 }
 
 fn said_of(page: &PageSummary, zone: &Tz) -> String {

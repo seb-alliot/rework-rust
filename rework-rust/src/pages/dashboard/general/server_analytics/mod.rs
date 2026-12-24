@@ -56,13 +56,15 @@ mod traffic;
 mod website;
 mod weekly;
 mod words;
+pub mod writes;
+
+use std::pin::Pin;
 
 use runique::{
-    axum::{
-        extract::rejection::{PathRejection, QueryRejection},
-        response::Redirect,
-    },
+    axum::{extract::rejection::PathRejection, http::Uri},
+    http::request::Request as Page,
     prelude::*,
+    serde::de::DeserializeOwned,
 };
 
 use self::{
@@ -73,7 +75,7 @@ use self::{
     compare::Compare,
     concentration::Concentration,
     content::ContentView,
-    filters::{Asked, FilterPanels, Options, Settings},
+    filters::{FilterPanels, Options, Settings},
     heatmap::Heatmap,
     overview::{Ask, Overview},
     reaction_roles::ReactionRoles,
@@ -87,10 +89,11 @@ use self::{
 use crate::pages::dashboard::{
     layout::page_frame,
     shared::{
+        htmx_forms::{is_from_htmx, leaving_for},
         measures::PageTab,
-        member_visit::Visit,
+        member_visit::{Visit, render_page},
         page_links::link_to,
-        route_answers::read_answer,
+        route_answers::{query_in, read_answer},
         shown_members::MemberFiles,
         translated_texts::{Texts, text, text_with, texts},
     },
@@ -101,6 +104,8 @@ use crate::{
 };
 
 const TEMPLATE: &str = "pages/dashboard/general/server_analytics.html";
+/// Its content alone.
+const PART: &str = "pages/dashboard/general/_server_analytics_content.html";
 const PATH: &str = "/analytics";
 /// The page as the paid offers have it, filled with made-up figures.
 const EXAMPLE: &str = "https://kotbo.fr/demo/analytics";
@@ -172,8 +177,8 @@ struct AnalyticsPage {
     /// The dialog of the export, which the free plan doesn't have either.
     export: Option<export::Export>,
     moderation_advanced: Option<moderation_advanced::ModerationAdvanced>,
-    /// Where the page writes, and the server for the live panel.
-    api: String,
+    /// The address of the page, under which it writes, and the server for the live panel.
+    here: String,
     guild_id: String,
     text: Texts,
 }
@@ -216,36 +221,61 @@ struct Locked {
     offers: String,
 }
 
-/// Each view reads its own settings from the address, an extractor apiece.
-#[allow(clippy::too_many_arguments)]
+/// What the address asks, for one of the views: each reads its own settings there.
+fn asked_in<T: DeserializeOwned + Default>(address: &str) -> T {
+    query_in(address)
+        .map(|Query(asked)| asked)
+        .unwrap_or_default()
+}
+
+/// `/analytics` and `/analytics/{tab}`
 pub async fn analytics(
     Extension(engine): Extension<AEngine>,
     place: Result<Path<Address>, PathRejection>,
-    asked: Result<Query<Asked>, QueryRejection>,
-    comparing: Result<Query<weekly::Asked>, QueryRejection>,
-    segments: Result<Query<compare::Asked>, QueryRejection>,
-    shown: Result<Query<content::Asked>, QueryRejection>,
-    sorted: Result<Query<channels::Asked>, QueryRejection>,
-    listed: Result<Query<lifecycle::Asked>, QueryRejection>,
-    silent: Result<Query<ghosts::Asked>, QueryRejection>,
-    stopped: Result<Query<moderation::Asked>, QueryRejection>,
+    uri: Uri,
     visit: Visit,
+    request: Page,
 ) -> Result<Response, Failure> {
     let Ok(Path(Address { tab })) = place else {
         return Ok(StatusCode::NOT_FOUND.into_response());
     };
     if let Some((_, page)) = MOVED_TO_PAGE.iter().find(|(old, _)| *old == tab) {
-        return Ok(Redirect::to(&link_to(visit.guild_id(), page)).into_response());
+        return Ok(leaving_for(&request, &link_to(visit.guild_id(), page)));
     }
-    let Query(asked) = asked.unwrap_or_default();
-    let Some((shell, state)) = page_frame::load(&engine, &visit.member, PATH).await? else {
+    show(&engine, &visit, request, &tab, &uri.to_string()).await
+}
+
+/// The view `tab`, as `address` asks for it: the page, or its content alone for htmx. On
+/// the heap: the reads of all the views make a large future.
+fn show<'a>(
+    engine: &'a AEngine,
+    visit: &'a Visit,
+    request: Page,
+    tab: &'a str,
+    address: &'a str,
+) -> Pin<Box<dyn Future<Output = Result<Response, Failure>> + Send + 'a>> {
+    Box::pin(draw(engine, visit, request, tab, address))
+}
+
+async fn draw(
+    engine: &AEngine,
+    visit: &Visit,
+    request: Page,
+    tab: &str,
+    address: &str,
+) -> Result<Response, Failure> {
+    let Some((shell, state)) = page_frame::load(engine, &visit.member, PATH).await? else {
         return Ok(StatusCode::NOT_FOUND.into_response());
     };
     let is_free = state.plan == FREE;
     let is_locked = |view: &str| is_free && !FREE_VIEWS.contains(&view);
-    let settings = Settings::of(asked, visit.guild_id(), is_free.then_some(FREE_DAYS));
-    let zone = visit.timezone(&engine).await?;
-    let (section, asked_view) = sections::find(&tab);
+    let settings = Settings::of(
+        asked_in(address),
+        visit.guild_id(),
+        is_free.then_some(FREE_DAYS),
+    );
+    let zone = visit.timezone(engine).await?;
+    let (section, asked_view) = sections::find(tab);
     let open: Vec<_> = section
         .views
         .iter()
@@ -267,6 +297,7 @@ pub async fn analytics(
             .await
             .unwrap_or_default();
     let api = format!("/api/dashboard/guilds/{}", visit.guild_id());
+    let here = link_to(visit.guild_id(), PATH);
     let mut page = AnalyticsPage {
         bar: Bar::of(&settings, section, &is_locked, visit.guild_id()),
         panels: FilterPanels::of(&settings, current_id, &options, &zone),
@@ -346,22 +377,23 @@ pub async fn analytics(
         questions: None,
         export: None,
         moderation_advanced: None,
-        api: api.clone(),
+        here: here.clone(),
         guild_id: visit.guild_id().to_string(),
         text: texts(TEXTS),
     };
     let ask = Ask {
-        visit: &visit,
+        visit,
         settings: &settings,
         zone: &zone,
         api,
+        here,
         may_delete_any: visit.member.access.can_manage_settings(),
     };
     if !is_free {
         page.saved_views = Some(saved_views::load(&ask, current_id).await);
         page.export = Some(export::load(&ask, section, current_id));
     }
-    let members = MemberFiles::of(&visit, &state);
+    let members = MemberFiles::of(visit, &state);
     page.questions = Some(questions::load(&ask, &members));
     match page.current {
         Some("overview") => {
@@ -386,7 +418,7 @@ pub async fn analytics(
             page.is_unavailable = page.heatmap.is_none();
         }
         Some("weekly") => {
-            let Query(comparing) = comparing.unwrap_or_default();
+            let comparing: weekly::Asked = asked_in(address);
             page.weekly = Some(weekly::load(&ask, &comparing).await);
         }
         Some("commands") => {
@@ -394,7 +426,7 @@ pub async fn analytics(
             page.is_unavailable = page.commands.is_none();
         }
         Some("compare") => {
-            let Query(segments) = segments.unwrap_or_default();
+            let segments: compare::Asked = asked_in(address);
             page.compare = Some(compare::load(&ask, &segments, &options).await);
         }
         Some("pulse") => {
@@ -402,13 +434,13 @@ pub async fn analytics(
             page.is_unavailable = page.pulse.is_none();
         }
         Some(view @ ("content" | "emojis" | "stickers" | "gifs" | "sites" | "formatting")) => {
-            let Query(shown) = shown.unwrap_or_default();
+            let shown: content::Asked = asked_in(address);
             page.content = content::load(&ask, view, &shown).await;
             page.is_unavailable = page.content.is_none();
         }
         Some("words") => page.words = Some(words::load(&ask).await),
         Some("channels") => {
-            let Query(sorted) = sorted.unwrap_or_default();
+            let sorted: channels::Asked = asked_in(address);
             page.channels = channels::load(&ask, &sorted).await;
             page.is_unavailable = page.channels.is_none();
         }
@@ -417,7 +449,7 @@ pub async fn analytics(
             page.is_unavailable = page.responses.is_none();
         }
         Some("channel-health") => {
-            let Query(sorted) = sorted.unwrap_or_default();
+            let sorted: channels::Asked = asked_in(address);
             page.health = channel_health::load(&ask, &sorted).await;
             page.is_unavailable = page.health.is_none();
         }
@@ -430,7 +462,7 @@ pub async fn analytics(
             page.is_unavailable = page.engagement.is_none();
         }
         Some("lifecycle") => {
-            let Query(listed) = listed.unwrap_or_default();
+            let listed: lifecycle::Asked = asked_in(address);
             page.lifecycle = lifecycle::load(&ask, &listed, &members).await;
             page.is_unavailable = page.lifecycle.is_none();
         }
@@ -450,7 +482,7 @@ pub async fn analytics(
             page.is_unavailable = page.boosts.is_none();
         }
         Some("ghosts") => {
-            let Query(silent) = silent.unwrap_or_default();
+            let silent: ghosts::Asked = asked_in(address);
             page.ghosts = ghosts::load(&ask, &silent, &members).await;
             page.is_unavailable = page.ghosts.is_none();
         }
@@ -468,7 +500,7 @@ pub async fn analytics(
             page.is_unavailable = page.churn.is_none();
         }
         Some("moderation") => {
-            let Query(stopped) = stopped.unwrap_or_default();
+            let stopped: moderation::Asked = asked_in(address);
             page.moderation = moderation::load(&ask, &stopped, &members, is_free).await;
             page.is_unavailable = page.moderation.is_none();
         }
@@ -490,7 +522,7 @@ pub async fn analytics(
         }
         Some("website") => {
             // The site counts over its own days, read as the AutoMod's are.
-            let Query(own) = stopped.unwrap_or_default();
+            let own: moderation::Asked = asked_in(address);
             page.website = website::load(&ask, &own.days).await;
             page.is_unavailable = page.website.is_none();
         }
@@ -512,7 +544,12 @@ pub async fn analytics(
         }
         _ => {}
     }
-    Ok(visit.show(TEMPLATE, &shell, "analytics", &page).await)
+    let (template, shell) = if is_from_htmx(&request.headers) {
+        (PART, None)
+    } else {
+        (TEMPLATE, Some(&shell))
+    };
+    Ok(render_page(request, template, shell, "analytics", &page))
 }
 
 impl Bar {

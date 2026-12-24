@@ -22,7 +22,7 @@ function nearest(steps, amount) {
   return steps.reduce((best, step, index) => (gap(step) < gap(steps[best]) ? index : best), 0);
 }
 
-for (const range of document.querySelectorAll('[data-amount-range]')) {
+function dress(range) {
   const steps = stepsBetween(Number(range.dataset.least), Number(range.dataset.most));
   const last = steps.length - 1;
   const handles = [...range.querySelectorAll('input')];
@@ -78,3 +78,9 @@ for (const range of document.querySelectorAll('[data-amount-range]')) {
   range.hidden = false;
   draw();
 }
+
+// One already dressed isn't hidden any more.
+const dressAll = (within) => within.querySelectorAll('[data-amount-range][hidden]').forEach(dress);
+dressAll(document);
+// A part drawn again by the server.
+document.addEventListener('kotbo:added', ({ target }) => dressAll(target));

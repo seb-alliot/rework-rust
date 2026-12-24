@@ -1,7 +1,7 @@
 {# The staff file. `file`: a `StaffOverview` of
    `pages/dashboard/general/profile/staff_overview.rs`. `profile.js` opens the
-   resignation's form and refuses an empty note. #}
-{% component profile_staff_overview(file, text) %}
+   resignation's form and refuses an empty note. `here`: the address of the page. #}
+{% component profile_staff_overview(file, text, here: string, @csrf_token: string) %}
 <div class="pf-stack">
     {{ <profile_figures figures={file.figures} /> }}
     {% if file.restriction %}
@@ -153,6 +153,13 @@
         {% endif %}
         {% if file.notes %}
             {% <section_card title={text.pf_manager_notes}> %}
+            {{ <action_form
+                id="pf-note-deeds"
+                address={here}
+                only_htmx={true}
+                disables="[form=pf-note-deeds]"
+                hidden={true}
+            /> }}
             <ul class="pf-lines pf-notes">
                 {% for note in file.notes.lines %}
                     <li class="pf-note">
@@ -166,10 +173,10 @@
                             <p class="pf-quiet">{{ note.said }}</p>
                         </div>
                         <button class="btn btn-ghost btn-sm"
-                                type="button"
-                                data-writes="{{ note.deletes }}"
+                                type="submit"
+                                form="pf-note-deeds"
+                                formaction="{{ here }}/notes/{{ file.notes.about }}/{{ note.id }}/delete?on={{ file.server }}"
                                 data-undo="{{ text.pf_note_deleted }}"
-                                data-tells-why
                                 title="{{ text.pf_delete_note_q }}"
                                 aria-label="{{ text.pf_delete_note_q }}">
                             {{ <icon name="trash" size={15} /> }}
@@ -181,9 +188,14 @@
             </ul>
             <form class="pf-note-form"
                   id="pf-note-form"
-                  data-writes="{{ file.notes.writes }}"
-                  data-says="{{ text.pf_note_added }}"
-                  data-tells-why>
+                  method="post"
+                  action="{{ here }}/notes/{{ file.notes.about }}/add?on={{ file.server }}"
+                  hx-post="{{ here }}/notes/{{ file.notes.about }}/add?on={{ file.server }}"
+                  hx-disabled-elt="find button[type=submit]"
+                  data-needs="content"
+                  data-asks-bot>
+                <input type="hidden" name="runique_form" value="manager_note">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
                 <select class="input"
                         name="category"
                         aria-label="{{ text.pf_manager_notes }}">
@@ -222,10 +234,15 @@
                 </button>
                 <form class="pf-resign"
                       id="pf-resign"
-                      data-writes="{{ leaving.writes }}"
-                      data-says="{{ text.pf_resignation_submitted }}"
-                      data-tells-why
+                      method="post"
+                      action="{{ here }}/resignation/send?on={{ file.server }}"
+                      hx-post="{{ here }}/resignation/send?on={{ file.server }}"
+                      hx-disabled-elt="find button[type=submit]"
+                      data-needs="reason"
+                      data-asks-bot
                       hidden>
+                    <input type="hidden" name="runique_form" value="resignation">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
                     <label class="field__label" for="resignation-reason">{{ text.pf_resignation_reason }}</label>
                     <textarea class="input"
                               id="resignation-reason"

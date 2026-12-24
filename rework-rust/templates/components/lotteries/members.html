@@ -1,16 +1,12 @@
 {# A member and what they did, the `BuyerRow`s of
-   `pages/dashboard/economy/lotteries/sales.rs`: a link when they have an `href`.
+   `pages/dashboard/economy/lotteries/sales.rs`.
    With `is_ranked`, their place comes first. #}
 {% component lottery_members(members, is_ranked: bool = false) %}
 <ol class="lottery-lines">
     {% for member in members %}
         <li>
             {% if is_ranked %}<b class="lottery-lines__rank">{{ loop.index }}</b>{% endif %}
-            {% if member.href %}
-                <a href="{{ member.href }}">{{ <user name={member.name} avatar_url={member.avatar_url or ""} size="sm" /> }}</a>
-            {% else %}
-                {{ <user name={member.name} avatar_url={member.avatar_url or ""} size="sm" /> }}
-            {% endif %}
+            {{ <user name={member.name} avatar_url={member.avatar_url or ""} size="sm" /> }}
             <small>{{ member.detail }}</small>
         </li>
     {% endfor %}

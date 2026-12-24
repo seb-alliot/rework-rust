@@ -80,6 +80,7 @@ struct Card {
     owners: Vec<Holder>,
     /// Empty when everyone has it.
     players: Vec<Choice>,
+    /// Where a player is given it.
     grants: String,
     edit: String,
     delete: String,
@@ -96,7 +97,7 @@ struct Holder {
 #[derive(Serialize)]
 struct Form {
     title: String,
-    writes: String,
+    saves: String,
     kept: String,
     name: String,
     /// `{count} / 24…`: the page's script counts.
@@ -180,7 +181,7 @@ impl TitlesTab {
 
 impl Card {
     fn of(title: &Title, players: &[Player], known: &Known) -> Self {
-        let address = format!("{}/titles/{}", known.api, title.id);
+        let address = format!("{}/titles/{}", known.home, title.id);
         let has_it = |player: &&Player| {
             title
                 .owners
@@ -202,7 +203,7 @@ impl Card {
                 .iter()
                 .map(|owner| Holder {
                     name: owner.display_name.clone(),
-                    revokes: format!("DELETE {address}/owners/{}", owner.user_id),
+                    revokes: format!("{address}/owners/{}/revoke", owner.user_id),
                     question: text_with(
                         "eco_title_revoke_confirm",
                         &[("name", &title.name), ("player", &owner.display_name)],
@@ -221,9 +222,9 @@ impl Card {
                         .clone(),
                 })
                 .collect(),
-            grants: format!("POST {address}/owners"),
+            grants: format!("{address}/owners"),
             edit: format!("{}?edit={}", known.address, title.id),
-            delete: format!("DELETE {address}"),
+            delete: format!("{address}/delete"),
             question: text_with("eco_title_delete_confirm", &[("name", &title.name)]),
         }
     }
@@ -265,7 +266,7 @@ impl Form {
             } else {
                 "eco_title_modal_create"
             }),
-            writes: format!("POST {}/titles", known.api),
+            saves: format!("{}/titles/save", known.home),
             kept: edited
                 .map_or_else(|| json!({}), |title| json!({ "id": title.id }))
                 .to_string(),

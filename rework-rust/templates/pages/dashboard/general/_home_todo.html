@@ -1,0 +1,9 @@
+{# What there is to do, which its menus change. `home`: a `HomePage`, or a `TodoPart`, of
+   `pages/dashboard/general/home/mod.rs`. #}
+<div class="home__todo" id="home-todo">
+    {% <section_card title={home.text.home_todo_title} icon="list-checks"> %}
+    {{ <todo_list todo={home.todo} text={home.text} /> }}
+    {% </section_card> %}
+    {% if home.todo and home.todo.setup %}{{ <setup_card setup={home.todo.setup} text={home.text} /> }}{% endif %}
+</div>
+{% if home.is_part %}<p id="home-summary" hx-swap-oob="true">{{ home.summary }}</p>{% endif %}

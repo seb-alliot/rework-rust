@@ -8,7 +8,7 @@ pub mod structural_changes;
 use runique::prelude::serde_json::{Value, json};
 use runique::{prelude::*, utils::aliases::ADb};
 
-use self::event_types::EVENT_TYPES;
+pub use self::event_types::EVENT_TYPES;
 use crate::{
     common::{
         db::{now, read_column},

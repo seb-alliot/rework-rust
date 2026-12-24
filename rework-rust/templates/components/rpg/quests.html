@@ -3,7 +3,7 @@
 {% component rpg_quests(quests, currency, address: string, may_manage: bool, text) %}
 {% set actions -%}
     {% if may_manage %}
-        {{ <button label={text.eco_quest_create} href={address ~ "?new=1"} variant="primary" size="sm" icon="plus" /> }}
+        <div hx-boost="true">{{ <button label={text.eco_quest_create} href={address ~ "?new=1"} variant="primary" size="sm" icon="plus" /> }}</div>
     {% endif %}
 {%- endset %}
 {% <section_card title={text.eco_quests_title} description={text.eco_quests_desc} icon="list-checks" actions={actions}> %}
@@ -45,13 +45,14 @@
                 </ul>
                 {% if quest.ends %}<small>{{ quest.ends }}</small>{% endif %}
                 {% if may_manage %}
-                    <footer>
+                    <footer hx-boost="true">
                         {{ <button label={text.eco_bestiary_btn_customize} href={quest.edit} variant="ghost" size="sm" icon="edit-3" /> }}
                         <button class="btn btn-ghost btn-sm btn-icon"
-                                type="button"
-                                data-writes="{{ quest.delete }}"
+                                type="submit"
+                                form="rpg-action"
+                                formaction="{{ quest.delete }}"
                                 data-confirms="{{ quest.question }}"
-                                data-tells-why
+                                data-confirms-tone="danger"
                                 aria-label="{{ text.eco_btn_delete }}"
                                 title="{{ text.eco_btn_delete }}">
                             {{ <icon name="trash-2" size={15} /> }}
@@ -64,15 +65,12 @@
 </div>
 {% </section_card> %}
 {% endcomponent rpg_quests %}
-{% component rpg_quest_form(form, address: string, text) %}
-<form class="stack"
-      data-writes="{{ form.writes }}"
-      data-body="{{ form.kept }}"
-      data-goes-to="{{ address }}"
-      data-tells-why
-      data-guards
-      data-live-errors>
-    {% <section_card title={form.title} icon="list-checks"> %}
+{% component rpg_quest_form(form, address: string, text, @csrf_token: string) %}
+{% <modal id="edits-quest-form" title={form.title} close_label={text.common_close} size="lg" closes_to={address}> %}
+<div data-feedback="quest-form" hidden></div>
+{% <sent_form name="game_quest_details" address={form.saves} id="quest-form" checks={true}> %}
+    <input type="hidden" name="kept" value="{{ form.kept }}">
+    {% <section_card> %}
     <div class="stack">
         <div class="rpg-named">
             <div class="field">
@@ -214,6 +212,7 @@
                       data-when="scope"
                       data-is="MEMBER"
                       {% if form.is_team %}hidden disabled{% endif %}>
+                <input type="hidden" name="shown" value="repeatable">
                 {% <settings_row label={text.eco_quest_repeatable_title}> %}{{ <toggle
                     name="repeatable"
                     label={text.eco_quest_repeatable_title}
@@ -242,6 +241,7 @@
             /> }}{% </settings_row> %}
         </div>
         {% </section_card> %}
-        {{ <rpg_form_end address={address} text={text} /> }}
-    </form>
+        {{ <rpg_form_end text={text} /> }}
+    {% </sent_form> %}
+{% </modal> %}
 {% endcomponent rpg_quest_form %}

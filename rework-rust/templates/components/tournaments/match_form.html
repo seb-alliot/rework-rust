@@ -1,27 +1,28 @@
 {# The dialog of a match, opened with the page. `form`: a `MatchForm` of
    `community/tournaments/match_form.rs`. #}
-{% component tournament_match_form(form, text) %}
+{% component tournament_match_form(form, text, @csrf_token: string) %}
 {% <modal id="match-form" title={form.title} description={form.subtitle} close_label={text.common_close} closes_to={form.close}> %}
 <div class="stack">
     {% if form.note %}<p class="tournament-quiet">{{ form.note }}</p>{% endif %}
     {% if form.duel %}
-        {{ <tournament_duel_sides sides={form.duel} withdrawn_label={text.trn_withdrawn} goes_to={form.close} /> }}
+        {{ <tournament_duel_sides sides={form.duel} withdrawn_label={text.trn_withdrawn} /> }}
     {% endif %}
     {% if form.lobby %}
         <form id="lobby-places"
               class="tournament-lobby-form"
-              data-writes="PUT {{ form.results }}"
-              data-lists="places"
-              data-goes-to="{{ form.close }}"
-              data-refuses="{{ text.trn_result_places_invalid }}"
-              data-tells-why>
+              method="post"
+              action="{{ form.results }}/places"
+              hx-post="{{ form.results }}/places"
+              data-asks-bot
+              data-refuses="{{ text.trn_result_places_invalid }}">
+            <input type="hidden" name="runique_form" value="tournament_places">
+            {% csrf %}
             {% for place in form.lobby %}
                 <div class="tournament-side">
                     {{ <tournament_entrant who={place.who} withdrawn_label={text.trn_withdrawn} /> }}
                     <select class="input"
                             id="{{ place.id }}"
                             name="places"
-                            data-number
                             aria-label="{{ place.label }}">
                         {% for option in place.options %}
                             <option value="{{ option.value }}"{% if option.picked %} selected{% endif %}>{{ option.label }}</option>
@@ -33,17 +34,19 @@
         </form>
     {% endif %}
     <form class="tournament-schedule"
-          data-writes="PUT {{ form.schedule }}"
-          data-instants="startsAt"
-          data-nulls="startsAt"
-          data-goes-to="{{ form.close }}"
-          data-tells-why>
+          method="post"
+          action="{{ form.schedule }}"
+          hx-post="{{ form.schedule }}"
+          hx-disabled-elt="find button[type=submit]"
+          data-asks-bot>
+        <input type="hidden" name="runique_form" value="tournament_schedule">
+        {% csrf %}
         {% <field id="match-time" label={text.trn_schedule_time}> %}
         <input class="input"
                id="match-time"
                name="startsAt"
                type="datetime-local"
-               {% if form.starts_at %}data-instant="{{ form.starts_at }}"{% endif %}>
+               value="{{ form.starts_at }}">
         {% </field> %}
         {% <field id="match-place" label={text.trn_schedule_place}> %}
         <input class="input"
@@ -59,10 +62,9 @@
     <div class="form-buttons">
         {% if form.may_clear %}
             <button class="btn btn-ghost tournament-first"
-                    type="button"
-                    data-writes="DELETE {{ form.results }}"
-                    data-goes-to="{{ form.close }}"
-                    data-tells-why>
+                    type="submit"
+                    form="tournament-deeds"
+                    formaction="{{ form.results }}/clear">
                 {{ <icon name="rotate-ccw" size={15} /> }}{{ text.trn_result_clear }}
             </button>
         {% endif %}

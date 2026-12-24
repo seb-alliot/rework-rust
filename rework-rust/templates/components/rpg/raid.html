@@ -1,8 +1,8 @@
 {# The boss of the week. `raid`: a `RaidTab` of
    `pages/dashboard/economy/rpg/raid/mod.rs`. #}
-{% component rpg_raid(raid, address: string, api: string, may_manage: bool, text) %}
+{% component rpg_raid(raid, address: string, may_manage: bool, text, @csrf_token: string) %}
 <div class="stack">
-    {{ <rpg_raid_settings form={raid.settings} api={api} may_manage={may_manage} text={text} /> }}
+    {{ <rpg_raid_settings form={raid.settings} may_manage={may_manage} text={text} /> }}
     {% if raid.live %}
         {% <section_card
             title={raid.live.title}
@@ -49,17 +49,12 @@
     {% endif %}
     {% set actions -%}
         {% if may_manage %}
-            {{ <button label={text.eco_raid_boss_create} href={address ~ "?new=1"} variant="primary" size="sm" icon="plus" /> }}
+            <div hx-boost="true">{{ <button label={text.eco_raid_boss_create} href={address ~ "?new=1"} variant="primary" size="sm" icon="plus" /> }}</div>
             <button class="btn btn-ghost btn-sm"
-                    type="button"
+                    type="submit"
+                    form="rpg-action"
                     title="{{ text.eco_raid_restore_hint }}"
-                    data-writes="{{ raid.restores }}"
-                    data-says-if="!restored"
-                    data-says="{{ text.eco_raid_restore_none }}"
-                    data-warns-if="restored"
-                    data-warning="{{ text.eco_raid_toast_restored }}"
-                    data-warning-tone="success"
-                    data-tells-why>
+                    formaction="{{ raid.restores }}">
                 {{ <icon name="refresh-cw" size={15} /> }}{{ text.eco_raid_restore }}
             </button>
         {% endif %}
@@ -98,13 +93,14 @@
                     {% endif %}
                 </section>
                 {% if may_manage %}
-                    <footer>
+                    <footer hx-boost="true">
                         {{ <button label={text.eco_bestiary_btn_customize} href={boss.edit} variant="ghost" size="sm" icon="edit-3" /> }}
                         <button class="btn btn-ghost btn-sm btn-icon"
-                                type="button"
-                                data-writes="{{ boss.delete }}"
+                                type="submit"
+                                form="rpg-action"
+                                formaction="{{ boss.delete }}"
                                 data-confirms="{{ boss.question }}"
-                                data-tells-why
+                                data-confirms-tone="danger"
                                 aria-label="{{ text.eco_btn_delete }}"
                                 title="{{ text.eco_btn_delete }}">
                             {{ <icon name="trash-2" size={15} /> }}
@@ -138,13 +134,8 @@
 {% endcomponent rpg_raid_teams %}
 {# `form`: a `SettingsForm` of `pages/dashboard/economy/rpg/raid/settings.rs`. A raid
    that is on needs teams, and a place to be fought in. #}
-{% component rpg_raid_settings(form, api: string, may_manage: bool, text) %}
-<form class="stack"
-      data-writes="PATCH {{ api }}/config"
-      data-tells-why
-      data-guards
-      data-live-errors
-      data-raid-form>
+{% component rpg_raid_settings(form, may_manage: bool, text, @csrf_token: string) %}
+{% <sent_form name="raid_rules" address={form.saves} id="raid-form" guards={true} keeps="yes" checks={true}> %}
     <fieldset class="settings-form stack"
               {% if not may_manage %}disabled{% endif %}>
         {% <section_card title={text.eco_raid_title} description={text.eco_raid_desc} icon="crown"> %}
@@ -186,6 +177,7 @@
                       {% if not form.is_on %}disabled{% endif %}>
                 {% <section_card title={text.eco_raid_window_title} icon="clock"> %}
                 <div class="stack">
+                    <input type="hidden" name="shown" value="raidAutoSchedule">
                     {% <settings_row
                         label={text.eco_raid_auto_title}
                         description={text.eco_raid_auto_desc}
@@ -199,13 +191,13 @@
                               data-is=""
                               {% if form.is_auto %}hidden disabled{% endif %}>
                         <button class="btn btn-primary btn-sm"
-                                type="button"
+                                type="submit"
+                                form="rpg-action"
                                 data-raid-start
-                                data-writes="{{ form.start.writes }}"
+                                formaction="{{ form.start.address }}"
                                 data-confirms-label="{{ text.eco_raid_start }}"
                                 data-confirms-tone="warning"
                                 data-confirms="{{ form.start.question }}"
-                                data-tells-why
                                 {% if not form.start.is_ready %}disabled{% endif %}>
                             {{ <icon name="sparkles" size={15} /> }}{{ form.start.label }}
                         </button>
@@ -328,21 +320,17 @@
                 {% </section_card> %}
             </fieldset>
         </fieldset>
-        {{ <save_bar label={text.eco_btn_save} refused={text.common_reason_no_permission} may_save={may_manage} /> }}
-    </form>
+        {{ <edits_bar may_save={may_manage} text={text} /> }}
+    {% </sent_form> %}
 {% endcomponent rpg_raid_settings %}
 {# `form`: a `Form` of `pages/dashboard/economy/rpg/raid/boss.rs`. The spells are sent in
    the order they are shown: the page's script puts the picked ones first. #}
-{% component rpg_raid_boss_form(form, address: string, text) %}
-<form class="stack"
-      data-writes="{{ form.writes }}"
-      data-body="{{ form.kept }}"
-      data-lists="spellIds"
-      data-goes-to="{{ address }}"
-      data-tells-why
-      data-guards
-      data-live-errors>
-    {% <section_card title={form.title} icon="crown"> %}
+{% component rpg_raid_boss_form(form, address: string, text, @csrf_token: string) %}
+{% <modal id="edits-boss-form" title={form.title} close_label={text.common_close} size="lg" closes_to={address}> %}
+<div data-feedback="boss-form" hidden></div>
+{% <sent_form name="raid_boss_details" address={form.saves} id="boss-form" checks={true}> %}
+    <input type="hidden" name="kept" value="{{ form.kept }}">
+    {% <section_card> %}
     <div class="stack">
         <div class="rpg-named">
             <div class="field">
@@ -392,6 +380,7 @@
                 {% endfor %}
             </div>
             {% </section_card> %}
-            {{ <rpg_form_end address={address} text={text} /> }}
-        </form>
+            {{ <rpg_form_end text={text} /> }}
+        {% </sent_form> %}
+{% </modal> %}
     {% endcomponent rpg_raid_boss_form %}

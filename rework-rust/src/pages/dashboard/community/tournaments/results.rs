@@ -51,14 +51,15 @@ pub struct DuelSide {
 struct Win {
     label: String,
     aria_label: String,
-    writes: String,
-    body: String,
+    /// Where it is sent, and what: `2-1`.
+    sends: String,
+    score: String,
     is_picked: bool,
 }
 
-/// Each possible score is a button. `api`: that of the tournament, `None` when
-/// it only shows.
-pub fn duel_sides(played: &Match, painter: &Painter, api: Option<&str>) -> Vec<DuelSide> {
+/// Each possible score is a button. `address`: where what changes the tournament
+/// is sent, `None` when it only shows.
+pub fn duel_sides(played: &Match, painter: &Painter, address: Option<&str>) -> Vec<DuelSide> {
     let tbd = text("trn_tbd");
     let need = played.need();
     played
@@ -68,7 +69,7 @@ pub fn duel_sides(played: &Match, painter: &Painter, api: Option<&str>) -> Vec<D
         .enumerate()
         .map(|(side, slot)| {
             let who = painter.label(slot.as_ref(), &tbd);
-            let wins = api.map_or_else(Vec::new, |api| {
+            let wins = address.map_or_else(Vec::new, |address| {
                 (0..need)
                     .map(|lost| {
                         let scores = if side == 0 {
@@ -87,8 +88,8 @@ pub fn duel_sides(played: &Match, painter: &Painter, api: Option<&str>) -> Vec<D
                             } else {
                                 score
                             },
-                            writes: format!("PUT {api}/results/{}", played.path()),
-                            body: format!(r#"{{"scores": [{}, {}]}}"#, scores[0], scores[1]),
+                            sends: format!("{address}/results/{}/score", played.path()),
+                            score: format!("{}-{}", scores[0], scores[1]),
                             is_picked: played.scores.as_deref() == Some(&scores[..]),
                         }
                     })
@@ -104,7 +105,7 @@ impl PlayTab {
     pub fn of(
         board: &Board,
         painter: &Painter,
-        api: Option<String>,
+        address: Option<String>,
         recent: Option<Option<HistoryRows>>,
     ) -> Self {
         let matches = board
@@ -120,7 +121,7 @@ impl PlayTab {
                     &[("number", &played.number.to_string())],
                 ),
                 duel: (played.kind == MatchKind::Duel)
-                    .then(|| duel_sides(played, painter, api.as_deref())),
+                    .then(|| duel_sides(played, painter, address.as_deref())),
                 players: played
                     .slots
                     .iter()
@@ -174,8 +175,8 @@ struct Entry {
 }
 
 impl HistoryRows {
-    /// `api`: that of the tournament.
-    pub fn of(history: History, entrants: &[Registered], api: &str, zone: Tz) -> Self {
+    /// `address`: where what changes the tournament is sent.
+    pub fn of(history: History, entrants: &[Registered], address: &str, zone: Tz) -> Self {
         let names: HashMap<_, _> = entrants
             .iter()
             .map(|entrant| (entrant.id.as_str(), entrant.name.as_str()))
@@ -194,7 +195,7 @@ impl HistoryRows {
                     undo: (last == Some(index)).then(|| {
                         Write::new(
                             text("trn_history_undo"),
-                            format!("POST {api}/history/{}/undo", change.id),
+                            format!("{address}/history/{}/undo", change.id),
                         )
                     }),
                 })

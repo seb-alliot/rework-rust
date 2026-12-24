@@ -1,8 +1,11 @@
 //! `/dashboard/{guild_id}/security/sanctions/{tab}`, as `security/Sanctions.svelte`:
 //! the sanctions given and their reports, the settings and the scales, the
 //! appeals of the sanctioned, what Discord's own AutoMod stopped, and, out of
-//! the tabs, the permissions waiting for an administrator's approval.
+//! the tabs, the permissions waiting for an administrator's approval. `writes.rs`
+//! says what is written from the lists, `appeal_writes.rs` from the appeals and
+//! the approvals.
 mod admin_approval;
+mod appeal_writes;
 mod appeals;
 pub(in crate::pages) mod dossier;
 mod history;
@@ -12,8 +15,19 @@ pub(in crate::pages) mod saved;
 mod settings;
 mod texts;
 mod trash;
+mod writes;
 
-use runique::{axum::extract::rejection::PathRejection, prelude::*};
+use runique::{
+    axum::extract::rejection::PathRejection, http::request::Request as Page, prelude::*,
+};
+
+pub use self::{
+    appeal_writes::{allow_again, decide_appeal, decide_approval, decide_item},
+    writes::{
+        change_picked, change_report, create_report, import, remove, restore, save_settings,
+        switch_ban_notice, update_report,
+    },
+};
 
 use self::{
     admin_approval::Approvals,
@@ -24,14 +38,18 @@ use self::{
     settings::Settings,
     trash::Trash,
 };
+use super::answers::blank;
 use crate::common::response::Failure;
+use crate::discord::server;
+use crate::formulaires::security::CardSettings;
 use crate::pages::dashboard::shared::route_answers::read_state;
 use crate::pages::dashboard::{
     layout::page_frame,
     moderation::discord_logs::automod_triggers::{self, AutomodTriggers},
     shared::{
+        htmx_forms::is_from_htmx,
         measures::CountedTab,
-        member_visit::Visit,
+        member_visit::{Visit, render_page},
         page_links::link_to,
         role_rights::RoleRights,
         shown_members::MemberFiles,
@@ -40,6 +58,8 @@ use crate::pages::dashboard::{
 };
 
 const TEMPLATE: &str = "pages/dashboard/security/sanctions.html";
+/// All of it but its styles and its scripts: its header changes with the tab.
+const PARTS: &str = "pages/dashboard/security/_sanctions.html";
 const PATH: &str = "/security/sanctions";
 const MODULE: &str = "sanctions";
 
@@ -55,6 +75,22 @@ const TABS: [(&str, &str, &str); 4] = [
 /// Out of the tabs: reached from the filters and the old `/admin-lock`.
 const ADMIN_APPROVAL: &str = "admin-approval";
 
+/// The tab `name`, the first one for any other name.
+fn tab_named(name: &str) -> &'static str {
+    let mut tabs = TABS.iter().map(|(tab, ..)| *tab).chain([ADMIN_APPROVAL]);
+    tabs.find(|tab| *tab == name).unwrap_or(TABS[0].0)
+}
+
+/// The address of `tab`, without its query.
+fn address_of(tab: &str, guild_id: &str) -> String {
+    let page = link_to(guild_id, PATH);
+    if tab == TABS[0].0 {
+        page
+    } else {
+        format!("{page}/{tab}")
+    }
+}
+
 #[derive(Deserialize)]
 pub struct InPath {
     tab: Option<String>,
@@ -63,11 +99,18 @@ pub struct InPath {
 /// What `pages/dashboard/security/sanctions.html` shows.
 #[derive(Serialize)]
 struct SanctionsPage {
+    guild_id: String,
+    /// The name of the server, for the title of the page htmx puts in place.
+    server: Option<String>,
     is_off: bool,
     modules: String,
     tabs: Vec<CountedTab>,
     tab: &'static str,
+    /// The page, where its buttons are sent.
+    page: String,
+    /// The address of the tab, without its query, and that query.
     here: String,
+    query: String,
     may_moderate: bool,
     is_admin: bool,
     history: Option<History>,
@@ -86,37 +129,47 @@ pub async fn sanctions(
     in_path: Result<Path<InPath>, PathRejection>,
     Query(asked): Query<Vec<(String, String)>>,
     visit: Visit,
+    request: Page,
 ) -> Result<Response, Failure> {
-    let asked = Asked(asked);
-    let asked_tab = in_path
-        .ok()
-        .and_then(|Path(InPath { tab })| tab)
-        .unwrap_or_default();
-    let Some((shell, state)) = page_frame::load(&engine, &visit.member, PATH).await? else {
+    let tab = in_path.ok().and_then(|Path(InPath { tab })| tab);
+    let tab = tab_named(&tab.unwrap_or_default());
+    show(&engine, &visit, request, tab, Asked(asked)).await
+}
+
+/// The page, or its parts for htmx.
+async fn show(
+    engine: &AEngine,
+    visit: &Visit,
+    mut request: Page,
+    tab: &'static str,
+    asked: Asked,
+) -> Result<Response, Failure> {
+    let Some((shell, state)) = page_frame::load(engine, &visit.member, PATH).await? else {
         return Ok(StatusCode::NOT_FOUND.into_response());
     };
     let access = visit.member.access;
     let may_configure = access.can_manage_settings() || state.may_configure("settings");
-    let tab = if asked_tab == ADMIN_APPROVAL {
-        ADMIN_APPROVAL
-    } else {
-        TABS.iter()
-            .map(|(tab, ..)| *tab)
-            .find(|tab| *tab == asked_tab && (*tab != "settings" || may_configure))
-            .unwrap_or("sanctions")
+    let tab = match tab {
+        "settings" if !may_configure => TABS[0].0,
+        tab => tab,
     };
+    let is_part = is_from_htmx(&request.headers);
     let id = visit.guild_id();
     let page_address = link_to(id, PATH);
-    let here = if tab == "sanctions" {
-        page_address.clone()
-    } else {
-        format!("{page_address}/{tab}")
-    };
+    let here = address_of(tab, id);
     let api = format!("/api/dashboard/guilds/{id}");
-    let members = MemberFiles::of(&visit, &state);
+    let members = MemberFiles::of(visit, &state);
     let may_moderate = access.can_manage_settings() || state.may_moderate(MODULE);
     let is_admin = access.can_manage_settings();
+    let server = if is_part {
+        let server = server::server(id).await.ok();
+        server.and_then(|server| Some(server.as_ref().as_ref()?.name.clone()))
+    } else {
+        None
+    };
     let mut page = SanctionsPage {
+        guild_id: id.to_string(),
+        server,
         // Each part has the switch of its module, as each Svelte page had.
         is_off: state.is_off(match tab {
             "appeals" => "ban_appeals",
@@ -130,17 +183,15 @@ pub async fn sanctions(
             .map(|(each, label, icon)| CountedTab {
                 label: text(label),
                 icon,
-                href: if *each == "sanctions" {
-                    page_address.clone()
-                } else {
-                    format!("{page_address}/{each}")
-                },
+                href: address_of(each, id),
                 active: *each == tab,
                 count: None,
             })
             .collect(),
         tab,
+        page: page_address.clone(),
         here: here.clone(),
+        query: asked.query(),
         may_moderate,
         is_admin,
         history: None,
@@ -155,10 +206,10 @@ pub async fn sanctions(
     };
     match tab {
         "sanctions" => {
-            let zone = visit.timezone(&engine).await?;
-            let (saved, trash) = tokio::join!(read_state::<Saved>(&visit), async {
+            let zone = visit.timezone(engine).await?;
+            let (saved, trash) = tokio::join!(read_state::<Saved>(visit), async {
                 if is_admin {
-                    Trash::ask(&visit, &zone).await
+                    Trash::ask(visit, &zone).await
                 } else {
                     None
                 }
@@ -195,7 +246,7 @@ pub async fn sanctions(
                     };
                     page.dossier = Some(
                         Dossier::ask(
-                            &visit,
+                            visit,
                             &members,
                             sanction,
                             report,
@@ -207,36 +258,42 @@ pub async fn sanctions(
                             &api,
                             &zone,
                         )
-                        .await,
+                        .await
+                        .sent_to(&page_address),
                     );
                 }
             }
         }
         "settings" => {
-            if let Some(saved) = read_state::<Saved>(&visit).await {
-                let (settings, rights) = tokio::join!(
-                    Settings::ask(&visit, &saved),
-                    RoleRights::ask(&visit, MODULE)
-                );
+            if let Some(saved) = read_state::<Saved>(visit).await {
+                let (settings, rights) =
+                    tokio::join!(Settings::ask(visit, &saved), RoleRights::ask(visit, MODULE));
                 page.settings = Some(settings);
                 page.rights = rights;
             }
         }
         "appeals" => {
-            let zone = visit.timezone(&engine).await?;
-            page.appeals = Appeals::ask(&visit, &members, &asked, &here, &zone).await;
+            let zone = visit.timezone(engine).await?;
+            page.appeals = Appeals::ask(visit, &members, &asked, &here, &zone).await;
         }
         "automod" => {
-            let zone = visit.timezone(&engine).await?;
+            let zone = visit.timezone(engine).await?;
             let days = automod_triggers::Asked {
                 days: asked.one("days").unwrap_or_default().to_string(),
             };
-            page.automod = AutomodTriggers::ask_at(&visit, &days, &zone, here).await;
+            page.automod = AutomodTriggers::ask_at(visit, &days, &zone, here).await;
         }
         _ => {
-            let zone = visit.timezone(&engine).await?;
-            page.approvals = Approvals::ask(&visit, &asked, &here, &zone).await;
+            let zone = visit.timezone(engine).await?;
+            page.approvals = Approvals::ask(visit, &asked, &here, &zone).await;
         }
     }
-    Ok(visit.show(TEMPLATE, &shell, "sanctions", &page).await)
+    let form = blank::<CardSettings>(&request, CardSettings::NAME);
+    request.context.insert("cards_form", &form);
+    let (template, shell) = if is_part {
+        (PARTS, None)
+    } else {
+        (TEMPLATE, Some(&shell))
+    };
+    Ok(render_page(request, template, shell, "sanctions", &page))
 }

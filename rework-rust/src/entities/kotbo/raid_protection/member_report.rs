@@ -22,15 +22,24 @@ model! {
         handled_by_id: text [nullable],
         handled_at: timestamp [nullable],
 
+        // MESSAGE | PROFILE | VOICE | DM | SCAM | OTHER
+        category: text [default: "OTHER"],
+        // Urgent report of a trusted member.
+        urgent: bool [default: false],
+        incident_id: Pk [nullable],
+
         created_at: timestamp [auto_now],
     },
     relations: {
         belongs_to: Guild via guild_id [cascade, cascade] as "member_reports_guildId_fkey",
+        belongs_to: ReportIncident via incident_id [set_null, cascade] as "member_reports_incidentId_fkey",
     },
     meta: {
         indexes: [
             (guild_id, status, created_at) as "member_reports_guildId_status_createdAt_idx",
             (guild_id, target_id) as "member_reports_guildId_targetId_idx",
+            (guild_id, reporter_id, status, handled_at) as "member_reports_guildId_reporterId_status_handledAt_idx",
+            (incident_id) as "member_reports_incidentId_idx",
         ],
     },
 }

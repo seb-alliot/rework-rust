@@ -1,12 +1,13 @@
 //! What a tournament is, beside its format: its texts, its channel, who may
 //! enter and who picks the winners. Once it runs, only the texts and the roles
 //! that enter the results change; the bot checks what it is sent.
+use chrono_tz::Tz;
 use runique::prelude::*;
 
 use super::{
     super::{
         answer::Tournament,
-        labels::{text_of, vote_duration},
+        labels::{in_time_field, text_of, vote_duration},
     },
     phases::MOST_VOTE_CHOICES,
 };
@@ -30,11 +31,9 @@ const MOST_ROLES: usize = 10;
 
 #[derive(Serialize)]
 pub struct Details {
-    writes: String,
-    /// The fields sent as null when empty: a locked one is left as it was.
-    nulls: String,
+    /// Where its form is sent.
+    sends: String,
     save: String,
-    after: String,
     title: String,
     description: String,
     channel_id: String,
@@ -72,10 +71,9 @@ impl Details {
         saved: Option<&Tournament>,
         channels: Vec<Choice>,
         roles: Vec<Choice>,
-        api: &str,
-        close: &str,
+        address: &str,
+        zone: &Tz,
     ) -> Self {
-        let is_started = saved.is_some_and(|saved| saved.status.has_started());
         let is_published = saved.is_some_and(|saved| saved.message_id.is_some());
         let channel_id = saved.and_then(|saved| saved.channel_id.clone());
         let required_roles = saved
@@ -96,25 +94,16 @@ impl Details {
         } else {
             USUAL_VOTE
         };
-        let mut nulls = Vec::new();
-        if !is_published {
-            nulls.push("channelId");
-        }
-        if !is_started {
-            nulls.push("scheduledAt");
-        }
         Self {
-            writes: match saved {
-                Some(saved) => format!("PATCH {api}/{}", saved.id),
-                None => format!("POST {api}"),
+            sends: match saved {
+                Some(saved) => format!("{address}/{}/save", saved.id),
+                None => format!("{address}/add"),
             },
-            nulls: nulls.join(" "),
             save: text(if saved.is_some() {
                 "trn_btn_save"
             } else {
                 "trn_btn_create"
             }),
-            after: close.to_owned(),
             title: saved.map(|saved| saved.title.clone()).unwrap_or_default(),
             description: saved
                 .map(|saved| saved.description.clone())
@@ -132,7 +121,7 @@ impl Details {
             team_size: if team_size > 1 { team_size } else { USUAL_TEAM },
             scheduled_at: saved
                 .and_then(|saved| saved.scheduled_at)
-                .map(|date| date.to_rfc3339())
+                .map(|date| in_time_field(&date, zone))
                 .unwrap_or_default(),
             roles: keeping(roles, &picked_roles.iter().collect::<Vec<_>>(), "@"),
             required_roles,

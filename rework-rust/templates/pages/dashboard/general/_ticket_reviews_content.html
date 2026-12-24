@@ -1,0 +1,10 @@
+{# `reviews`: a `ReviewsPage` of `pages/dashboard/general/ticket_reviews.rs`. What its
+   filters change: alone when htmx asks. #}
+<div id="ticket-reviews"
+     data-page-part
+     hx-target="this"
+     hx-swap="outerHTML show:none">
+    {% set text = reviews.text %}
+    {{ <page_header title={text.nav_ticket_reviews} description={text.tks2_intro} /> }}
+    {{ <ticket_reviews reviews={reviews} text={text} here={reviews.here} /> }}
+</div>

@@ -1,11 +1,12 @@
-{# `switch`: a `Switch` of `pages/dashboard/configuration/alert_settings.rs`. #}
+{# `switch`: a `Switch` of `pages/dashboard/configuration/alert_settings.rs`. Its
+   control goes between the tags. #}
 {% component alert_switch(switch) %}
-<div class="alert-switch">
+<div class="alert-switch bare-fields">
     <span class="alert-switch__icon">{{ <icon name={switch.icon} size={16} /> }}</span>
     <div>
         <p>{{ switch.label }}</p>
         <small>{{ switch.description }}</small>
     </div>
-    {{ <toggle name={switch.name} label={switch.label} checked={switch.is_on} /> }}
+    {{ body }}
 </div>
 {% endcomponent alert_switch %}

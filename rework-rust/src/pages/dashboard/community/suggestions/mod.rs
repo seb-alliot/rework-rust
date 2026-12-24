@@ -6,9 +6,12 @@ mod history;
 mod queue;
 mod settings;
 mod texts;
+mod voters;
+mod writes;
 
 use runique::{
     axum::extract::rejection::{PathRejection, QueryRejection},
+    http::request::Request as Page,
     prelude::*,
 };
 
@@ -18,9 +21,10 @@ use crate::pages::dashboard::{
     layout::page_frame,
     shared::{
         form_choices::{self, Choice},
+        htmx_forms::is_from_htmx,
         list_pins::PinLists,
         measures::CountedTab,
-        member_visit::Visit,
+        member_visit::{Visit, render_page},
         page_links::{link_to, query_of},
         route_answers::read_answer,
         shown_members::MemberFiles,
@@ -33,8 +37,12 @@ use cards::Reader;
 use history::History;
 use queue::Queue;
 use settings::Settings;
+pub use voters::voters;
+pub use writes::{change_suggestion, refresh_messages, save_settings};
 
 const TEMPLATE: &str = "pages/dashboard/community/suggestions.html";
+/// What the tabs and the forms change: alone when htmx asks.
+const PART: &str = "pages/dashboard/community/_suggestions_content.html";
 const PATH: &str = "/suggestions";
 const MODULE: &str = "suggestions";
 /// The longest answer to a suggestion.
@@ -77,6 +85,8 @@ pub struct Asked {
 /// What `pages/dashboard/community/suggestions.html` shows.
 #[derive(Serialize)]
 struct SuggestionsPage {
+    /// Where the forms go.
+    address: String,
     is_off: bool,
     modules: String,
     may_manage: bool,
@@ -89,16 +99,9 @@ struct SuggestionsPage {
     settings: Option<Settings>,
     /// The dialog that decides, for who may.
     decision: Option<Decision>,
-    /// The one of its votes.
-    voters: Option<Voters>,
+    /// With the dialog of the votes.
+    shows_voters: bool,
     text: Texts,
-}
-
-#[derive(Serialize)]
-struct Voters {
-    /// Where the file of a member is, `{user}` being them; empty for who may not
-    /// see them.
-    files: String,
 }
 
 #[derive(Serialize)]
@@ -121,18 +124,30 @@ pub async fn suggestions(
     in_path: Result<Path<InPath>, PathRejection>,
     asked: Result<Query<Asked>, QueryRejection>,
     visit: Visit,
+    request: Page,
 ) -> Result<Response, Failure> {
     let in_path = in_path.ok().and_then(|Path(InPath { tab })| tab);
     let Query(asked) = asked.unwrap_or_default();
-    let name = in_path.as_deref().unwrap_or_default();
+    let name = in_path.unwrap_or_default();
+    show(&engine, &visit, request, &name, &asked).await
+}
+
+/// The tab `name` of the page, or its part for htmx.
+async fn show(
+    engine: &AEngine,
+    visit: &Visit,
+    request: Page,
+    name: &str,
+    asked: &Asked,
+) -> Result<Response, Failure> {
     let Some((tab, ..)) = Tab::ALL.into_iter().find(|(_, each, ..)| *each == name) else {
         return Ok(StatusCode::NOT_FOUND.into_response());
     };
     let (shell, zone, answer, channels) = tokio::join!(
-        page_frame::load(&engine, &visit.member, PATH),
-        visit.timezone(&engine),
+        page_frame::load(engine, &visit.member, PATH),
+        visit.timezone(engine),
         read_answer::<Answer>(guild_overview::read(visit.engine(), visit.member.clone())),
-        form_choices::writable_channels(&visit),
+        form_choices::writable_channels(visit),
     );
     let Some((shell, state)) = shell? else {
         return Ok(StatusCode::NOT_FOUND.into_response());
@@ -141,12 +156,12 @@ pub async fn suggestions(
     let answer = answer.filter(|_| !state.is_off(MODULE));
     let access = visit.member.access;
     let is_admin = access.can_manage_settings();
-    let sees_members = is_admin || state.may_view("members");
     let settles = state.may_settle(MODULE, access);
     let id = visit.guild_id();
     let pending = answer.as_ref().map_or(0, |answer| answer.stats.pending);
     let shows_voters = settles && answer.as_ref().is_some_and(|all| all.config.show_voters);
     let mut page = SuggestionsPage {
+        address: link_to(id, PATH),
         is_off: state.is_off(MODULE),
         modules: link_to(id, "/modules"),
         may_manage: is_admin || state.may_configure(MODULE),
@@ -170,18 +185,12 @@ pub async fn suggestions(
             .as_ref()
             .filter(|_| settles && tab != Tab::Settings)
             .map(|answer| Decision::of(answer.config.require_comment)),
-        voters: (shows_voters && tab != Tab::Settings).then(|| Voters {
-            files: if sees_members {
-                link_to(id, "/members/{user}")
-            } else {
-                String::new()
-            },
-        }),
+        shows_voters: shows_voters && tab != Tab::Settings,
         text: texts(texts::TEXTS),
     };
     if let Some(answer) = answer {
         if tab == Tab::Settings {
-            page.settings = Some(settings::load(&visit, &state, answer).await);
+            page.settings = Some(settings::load(visit, &state, answer).await);
         } else {
             let reader = Reader {
                 guild_id: id,
@@ -189,17 +198,22 @@ pub async fn suggestions(
                 settles,
                 deletes: is_admin || state.may_delete(MODULE),
                 sees_voters: shows_voters,
-                files: MemberFiles::of(&visit, &state),
-                lists: PinLists::load(&visit, &state, MODULE).await,
+                files: MemberFiles::of(visit, &state),
+                lists: PinLists::load(visit, &state, MODULE).await,
             };
             if tab == Tab::Queue {
-                page.queue = Some(queue::load(answer, &reader, &asked));
+                page.queue = Some(queue::load(answer, &reader, asked));
             } else {
-                page.history = Some(history::load(&visit, &answer, &reader, &asked).await);
+                page.history = Some(history::load(visit, &answer, &reader, asked).await);
             }
         }
     }
-    Ok(visit.show(TEMPLATE, &shell, "suggestions", &page).await)
+    let (template, shell) = if is_from_htmx(&request.headers) {
+        (PART, None)
+    } else {
+        (TEMPLATE, Some(&shell))
+    };
+    Ok(render_page(request, template, shell, "suggestions", &page))
 }
 
 /// The address of a tab with its filters.

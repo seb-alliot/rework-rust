@@ -1,0 +1,19 @@
+{# `part`: a `Part` of `pages/dashboard/moderation/member_case/wellbeing.rs`: a case
+   opened, the notes of a file, the one just written or the sign-in asked again. #}
+{% set text = part.text %}
+{% if part.must_sign_in %}
+    {{ <wellbeing_sign_in text={text} /> }}
+{% elif part.case %}
+    {{ <followed_case case={part.case} here={part.here} text={text} /> }}
+{% elif part.added %}
+    {{ <followed_note note={part.added} text={text} /> }}
+{% else %}
+    {# Says that a note written next shows under these. #}
+    <input type="hidden"
+           name="revealed"
+           value="1"
+           form="wellbeing-note-form">
+    {# Hidden once a note follows it. #}
+    <p class="case-followed__none">{{ text.wb_profiles_no_note }}</p>
+    {% for note in part.notes %}{{ <followed_note note={note} text={text} /> }}{% endfor %}
+{% endif %}

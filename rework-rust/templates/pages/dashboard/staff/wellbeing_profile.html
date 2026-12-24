@@ -12,6 +12,7 @@
          data-notes="{{ file.counted }}"
          data-expiry="{{ file.next_erased }}"
          {% if file.has_profile %}data-kept{% endif %}>
+        {% set waits = "closest [data-profile]:drop" %}
         <div class="wb-person-file__head">
             <div>
                 <h3>{{ file.name }}</h3>
@@ -30,7 +31,14 @@
         {% if file.is_self %}
             {{ <callout text={text.wb_profiles_self_desc} title={text.wb_profiles_self_title} /> }}
         {% else %}
+            {{ <action_form id="wb-person-deeds" address={part.here} only_htmx={true} sync={waits} disables="[form=wb-person-deeds]" hidden={true} /> }}
             {% if file.has_profile %}
+                {% set tags = part.here ~ "/tags" %}
+                {% <wb_deed id="wb-person-tags" name="person_tags" address={tags} sync={waits} hidden={true}> %}
+                {% for tag in file.tags %}
+                    {% if tag.is_picked %}<input type="hidden" name="tagIds" value="{{ tag.id }}">{% endif %}
+                {% endfor %}
+                {% </wb_deed> %}
                 <div class="wb-tags">
                     <p class="wb-label">
                         {{ <icon name="tag" size={12} /> }}{{ text.wb_tags_label }}
@@ -41,7 +49,10 @@
                              aria-label="{{ text.wb_tags_label }}">
                             {% for tag in file.tags %}
                                 <button class="wb-tag wb-tag--choice"
-                                        type="button"
+                                        type="submit"
+                                        form="wb-person-tags"
+                                        name="{% if tag.is_picked %}removed{% else %}tagIds{% endif %}"
+                                        value="{{ tag.id }}"
                                         data-profile-tag="{{ tag.id }}"
                                         aria-pressed="{{ tag.is_picked }}">{{ tag.label }}</button>
                             {% endfor %}
@@ -57,6 +68,7 @@
                     {% if file.notes %}
                         <ul class="wb-profile-notes">
                             {% for note in file.notes %}
+                                {% set address = part.here ~ "/notes/" ~ note.id %}
                                 <li class="wb-profile-note" data-profile-note="{{ note.id }}">
                                     <p class="wb-note">
                                         {% if note.is_sensitive %}<span class="wb-mark wb-mark--due">{{ text.wb_profiles_sensitive_badge }}</span>{% endif %}
@@ -77,7 +89,13 @@
                                     {% if note.extended %}<p class="wb-note">{{ note.extended }}</p>{% endif %}
                                     <div class="wb-profile-note__tools" data-note-tools>
                                         {% if note.may_delete %}
-                                            <button class="btn btn-ghost btn-sm" type="button" data-does="note-delete">
+                                            <button class="btn btn-ghost btn-sm"
+                                                    type="submit"
+                                                    form="wb-person-deeds"
+                                                    formaction="{{ address }}/delete"
+                                                    data-confirms="{{ text.wb_profiles_delete_q }}&#10;{{ text.wb_profiles_delete_warn }}"
+                                                    data-confirms-label="{{ text.wb_profiles_delete_confirm }}"
+                                                    data-confirms-tone="danger">
                                                 {{ <icon name="trash" size={15} /> }}{{ text.wb_profiles_delete }}
                                             </button>
                                         {% endif %}
@@ -85,7 +103,9 @@
                                             {{ <icon name="clock" size={15} /> }}{{ text.wb_profiles_extend }}
                                         </button>
                                     </div>
-                                    <form class="stack wb-tight" data-note-extended hidden>
+                                    {% set extends = address ~ "/extend" %}
+                                    <div data-note-extended hidden>
+                                        {% <wb_deed name="longer_note" address={extends} class="stack wb-tight" sync={waits}> %}
                                         <label class="wb-label" for="wb-extend-{{ note.id }}">{{ text.wb_profiles_extend_reason }}</label>
                                         <input class="input"
                                                id="wb-extend-{{ note.id }}"
@@ -102,14 +122,17 @@
                                                 {{ <icon name="clock" size={15} /> }}{{ text.wb_profiles_extend_confirm }}
                                             </button>
                                         </div>
-                                    </form>
+                                        {% </wb_deed> %}
+                                    </div>
                                 </li>
                             {% endfor %}
                         </ul>
                     {% else %}
                         <p class="wb-quiet">{{ text.wb_profiles_no_note }}</p>
                     {% endif %}
-                    <form class="stack wb-tight" data-profile-note-new>
+                    {% set notes = part.here ~ "/notes" %}
+                    {% <wb_deed name="person_note" address={notes} class="stack wb-tight" sync={waits}> %}
+                    <input type="hidden" name="subjectName" value="{{ file.name }}">
                         <label class="wb-label" for="wb-profile-note">{{ text.wb_profiles_note_label }}</label>
                         {% if file.templates %}
                             <select class="input"
@@ -134,7 +157,7 @@
                                 {{ <icon name="send" size={15} /> }}{{ text.wb_profiles_note_add }}
                             </button>
                         </div>
-                    </form>
+                    {% </wb_deed> %}
                 </template>
             </div>
             <div class="wb-person-cases stack wb-tight"

@@ -1,0 +1,4 @@
+/* What `tickets.css` hasn't: the articles take the rest from the prepared answers. */
+.ticket-article__category { background: color-mix(in srgb, var(--primary-color) 10%, transparent); color: var(--primary-color); font-weight: 600; }
+.ticket-article__names { display: grid; gap: 0.75rem; }
+@media (min-width: 640px) { .ticket-article__names { grid-template-columns: minmax(0, 1fr) minmax(0, 0.6fr); } }

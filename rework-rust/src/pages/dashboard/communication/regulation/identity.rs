@@ -101,8 +101,6 @@ impl Default for Settings {
 #[derive(Serialize)]
 pub struct Identity {
     is_on: bool,
-    /// Whether its module runs, apart from its own switch.
-    is_module_on: bool,
     modes: Vec<SelectOption>,
     actions: Vec<SelectOption>,
     command_levels: Vec<SelectOption>,
@@ -235,7 +233,6 @@ impl Identity {
             visit.member.clone(),
         ))
         .await;
-        let is_module_on = answer.is_some();
         let saved = answer.unwrap_or_default();
         let options = |list: &[(&str, &str)], picked: &str| -> Vec<SelectOption> {
             list.iter()
@@ -244,7 +241,6 @@ impl Identity {
         };
         Self {
             is_on: saved.verification_enabled,
-            is_module_on,
             modes: options(
                 &[("DM", "da_mode_dm"), ("EMBED", "da_embed_button")],
                 &saved.verification_mode,

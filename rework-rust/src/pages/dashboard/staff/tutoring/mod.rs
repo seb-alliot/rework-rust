@@ -6,9 +6,10 @@ mod home;
 mod period;
 mod programs;
 mod texts;
+mod writes;
 
 use chrono_tz::Tz;
-use runique::{axum::extract::rejection::PathRejection, prelude::*};
+use runique::{http::request::Request as Page, prelude::*};
 
 use self::{
     answer::{Person, Progress, Status, Summary},
@@ -18,23 +19,30 @@ use self::{
 };
 use crate::common::response::Failure;
 use crate::pages::dashboard::{
-    layout::page_frame,
+    layout::page_frame::{self, Shell},
     shared::{
-        member_visit::Visit,
+        htmx_forms::is_from_htmx,
+        member_visit::{Visit, render_page},
         page_links::link_to,
         translated_texts::{Texts, text, text_with, texts},
     },
     staff::planning::clock::short_day,
 };
 
+pub use writes::{
+    add_log, add_mission, add_report, change_details, change_rhythm, create, decide,
+    note_objective, open_missions, remove, remove_objective, save_objective,
+};
+
 const TEMPLATE: &str = "pages/dashboard/staff/tutoring.html";
+/// What the buttons and the forms change, for htmx.
+const PART: &str = "pages/dashboard/staff/_tutoring_content.html";
+/// What the templates call the page.
+const NAME: &str = "tutoring";
 const PATH: &str = "/tutoring";
 const MODULE: &str = "tutoring";
-
-#[derive(Deserialize)]
-pub struct InPath {
-    view: Option<String>,
-}
+/// The view of the path and the rhythm; the others are named by a tutoring.
+const PROGRAMS: &str = "programs";
 
 /// What the address asks of the view: the modal it opens with.
 #[derive(Default, Deserialize)]
@@ -45,12 +53,11 @@ pub struct Asked {
     step: Option<String>,
 }
 
-/// What `pages/dashboard/staff/tutoring.html` shows.
+/// What `pages/dashboard/staff/_tutoring_content.html` shows.
 #[derive(Serialize)]
 struct TutoringPage {
     is_off: bool,
     modules: String,
-    api: String,
     /// `home`, `programs` or `period`.
     view: &'static str,
     /// One of them, the view's; `None` when the bot doesn't answer.
@@ -64,33 +71,57 @@ struct TutoringPage {
 
 pub async fn tutoring(
     Extension(engine): Extension<AEngine>,
-    in_path: Result<Path<InPath>, PathRejection>,
     Query(asked): Query<Asked>,
     visit: Visit,
+    request: Page,
 ) -> Result<Response, Failure> {
-    let name = in_path
-        .ok()
-        .and_then(|Path(InPath { view })| view)
-        .unwrap_or_default();
+    let view = request.get_path("view").unwrap_or_default().to_string();
+    show(&engine, &visit, request, &view, &asked).await
+}
+
+/// The view called `name`, or its part for htmx.
+async fn show(
+    engine: &AEngine,
+    visit: &Visit,
+    request: Page,
+    name: &str,
+    asked: &Asked,
+) -> Result<Response, Failure> {
+    let Some((shell, page)) = load(engine, visit, name, asked).await? else {
+        return Ok(StatusCode::NOT_FOUND.into_response());
+    };
+    Ok(if is_from_htmx(&request.headers) {
+        render_page(request, PART, None, NAME, &page)
+    } else {
+        render_page(request, TEMPLATE, Some(&shell), NAME, &page)
+    })
+}
+
+/// `None` for a server the database doesn't know.
+async fn load(
+    engine: &AEngine,
+    visit: &Visit,
+    name: &str,
+    asked: &Asked,
+) -> Result<Option<(Shell, TutoringPage)>, Failure> {
     let (shell, zone) = tokio::join!(
-        page_frame::load(&engine, &visit.member, PATH),
-        visit.timezone(&engine),
+        page_frame::load(engine, &visit.member, PATH),
+        visit.timezone(engine),
     );
     let Some((shell, state)) = shell? else {
-        return Ok(StatusCode::NOT_FOUND.into_response());
+        return Ok(None);
     };
     let zone = zone?;
     let id = visit.guild_id();
     let is_off = state.is_off(MODULE);
-    let view = match name.as_str() {
+    let view = match name {
         "" => "home",
-        "programs" => "programs",
+        PROGRAMS => "programs",
         _ => "period",
     };
     let mut page = TutoringPage {
         is_off,
         modules: link_to(id, "/modules"),
-        api: format!("/api/dashboard/guilds/{id}/tutoring"),
         view,
         home: None,
         programs: None,
@@ -100,12 +131,12 @@ pub async fn tutoring(
     };
     if !is_off {
         match view {
-            "home" => page.home = home::load(&visit, &zone).await,
-            "programs" => page.programs = programs::load(&visit, &asked).await,
-            _ => page.period = period::load(&visit, &name, &zone).await,
+            "home" => page.home = home::load(visit, &zone).await,
+            "programs" => page.programs = programs::load(visit, asked).await,
+            _ => page.period = period::load(visit, name, &zone).await,
         }
     }
-    Ok(visit.show(TEMPLATE, &shell, "tutoring", &page).await)
+    Ok(Some((shell, page)))
 }
 
 /// A tutoring at a glance, as `TutoringCard.svelte`.

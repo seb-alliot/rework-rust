@@ -13,11 +13,18 @@ use crate::pages::dashboard::shared::{form_choices::Choice, translated_texts::te
 #[derive(Serialize)]
 pub struct Wizard {
     title: String,
-    /// `POST …/rules` or `PATCH …/rules/{id}`, after `/tag-automod`.
-    writes: String,
+    /// Where it is sent: `…/rules`, or `…/rules/{id}/write`.
+    sent_to: String,
+    /// Where it asks who the rule touches, and the servers to aim at.
+    previewed_at: String,
+    servers: String,
     is_edit: bool,
-    /// What it starts with, as the bot names it: read by the script.
-    draft: String,
+    /// The server aimed at, and what the assistant keeps without showing it.
+    target_id: String,
+    target_name: String,
+    target_icon: String,
+    escalate_duration: String,
+    source: String,
     /// The step it opens on.
     step: &'static str,
     /// The address once it is closed.
@@ -40,7 +47,6 @@ pub struct Wizard {
     escalate_action: String,
     name: String,
     lasts: bool,
-    guild_id: String,
 }
 
 /// The server a new rule aims at from the start.
@@ -60,7 +66,6 @@ impl Wizard {
         jail_configured: bool,
         roles: &[Choice],
         here: &str,
-        guild_id: &str,
     ) -> Self {
         let blank = json!({
             "name": "", "effect": "BLOCK", "targetType": "SERVER", "targetGuildId": null, "targetName": null, "targetIcon": null,
@@ -137,10 +142,12 @@ impl Wizard {
             } else {
                 "tam_wiz_title"
             }),
-            writes: editing.as_ref().map_or_else(
-                || "POST /rules".to_string(),
-                |rule| format!("PATCH /rules/{}", rule.id),
+            sent_to: editing.as_ref().map_or_else(
+                || format!("{here}/rules"),
+                |rule| format!("{here}/rules/{}/write", rule.id),
             ),
+            previewed_at: format!("{here}/preview"),
+            servers: format!("{here}/servers"),
             is_edit,
             step,
             closes_to: here.to_string(),
@@ -161,8 +168,11 @@ impl Wizard {
             name: read("name"),
             action,
             effect,
-            draft: draft.to_string(),
-            guild_id: guild_id.to_string(),
+            target_id: read("targetGuildId"),
+            target_name: read("targetName"),
+            target_icon: read("targetIcon"),
+            escalate_duration: read("escalateDurationMin"),
+            source: read("source"),
         }
     }
 }

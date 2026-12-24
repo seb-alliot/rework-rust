@@ -1,6 +1,6 @@
 {# Those who signed up to an event. `registrations`: a `Registrations` of
-   `pages/dashboard/moderation/event_control/registrations.rs`. #}
-{% component event_registrations(registrations, text) %}
+   `pages/dashboard/moderation/event_control/registrations.rs`; `query`: the tab, as its address holds it. #}
+{% component event_registrations(registrations, text, query: string) %}
 {% <section_card title={registrations.title} icon="users" flush={true}> %}
 {% if not registrations.rows %}
     {{ <empty_state title={text.evc_no_registrations} description={text.evc_no_registrations_desc} icon="user-plus" /> }}
@@ -52,12 +52,11 @@
                         {% endif %}
                         <td class="event-registration__actions">
                             <button class="btn btn-ghost btn-sm"
-                                    type="button"
-                                    data-writes="DELETE {{ row.removes }}"
+                                    type="submit"
+                                    form="event-changes"
+                                    formaction="{{ row.removes }}{{ query }}"
                                     data-confirms-label="{{ text.evc_confirm_remove_reg_btn }}"
-                                    data-confirms="{{ registrations.removal }}"
-                                    data-says="{{ text.evc_reg_removed_toast }}"
-                                    data-tells-why>{{ <icon name="user-minus" size={15} /> }}{{ text.evc_btn_remove_reg }}</button>
+                                    data-confirms="{{ registrations.removal }}">{{ <icon name="user-minus" size={15} /> }}{{ text.evc_btn_remove_reg }}</button>
                         </td>
                     </tr>
                 {% endfor %}

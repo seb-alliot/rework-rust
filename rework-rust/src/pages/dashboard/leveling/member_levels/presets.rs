@@ -1,16 +1,25 @@
 //! The way in: a few settings ready to use, and where the levels are announced.
-use runique::prelude::*;
+use runique::{
+    http::request::Request as Page,
+    prelude::{
+        serde_json::{Map, Value, json},
+        *,
+    },
+};
 
 use super::{
     announcements,
     answer::Config,
     level_curve::{USUAL, Values},
 };
-use crate::pages::dashboard::shared::{
-    form_choices,
-    member_visit::Visit,
-    page_links::link_to,
-    translated_texts::{number, text, text_with},
+use crate::{
+    formulaires::leveling::LevelPreset,
+    pages::dashboard::shared::{
+        form_choices,
+        member_visit::Visit,
+        page_links::link_to,
+        translated_texts::{number, text, text_with},
+    },
 };
 
 struct Preset {
@@ -65,6 +74,35 @@ const PRESETS: [Preset; 5] = [
         max_level: 0,
     },
 ];
+/// What the preset `id` sets.
+pub fn settings_of(id: &str) -> Option<Map<String, Value>> {
+    let preset = PRESETS.iter().find(|preset| preset.id == id)?;
+    let Values { gains, curve } = preset.values();
+    let settings = [
+        ("xpMin", json!(gains.xp_min)),
+        ("xpMax", json!(gains.xp_max)),
+        ("cooldownSeconds", json!(gains.cooldown_seconds)),
+        ("vocalXpPerMin", json!(gains.vocal_xp_per_min)),
+        ("curveBaseXp", json!(curve.base_xp)),
+        ("curveLinearXp", json!(curve.linear_xp)),
+        ("curveExponent", json!(curve.exponent)),
+        ("maxLevel", json!(curve.max_level)),
+    ];
+    Some(
+        settings
+            .into_iter()
+            .map(|(name, value)| (name.to_string(), value))
+            .collect(),
+    )
+}
+
+impl Preset {
+    fn values(&self) -> Values {
+        let [gains, pace, steepness] = self.steps;
+        Values::at(gains, pace, steepness, self.max_level)
+    }
+}
+
 /// The safe choice of a server that starts.
 const RECOMMENDED: &str = "basic";
 
@@ -73,6 +111,7 @@ const SAMPLE_LEVEL: i64 = 10;
 
 #[derive(Serialize)]
 pub struct Presets {
+    form: LevelPreset,
     cards: Vec<Card>,
     /// The server's own settings, when they are none of the presets.
     custom: Option<Shown>,
@@ -90,8 +129,6 @@ struct Card {
     is_recommended: bool,
     /// It is the one the server has.
     is_active: bool,
-    /// The fields it sets.
-    fields: Vec<(&'static str, String)>,
     shown: Shown,
 }
 
@@ -103,7 +140,7 @@ struct Shown {
 }
 
 #[derive(Serialize)]
-struct LevelUpChannel {
+pub struct LevelUpChannel {
     said: String,
     /// The tab where it is changed, once there is one.
     changes: Option<String>,
@@ -111,13 +148,12 @@ struct LevelUpChannel {
     may_create: bool,
 }
 
-pub async fn load(visit: &Visit, config: &Config) -> Presets {
+pub async fn load(visit: &Visit, config: &Config, request: &Page) -> Presets {
     let saved = Values::of(config);
     let cards: Vec<Card> = PRESETS
         .iter()
         .map(|preset| {
-            let [gains, pace, steepness] = preset.steps;
-            let values = Values::at(gains, pace, steepness, preset.max_level);
+            let values = preset.values();
             Card {
                 id: preset.id,
                 icon: preset.icon,
@@ -125,7 +161,6 @@ pub async fn load(visit: &Visit, config: &Config) -> Presets {
                 description: text(preset.description),
                 is_recommended: preset.id == RECOMMENDED,
                 is_active: values == saved,
-                fields: fields(&values),
                 shown: Shown::of(&values),
             }
         })
@@ -133,25 +168,12 @@ pub async fn load(visit: &Visit, config: &Config) -> Presets {
     let is_custom = !cards.iter().any(|card| card.is_active);
     let id = visit.guild_id();
     Presets {
+        form: request.form(LevelPreset::NAME),
         custom: is_custom.then(|| Shown::of(&saved)),
         cards,
         detail: link_to(id, "/leveling/gains"),
         channel: LevelUpChannel::load(visit, config).await,
     }
-}
-
-fn fields(values: &Values) -> Vec<(&'static str, String)> {
-    let Values { gains, curve } = values;
-    vec![
-        ("xpMin", gains.xp_min.to_string()),
-        ("xpMax", gains.xp_max.to_string()),
-        ("cooldownSeconds", gains.cooldown_seconds.to_string()),
-        ("vocalXpPerMin", gains.vocal_xp_per_min.to_string()),
-        ("curveBaseXp", curve.base_xp.to_string()),
-        ("curveLinearXp", curve.linear_xp.to_string()),
-        ("curveExponent", curve.exponent.to_string()),
-        ("maxLevel", curve.max_level.to_string()),
-    ]
 }
 
 impl Shown {
@@ -191,7 +213,7 @@ impl Shown {
 }
 
 impl LevelUpChannel {
-    async fn load(visit: &Visit, config: &Config) -> Self {
+    pub async fn load(visit: &Visit, config: &Config) -> Self {
         let channels = form_choices::writable_channels(visit).await;
         let place = announcements::place_of(config, channels.as_deref());
         let is_set = place == announcements::Place::Channel;

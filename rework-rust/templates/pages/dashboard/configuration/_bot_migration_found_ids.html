@@ -1,0 +1,37 @@
+{# `found`: a `FoundPage` of `pages/dashboard/configuration/bot_migration/mod.rs`. What
+   an export holds of this server, each beside the settings it may fill. #}
+{% set text = found.text %}
+{% if found.candidates %}
+    {% set ids_form = found.form %}
+    <form method="post"
+          action="{{ found.address }}/assign"
+          hx-post="{{ found.address }}/assign"
+          hx-target="#bot-migration"
+          hx-swap="outerHTML show:none"
+          hx-disabled-elt="find [data-assigns]"
+          data-assigns-ids>
+        {% form.ids_form.runique_form %}
+        {% form.ids_form.csrf_token %}
+        <div class="mg-candidates">
+            {% for candidate in found.candidates %}
+                <div class="mg-candidate">
+                    <div class="mg-candidate__names">
+                        <p class="mg-candidate__name">{{ candidate.name }}</p>
+                        <p class="mg-candidate__path">{{ candidate.path }}</p>
+                    </div>
+                    <select class="input mg-candidate__select"
+                            name="assignments"
+                            aria-label="{{ candidate.select_label }}">
+                        <option value="">{{ text.mig_unused }}</option>
+                        {% for setting in found.settings %}
+                            <option value="{{ setting.id }}:{{ candidate.id }}">{{ setting.label }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+            {% endfor %}
+        </div>
+        <div class="mg-import__save">
+            <button class="btn btn-primary btn-sm" type="submit" data-assigns>{{ text.mig_save_assign }}</button>
+        </div>
+    </form>
+{% endif %}

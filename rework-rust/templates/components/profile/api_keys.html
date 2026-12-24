@@ -1,8 +1,16 @@
 {# The staff member's own API keys. `keys`: an `ApiKeys` of
-   `pages/dashboard/general/profile/api_keys.rs`. `profile.js` opens the form,
-   refuses a key without a right and shows the new key, once. #}
-{% component profile_api_keys(keys, text) %}
-<div class="pf-keys" data-changes-parts>
+   `pages/dashboard/general/profile/api_keys.rs`. `profile.js` opens the form.
+   A new key is shown once, in the answer that made it. `here`: the address of the
+   page. #}
+{% component profile_api_keys(keys, text, here: string, @csrf_token: string) %}
+<div class="pf-keys">
+    {{ <action_form
+        id="pf-key-deeds"
+        address={here}
+        only_htmx={true}
+        disables="[form=pf-key-deeds]"
+        hidden={true}
+    /> }}
     {% set opener -%}
         <button class="btn btn-primary btn-sm"
                 type="button"
@@ -14,11 +22,11 @@
     <div class="callout callout--success pf-new-key"
          id="pf-new-key"
          role="status"
-         hidden>
+         {% if not keys.fresh %}hidden{% endif %}>
         <div class="callout__body">
             <p class="callout__title">{{ text.pf_key_generated }}</p>
             <div class="pf-new-key__row">
-                <code id="pf-new-key-value"></code>
+                <code id="pf-new-key-value">{{ keys.fresh or "" }}</code>
                 <button class="btn btn-ghost btn-sm"
                         type="button"
                         data-copies="pf-new-key-value"
@@ -33,11 +41,13 @@
     </div>
     <form class="pf-key-form"
           id="pf-key-form"
-          data-writes="{{ keys.creates }}"
-          data-says="{{ text.pf_key_created }}"
-          data-needs-right="{{ text.pf_select_permission }}"
-          data-usual-name="{{ text.pf_my_api_key }}"
+          method="post"
+          action="{{ here }}/api_keys/create?on={{ keys.server }}"
+          hx-post="{{ here }}/api_keys/create?on={{ keys.server }}"
+          hx-disabled-elt="find button[type=submit]"
           hidden>
+        <input type="hidden" name="runique_form" value="profile_key">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
         {% <field id="key-name" label={text.pf_key_name_label}> %}
         <input class="input"
                id="key-name"
@@ -51,8 +61,7 @@
             <label class="pf-right">
                 <input type="checkbox"
                        name="permissions"
-                       value="{{ keys.right }}"
-                       data-listed>
+                       value="{{ keys.right }}">
                 <span><span class="pf-right__label">{{ text.pfx_perm_recruitment }}</span><span class="pf-quiet">{{ text.pfx_perm_recruitment_desc }}</span></span>
             </label>
         </fieldset>
@@ -62,7 +71,7 @@
             </button>
         </div>
     </form>
-    <div id="pf-keys" data-live-part>
+    <div id="pf-keys">
         {% if keys.rows %}
             <ul class="pf-lines">
                 {% for key in keys.rows %}
@@ -77,13 +86,12 @@
                             </p>
                         </div>
                         <button class="btn btn-ghost btn-sm"
-                                type="button"
-                                data-writes="{{ key.revokes }}"
+                                type="submit"
+                                form="pf-key-deeds"
+                                formaction="{{ here }}/api_keys/{{ key.id }}/revoke?on={{ keys.server }}"
                                 data-confirms-label="{{ text.pf_revoke }}"
                                 data-confirms-tone="danger"
                                 data-confirms="{{ text.pf_revoke_key_q }}"
-                                data-says="{{ text.pf_key_revoked }}"
-                                data-tells-why
                                 title="{{ text.pf_revoke }}"
                                 aria-label="{{ text.pf_revoke }}">
                             {{ <icon name="trash" size={15} /> }}

@@ -1,12 +1,17 @@
 //! `/dashboard/{guild_id}/notifications`: the member's inbox, all their servers
 //! together.
+pub mod writes;
+
 use runique::prelude::serde_json::Value;
-use runique::{axum::extract::rejection::QueryRejection, prelude::*};
+use runique::{
+    axum::extract::rejection::QueryRejection, http::request::Request as Page, prelude::*,
+};
 
 use crate::pages::dashboard::{
     layout::page_frame::{self, Shell},
     shared::{
-        member_visit::Visit,
+        htmx_forms::is_from_htmx,
+        member_visit::{Visit, render_page},
         page_links::link_to,
         translated_texts::{Texts, ago, number, text, text_with, texts},
     },
@@ -19,6 +24,8 @@ use crate::{
 };
 
 const TEMPLATE: &str = "pages/dashboard/general/notifications.html";
+/// What its filters and its buttons change, for htmx.
+const PART: &str = "pages/dashboard/general/_notifications_content.html";
 const PATH: &str = "/notifications";
 
 const UNREAD: &str = "unread";
@@ -47,6 +54,9 @@ const TEXTS: &[&str] = &[
 /// What `pages/dashboard/general/notifications.html` shows.
 #[derive(Serialize)]
 struct NotificationsPage {
+    /// Alone, it comes with the bell of the top bar.
+    is_part: bool,
+    here: String,
     has_unread: bool,
     tabs: Vec<Tab>,
     /// The filters picked, empty for all.
@@ -94,12 +104,11 @@ struct Notification {
     /// How many it stands for, when several were grouped.
     grouped: Option<String>,
     href: Option<String>,
-    decision: Option<Decision>,
+    asks_decision: bool,
 }
 
 /// A request to accept or refuse from the inbox: `field` holds the answer in
-/// what `url` receives.
-#[derive(Serialize)]
+/// what the bot receives at `url`.
 struct Decision {
     url: String,
     field: &'static str,
@@ -117,21 +126,34 @@ pub async fn notifications(
     Extension(engine): Extension<AEngine>,
     asked: Result<Query<InboxQuery>, QueryRejection>,
     visit: Visit,
+    request: Page,
 ) -> Result<Response, Failure> {
     let Query(asked) = asked.unwrap_or_default();
+    show(&engine, &visit, request, &asked).await
+}
+
+async fn show(
+    engine: &AEngine,
+    visit: &Visit,
+    request: Page,
+    asked: &InboxQuery,
+) -> Result<Response, Failure> {
     let inbox = async {
-        read_inbox(&engine.db, &visit.member.session.user_id, &asked)
+        read_inbox(&engine.db, &visit.member.session.user_id, asked)
             .await
             .map_err(Failure::from)
     };
-    let (shell, inbox) = tokio::try_join!(page_frame::load(&engine, &visit.member, PATH), inbox)?;
+    let (shell, inbox) = tokio::try_join!(page_frame::load(engine, &visit.member, PATH), inbox)?;
     let Some((shell, _)) = shell else {
         return Ok(StatusCode::NOT_FOUND.into_response());
     };
 
     let names = GuildNames::for_inbox(&shell, &inbox.notifications).await;
-    let filters = Filters::picked(&asked);
+    let filters = Filters::picked(asked);
+    let is_part = is_from_htmx(&request.headers);
     let page = NotificationsPage {
+        is_part,
+        here: link_to(&shell.guild_id, PATH),
         has_unread: !shell.unread.is_empty(),
         tabs: filters.tabs(&shell),
         status: filters.status,
@@ -150,7 +172,8 @@ pub async fn notifications(
         settings: link_to(&shell.guild_id, "/userSettings"),
         text: texts(TEXTS),
     };
-    Ok(visit.show(TEMPLATE, &shell, "inbox", &page).await)
+    let template = if is_part { PART } else { TEMPLATE };
+    Ok(render_page(request, template, Some(&shell), "inbox", &page))
 }
 
 impl<'a> Filters<'a> {
@@ -296,7 +319,7 @@ impl Notification {
                 .link
                 .as_deref()
                 .and_then(|link| safe_link(&entry.guild_id, link)),
-            decision: Decision::asked_by(&entry),
+            asks_decision: Decision::asked_by(&entry).is_some(),
             id: entry.id,
             title: entry.title,
             message: entry.message,

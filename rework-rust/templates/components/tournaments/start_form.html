@@ -1,8 +1,15 @@
 {# How the seeds are given out. `start`: a `StartForm` of
    `community/tournaments/sheet.rs`. #}
-{% component tournament_start_form(start, text) %}
+{% component tournament_start_form(start, text, @csrf_token: string) %}
 {% <modal id="start-form" title={text.trn_start_title} close_label={text.common_close} size="sm"> %}
-<form class="stack" data-writes="{{ start.writes }}" data-tells-why>
+<form class="stack"
+      method="post"
+      action="{{ start.sends }}"
+      hx-post="{{ start.sends }}"
+      hx-disabled-elt="find button[type=submit]"
+      data-asks-bot>
+    <input type="hidden" name="runique_form" value="tournament_start">
+    {% csrf %}
     <fieldset class="tournament-choices">
         <legend>{{ text.trn_start_desc }}</legend>
         {{ <tournament_choice name="seeding" value="order" label={text.trn_start_order} hint={text.trn_start_order_hint} checked={true} /> }}

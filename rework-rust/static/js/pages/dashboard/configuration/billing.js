@@ -1,37 +1,30 @@
 // The billing page: `templates/pages/dashboard/configuration/billing.html`.
-import { asks, notices } from 'kotbo/notices';
-import { send } from 'kotbo/send';
+import { notices } from 'kotbo/notices';
 
 const page = document.querySelector('[data-billing]');
 const said = page.dataset;
 const code = page.querySelector('[data-referral-code]');
 
-/** Runs one request from a button, which shows "Opening…" meanwhile. */
-async function during(button, work, failure) {
+// The button that opens another page says so meanwhile, and until the page is left.
+let opening;
+page.addEventListener('htmx:beforeRequest', ({ detail }) => {
+  const button = detail.requestConfig.triggeringEvent?.submitter;
+  if (!button) return;
   const label = [...button.querySelectorAll('span')].find((part) => part.offsetParent) ?? button;
-  const before = label.textContent;
-  const buttons = [...page.querySelectorAll('button')].filter((other) => !other.disabled);
-  for (const other of buttons) other.disabled = true;
+  opening = { label, before: label.textContent };
   label.textContent = said.opening;
-  try {
-    await work();
-  } catch (problem) {
-    notices.error(problem.explained ?? problem.reason ?? failure);
-    label.textContent = before;
-    for (const other of buttons) other.disabled = false;
-  }
+});
+for (const type of ['htmx:responseError', 'htmx:sendError']) {
+  page.addEventListener(type, () => {
+    if (opening) opening.label.textContent = opening.before;
+  });
 }
 
-/** Leaves for the address the server answered, or fails. */
-function leaveFor(answer) {
-  if (!answer?.url) throw new Error('no address');
-  location.href = answer.url;
-}
-
-page.addEventListener('click', async (event) => {
+page.addEventListener('click', (event) => {
   const interval = event.target.closest('[data-picks-interval]');
   if (interval) {
     page.dataset.interval = interval.dataset.picksInterval;
+    page.querySelector('[name="interval"]').value = interval.dataset.picksInterval;
     for (const choice of page.querySelectorAll('[data-picks-interval]')) {
       const isOn = choice === interval;
       choice.classList.toggle('is-on', isOn);
@@ -40,47 +33,11 @@ page.addEventListener('click', async (event) => {
     return;
   }
 
-  const buys = event.target.closest('[data-buys]');
-  if (buys) {
-    const referralCode = code?.value.trim().toUpperCase();
-    const asked = { plan: buys.dataset.buys, interval: page.dataset.interval };
-    if (referralCode) asked.referralCode = referralCode;
-    during(buys, async () => leaveFor(await send('POST', `${said.api}/billing/checkout`, asked)), said.noCheckout);
-    return;
-  }
-
-  const portal = event.target.closest('[data-opens-portal]');
-  if (portal) {
-    during(portal, async () => leaveFor(await send('POST', `${said.api}/billing/portal`)), said.noPortal);
-    return;
-  }
-
-  const owned = event.target.closest('[data-opens-portal-of]');
-  if (owned) {
-    const address = `/api/dashboard/billing/owned/${encodeURIComponent(owned.dataset.opensPortalOf)}/portal`;
-    during(owned, async () => leaveFor(await send('POST', address)), said.noPortal);
-    return;
-  }
-
   const shows = event.target.closest('[data-shows-transfer]');
   if (shows) {
     const form = page.querySelector('#bl-transfer-form');
     form.hidden = !form.hidden;
     shows.setAttribute('aria-expanded', String(!form.hidden));
-    return;
-  }
-
-  const transfers = event.target.closest('[data-transfers]');
-  if (transfers) {
-    const picked = page.querySelector('[data-transfer-target]').selectedOptions[0];
-    if (!picked?.value) return;
-    const question = said.transferQuestion.replace('{server}', picked.textContent);
-    if (!await asks(question, { confirmLabel: said.transferLabel, tone: 'warning' })) return;
-    during(transfers, async () => {
-      await send('POST', `${said.api}/billing/transfer`, { targetGuildId: picked.value });
-      notices.success(said.transferDone);
-      location.href = picked.dataset.href;
-    }, said.transferFailed);
     return;
   }
 
@@ -96,7 +53,9 @@ page.addEventListener('click', async (event) => {
 });
 
 page.querySelector('[data-transfer-target]')?.addEventListener('change', (event) => {
-  page.querySelector('[data-transfers]').disabled = !event.target.value;
+  const button = page.querySelector('[data-transfers]');
+  button.disabled = !event.target.value;
+  button.dataset.confirms = said.transferQuestion.replace('{server}', event.target.selectedOptions[0].textContent);
 });
 
 code?.addEventListener('input', () => {

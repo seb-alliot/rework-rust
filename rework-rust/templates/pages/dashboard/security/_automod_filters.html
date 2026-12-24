@@ -1,0 +1,35 @@
+{# The form of `automod_filters.html`, sent back alone once it is saved.
+   `filters`: a `FiltersPage` of `pages/dashboard/security/automod_filters/mod.rs`. #}
+{% set text = filters.text %}
+{% set tab = filters.content %}
+<form class="stack"
+      id="automod-filters"
+      method="post"
+      action="{{ filters.here }}"
+      hx-post="{{ filters.here }}"
+      hx-target="this"
+      hx-swap="outerHTML show:none"
+      hx-disabled-elt="find button[type=submit]"
+      data-saved="{{ text.am_toast_saved }}"
+      data-asks-bot
+      data-guards>
+    {% form.cards_form.runique_form %}{% form.cards_form.csrf_token %}
+    <fieldset class="stack settings-form"
+              {% if not filters.may_manage %}disabled{% endif %}>
+        {% if tab.columns | length > 1 %}
+            <div class="sc-columns sc-columns--{{ tab.columns | length }}">
+                {% for column in tab.columns %}
+                    <div class="stack">
+                        {% for card in column %}{{ <settings_card card={card} test={text.sim_test_button} /> }}{% endfor %}
+                    </div>
+                {% endfor %}
+            </div>
+        {% else %}
+            {% for column in tab.columns %}
+                {% for card in column %}{{ <settings_card card={card} test={text.sim_test_button} /> }}{% endfor %}
+            {% endfor %}
+        {% endif %}
+        {% for card in tab.below %}{{ <settings_card card={card} /> }}{% endfor %}
+    </fieldset>
+    {{ <save_bar label={text.common_save} refused={text.common_reason_no_permission} may_save={filters.may_manage} /> }}
+</form>

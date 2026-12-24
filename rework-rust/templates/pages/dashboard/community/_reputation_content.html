@@ -1,0 +1,61 @@
+{# `reputation`: a `ReputationPage` of
+   `pages/dashboard/community/reputation/mod.rs`. What the tabs and the forms
+   change: alone when htmx asks. #}
+<div id="reputation"
+     data-page-part
+     data-changes-with="reputation_updated"
+     hx-target="this"
+     hx-swap="outerHTML show:none">
+    {% set text = reputation.text %}
+    {% set address = reputation.address %}
+    {{ <page_header title={text.rep_page_title} description={text.rep_page_desc} /> }}
+    {% if reputation.is_off %}
+        {{ <module_off title={text.mp_module_off_title} action={text.nav_modules} modules={reputation.modules} /> }}
+    {% elif not reputation.status %}
+        {% <section_card flush={true}> %}{% <empty_state
+            title={text.rep_load_error}
+            icon="star"
+        > %}{{ <button
+            label={text.rep_retry}
+            href="?"
+            size="sm"
+            icon="refresh-cw"
+        /> }}{% </empty_state> %}{% </section_card> %}
+    {% else %}
+        <div class="stack">
+            <div hx-boost="true" hx-replace-url="true">{{ <page_tabs label={text.rep_tabs_label} tabs={reputation.tabs} /> }}</div>
+            <div class="beside">
+                <div class="stack">
+                    {% if reputation.overview %}
+                        <div class="stack"
+                             id="reputation-points"
+                             data-live-part="reputation_updated">
+                            {{ <reputation_overview overview={reputation.overview} may_manage={reputation.may_manage} text={text} /> }}
+                        </div>
+                    {% elif reputation.history %}
+                        <div class="stack"
+                             id="reputation-points"
+                             data-live-part="reputation_updated">
+                            {{ <reputation_history history={reputation.history} address={address} may_manage={reputation.may_manage} text={text} /> }}
+                        </div>
+                    {% elif reputation.tiers %}
+                        {{ <reputation_tiers tiers={reputation.tiers} address={address} may_manage={reputation.may_manage} text={text} /> }}
+                    {% elif reputation.settings %}
+                        {{ <reputation_settings settings={reputation.settings} address={address} may_manage={reputation.may_manage} text={text} /> }}
+                        {% if reputation.may_manage %}
+                            {{ <reputation_staff settings={reputation.settings} address={address} text={text} /> }}
+                        {% endif %}
+                    {% endif %}
+                </div>
+                <aside id="reputation-status"
+                       data-live-part="reputation_updated"
+                       aria-label="{{ text.rep_status_title }}">
+                    {% <section_card title={text.rep_status_title} icon="list"> %}{{ <birthday_status_panel rows={reputation.status} /> }}{% </section_card> %}
+                </aside>
+            </div>
+        </div>
+        {% if reputation.adjustment %}
+            {{ <reputation_adjustment adjustment={reputation.adjustment} address={address ~ "/adjustments"} target="#reputation-status" select_oob="#reputation-points" text={text} /> }}
+        {% endif %}
+    {% endif %}
+</div>

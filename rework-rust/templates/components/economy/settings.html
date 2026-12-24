@@ -1,12 +1,8 @@
 {# The first tab: `settings`, a `Settings` of
    `pages/dashboard/economy/server_economy/settings.rs`; `config`, the `Config` of
-   `answer.rs` next to it. One form for three addresses of the bot. #}
-{% component economy_settings(settings, config, api: string, may_manage: bool, text) %}
-<form class="stack"
-      data-writes="PATCH {{ api }}/config"
-      data-tells-why
-      data-guards
-      data-live-errors>
+   `answer.rs` next to it. One form for three routes. #}
+{% component economy_settings(settings, config, home: string, may_manage: bool, text, @csrf_token: string) %}
+{% <sent_form name="currency_rules" address={home ~ "/settings/save"} id="economy-settings" guards={true} keeps="yes" checks={true} files={true}> %}
     <fieldset class="settings-form stack"
               {% if not may_manage %}disabled{% endif %}>
         {% <section_card title={text.eco_activation_title} icon="power"> %}
@@ -38,11 +34,11 @@
             {% if settings.game_channels %}
                 {% set channels = settings.game_channels %}
                 <fieldset class="settings-form"
-                          data-also-writes="PUT {{ api }}/rpg-channels"
                           data-when="rpgEnabled"
                           data-is="*"
                           data-stays-shown
                           {% if not config.rpg_enabled %}disabled{% endif %}>
+                    <input type="hidden" name="shown" value="channelIds">
                     {% <field
                         id="game-channels"
                         label={text.eco_rpg_channels_title}
@@ -96,6 +92,8 @@
                     remove={text.common_delete}
                     hint={text.eco_icon_hint}
                     value={config.currency_icon}
+                    if_changed={true}
+                    file="currencyIcon_file"
                 /> }}
             </div>
             <div class="field-pair">
@@ -213,8 +211,7 @@
         {% <section_card title={text.eco_limits_title} description={text.eco_limits_desc} icon="scale"> %}
         <div class="stack">
             {% if settings.games %}
-                <fieldset class="settings-form economy-games"
-                          data-also-writes="PUT {{ api }}/gambling">
+                <fieldset class="settings-form economy-games">
                     {% <settings_row label={text.eco_gambling_title} description={text.eco_gambling_desc}> %}
                     <input class="toggle"
                            type="checkbox"
@@ -226,6 +223,7 @@
                     <ul>
                         {% for game in settings.games %}
                             <li>
+                                <input type="hidden" name="shown" value="games.{{ game.id }}">
                                 <span><code>/{{ game.id }}</code>{{ game.name }}</span>{{ <toggle
                                     name={"games." ~ game.id}
                                     label={"/" ~ game.id}
@@ -322,19 +320,18 @@
             </div>
             {% </section_card> %}
         </fieldset>
-        {{ <save_bar label={text.eco_btn_save} refused={text.common_reason_no_permission} may_save={may_manage} /> }}
-    </form>
+        {{ <edits_bar may_save={may_manage} text={text} /> }}
+    {% </sent_form> %}
     {% if may_manage %}
         {% if config.enabled %}
             {% <section_card> %}{% <settings_row label={text.eco_pause_title} description={text.eco_pause_desc}> %}
             <button class="btn btn-secondary btn-sm"
-                    type="button"
-                    data-writes="PATCH {{ api }}/config"
-                    data-body='{"enabled": false}'
+                    type="submit"
+                    form="economy-action"
+                    formaction="{{ home }}/module/pause"
                     data-confirms-label="{{ text.eco_pause_action }}"
                     data-confirms-tone="warning"
-                    data-confirms="{{ settings.pause_question }}"
-                    data-tells-why>
+                    data-confirms="{{ settings.pause_question }}">
                 {{ <icon name="pause" size={15} /> }}{{ text.eco_pause_action }}
             </button>
             {% </settings_row> %}{% </section_card> %}
@@ -350,7 +347,7 @@
                     {% for reset in settings.resets %}{{ <economy_reset reset={reset} /> }}{% endfor %}
                 </div>
             </details>
-            {% for reset in settings.resets %}{{ <economy_reset_dialog reset={reset} api={api} text={text} /> }}{% endfor %}
+            {% for reset in settings.resets %}{{ <economy_reset_dialog reset={reset} home={home} text={text} /> }}{% endfor %}
         {% endif %}
     {% endcomponent economy_settings %}
     {# A whole number of the economy. `max`: 0 for none. `at_least`: the field it can't
@@ -362,7 +359,6 @@
            id="{{ id }}"
            type="number"
            name="{{ name }}"
-           data-number
            required
            min="{{ min }}"
            {% if max %}max="{{ max }}"{% endif %}

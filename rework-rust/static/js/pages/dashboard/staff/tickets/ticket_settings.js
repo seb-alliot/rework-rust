@@ -1,19 +1,19 @@
 // The settings of the tickets (`components/tickets/settings.html`): one section at a
 // time, what a member still lacks to open a ticket, the kinds of tickets edited in
-// their window, and the messages as Discord will show them. The bot puts back its
-// usual value for each field it isn't sent: every field is sent, shown or not.
-import { markSaved } from 'kotbo/actions';
+// their window, and the messages as Discord will show them. The usual value is put
+// back for each field that isn't sent: every field is sent, shown or not. The server
+// draws the lines added, and all of it once it is saved.
 import { markdownOf } from 'kotbo/markdown';
 import { notices } from 'kotbo/notices';
 
-const root = document.getElementById('ticket-settings');
-const form = document.getElementById('ticket-config');
-const layout = root.querySelector('.tkc-layout');
-const kinds = form.querySelector('[data-kinds]');
-const texts = JSON.parse(root.dataset.texts);
+/** Those of the page shown. */
+let root;
+let form;
+let layout;
+let kinds;
+let texts;
 
 const fill = (text, values) => text.replace(/\{(\w+)\}/g, (whole, key) => (key in values ? values[key] : whole));
-const newId = () => crypto.randomUUID();
 
 /** A field of the server's settings, outside the kinds. */
 function value(name) {
@@ -48,7 +48,7 @@ function openSpace(group, isOpen) {
   group.querySelector('[data-space-toggle]').setAttribute('aria-expanded', String(isOpen));
 }
 
-root.addEventListener('click', (event) => {
+function browse(event) {
   const link = event.target.closest('[data-section-link]');
   if (link) {
     event.preventDefault();
@@ -68,8 +68,7 @@ root.addEventListener('click', (event) => {
     // One space open at a time.
     for (const other of root.querySelectorAll('[data-space]')) openSpace(other, other === group && isOpen);
   }
-});
-form.querySelector('[data-sheet-title]').textContent = labelOf(form.querySelector('[data-section]:not([hidden])')?.dataset.section);
+}
 
 // ─── Badges and what is missing ─────────────────────────────────────────────
 function drawBadges() {
@@ -184,13 +183,12 @@ function drawPreviews() {
 
 // ─── Kinds of tickets ───────────────────────────────────────────────────────
 const kindRows = () => [...kinds.children].filter((child) => child.matches('[data-row]'));
-const itemOf = (row) => row.querySelector('[data-item="ticketTypes"]');
-const isQuestionPart = (element) => Boolean(element.closest('[data-item="formCustomFields"]'));
+/** What the names of the fields of a kind start with. */
+const startOf = (row) => `ticketTypes_${row.dataset.kind}_`;
 /** The fields of the kind itself, its questions left out. */
-const fieldsOf = (row) => [...itemOf(row).querySelectorAll('input, select, textarea')].filter((field) => field.name && !isQuestionPart(field) && !('unsent' in field.dataset));
-const fieldOf = (row, name) => fieldsOf(row).find((field) => field.name === name);
+const fieldsOf = (row) => [...row.querySelectorAll('input, select, textarea')].filter(({ name }) => name.startsWith(startOf(row)) && !name.startsWith(`${startOf(row)}formCustomFields`));
+const fieldOf = (row, name) => row.querySelector(`[name="${startOf(row)}${name}"]`);
 const questionsOf = (row) => [...row.querySelectorAll('.tkc-question-list > [data-row]')];
-const keyOf = (row) => row.querySelector('dialog').id.replace(/-editor$/, '');
 const SERVER_QUOTAS = ['ticketQuotaOpenEnabled', 'ticketQuotaCooldownEnabled', 'ticketQuotaPeriodEnabled', 'ticketQuotaReopenEnabled'];
 
 function pill(text, tone) {
@@ -229,7 +227,6 @@ function drawKind(row, at) {
   row.querySelector('[data-no-quota]').hidden = hasQuota;
   row.querySelector('[data-question-count]').textContent = `${questions}/5`;
   row.querySelector('[data-no-questions]').hidden = questions > 0;
-  row.querySelector('[data-sends-panel]').dataset.body = JSON.stringify({ typeId: fieldOf(row, 'id').value });
   drawPreview(row.querySelector('[data-preview="kind"]'), welcome(row));
 }
 
@@ -273,8 +270,6 @@ let isQuiet = false;
 function addKind({ quiet }) {
   isQuiet = quiet;
   kinds.querySelector(':scope > li > [data-adds]').click();
-  isQuiet = false;
-  return kindRows().at(-1);
 }
 
 /** Never without a kind: the panel needs one button. */
@@ -282,50 +277,19 @@ function keepOne() {
   if (!kindRows().length) addKind({ quiet: true });
 }
 
-// After the shared options and the searches, which listen on the document too.
-document.addEventListener('kotbo:added', ({ target }) => {
-  if (!kinds.contains(target)) return;
-  if (target.matches('[data-kind]')) {
-    const dialog = target.querySelector('dialog');
-    for (const opener of target.querySelectorAll('[data-opens]')) opener.dataset.opens = dialog.id;
-    put(fieldOf(target, 'id'), newId());
-    put(fieldOf(target, 'label'), fill(texts.typeLabel, { index: kindRows().length }));
-    put(fieldOf(target, 'categoryId'), value('ticketCategoryId'));
-    target.dispatchEvent(new Event('kotbo:filled', { bubbles: true }));
+/** A line the server drew: it is an edit, and what it needs first is at hand. */
+function welcomeLine(line) {
+  if (line.hasAttribute('data-new')) {
+    line.removeAttribute('data-new');
     if (!isQuiet) {
-      fresh.add(target);
-      openEditor(target);
+      fresh.add(line);
+      openEditor(line);
     }
-  } else if (target.matches('.tkc-question')) {
-    const list = target.parentElement;
-    put(target.querySelector('[name="id"]'), `field_${Math.random().toString(36).slice(2, 10)}`);
-    put(target.querySelector('[name="label"]'), fill(texts.questionLabel, { index: [...list.children].filter((child) => child.matches('[data-row]')).length }));
+    isQuiet = false;
+  } else if (line.matches('.tkc-question, .tkc-profile')) {
+    line.querySelector('input:not([type="hidden"])').focus();
   }
-  drawAll();
-});
-
-function duplicate(row) {
-  const copy = addKind({ quiet: true });
-  const from = fieldsOf(row);
-  const to = fieldsOf(copy);
-  from.forEach((field, at) => to[at] && to[at].name === field.name && put(to[at], read(field)));
-  put(fieldOf(copy, 'id'), newId());
-  put(fieldOf(copy, 'label'), `${fieldOf(row, 'label').value} ${texts.copySuffix}`.trim().slice(0, 80));
-  const [oldKey, newKey] = [keyOf(row), keyOf(copy)];
-  const end = copy.querySelector('.tkc-question-list > template');
-  for (const question of questionsOf(row)) {
-    const clone = question.cloneNode(true);
-    for (const element of [clone, ...clone.querySelectorAll('[id], [for]')]) {
-      for (const name of ['id', 'for']) {
-        const old = element.getAttribute(name);
-        if (old?.startsWith(`${oldKey}-`)) element.setAttribute(name, `${newKey}-${old.slice(oldKey.length + 1)}`);
-      }
-    }
-    end.before(clone);
-  }
-  row.after(copy);
-  copy.dispatchEvent(new Event('kotbo:filled', { bubbles: true }));
-  kinds.dispatchEvent(new Event('input', { bubbles: true }));
+  form.dispatchEvent(new Event('input', { bubbles: true }));
 }
 
 function snapshot(row) {
@@ -337,14 +301,12 @@ function snapshot(row) {
 
 function restore(row, { values, questions }) {
   for (const [field, wanted] of values) put(field, wanted);
-  const end = row.querySelector('.tkc-question-list > template');
-  for (const question of questionsOf(row)) question.remove();
-  for (const question of questions) end.before(question);
+  row.querySelector('.tkc-question-list').replaceChildren(...questions);
   row.dispatchEvent(new Event('kotbo:filled', { bubbles: true }));
-  form.dispatchEvent(new Event('input'));
+  form.dispatchEvent(new Event('input', { bubbles: true }));
 }
 
-kinds.addEventListener('click', (event) => {
+function pressInKinds(event) {
   const row = event.target.closest('[data-kind]');
   if (!row) return;
   const opener = event.target.closest('[data-opens]');
@@ -352,8 +314,6 @@ kinds.addEventListener('click', (event) => {
     // `modal.js` opens it; here, only from its first tab and with a way back.
     showTab(row.querySelector('dialog'), 'general');
     if (!fresh.has(row)) snapshots.set(row, snapshot(row));
-  } else if (event.target.closest('[data-duplicates]')) {
-    duplicate(row);
   } else if (event.target.closest('[data-cancels-kind]')) {
     const dialog = row.querySelector('dialog');
     if (fresh.has(row)) {
@@ -365,94 +325,66 @@ kinds.addEventListener('click', (event) => {
     }
     dialog.close();
   }
-});
+}
 // Closed by its cross, Escape or « Done »: its edits wait for the page to be saved.
 document.addEventListener('close', ({ target }) => {
   const row = target.closest?.('[data-kind]');
   if (row) fresh.delete(row);
 }, true);
-kinds.addEventListener('change', ({ target }) => {
-  if (target.matches('.tkc-editor .segmented__input')) showTab(target.closest('dialog'), target.value);
-});
-// A kind removed by `repeated_rows.js`.
-kinds.addEventListener('input', ({ target }) => {
-  if (target === kinds) keepOne();
-});
-form.querySelector('[data-adds-kind]').addEventListener('click', () => addKind({ quiet: false }));
 
 // ─── The rest of the form ───────────────────────────────────────────────────
-document.addEventListener('kotbo:added', ({ target }) => {
-  if (target.matches('.tkc-profile')) put(target.querySelector('[name="id"]'), newId().slice(0, 12));
-});
-form.addEventListener('input', ({ target }) => {
-  if (target.name === 'avatarUrl' && target.closest('.tkc-profile')) {
+function edited({ target }) {
+  if (target.matches('[data-avatar]')) {
     const avatar = target.closest('.tkc-profile').querySelector('.tkc-profile__avatar');
     avatar.replaceChildren(...(isAddress(target.value) ? [Object.assign(document.createElement('img'), { src: target.value.trim(), alt: '' })] : []));
   }
   drawAll();
-});
-form.addEventListener('change', ({ target }) => {
+}
+
+function picked({ target }) {
+  if (target.matches('.tkc-editor .segmented__input')) showTab(target.closest('dialog'), target.value);
   // A reference picked again: the warning was of the one saved.
   if (target.localName === 'select') target.closest('.settings-row__control, .field')?.querySelector('[data-missing]')?.setAttribute('hidden', '');
   drawAll();
-});
+}
 
-// Discord refuses a question without a title: before it goes out.
-form.addEventListener('submit', (event) => {
+// Discord refuses a question without a title: before htmx sends it.
+document.addEventListener('submit', (event) => {
+  if (event.target !== form) return;
   for (const row of kindRows()) {
     if (!fieldOf(row, 'formEnabled').checked) continue;
-    const at = questionsOf(row).findIndex((question) => !question.querySelector('[name="label"]').value.trim());
+    const at = questionsOf(row).findIndex((question) => !question.querySelector('[data-question-label]').value.trim());
     if (at < 0) continue;
     event.preventDefault();
     event.stopPropagation();
     notices.error(fill(texts.emptyQuestion, { index: at + 1, type: fieldOf(row, 'label').value }));
     return;
   }
-});
+}, true);
 
-const isChoice = (style) => style === 'SELECT' || style === 'RADIO';
-const choicesOf = (text) => (text ?? '').split(',').map((choice) => choice.trim()).filter(Boolean);
-const trimmedOrNull = (text) => (typeof text === 'string' ? text.trim() || null : text ?? null);
-
-form.addEventListener('kotbo:write', ({ detail }) => {
-  detail.bodies = detail.bodies.map((body) => ({
-    ...body,
-    ticketRecordingNoticeText: trimmedOrNull(body.ticketRecordingNoticeText),
-    ticketInboundEmailAddress: trimmedOrNull(body.ticketInboundEmailAddress),
-    ticketInboundEmailSecret: trimmedOrNull(body.ticketInboundEmailSecret),
-    ticketReplyProfiles: (body.ticketReplyProfiles ?? []).filter(({ name }) => name.trim()),
-    ticketTypes: (body.ticketTypes ?? []).map(({ formCustomFields = [], ...kind }) => ({
-      ...kind,
-      // The first role copied: the screens that read only one stay right.
-      staffRoleId: kind.staffRoleIds[0] ?? '',
-      formCustomFields: formCustomFields.map(({ id, label, placeholder, style, required, choicesString }) => ({
-        id,
-        label: label.trim(),
-        placeholder: placeholder.trim(),
-        style,
-        required: required !== false,
-        choices: isChoice(style) ? choicesOf(choicesString) : [],
-      })),
-    })),
-  }));
-});
-
-// What the automatic setup made on the server, before reading it again.
-root.querySelector('[data-sets-up]').addEventListener('kotbo:written', (event) => {
-  event.preventDefault();
-  const made = (event.detail.answer?.items ?? []).filter(({ created }) => created).map(({ name }) => `#${name}`);
-  notices.success(made.length ? fill(texts.setupCreated, { names: made.join(', ') }) : texts.setupNothing);
-  location.reload();
-});
-
-// A kind saved without an id: it gets one, as the page opened with it.
-let gotIds = false;
-for (const row of kindRows()) {
-  const id = fieldOf(row, 'id');
-  if (!id.value) {
-    id.value = newId();
-    gotIds = true;
-  }
+/** The page as it opens, or as the server drew it again. */
+function dress() {
+  root = document.getElementById('ticket-settings');
+  form = document.getElementById('ticket-config');
+  layout = root.querySelector('.tkc-layout');
+  kinds = form.querySelector('[data-kinds]');
+  texts = JSON.parse(root.dataset.texts);
+  root.addEventListener('click', browse);
+  form.addEventListener('input', edited);
+  form.addEventListener('change', picked);
+  kinds.addEventListener('click', pressInKinds);
+  // A kind removed by `repeated_rows.js`.
+  kinds.addEventListener('input', ({ target }) => {
+    if (target === kinds) keepOne();
+  });
+  form.querySelector('[data-adds-kind]').addEventListener('click', () => addKind({ quiet: false }));
+  form.querySelector('[data-sheet-title]').textContent = labelOf(form.querySelector('[data-section]:not([hidden])')?.dataset.section);
+  drawAll();
 }
-drawAll();
-if (gotIds) markSaved(form);
+
+dress();
+// After the shared options and the searches, which listen on the document too.
+document.addEventListener('kotbo:added', ({ target }) => {
+  if (target.querySelector('#ticket-settings')) dress();
+  else if (form.contains(target) && target.matches('[data-row]')) welcomeLine(target);
+});

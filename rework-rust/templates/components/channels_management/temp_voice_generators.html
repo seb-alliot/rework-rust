@@ -1,5 +1,5 @@
 {# `generators`: a `Generators`, the voice channels that make others. #}
-{% component generators(generators, api: string, text) %}
+{% component generators(generators, text) %}
 <template data-options="voices">
     {% for channel in generators.voices %}
         <option value="{{ channel.id }}" data-search-id="{{ channel.id }}">{{ channel.name }}</option>
@@ -29,7 +29,7 @@
             placeholder={text.cm_create_channel_auto_placeholder}
             show_id={false}
         /> }}
-        {{ <create_button label={text.cm_create_channel} api={api} empties="tempVoiceChannelId" /> }}
+        {{ <create_button label={text.cm_create_channel} empties="tempVoiceChannelId" /> }}
     </div>
     {% </field> %}
     {% <field id="main-category" label={text.cm_creation_category_label}> %}
@@ -43,7 +43,7 @@
             placeholder={text.cm_create_category_auto_placeholder}
             show_id={false}
         /> }}
-        {{ <create_button label={text.cm_create_category} api={api} empties="tempVoiceCategoryId" /> }}
+        {{ <create_button label={text.cm_create_category} empties="tempVoiceCategoryId" /> }}
     </div>
     {% </field> %}
     {% <field id="main-name" label={text.cm_name_template_channel_label} hint={generators.user_hint}> %}
@@ -71,26 +71,57 @@
     /> }}{% </field> %}
 </div>
 {% </section_card> %}
-{% set description = text.cm_additional_generators_desc ~ " " ~ text.cm_tv_generator_taken_hint %}
-{% <section_card title={text.cm_additional_generators_title} description={description} icon="plus-circle"> %}
-<div class="stack"
-     data-rows
-     data-numbered-from="2"
-     data-most="{{ generators.most }}">
-    {% for card in generators.others %}
-        {{ <generator card={card} key={loop.index0 | str} generators={generators} api={api} text={text} /> }}
-    {% endfor %}
-    <template>{{ <generator card={generators.new} key="NEW" generators={generators} api={api} text={text} /> }}</template>
-    <button class="btn btn-secondary btn-full" type="button" data-adds>
-        {{ <icon name="plus" size={15} /> }}{{ text.cm_add_extra_generator }}
-    </button>
-</div>
-{% </section_card> %}
 {% endcomponent generators %}
-{# `card`: a `GeneratorCard`. #}
-{% component generator(card, key: string, generators, api: string, text) %}
-{% set settings = card.settings %}
-<fieldset class="own-item stack" data-row data-item="tempVoiceGenerators">
+{# The others, after the form of the main one: each has its own. #}
+{% component more_generators(generators, form, unsaved: string, may_manage: bool, text) %}
+{% set description = text.cm_additional_generators_desc ~ " " ~ text.cm_tv_generator_taken_hint %}
+{{ <row_changes id="generators-changes" part="more-generators" address={generators.list} /> }}
+<fieldset class="stack settings-form"
+          {% if not may_manage %}disabled{% endif %}>
+    {% <section_card title={text.cm_additional_generators_title} description={description} icon="plus-circle"> %}
+    <div class="stack"
+         id="more-generators"
+         data-rows
+         data-numbered-from="2"
+         data-most="{{ generators.most }}">
+        {% for card in generators.others %}
+            {{ <generator card={card} generators={generators} form={form} unsaved={unsaved} text={text} /> }}
+        {% endfor %}
+        <button class="btn btn-secondary btn-full"
+                type="button"
+                data-adds
+                hx-get="{{ generators.list }}/new"
+                hx-target="this"
+                hx-swap="beforebegin"
+                hx-sync="this:drop">
+            {{ <icon name="plus" size={15} /> }}{{ text.cm_add_extra_generator }}
+        </button>
+    </div>
+    {% </section_card> %}
+</fieldset>
+{% endcomponent more_generators %}
+{# `card`: a `GeneratorCard`, a row of the list; `generators`: the `Generators` it picks
+   from; `form`: the one of Runique it is sent as. #}
+{% component generator(card, generators, form, unsaved: string, text) %}
+{% set settings = card.settings %}{% set key = card.state.key %}
+<form class="own-item stack"
+      id="generator-{{ key }}"
+      method="post"
+      action="{{ card.state.address }}"
+      hx-post="{{ card.state.address }}"
+      hx-target="this"
+      hx-swap="outerHTML"
+      hx-disabled-elt="#generator-{{ key }} button[type=submit]:not([disabled])"
+      data-row
+      data-generator
+      data-asks-bot
+      data-saved="{{ text.nset_saved }}"
+      data-guards
+      data-unsaved="{{ unsaved }}"
+      data-unsaved-leave="{{ text.banner_unsaved_leave }}">
+    {% form.form.runique_form %}{% form.form.csrf_token %}
+    {# What the Enter key sends: the browser takes the first button. #}
+    <button type="submit" hidden></button>
     <header>
         <h3 data-numbered="{{ text.cm_generator_n }}">{{ card.title }}</h3>
         {% if generators.has_own_panels %}
@@ -99,13 +130,25 @@
                   data-none="{{ text.cm_tv_panel_per_gen_badge_inherits }}"
                   data-some="{{ text.cm_tv_panel_per_gen_badge_overrides }}">{{ card.badge }}</span>
         {% endif %}
-        <button class="btn btn-danger btn-sm"
-                type="button"
-                data-removes
-                title="{{ text.cm_delete_generator_title }}">
-            {{ <icon name="trash-2" size={14} /> }}{{ text.common_delete }}
-        </button>
+        <span class="line">
+            {{ <button label={text.common_save} kind="submit" variant="primary" size="sm" icon="check" /> }}
+            <button class="btn btn-danger btn-sm"
+                    {% if card.state.is_new %}
+                        type="button"
+                        data-removes
+                    {% else %}
+                        type="submit"
+                        form="generators-changes"
+                        formaction="{{ card.state.address }}/delete"
+                        data-confirms="{{ text.cm_delete_generator_title }}"
+                        data-confirms-tone="danger"
+                    {% endif %}
+                    title="{{ text.cm_delete_generator_title }}">
+                {{ <icon name="trash-2" size={14} /> }}{{ text.common_delete }}
+            </button>
+        </span>
     </header>
+    {{ <row_refusal state={card.state} /> }}
     <div class="field-pair">
         {% <field id={"channel-" ~ key} label={text.cm_generator_voice_channel_label}> %}
         <div class="pick-or-create">
@@ -118,7 +161,7 @@
                 placeholder={text.cm_create_auto_placeholder}
                 show_id={false}
             /> }}
-            {{ <create_button label={text.cm_create_short} api={api} empties="channelId" /> }}
+            {{ <make_button label={text.cm_create_short} name="makesChannel" /> }}
         </div>
         {% </field> %}
         {% <field id={"category-" ~ key} label={text.cm_creation_category_label}> %}
@@ -132,7 +175,7 @@
                 placeholder={text.cm_create_auto_placeholder}
                 show_id={false}
             /> }}
-            {{ <create_button label={text.cm_create_short} api={api} empties="categoryId" /> }}
+            {{ <make_button label={text.cm_create_short} name="makesCategory" /> }}
         </div>
         {% </field> %}
         {% <field id={"name-" ~ key} label={text.cm_name_template_channel_label}> %}
@@ -188,5 +231,5 @@
                    data-or-null>
         {% endfor %}
     {% endif %}
-</fieldset>
+</form>
 {% endcomponent generator %}

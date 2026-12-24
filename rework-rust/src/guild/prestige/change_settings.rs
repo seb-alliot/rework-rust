@@ -31,7 +31,10 @@ use crate::{
         ranked_config::{ActiveModel, Column, Model},
         ranked_member as ranked, ranked_tier_role as tier_role,
     },
-    guild::{access::Own, network::data_server},
+    guild::{
+        access::{InGuild, Own},
+        network::data_server,
+    },
 };
 
 /// The largest settings read: a ladder of a few dozen tiers.
@@ -44,8 +47,7 @@ pub async fn change(
     Own(member): Own,
     request: http::Request<Body>,
 ) -> Result<Response, Failure> {
-    let (db, guild_id) = (&engine.db, member.guild_id.as_str());
-    enter(db, &member, Doing::Writing).await?;
+    enter(&engine.db, &member, Doing::Writing).await?;
 
     let (parts, body) = request.into_parts();
     let Ok(body) = to_bytes(body, LARGEST_BODY).await else {
@@ -63,10 +65,23 @@ pub async fn change(
         return Ok(forward_to_bot(request).await);
     }
 
+    Ok(Json(save(&engine, &member, &sent).await?).into_response())
+}
+
+/// Saves the settings `sent` holds, for the page: never `enabled`, which is the
+/// module's.
+pub async fn apply(engine: &AEngine, member: &InGuild, sent: &Value) -> Result<Value, Failure> {
+    enter(&engine.db, member, Doing::Writing).await?;
+    save(engine, member, sent).await
+}
+
+/// What is left out of `sent` stays as it was.
+async fn save(engine: &AEngine, member: &InGuild, sent: &Value) -> Result<Value, Failure> {
+    let (db, guild_id) = (&engine.db, member.guild_id.as_str());
     let data_id = data_server(db, guild_id).await;
     let current = cache::ranked::settings(db, &data_id).await?;
     let before = ladder::in_force(current.as_ref());
-    let mut changes = changes_in(&sent);
+    let mut changes = changes_in(sent);
     if let Some(curve) = curve_in(&changes, current.as_ref()) {
         let tiers: Vec<Value> = ladder::generated(Some(&curve))
             .iter()
@@ -87,22 +102,21 @@ pub async fn change(
     }
     transaction.commit().await?;
 
-    forget_server_at_once(&engine, guild_id).await;
+    forget_server_at_once(engine, guild_id).await;
     if data_id != guild_id {
-        forget_server_at_once(&engine, &data_id).await;
+        forget_server_at_once(engine, &data_id).await;
     }
     let roles: Vec<Value> = tied_roles(db, guild_id)
         .await?
         .iter()
         .map(|(tier_key, role_id)| json!({ "tierKey": tier_key, "roleId": role_id }))
         .collect();
-    Ok(Json(json!({
+    Ok(json!({
         "config": shown(&saved),
         "ladder": shown_ladder(&after),
         "retiered": retiered,
         "tierRoles": roles,
     }))
-    .into_response())
 }
 
 /// The settings sent, each brought back within its bounds; what can't be read

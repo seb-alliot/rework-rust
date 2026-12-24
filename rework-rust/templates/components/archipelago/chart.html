@@ -1,0 +1,116 @@
+{# The whole sea, moved and enlarged by `chart.js`. `chart`: `is_foggy`; `address`, where
+   this map is drawn again; `other`, the same without the fog or with it, empty for who
+   can't lift it; `image`, the address of its ground, which takes `area=x,y,zoom` for a
+   finer part and `revision`; `life`, or nothing when the bot didn't answer. #}
+{% component archipelago_chart(chart, text) %}
+<div class="archipelago-chart"
+     data-archipelago-chart
+     data-image="{{ chart.image }}"
+     hx-target="this"
+     hx-swap="outerHTML show:none"
+     data-page-part>
+    <div class="archipelago-chart__head">
+        <p>{{ text.arcp_chart_hint if chart.is_foggy else text.arcp_chart_revealed }}</p>
+        <div>
+            {% if chart.other %}
+                <button class="btn btn-ghost btn-sm" type="button" hx-get="{{ chart.other }}">
+                    {% if chart.is_foggy %}
+                        {{ <icon name="eye" size={15} /> }}{{ text.arcp_chart_reveal }}
+                    {% else %}
+                        {{ <icon name="eye-off" size={15} /> }}{{ text.arcp_chart_cover }}
+                    {% endif %}
+                </button>
+            {% endif %}
+            <button class="btn btn-secondary btn-sm btn-icon"
+                    type="button"
+                    data-zoom="out"
+                    title="{{ text.d6_gig_zoom_out }}"
+                    aria-label="{{ text.d6_gig_zoom_out }}"
+                    disabled>{{ <icon name="minus" size={15} /> }}</button>
+            <button class="btn btn-secondary btn-sm btn-icon"
+                    type="button"
+                    data-zoom="in"
+                    title="{{ text.d6_gig_zoom_in }}"
+                    aria-label="{{ text.d6_gig_zoom_in }}"
+                    disabled>{{ <icon name="plus" size={15} /> }}</button>
+        </div>
+    </div>
+    <div class="archipelago-chart__failure" data-failure {% if chart.life %}hidden{% endif %}>
+        <p>{{ text.arcp_chart_error }}</p>
+        <button class="btn btn-secondary btn-sm" type="button" hx-get="{{ chart.address }}">
+            {{ <icon name="refresh-cw" size={15} /> }}{{ text.arcp_retry }}
+        </button>
+    </div>
+    {% if chart.life %}
+        <div class="archipelago-chart__frame"
+             data-frame
+             data-style="--ratio: {{ chart.life.ratio }}"
+             role="group"
+             aria-label="{{ text.arcp_chart_label }}"
+             aria-busy="true"
+             tabindex="0">
+            <div class="archipelago-chart__sheet" data-sheet>
+                <img class="archipelago-chart__ground"
+                     alt="{{ text.arcp_chart_alt if chart.is_foggy else text.arcp_chart_alt_revealed }}"
+                     draggable="false"
+                     data-ground
+                     hidden>
+                {{ <archipelago_life life={chart.life} text={text} /> }}
+            </div>
+        </div>
+    {% endif %}
+</div>
+{% endcomponent archipelago_chart %}
+{# What lives on the map: boats, krakens, the white whale, storms, lighthouses and names.
+   All is placed in fractions of the layer, which grows with the zoom: nothing is blurred.
+   `life`: `ArchipelagoLife` of the bot, and the `address` it is asked for again at. #}
+{% component archipelago_life(life, text) %}
+<div class="archipelago-life"
+     id="archipelago-life"
+     data-revision="{{ life.revision }}"
+     data-style="--cell: {{ life.cell * 100 }}cqw"
+     hx-get="{{ life.address }}"
+     hx-trigger="archipelago:refresh"
+     hx-target="this"
+     hx-swap="outerHTML show:none"
+     aria-hidden="true">
+    {% for beacon in life.beacons %}
+        <span class="archipelago-life__beacon"
+              data-style="--x: {{ beacon.x }}; --y: {{ beacon.y }}; --rank: {{ loop.index0 }}"></span>
+    {% endfor %}
+    {% for storm in life.storms %}
+        <span class="archipelago-life__flash"
+              data-style="--x: {{ storm.x }}; --y: {{ storm.y }}; --rank: {{ loop.index0 }}"></span>
+    {% endfor %}
+    {% for kraken in life.krakens %}
+        <span class="archipelago-life__spot"
+              data-style="--x: {{ kraken.x }}; --y: {{ kraken.y }}; --rank: {{ loop.index0 }}">
+            <span class="archipelago-life__anchor archipelago-life__anchor--kraken"><canvas data-drawing="kraken"></canvas></span>
+            <span class="archipelago-life__label archipelago-life__label--kraken">Kraken {{ kraken.left }}/{{ kraken.total }}</span>
+        </span>
+    {% endfor %}
+    {% if life.whale %}
+        <span class="archipelago-life__spot" data-style="--x: {{ life.whale.x }}; --y: {{ life.whale.y }}">
+            <span class="archipelago-life__anchor archipelago-life__anchor--whale"><canvas data-drawing="whale"></canvas></span>
+            <span class="archipelago-life__label archipelago-life__label--whale">{{ text.arcp_whale }}</span>
+        </span>
+    {% endif %}
+    {% for island in life.islands %}
+        <span class="archipelago-life__spot" data-style="--x: {{ island.x }}; --y: {{ island.y }}"><span class="archipelago-life__label archipelago-life__label--island">{{ island.name }}</span></span>
+    {% endfor %}
+    {# Their id lets htmx move the boat that sailed instead of drawing another one there. #}
+    {% for boat in life.boats %}
+        <span class="archipelago-life__spot archipelago-life__spot--sailing"
+              id="archipelago-boat-{{ boat.userId }}"
+              data-style="--x: {{ boat.x }}; --y: {{ boat.y }}; --rank: {{ loop.index0 }}">
+            <span class="archipelago-life__anchor archipelago-life__anchor--boat"><canvas data-drawing="boat"
+                data-colors="{{ boat.colors | json_encode }}"
+                data-pet="{{ boat.pet or "" }}"
+                data-decor="{{ boat.decor | json_encode }}"></canvas></span>
+            {% if boat.more is not none %}
+                <span class="archipelago-life__label archipelago-life__label--boat"><i data-style="background: {{ boat.colors[0] }}"></i>{{ boat.name }}{% if boat.more > 0 %} +{{ boat.more }}{% endif %}</span>
+            {% endif %}
+        </span>
+    {% endfor %}
+</div>
+{% endcomponent archipelago_life %}

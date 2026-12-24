@@ -6,10 +6,14 @@ pub(in crate::pages) mod answer;
 mod cards;
 mod form;
 pub(in crate::pages) mod labels;
+pub mod lines;
 mod overview;
 mod sales;
+pub mod writes;
 
-use runique::{axum::extract::rejection::QueryRejection, prelude::*};
+use runique::{
+    axum::extract::rejection::QueryRejection, http::request::Request as Page, prelude::*,
+};
 
 use crate::common::response::Failure;
 use crate::guild::lotteries::{self as lottery_routes, listing};
@@ -18,9 +22,11 @@ use crate::pages::dashboard::{
     layout::page_frame,
     shared::{
         assignable_roles::AssignableRoles,
+        emojis::Emojis,
         form_choices,
+        htmx_forms::is_from_htmx,
         measures::PageTab,
-        member_visit::Visit,
+        member_visit::{Visit, render_page},
         page_links::link_to,
         translated_texts::{Texts, number, text, text_with, texts},
     },
@@ -34,17 +40,16 @@ use overview::{Overview, Totals};
 use sales::{SalesPage, SalesReader};
 
 const TEMPLATE: &str = "pages/dashboard/economy/lotteries.html";
+/// What the tabs and the buttons change, for htmx.
+const PART: &str = "pages/dashboard/economy/_lotteries_content.html";
 const PATH: &str = "/lotteries";
 const MODULE: &str = "lottery";
 
 const TEXTS: &[&str] = &[
     "common_cancel",
     "common_close",
-    "common_search",
     "discord_events_blocked_desc",
     "discord_events_blocked_title",
-    "home_move_down",
-    "home_move_up",
     "lot_appearance_desc",
     "lot_btn_accept",
     "lot_btn_cancel",
@@ -65,6 +70,7 @@ const TEXTS: &[&str] = &[
     "lot_custom_ph",
     "lot_description_hint",
     "lot_editor_explainer",
+    "lot_editor_locked",
     "lot_empty_desc",
     "lot_empty_title",
     "lot_ends_at_hint",
@@ -89,6 +95,7 @@ const TEXTS: &[&str] = &[
     "lot_field_tickets",
     "lot_field_title",
     "lot_field_wheel",
+    "lot_history_collapse",
     "lot_history_empty_desc",
     "lot_history_empty_title",
     "lot_image_url_hint",
@@ -105,6 +112,7 @@ const TEXTS: &[&str] = &[
     "lot_mine_button_default",
     "lot_mine_button_heading",
     "lot_no_winner",
+    "lot_offer_add",
     "lot_offers_desc",
     "lot_offers_heading",
     "lot_offers_none",
@@ -117,6 +125,7 @@ const TEXTS: &[&str] = &[
     "lot_page_desc",
     "lot_page_title",
     "lot_preview_heading",
+    "lot_prize_add",
     "lot_prizes_desc",
     "lot_prizes_heading",
     "lot_prizes_none",
@@ -148,10 +157,14 @@ const TEXTS: &[&str] = &[
     "lot_title_ph",
     "lot_wheel_hint",
     "lot_winners_heading",
+    "member_search_clear",
+    "member_search_left_badge",
+    "member_search_loading",
+    "member_search_no_results",
+    "member_search_prompt",
     "mp_module_off_title",
     "nav_modules",
     "reaction_roles_embed_color_reset",
-    "ste_item_button",
 ];
 
 #[derive(Clone, Copy, Default, Deserialize, PartialEq)]
@@ -180,13 +193,19 @@ pub struct Asked {
 struct LotteriesPage {
     is_off: bool,
     modules: String,
+    /// Of the page, under which its forms are sent.
     address: String,
-    api: String,
+    /// Of the tab shown, before `new=1`, `edit={id}`…
+    opens: String,
+    /// The same, once its window is closed.
+    closes_to: String,
     may_manage: bool,
     /// The same lotteries, for whoever has the link.
     public_address: String,
     /// `None` when the bot doesn't answer.
     content: Option<Content>,
+    /// For the whole page only: its panel stays when a form opens.
+    emojis: Option<Emojis>,
     text: Texts,
 }
 
@@ -195,15 +214,15 @@ struct Content {
     tabs: Vec<PageTab>,
     facts: Vec<Fact>,
     can_create_events: Option<bool>,
-    /// One thing at a time.
     shown: Shown,
+    /// The window over the list, one at a time.
+    form: Option<Box<Form>>,
+    sales: Option<Box<SalesPage>>,
 }
 
 #[derive(Serialize)]
 #[serde(tag = "kind", content = "content", rename_all = "lowercase")]
 enum Shown {
-    Form(Box<Form>),
-    Sales(Box<SalesPage>),
     Current(Vec<Card>),
     History(Vec<Past>),
     /// `None` when the bot doesn't answer.
@@ -229,14 +248,25 @@ pub async fn lotteries(
     Extension(engine): Extension<AEngine>,
     asked: Result<Query<Asked>, QueryRejection>,
     visit: Visit,
+    request: Page,
 ) -> Result<Response, Failure> {
     let Query(asked) = asked.unwrap_or_default();
+    show(&engine, &visit, request, asked).await
+}
+
+/// What `asked` opens: the whole page, or its part for htmx.
+async fn show(
+    engine: &AEngine,
+    visit: &Visit,
+    request: Page,
+    asked: Asked,
+) -> Result<Response, Failure> {
     let (shell, answer, channels, roles, zone) = tokio::join!(
-        page_frame::load(&engine, &visit.member, PATH),
+        page_frame::load(engine, &visit.member, PATH),
         read_answer::<Answer>(listing::read(visit.engine(), visit.member.clone())),
-        form_choices::writable_channels(&visit),
-        AssignableRoles::ask(&visit),
-        visit.timezone(&engine),
+        form_choices::writable_channels(visit),
+        AssignableRoles::ask(visit),
+        visit.timezone(engine),
     );
     let Some((shell, state)) = shell? else {
         return Ok(StatusCode::NOT_FOUND.into_response());
@@ -245,7 +275,7 @@ pub async fn lotteries(
     // The bot refuses the others, whatever they may do with the module.
     let may_manage = visit.member.access.can_manage_settings();
     let address = link_to(visit.guild_id(), PATH);
-    let api = format!("/api/dashboard/guilds/{}/lotteries", visit.guild_id());
+    let tab = asked.tab_for(may_manage);
     let channels = channels.unwrap_or_default();
     let content = match answer {
         None => None,
@@ -258,31 +288,36 @@ pub async fn lotteries(
                 rpg_is_on: answer.rpg_enabled,
                 zone,
             };
-            let shown = match asked.view(&answer, may_manage) {
-                View::Form(start) => Shown::Form(Box::new(Form::of(
-                    start,
-                    Known {
-                        answer: &answer,
-                        labels: &reader.labels,
-                        channels: channels.clone(),
-                        roles: form_choices::roles(&visit).await.unwrap_or_default(),
-                        address: &address,
-                        api: &api,
-                        guild_id: visit.guild_id(),
-                    },
-                ))),
-                View::Sales(lottery) => {
-                    let sales = SalesReader {
-                        visit: &visit,
+            let mut form = None;
+            let mut sales = None;
+            match asked.window(&answer, may_manage) {
+                Some(Window::Form(start)) => {
+                    form = Some(Box::new(Form::of(
+                        start,
+                        Known {
+                            answer: &answer,
+                            labels: &reader.labels,
+                            channels: channels.clone(),
+                            roles: form_choices::roles(visit).await.unwrap_or_default(),
+                            address: &address,
+                            guild_id: visit.guild_id(),
+                            zone,
+                        },
+                    )));
+                }
+                Some(Window::Sales(lottery)) => {
+                    let reader = SalesReader {
+                        visit,
                         labels: &reader.labels,
                         lottery,
-                        address: &address,
-                        close: place_of(lottery, &address),
                         zone,
                     };
-                    Shown::Sales(Box::new(sales.page(asked.member.as_deref()).await))
+                    sales = Some(Box::new(reader.page(asked.member.as_deref()).await));
                 }
-                View::List(Tab::Overview) => {
+                None => {}
+            }
+            let shown = match tab {
+                Tab::Overview => {
                     let totals = read_answer::<Totals>(lottery_routes::overview::read(
                         visit.engine(),
                         visit.member.clone(),
@@ -292,68 +327,105 @@ pub async fn lotteries(
                         totals.map(|totals| Box::new(Overview::of(totals, &reader.labels, &zone))),
                     )
                 }
-                View::List(Tab::History) => {
+                Tab::History => {
                     let past = answer.lotteries.iter().filter(|lottery| lottery.is_over());
                     Shown::History(past.map(|lottery| reader.past(lottery)).collect())
                 }
-                View::List(Tab::Current) => {
+                Tab::Current => {
                     let current = answer.current().into_iter();
                     Shown::Current(current.map(|lottery| reader.card(lottery)).collect())
                 }
             };
             Some(Content {
-                tabs: tabs(&answer, asked.tab, &address, may_manage),
+                tabs: tabs(&answer, tab, &address, may_manage),
                 facts: facts(&answer, &address),
                 can_create_events: answer.can_create_events,
                 shown,
+                form,
+                sales,
             })
         }
     };
+    let is_whole = !is_from_htmx(&request.headers);
+    let list = tab.address(&address);
     let page = LotteriesPage {
         is_off: state.is_off(MODULE),
         modules: link_to(visit.guild_id(), "/modules"),
         public_address: format!("{}/{}{PATH}", SETTINGS.dashboard_url, visit.guild_id()),
         address,
-        api,
+        opens: format!("{list}{}", if list.contains('?') { '&' } else { '?' }),
+        closes_to: list,
+        emojis: (is_whole && may_manage).then(|| Emojis::of(visit.guild_id())),
         may_manage,
         content,
         text: texts(TEXTS),
     };
-    Ok(visit.show(TEMPLATE, &shell, "lotteries", &page).await)
+    let (template, shell) = if is_whole {
+        (TEMPLATE, Some(&shell))
+    } else {
+        (PART, None)
+    };
+    Ok(render_page(request, template, shell, "lotteries", &page))
 }
 
-/// What the address asks for, once checked.
-enum View<'a> {
+impl Tab {
+    /// What its address asks, without the `?`.
+    fn asks(self) -> &'static str {
+        match self {
+            Self::Current => "",
+            Self::History => "tab=history",
+            Self::Overview => "tab=overview",
+        }
+    }
+
+    fn address(self, page: &str) -> String {
+        match self.asks() {
+            "" => page.to_owned(),
+            asks => format!("{page}?{asks}"),
+        }
+    }
+}
+
+/// What the address opens over the list, once checked.
+enum Window<'a> {
     Form(Start<'a>),
     Sales(&'a Lottery),
-    List(Tab),
 }
 
 impl Asked {
-    /// A lottery that is gone, or closed to the member, leads to the list.
-    fn view<'a>(&self, answer: &'a Answer, may_manage: bool) -> View<'a> {
+    fn tab_for(&self, may_manage: bool) -> Tab {
+        match self.tab {
+            Tab::Overview if !may_manage => Tab::Current,
+            tab => tab,
+        }
+    }
+
+    /// The same tab, without its window.
+    fn closed(self) -> Self {
+        Self {
+            tab: self.tab,
+            ..Self::default()
+        }
+    }
+
+    /// A lottery that is gone, or closed to the member, opens nothing.
+    fn window<'a>(&self, answer: &'a Answer, may_manage: bool) -> Option<Window<'a>> {
         if !may_manage {
-            return View::List(match self.tab {
-                Tab::Overview => Tab::Current,
-                tab => tab,
-            });
+            return None;
         }
         let find = |id: &Option<String>| {
             let id = id.as_deref()?;
             answer.lotteries.iter().find(|lottery| lottery.id == id)
         };
         if let Some(lottery) = find(&self.edit).filter(|lottery| !lottery.is_over()) {
-            View::Form(Start::Edit(lottery))
+            Some(Window::Form(Start::Edit(lottery)))
         } else if let Some(lottery) = find(&self.copy) {
-            View::Form(Start::Copy(lottery))
+            Some(Window::Form(Start::Copy(lottery)))
         } else if self.new.is_some() {
-            View::Form(Start::Blank)
-        } else if let Some(lottery) =
-            find(&self.stats).filter(|lottery| lottery.status != Status::Draft)
-        {
-            View::Sales(lottery)
+            Some(Window::Form(Start::Blank))
         } else {
-            View::List(self.tab)
+            let sold = find(&self.stats).filter(|lottery| lottery.status != Status::Draft);
+            sold.map(Window::Sales)
         }
     }
 }
@@ -374,14 +446,10 @@ impl Answer {
     }
 }
 
-fn history_of(address: &str) -> String {
-    format!("{address}?tab=history")
-}
-
 /// Where the list shows `lottery`.
 fn place_of(lottery: &Lottery, address: &str) -> String {
     let list = if lottery.is_over() {
-        history_of(address)
+        Tab::History.address(address)
     } else {
         address.to_owned()
     };
@@ -408,7 +476,7 @@ fn tabs(answer: &Answer, open: Tab, address: &str, may_manage: bool) -> Vec<Page
         PageTab {
             label: counted("lot_tab_history", over),
             icon: "clock",
-            href: history_of(address),
+            href: Tab::History.address(address),
             active: open == Tab::History,
         },
     ];
@@ -416,7 +484,7 @@ fn tabs(answer: &Answer, open: Tab, address: &str, may_manage: bool) -> Vec<Page
         tabs.push(PageTab {
             label: text("lot_tab_overview"),
             icon: "bar-chart-3",
-            href: format!("{address}?tab=overview"),
+            href: Tab::Overview.address(address),
             active: open == Tab::Overview,
         });
     }

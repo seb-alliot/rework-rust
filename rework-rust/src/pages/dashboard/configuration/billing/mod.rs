@@ -2,16 +2,19 @@
 //! server, the plans above it, and every server the member pays for.
 //!
 //! The page handles neither a card nor an amount: paying, the invoices and
-//! changing plan happen on pages Stripe hosts, opened by `billing.js`. An
+//! changing plan happen on pages Stripe hosts, opened by `payment_pages.rs`. An
 //! instance without a Stripe key says so, rather than showing buttons that
 //! would fail.
 mod offers;
 mod paid_servers;
+mod payment_pages;
 mod saved;
 mod texts;
 mod wording;
 
-use runique::prelude::*;
+use runique::{http::request::Request as Page, prelude::*};
+
+pub use self::payment_pages::{buy_plan, open_owned_portal, open_portal, transfer};
 
 use self::{
     offers::{Offer, offers, yearly_saving},
@@ -21,10 +24,11 @@ use self::{
 };
 use crate::{
     common::response::Failure,
+    formulaires::billing::{PlanCheckout, SubscriptionTransfer},
     pages::dashboard::{
         layout::page_frame,
         shared::{
-            member_visit::Visit,
+            member_visit::{Visit, render_page},
             page_links::link_to,
             translated_texts::{Texts, decimal, number, text, text_with, texts},
         },
@@ -46,8 +50,10 @@ pub struct Asked {
 /// What `pages/dashboard/configuration/billing.html` shows.
 #[derive(Serialize)]
 struct BillingPage {
+    /// Where the forms are sent.
     here: String,
-    api: String,
+    checkout_form: PlanCheckout,
+    transfer_form: SubscriptionTransfer,
     modules: String,
     /// `success` or `cancelled` on the way back from Stripe.
     checkout: Option<&'static str>,
@@ -69,7 +75,6 @@ struct BillingPage {
     own_code: Option<OwnCode>,
     /// `{server}` is filled by the script with the server picked.
     transfer_question: String,
-    transfer_done: String,
     text: Texts,
 }
 
@@ -102,8 +107,6 @@ struct Current {
 struct Target {
     id: String,
     name: String,
-    /// Its own billing page, opened once it has the subscription.
-    href: String,
 }
 
 /// The member's referral code, to share.
@@ -119,6 +122,7 @@ pub async fn billing(
     Extension(engine): Extension<AEngine>,
     Query(asked): Query<Asked>,
     visit: Visit,
+    request: Page,
 ) -> Result<Response, Failure> {
     let Some((shell, _)) = page_frame::load(&engine, &visit.member, PATH).await? else {
         return Ok(StatusCode::NOT_FOUND.into_response());
@@ -139,7 +143,8 @@ pub async fn billing(
     let open: Vec<&str> = shell.guilds.iter().map(|guild| guild.id.as_str()).collect();
     let mut page = BillingPage {
         here: link_to(id, PATH),
-        api: format!("/api/dashboard/guilds/{id}"),
+        checkout_form: request.form(PlanCheckout::NAME),
+        transfer_form: request.form(SubscriptionTransfer::NAME),
         modules: link_to(id, "/modules"),
         checkout,
         thanks: None,
@@ -160,7 +165,6 @@ pub async fn billing(
             text("bill_transfer_confirm_title"),
             text("bill_transfer_confirm_desc")
         ),
-        transfer_done: text("bill_transfer_done"),
         text: texts(texts::TEXTS),
     };
     let Some(status) = status else {
@@ -170,7 +174,13 @@ pub async fn billing(
                 body: text("bill_thanks_modules"),
             });
         }
-        return Ok(visit.show(TEMPLATE, &shell, "billing", &page).await);
+        return Ok(render_page(
+            request,
+            TEMPLATE,
+            Some(&shell),
+            "billing",
+            &page,
+        ));
     };
     let plan = if status.plan.is_empty() {
         FREE
@@ -185,7 +195,13 @@ pub async fn billing(
     }
     if !status.enabled {
         page.state = "disabled";
-        return Ok(visit.show(TEMPLATE, &shell, "billing", &page).await);
+        return Ok(render_page(
+            request,
+            TEMPLATE,
+            Some(&shell),
+            "billing",
+            &page,
+        ));
     }
     page.state = "shown";
 
@@ -202,7 +218,6 @@ pub async fn billing(
             .map(|guild| Target {
                 id: guild.id.to_string(),
                 name: guild.name.to_string(),
-                href: link_to(guild.id, PATH),
             })
             .collect()
     } else {
@@ -255,7 +270,13 @@ pub async fn billing(
             )
         }),
     });
-    Ok(visit.show(TEMPLATE, &shell, "billing", &page).await)
+    Ok(render_page(
+        request,
+        TEMPLATE,
+        Some(&shell),
+        "billing",
+        &page,
+    ))
 }
 
 /// What the plan just paid for brings, and the one thing to do next.

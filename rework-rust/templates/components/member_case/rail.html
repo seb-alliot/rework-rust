@@ -1,6 +1,6 @@
 {# The column of the detailed file of a member. `page`: a `CasePage`, `content`: its
    `Content`, of `pages/dashboard/moderation/member_case/mod.rs`. #}
-{% component case_rail(page, content, text) %}
+{% component case_rail(page, content, text, @action_form: map) %}
 {% set rail = content.rail %}
 {% set badges -%}
     {% for badge in rail.badges %}{{ <badge label={badge.label} tone={badge.tone} icon={badge.icon} /> }}{% endfor %}
@@ -38,21 +38,24 @@
 <div class="case-links">
     {% if content.may_moderate %}
         {% set asked = rail.verification %}
-        <span {% if asked.refused %}title="{{ asked.refused }}"
-              {% elif asked.last %}data-dated-title="{{ text.mcm_verif_requested_on }}" data-date="{{ asked.last }}"{% endif %}>
+        <form {% if asked.refused %}title="{{ asked.refused }}"
+              {% elif asked.last %}data-dated-title="{{ text.mcm_verif_requested_on }}" data-date="{{ asked.last }}"{% endif %}
+              method="post"
+              action="{{ page.here ~ "/verification" }}"
+              hx-post="{{ page.here ~ "/verification" }}"
+              hx-disabled-elt="find button[type=submit]"
+              data-changes-sheet
+              data-asks-bot>
+            {% form.action_form.runique_form %}{% form.action_form.csrf_token %}
             <button class="btn btn-secondary btn-sm"
-                    type="button"
-                    data-writes="POST {{ page.api }}/members/{{ page.id }}/actions"
-                    data-body="{{ {"type": "REQUEST_VERIFICATION", "reason": text.mcm_verif_reason} | json_encode }}"
+                    type="submit"
                     data-confirms-label="{{ text.mcm_verif_confirm }}"
                     data-confirms-tone="warning"
                     data-confirms="{{ text.mcm_verif_title }}&#10;{{ text.mcm_verif_desc }}"
-                    data-says="{{ text.mcm_verif_sent }}"
-                    data-tells-why
                     {% if asked.refused %}disabled{% endif %}>
                 {{ <icon name="shield-alert" size={15} /> }}{{ text.mcm_request_verification }}
             </button>
-        </span>
+        </form>
         <details class="case-hint">
             <summary aria-label="{{ text.mcm_verif_info }}">{{ <icon name="info" size={14} /> }}</summary>
             <p>{{ text.mcm_verif_info }}</p>

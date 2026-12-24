@@ -16,6 +16,10 @@ model! {
         // Heure à laquelle envoyer le rappel
         target_time: timestamp [required],
         fired: bool [default: false],
+        // daily | weekly | monthly (null = once); `targetTime` is then the next one.
+        repeat: text [nullable],
+        // First date of a repeated reminder, reference of the next ones.
+        repeat_from: timestamp [nullable],
         created_at: timestamp [auto_now],
         updated_at: timestamp [auto_now_update],
 

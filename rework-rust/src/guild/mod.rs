@@ -20,7 +20,7 @@ pub(crate) mod features;
 pub mod fun;
 pub mod giveaways;
 pub mod home;
-mod journal;
+pub(crate) mod journal;
 pub mod language;
 mod leaderboards;
 pub mod leveling;

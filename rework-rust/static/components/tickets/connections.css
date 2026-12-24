@@ -1,0 +1,10 @@
+.ticket-connection { display: grid; gap: 1rem; }
+.ticket-connection__key { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+.ticket-connection__field { width: 16rem; max-width: 100%; }
+.ticket-connection__field--short { width: 12rem; }
+.ticket-connection__figure { font-size: 0.8125rem; font-variant-numeric: tabular-nums; }
+.ticket-connection__error { color: var(--error-color); font-size: 0.8125rem; text-align: right; overflow-wrap: anywhere; }
+.ticket-connection__error small { display: block; color: var(--on-surface-variant); font-size: 0.75rem; }
+.ticket-connection__foot { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+.ticket-connection__removal { color: var(--error-color); }
+.ticket-connection__foot .ticket-connection__removal { margin-left: auto; }

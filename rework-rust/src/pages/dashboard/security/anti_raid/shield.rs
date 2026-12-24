@@ -1,6 +1,5 @@
 //! What acts at once, above the settings of the detection: the level of Shield
 //! (`ShieldCard.svelte`) and the switches of emergency.
-use runique::prelude::serde_json::json;
 use runique::prelude::*;
 
 use crate::pages::dashboard::security::settings_cards::{Config, is_on, whole, written};
@@ -29,7 +28,7 @@ pub struct Shield {
 
 #[derive(Serialize)]
 struct Level {
-    body: String,
+    number: i64,
     title: String,
     name: String,
     summary: String,
@@ -37,8 +36,6 @@ struct Level {
     is_current: bool,
     confirm: String,
     confirm_label: String,
-    says: String,
-    partial: String,
 }
 
 impl Shield {
@@ -60,7 +57,7 @@ impl Shield {
                         _ => "",
                     };
                     Level {
-                        body: json!({ "level": level }).to_string(),
+                        number: level,
                         title: format!("{emoji} Shield {level}"),
                         name: text(&format!("shd_level{level}_name")),
                         summary: text(&format!("shd_level{level}_summary")),
@@ -72,11 +69,6 @@ impl Shield {
                             format!("{}\n\n{}", with_level("shd_confirm_title"), text(confirm))
                         },
                         confirm_label: format!("Shield {level}"),
-                        says: with_level("shc_level_applied"),
-                        partial: format!(
-                            "{}\n{{warnings}}",
-                            with_level("shc_level_applied_partial")
-                        ),
                     }
                 })
                 .collect(),
@@ -95,6 +87,33 @@ impl Shield {
     }
 }
 
+/// The switches of emergency: their address at the bot, and their label.
+const SWITCHES: [(&str, &str); 4] = [
+    ("raidmode", "arx_raid_mode"),
+    ("joinlock", "arx_join_lock"),
+    ("dmlock", "arx_dm_lock"),
+    ("invite-emergency", "arx_invite_emergency"),
+];
+
+fn label_of(address: &str) -> &'static str {
+    let mut switches = SWITCHES.iter();
+    switches
+        .find(|(known, _)| *known == address)
+        .map_or("", |(_, label)| *label)
+}
+
+/// What to say once the switch at `address` is turned on or off; `None` for one
+/// that doesn't exist.
+pub fn switched(address: &str, is_on: bool) -> Option<String> {
+    let label = label_of(address);
+    let said = if is_on {
+        "arx_control_on"
+    } else {
+        "arx_control_off"
+    };
+    (!label.is_empty()).then(|| text_with(said, &[("label", &text(label))]))
+}
+
 /// The switches of emergency, and what waits.
 #[derive(Serialize)]
 pub struct Emergency {
@@ -108,9 +127,7 @@ struct Control {
     label: String,
     is_active: bool,
     help: String,
-    body: String,
     confirm: String,
-    says: String,
 }
 
 #[derive(Serialize)]
@@ -144,30 +161,21 @@ impl Emergency {
         let help = |active: bool, on: &str, off: &str| text(if active { on } else { off });
         Self {
             controls: vec![
-                Control::of(
-                    "raidmode",
-                    "arx_raid_mode",
-                    raid,
-                    raid_help,
-                    "arx_raid_confirm",
-                ),
+                Control::of("raidmode", raid, raid_help, "arx_raid_confirm"),
                 Control::of(
                     "joinlock",
-                    "arx_join_lock",
                     join,
                     help(join, "arx_join_lock_on", "arx_join_lock_off"),
                     "arx_join_lock_confirm",
                 ),
                 Control::of(
                     "dmlock",
-                    "arx_dm_lock",
                     dm,
                     help(dm, "arx_dm_lock_on", "arx_dm_lock_off"),
                     "",
                 ),
                 Control::of(
                     "invite-emergency",
-                    "arx_invite_emergency",
                     invite,
                     help(
                         invite,
@@ -197,17 +205,9 @@ impl Emergency {
 
 impl Control {
     /// `confirm`: what to ask before turning it on.
-    fn of(
-        address: &'static str,
-        label: &str,
-        is_active: bool,
-        help: String,
-        confirm: &str,
-    ) -> Self {
-        let label = text(label);
+    fn of(address: &'static str, is_active: bool, help: String, confirm: &str) -> Self {
         Self {
             address,
-            body: json!({ "active": !is_active }).to_string(),
             confirm: if is_active || confirm.is_empty() {
                 String::new()
             } else {
@@ -217,15 +217,7 @@ impl Control {
                     text(confirm)
                 )
             },
-            says: text_with(
-                if is_active {
-                    "arx_control_off"
-                } else {
-                    "arx_control_on"
-                },
-                &[("label", &label)],
-            ),
-            label,
+            label: text(label_of(address)),
             is_active,
             help,
         }

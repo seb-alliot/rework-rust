@@ -1,23 +1,13 @@
 // The three forms of the welcome thread: a hex code beside each color, how many
-// rows a list holds, the sequence and the menu checked before they leave, the
-// address a choice of the menu opens, and the roles that replace one another.
-import { notices } from 'kotbo/notices';
-
-const whole = document.getElementById('welcome-thread');
-const texts = JSON.parse(whole.dataset.texts);
-const [settings, steps, pages] = ['settings', 'steps', 'pages'].map((name) => document.getElementById(`welcome-thread-${name}`));
+// rows a list holds, who says a message that names nobody, and the roles that
+// replace one another. The forms are drawn again as they are saved: they are
+// looked for each time.
+const byId = (name) => document.getElementById(`welcome-thread-${name}`);
 const rowsOf = (form) => [...form.querySelectorAll('[data-row]')];
 
-/** Stops a form that can't be saved as it is, and says why. */
-function refuse(event, why) {
-  event.preventDefault();
-  event.stopPropagation();
-  notices.error(why);
-}
-
 // A color and its code hold the same value.
-whole.addEventListener('input', ({ target }) => {
-  const color = target.closest('[data-color]');
+document.addEventListener('input', ({ target }) => {
+  const color = target.closest('#welcome-thread [data-color]');
   if (!color) return;
   const [pick, code] = color.querySelectorAll('input');
   if (target === pick) code.value = pick.value;
@@ -32,43 +22,22 @@ function count(form) {
 
 // A message that names nobody is said by the usual sender.
 function nameSenders() {
-  const sender = settings.elements.webhookName.value;
-  for (const field of steps.querySelectorAll('[data-says-sender]')) field.placeholder = sender || field.dataset.saysSender;
+  const sender = byId('settings').elements.webhookName.value;
+  for (const field of byId('steps').querySelectorAll('[data-says-sender]')) field.placeholder = sender || field.dataset.saysSender;
 }
-settings.elements.webhookName.addEventListener('input', nameSenders);
-
-steps.addEventListener('input', () => count(steps));
-steps.addEventListener('kotbo:added', nameSenders);
-
-// The field takes any number: it is brought back within what the bot accepts.
-settings.addEventListener('submit', () => {
-  const hours = settings.elements.inactivityDeleteHours;
-  hours.value = Math.min(Number(hours.max), Math.max(Number(hours.min), Math.round(Number(hours.value) || Number(hours.dataset.usual))));
-});
-
-steps.addEventListener('submit', (event) => {
-  if (rowsOf(steps).some((row) => !row.querySelector('[name="content"]').value.trim())) refuse(event, texts.announcements_thread_sequence_empty_content_error);
-});
-
 const groupOf = (name) => name.trim().replace(/\s+/g, ' ');
 const keyOf = (group) => group.toLocaleLowerCase('fr-FR');
 
-/** What a row of the menu holds. */
+/** What a row of the menu holds, of the roles that replace one another. */
 function read(row) {
-  const field = (name) => row.querySelector(`[name="${name}"]`);
+  const field = (name) => row.querySelector(`[name$="_${name}"]`);
   const picked = (name) => row.querySelector(`[data-field="${name}"]:checked`)?.value;
   return {
     row,
-    field,
     label: field('label').value.trim(),
     kind: picked('actionType'),
-    roleId: field('roleId').value,
     isExclusive: picked('roleAction') === 'EXCLUSIVE',
     group: groupOf(field('roleGroup').value),
-    link: picked('linkMode') === 'channel'
-      ? (field('linkChannelId').value && pages.dataset.channelLink + field('linkChannelId').value)
-      : field('linkAddress').value.trim(),
-    hasEmbed: Boolean(field('embedTitle').value.trim() && field('embedDescription').value.trim()),
   };
 }
 
@@ -80,7 +49,9 @@ function made(tag, className, text) {
 }
 
 /** Says, in each row whose role replaces others, which rows go with it. */
-function showGroups(all) {
+function showGroups() {
+  const texts = JSON.parse(document.getElementById('welcome-thread').dataset.texts);
+  const all = rowsOf(byId('pages')).map(read);
   for (const page of all) {
     if (!page.isExclusive) continue;
     const part = (name) => page.row.querySelector(`[data-part="${name}"]`);
@@ -100,42 +71,18 @@ function showGroups(all) {
 }
 
 function follow() {
-  const all = rowsOf(pages).map(read);
-  for (const page of all) page.field('linkUrl').value = page.link;
-  showGroups(all);
-  count(pages);
+  if (!byId('settings')) return;
+  nameSenders();
+  showGroups();
+  count(byId('steps'));
+  count(byId('pages'));
 }
 
-pages.addEventListener('input', follow);
-pages.addEventListener('change', follow);
-// The list of a new row is named after it.
-pages.addEventListener('kotbo:added', ({ target }) => {
-  const list = target.querySelector('datalist');
-  target.querySelector('[name="roleGroup"]').setAttribute('list', list.id);
-  follow();
-});
-showGroups(rowsOf(pages).map(read));
-
-/** What keeps the menu from being saved, if anything. */
-function whatIsWrong(all) {
-  const groups = new Map();
-  for (const page of all) {
-    if (!page.label) return texts.announcements_thread_page_missing_label_error;
-    if (page.kind === 'EMBED' && !page.hasEmbed) return texts.announcements_thread_page_embed_missing_fields_error;
-    if (page.kind === 'ROLE' && !page.roleId) return texts.announcements_thread_page_role_missing_error;
-    if (page.kind === 'ROLE' && page.isExclusive) {
-      if (!page.group) return texts.announcements_thread_page_exclusive_missing_group_error;
-      const known = groups.get(keyOf(page.group)) ?? { name: page.group, roles: new Set() };
-      known.roles.add(page.roleId);
-      groups.set(keyOf(page.group), known);
-    }
-    if (page.kind === 'LINK' && !page.link) return texts.announcements_thread_page_link_missing_error;
-  }
-  const alone = [...groups.values()].find(({ roles }) => roles.size < 2);
-  return alone && texts.announcements_thread_page_exclusive_min_roles_error.replace('{groupName}', alone.name);
+for (const type of ['input', 'change']) {
+  document.addEventListener(type, ({ target }) => {
+    if (target.closest('#welcome-thread')) follow();
+  });
 }
-
-pages.addEventListener('submit', (event) => {
-  const wrong = whatIsWrong(rowsOf(pages).map(read));
-  if (wrong) refuse(event, wrong);
-});
+// A form saved, a row added, or the tab opened.
+document.addEventListener('kotbo:added', follow);
+follow();

@@ -1,12 +1,8 @@
 {# The black market: `market`, a `BlackMarket` of
    `pages/dashboard/economy/server_economy/black_market.rs`. #}
-{% component black_market(market, config, api: string, may_manage: bool, text) %}
+{% component black_market(market, config, home: string, may_manage: bool, text, @csrf_token: string) %}
 {% set is_on = config.black_market_enabled %}
-<form class="stack"
-      data-writes="PATCH {{ api }}/config"
-      data-tells-why
-      data-guards
-      data-live-errors>
+{% <sent_form name="black_market_rules" address={home ~ "/blackmarket/save"} id="black-market" guards={true} keeps="yes" checks={true}> %}
     <fieldset class="settings-form stack"
               {% if not may_manage %}disabled{% endif %}>
         {% <section_card title={text.eco_bm_title} description={text.eco_bm_desc} icon="moon"> %}
@@ -20,7 +16,9 @@
                 checked={is_on}
                 disabled={not config.shop_enabled}
             /> }}{% </settings_row> %}
-            {% if not config.shop_enabled %}
+            {% if config.shop_enabled %}
+                <input type="hidden" name="shown" value="blackMarketEnabled">
+            {% else %}
                 <p class="economy-warning">
                     {{ <icon name="alert-triangle" size={13} /> }}{{ text.eco_bm_requires_shop }}
                 </p>
@@ -123,6 +121,6 @@
             {% </section_card> %}
         </fieldset>
     </fieldset>
-    {{ <save_bar label={text.eco_btn_save} refused={text.common_reason_no_permission} may_save={may_manage} /> }}
-</form>
+    {{ <edits_bar may_save={may_manage} text={text} /> }}
+{% </sent_form> %}
 {% endcomponent black_market %}

@@ -1,11 +1,14 @@
 //! Where a new level is announced, and with what words.
-use runique::prelude::*;
+use runique::{http::request::Request as Page, prelude::*};
 
 use super::answer::Config;
-use crate::pages::dashboard::shared::{
-    form_choices::{self, Choice, keeping},
-    member_visit::Visit,
-    translated_texts::text,
+use crate::{
+    formulaires::leveling::LevelUpMessage,
+    pages::dashboard::shared::{
+        form_choices::{self, Choice, keeping},
+        member_visit::Visit,
+        translated_texts::text,
+    },
 };
 
 /// In place of a channel: a message to the member alone.
@@ -43,14 +46,22 @@ pub fn place_of(config: &Config, channels: Option<&[Choice]>) -> Place {
 
 #[derive(Serialize)]
 pub struct Announcements {
+    form: LevelUpMessage,
     channel_id: String,
     channels: Vec<Choice>,
     is_gone: bool,
     may_create: bool,
-    message: String,
+    /// What the member wrote, or the message saved.
+    pub message: String,
 }
 
-pub async fn load(visit: &Visit, config: &Config) -> Announcements {
+/// `sent`: the form that was refused.
+pub async fn load(
+    visit: &Visit,
+    config: &Config,
+    request: &Page,
+    sent: Option<LevelUpMessage>,
+) -> Announcements {
     let channels = form_choices::writable_channels(visit).await;
     let place = place_of(config, channels.as_deref());
     let mut choices = vec![Choice {
@@ -67,6 +78,10 @@ pub async fn load(visit: &Visit, config: &Config) -> Announcements {
         channel_id: saved.unwrap_or_default(),
         is_gone: place == Place::Gone,
         may_create: place.may_create(),
-        message: config.level_up_message.clone().unwrap_or_default(),
+        message: sent.as_ref().map_or_else(
+            || config.level_up_message.clone().unwrap_or_default(),
+            |sent| sent.message().to_string(),
+        ),
+        form: sent.unwrap_or_else(|| request.form(LevelUpMessage::NAME)),
     }
 }

@@ -5,16 +5,19 @@ mod dungeons;
 mod figures;
 mod fishing;
 mod guilds;
+pub mod lines;
 mod prizes;
 mod quests;
 mod raid;
 mod recipes;
 mod titles;
 mod tower;
+pub mod writes;
 
 use chrono_tz::Tz;
 use runique::{
     axum::extract::rejection::{PathRejection, QueryRejection},
+    http::request::Request as Page,
     prelude::*,
 };
 
@@ -29,10 +32,12 @@ use crate::pages::dashboard::shared::route_answers::read_answer;
 use crate::{
     common::response::Failure,
     pages::dashboard::{
-        layout::page_frame,
+        layout::page_frame::{self, Overview},
         shared::{
+            emojis::Emojis,
+            htmx_forms::is_from_htmx,
             measures::PageTab,
-            member_visit::Visit,
+            member_visit::{Visit, render_page},
             page_links::link_to,
             translated_texts::{Texts, text, text_with, texts},
         },
@@ -41,14 +46,19 @@ use crate::{
 };
 
 const TEMPLATE: &str = "pages/dashboard/economy/rpg.html";
+/// The same without what is around it.
+const PART: &str = "pages/dashboard/economy/_rpg_content.html";
 const PATH: &str = "/rpg";
 /// The module, and the section of the dashboard.
 const MODULE: &str = "economy";
 
 const TEXTS: &[&str] = &[
+    "common_cancel",
     "common_close",
     "common_reason_fill_field",
+    "common_reason_no_changes",
     "common_reason_no_permission",
+    "common_save",
     "common_search",
     "eco_bestiary_badge_disabled",
     "eco_bestiary_btn_customize",
@@ -87,7 +97,6 @@ const TEXTS: &[&str] = &[
     "eco_bestiary_first_kill_title",
     "eco_bestiary_first_kill_title_reward",
     "eco_bestiary_import",
-    "eco_bestiary_import_dropped_loot",
     "eco_bestiary_import_hint",
     "eco_bestiary_import_invalid",
     "eco_bestiary_import_confirm_apply",
@@ -243,7 +252,6 @@ const TEXTS: &[&str] = &[
     "eco_raid_recap_teams",
     "eco_raid_restore",
     "eco_raid_restore_hint",
-    "eco_raid_restore_none",
     "eco_raid_reward_guild_xp",
     "eco_raid_reward_guild_xp_hint",
     "eco_raid_reward_points",
@@ -257,7 +265,6 @@ const TEXTS: &[&str] = &[
     "eco_raid_start",
     "eco_raid_team_mode_title",
     "eco_raid_title",
-    "eco_raid_toast_restored",
     "eco_raid_toggle_desc",
     "eco_raid_toggle_title",
     "eco_raid_weekday",
@@ -366,7 +373,7 @@ impl Tab {
     }
 
     fn at(segment: &str) -> Option<Self> {
-        if segment == "recettes" {
+        if segment.is_empty() || segment == "recettes" {
             return Some(Self::Recipes);
         }
         let is_there = |tab: &Self| tab.path().strip_prefix("/rpg/") == Some(segment);
@@ -438,20 +445,55 @@ pub struct Asked {
     part: Option<String>,
 }
 
-/// What `pages/dashboard/economy/rpg.html` shows.
+impl Asked {
+    /// Without what it opens: the list it was opened from.
+    fn closed(self) -> Self {
+        Self {
+            edit: None,
+            new: None,
+            reward: None,
+            ..self
+        }
+    }
+
+    /// What follows the `?` of the address of that list.
+    fn search(&self) -> String {
+        [
+            ("kind", &self.kind),
+            ("q", &self.q),
+            ("mode", &self.mode),
+            ("view", &self.view),
+            ("part", &self.part),
+        ]
+        .into_iter()
+        .filter_map(|(name, value)| {
+            let value = urlencoding::encode(value.as_deref()?);
+            Some(format!("{name}={value}"))
+        })
+        .collect::<Vec<_>>()
+        .join("&")
+    }
+}
+
+/// What `pages/dashboard/economy/_rpg_content.html` shows.
 #[derive(Serialize)]
 struct RpgPage {
     is_off: bool,
     modules: String,
     /// Of the open tab.
     address: String,
-    api: String,
+    /// The same with what is listed, once a form is closed.
+    closes_to: String,
+    /// Of the first tab: those of the changes start with it.
+    home: String,
     may_manage: bool,
     tabs: Vec<PageTab>,
     /// What members see without the dashboard.
     public_page: String,
     /// `None` when the bot doesn't answer.
     content: Option<Content>,
+    /// Those the fields pick from, once for the whole page.
+    emojis: Option<Emojis>,
     text: Texts,
 }
 
@@ -486,6 +528,9 @@ struct Known<'a> {
     config: &'a Config,
     asked: &'a Asked,
     address: &'a str,
+    /// Of the first tab: those of the changes start with it.
+    home: &'a str,
+    /// For what the bot works out, and for its files.
     api: &'a str,
     may_manage: bool,
     /// Whether the member may see the files of the others.
@@ -494,6 +539,22 @@ struct Known<'a> {
 }
 
 impl Known<'_> {
+    /// Where a form gets one more line; `edited`: what the form is about.
+    fn adds(&self, what: &str, edited: Option<&str>) -> String {
+        let opened = edited.map_or_else(
+            || "new=1".to_owned(),
+            |id| format!("edit={}", urlencoding::encode(id)),
+        );
+        format!("{}/{what}/line?{opened}", self.home)
+    }
+
+    /// The open tab with what it lists, and the form of `edited` over it.
+    fn opens(&self, edited: &str) -> String {
+        let search = self.asked.search();
+        let kept = if search.is_empty() { "" } else { "&" };
+        format!("{}?{search}{kept}edit={edited}", self.address)
+    }
+
     fn coins_label(&self) -> String {
         text_with(
             "eco_bestiary_coin_reward",
@@ -512,45 +573,43 @@ pub async fn rpg(
     segment: Result<Path<Segment>, PathRejection>,
     asked: Result<Query<Asked>, QueryRejection>,
     visit: Visit,
+    request: Page,
 ) -> Result<Response, Failure> {
-    let id = visit.guild_id();
     let segment = segment.ok().and_then(|Path(Segment { tab })| tab);
-    let tab = match segment.as_deref() {
-        None => Tab::Recipes,
-        Some(segment) => match Tab::at(segment) {
-            Some(tab) => tab,
-            None => return Ok(StatusCode::NOT_FOUND.into_response()),
-        },
-    };
-    let address = link_to(id, tab.path());
     let Query(asked) = asked.unwrap_or_default();
-    let (shell, saved, zone) = tokio::join!(
-        page_frame::load(&engine, &visit.member, PATH),
-        read_answer::<Saved>(economy::settings::read(
-            visit.engine(),
-            visit.member.clone()
-        )),
-        visit.timezone(&engine),
+    show(
+        &engine,
+        &visit,
+        request,
+        &segment.unwrap_or_default(),
+        asked,
+    )
+    .await
+}
+
+/// The tab `name`, empty for the first one: the whole page, or its part for htmx.
+async fn show(
+    engine: &AEngine,
+    visit: &Visit,
+    request: Page,
+    name: &str,
+    asked: Asked,
+) -> Result<Response, Failure> {
+    let Some(tab) = Tab::at(name) else {
+        return Ok(StatusCode::NOT_FOUND.into_response());
+    };
+    let (shell, content) = tokio::join!(
+        page_frame::load(engine, &visit.member, PATH),
+        read_config(visit),
     );
     let Some((shell, state)) = shell? else {
         return Ok(StatusCode::NOT_FOUND.into_response());
     };
-    let api = format!("/api/dashboard/guilds/{id}/economy");
-    let may_manage = visit.member.access.can_manage_settings() || state.may_configure(MODULE);
-    let content = match saved {
+    let id = visit.guild_id();
+    let content = match content {
         None => None,
-        Some(Saved { config }) => {
-            let known = Known {
-                visit: &visit,
-                config: &config,
-                asked: &asked,
-                address: &address,
-                api: &api,
-                may_manage,
-                shows_files: state.may_view("members"),
-                zone: zone?,
-            };
-            let shown = shown(tab, &known).await;
+        Some(config) => {
+            let shown = open(engine, visit, tab, &asked, &config, &state).await?;
             Some(Content {
                 is_paused: !config.enabled,
                 currency: Currency::of(
@@ -563,18 +622,64 @@ pub async fn rpg(
             })
         }
     };
+    let may_manage = may_manage(visit, &state);
+    let is_whole = !is_from_htmx(&request.headers);
     let page = RpgPage {
         is_off: state.is_off(MODULE),
         modules: link_to(id, "/modules"),
         may_manage,
         tabs: tabs(id, tab),
         public_page: format!("{}/{id}/clan-rpg", SETTINGS.dashboard_url),
-        address,
-        api,
+        closes_to: match asked.search() {
+            search if search.is_empty() => link_to(id, tab.path()),
+            search => format!("{}?{search}", link_to(id, tab.path())),
+        },
+        address: link_to(id, tab.path()),
+        home: link_to(id, PATH),
         content,
+        emojis: (is_whole && may_manage).then(|| Emojis::of(id)),
         text: texts(TEXTS),
     };
-    Ok(visit.show(TEMPLATE, &shell, "rpg", &page).await)
+    let (template, shell) = if is_whole {
+        (TEMPLATE, Some(&shell))
+    } else {
+        (PART, None)
+    };
+    Ok(render_page(request, template, shell, "rpg", &page))
+}
+
+async fn read_config(visit: &Visit) -> Option<Config> {
+    let saved = economy::settings::read(visit.engine(), visit.member.clone());
+    let Saved { config } = read_answer(saved).await?;
+    Some(config)
+}
+
+fn may_manage(visit: &Visit, state: &Overview) -> bool {
+    visit.member.access.can_manage_settings() || state.may_configure(MODULE)
+}
+
+/// What `tab` holds, and what the address opens of it.
+async fn open(
+    engine: &AEngine,
+    visit: &Visit,
+    tab: Tab,
+    asked: &Asked,
+    config: &Config,
+    state: &Overview,
+) -> Result<Shown, Failure> {
+    let id = visit.guild_id();
+    let known = Known {
+        visit,
+        config,
+        asked,
+        address: &link_to(id, tab.path()),
+        home: &link_to(id, PATH),
+        api: &format!("/api/dashboard/guilds/{id}/economy"),
+        may_manage: may_manage(visit, state),
+        shows_files: state.may_view("members"),
+        zone: visit.timezone(engine).await?,
+    };
+    Ok(shown(tab, &known).await)
 }
 
 async fn shown(tab: Tab, known: &Known<'_>) -> Shown {

@@ -1,0 +1,57 @@
+{# What names or replaces an entrant, and what adds a player to a team: outside what is
+   drawn again during a draw. `tournament_entrants.js` puts each in the row it is about.
+   Nothing is checked before they are sent: left as it was, a row only closes. #}
+{% component tournament_entrant_forms(tab, text, @csrf_token: string) %}
+<div id="entrant-forms" hidden>
+    <form class="tournament-edit"
+          id="edit-entrant"
+          method="post"
+          novalidate
+          hx-post="{{ tab.sends }}"
+          hx-replace-url="false"
+          hx-disabled-elt="find button[type=submit]"
+          data-asks-bot>
+        <input type="hidden" name="runique_form" value="tournament_entrant">
+        {% csrf %}
+        <span class="tournament-edit__fields">
+            <input class="input"
+                   name="name"
+                   type="text"
+                   maxlength="{{ tab.longest_name }}"
+                   autocomplete="off"
+                   aria-label="{{ text.trn_entrant_rename }}">
+            {% if not tab.has_teams %}
+                {{ <member_search
+                    id="entrant-member"
+                    name="userId"
+                    placeholder={text.trn_entrant_replace_ph}
+                    text={text}
+                /> }}
+            {% endif %}
+        </span>
+        {{ <button label={text.trn_btn_save} kind="submit" variant="primary" size="sm" icon="check" /> }}
+        <button class="btn btn-ghost btn-sm" type="button" data-closes-row>{{ text.trn_btn_close }}</button>
+    </form>
+    {% if tab.has_teams %}
+        <form class="tournament-edit"
+              id="add-player"
+              method="post"
+              novalidate
+              hx-post="{{ tab.sends }}"
+              hx-replace-url="false"
+              hx-disabled-elt="find button[type=submit]"
+              data-asks-bot>
+            <input type="hidden" name="runique_form" value="tournament_entrant">
+            {% csrf %}
+            {{ <member_search
+                id="team-member"
+                name="userId"
+                placeholder={text.trn_add_member_ph}
+                text={text}
+            /> }}
+            <button class="btn btn-primary btn-sm btn-icon" type="submit" disabled>{{ <icon name="check" size={15} /> }}</button>
+            <button class="btn btn-ghost btn-sm" type="button" data-closes-row>{{ text.trn_btn_close }}</button>
+        </form>
+    {% endif %}
+</div>
+{% endcomponent tournament_entrant_forms %}

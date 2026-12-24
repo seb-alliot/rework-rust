@@ -1,4 +1,5 @@
-{# `tutoring`: a `TutoringPage` of `pages/dashboard/staff/tutoring/mod.rs`. #}
+{# `tutoring`: a `TutoringPage` of `pages/dashboard/staff/tutoring/mod.rs`, shown by
+   `_tutoring_content.html`. #}
 {% extends "layouts/dashboard.html" %}
 {% block title %}
     {% if tutoring.period and tutoring.period.shown %}
@@ -27,64 +28,7 @@
           href='{% static "css/pages/dashboard/staff/tutoring.css" %}'>
 {% endblock styles %}
 {% block content %}
-    {% set text = tutoring.text %}
-    {% if tutoring.is_off %}
-        {{ <page_header title={text.tu_page_title} description={text.tu_page_desc} /> }}
-        {{ <module_off title={text.mp_module_off_title} action={text.nav_modules} modules={tutoring.modules} /> }}
-    {% elif tutoring.view == "home" %}
-        {% set home = tutoring.home %}
-        {% <page_header title={text.tu_page_title} description={text.tu_page_desc}> %}
-        {% if home and home.can_manage %}
-            {{ <button
-                label={text.tu_programs}
-                variant="ghost"
-                icon="list-checks"
-                href={tutoring.back ~ "/programs"}
-            /> }}{{ <button
-                label={text.tu_new}
-                variant="primary"
-                icon="plus"
-                opens="tu-create"
-            /> }}
-        {% endif %}
-        {% </page_header> %}
-        {% if home %}
-            {{ <tutoring_home home={home} api={tutoring.api} back={tutoring.back} text={text} /> }}
-        {% else %}
-            {{ <tutoring_failed text={text} /> }}
-        {% endif %}
-    {% elif tutoring.view == "programs" %}
-        {% <page_header title={text.tu_programs_title} description={text.tu_programs_desc}> %}
-        {{ <button label={text.tu_back} variant="ghost" icon="arrow-left" href={tutoring.back} /> }}
-        {% if tutoring.programs %}
-            {{ <button label={text.tu_item_add} variant="primary" icon="plus" href={tutoring.programs.add} /> }}
-        {% endif %}
-        {% </page_header> %}
-        {% if tutoring.programs %}
-            {{ <tutoring_programs programs={tutoring.programs} api={tutoring.api} text={text} /> }}
-        {% else %}
-            {{ <tutoring_failed text={text} /> }}
-        {% endif %}
-    {% else %}
-        {% set shown = tutoring.period.shown %}
-        {% if shown %}
-            {% <page_header title={shown.title} description={shown.description}> %}
-            {{ <button label={text.tu_back} variant="ghost" icon="arrow-left" href={tutoring.back} /> }}
-            {% if shown.menu %}{{ <menu id="tu-options" label={text.tu_options} items={shown.menu} /> }}{% endif %}
-            {% </page_header> %}
-            {{ <tutoring_period shown={shown} api={tutoring.api ~ "/periods/" ~ shown.id} server={"/api/dashboard/guilds/" ~ shell.guild_id} text={text} /> }}
-        {% else %}
-            {{ <page_header title={text.tu_page_title} /> }}
-            {% <section_card> %}{% <empty_state
-                title={text.tu_not_found_title}
-                description={text.tu_not_found_desc}
-                icon="book-open"
-            > %}{{ <button
-                label={text.tu_back}
-                href={tutoring.back}
-            /> }}{% </empty_state> %}{% </section_card> %}
-        {% endif %}
-    {% endif %}
+    {% include "pages/dashboard/staff/_tutoring_content.html" %}
 {% endblock content %}
 {% block scripts %}
     <script {% csp %}
@@ -96,7 +40,7 @@
     <script {% csp %}
             type="module"
             src='{% static "components/forms/dependent_fields.js" %}'></script>
-    {% if tutoring.programs and tutoring.programs.editor %}
+    {% if tutoring.programs %}
         <script {% csp %}
                 type="module"
                 src='{% static "components/forms/multi_select.js" %}'></script>

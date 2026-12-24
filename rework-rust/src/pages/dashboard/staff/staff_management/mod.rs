@@ -12,6 +12,7 @@ mod figures;
 mod member_file;
 mod member_forms;
 mod meter;
+mod moves;
 mod organisation;
 mod person;
 mod polls;
@@ -19,14 +20,18 @@ mod roles;
 mod roles_forms;
 mod texts;
 mod warnings;
+mod writes;
 
 use runique::{
     axum::{
         extract::rejection::{PathRejection, QueryRejection},
         response::Redirect,
     },
+    http::request::Request as Page,
     prelude::*,
 };
+
+pub use writes::*;
 
 use crate::common::response::Failure;
 use crate::guild::staff;
@@ -36,11 +41,12 @@ use crate::guild::staff::organisation_schema;
 use crate::guild::staff_server;
 use crate::pages::dashboard::shared::route_answers::read_answer;
 use crate::pages::dashboard::{
-    layout::page_frame::{self, Overview},
+    layout::page_frame::{self, Overview, Shell},
     shared::{
         form_choices::{self, Choice},
+        htmx_forms::is_from_htmx,
         measures::CountedTab,
-        member_visit::Visit,
+        member_visit::{Visit, render_page},
         page_links::{link_to, query_of},
         role_rights::RoleRights,
         shown_members::MemberFiles,
@@ -60,10 +66,14 @@ use organisation::Organisation;
 use person::People;
 use polls::PollList;
 use roles::{Known, Roles};
-use roles_forms::{Panels, RoleDialogs};
+use roles_forms::{Imported, Panels, RoleDialogs};
 use warnings::{WarningForm, Warnings};
 
 const TEMPLATE: &str = "pages/dashboard/staff/staff_management.html";
+/// What the forms draw again: all of it, without the frame of the dashboard.
+const CONTENT: &str = "pages/dashboard/staff/_staff_management_content.html";
+/// What the templates call the page.
+const NAME: &str = "staff";
 const PATH: &str = "/staff-management";
 const DIRECTORY: &str = "staff_directory";
 const GRADES: &str = "staff_roles";
@@ -107,6 +117,12 @@ impl Tab {
     fn name(self) -> &'static str {
         let own = Self::ALL.into_iter().find(|(each, ..)| *each == self);
         own.map_or("", |(_, name, ..)| name)
+    }
+
+    fn named(name: &str) -> Option<Self> {
+        let mut tabs = Self::ALL.into_iter();
+        let named = tabs.find(|(_, each, ..)| *each == name)?;
+        Some(named.0)
     }
 }
 
@@ -256,6 +272,22 @@ pub struct Asked {
     panel: Option<String>,
     /// `canvas` for the free canvas of the chart.
     mode: Option<String>,
+    /// What the import just did, for its dialog.
+    #[serde(skip)]
+    imported: Option<Imported>,
+}
+
+impl Asked {
+    /// The page as it is without what the address opens over it.
+    fn filters(&self) -> String {
+        let of = |value: &Option<String>| value.clone().unwrap_or_default();
+        query_of(&[
+            ("filter", &of(&self.filter)),
+            ("q", &of(&self.q)),
+            ("sort", &of(&self.sort)),
+            ("mode", &of(&self.mode)),
+        ])
+    }
 }
 
 /// What `pages/dashboard/staff/staff_management.html` shows.
@@ -267,6 +299,9 @@ struct StaffPage {
     is_closed: bool,
     /// `None` when the bot doesn't answer.
     content: Option<Content>,
+    /// `/dashboard/{guild_id}/staff-management`, where the forms are sent.
+    here: String,
+    api: String,
     text: Texts,
 }
 
@@ -294,7 +329,7 @@ struct Content {
     add_form: Option<AddForm>,
     warning_form: Option<WarningForm>,
     blacklist_form: Option<BlacklistForm>,
-    poll_form: Option<PollForm>,
+    adds_polls: bool,
     settings: Option<Settings>,
 }
 
@@ -327,6 +362,8 @@ impl BlacklistForm {
 /// server, with the dialogs it opens.
 #[derive(Serialize)]
 pub struct StaffFile {
+    /// Where its forms are sent.
+    here: String,
     file: MemberFile,
     warning_form: Option<WarningForm>,
     blacklist_form: Option<BlacklistForm>,
@@ -365,10 +402,11 @@ impl StaffFile {
             files,
             zone,
             view: &view,
-            server: format!("/api/dashboard/guilds/{id}/staff"),
+            here: here(id),
         };
         let writes = staff.rights.writes_discipline;
         Some(Self {
+            here: here(id),
             file: MemberFile::load(visit, &people, member)
                 .await
                 .within_whole_file(),
@@ -376,11 +414,6 @@ impl StaffFile {
             blacklist_form: writes.then(|| BlacklistForm::of(&staff.config)),
         })
     }
-}
-
-#[derive(Serialize)]
-struct PollForm {
-    after: String,
 }
 
 /// What the warnings lead to, as the dialog shows it.
@@ -398,6 +431,7 @@ pub async fn staff_management(
     in_path: Result<Path<InPath>, PathRejection>,
     asked: Result<Query<Asked>, QueryRejection>,
     visit: Visit,
+    request: Page,
 ) -> Result<Response, Failure> {
     let Ok(Path(InPath { tab: name })) = in_path else {
         return Ok(StatusCode::NOT_FOUND.into_response());
@@ -407,37 +441,54 @@ pub async fn staff_management(
     if name == "tutoring" {
         return Ok(Redirect::to(&link_to(visit.guild_id(), "/tutoring")).into_response());
     }
-    let mut tabs = Tab::ALL.into_iter();
-    let tab = match tabs.find(|(_, each, ..)| *each == name) {
-        Some((tab, ..)) => tab,
-        None => return Ok(Redirect::to(&link_of(visit.guild_id(), Tab::Members)).into_response()),
+    let Some(tab) = Tab::named(name) else {
+        return Ok(Redirect::to(&link_of(visit.guild_id(), Tab::Members)).into_response());
     };
-    let path = format!("{PATH}/{name}");
-    let (shell, zone) = tokio::join!(
-        page_frame::load(&engine, &visit.member, &path),
-        visit.timezone(&engine),
-    );
-    let Some((shell, state)) = shell? else {
+    let Some((shell, page)) = page_of(&engine, &visit, tab, &asked).await? else {
         return Ok(StatusCode::NOT_FOUND.into_response());
     };
+    Ok(if is_from_htmx(&request.headers) {
+        render_page(request, CONTENT, None, NAME, &page)
+    } else {
+        render_page(request, TEMPLATE, Some(&shell), NAME, &page)
+    })
+}
+
+/// `None` for a server the database doesn't know.
+async fn page_of(
+    engine: &AEngine,
+    visit: &Visit,
+    tab: Tab,
+    asked: &Asked,
+) -> Result<Option<(Shell, StaffPage)>, Failure> {
+    let path = format!("{PATH}/{}", tab.name());
+    let (shell, zone) = tokio::join!(
+        page_frame::load(engine, &visit.member, &path),
+        visit.timezone(engine),
+    );
+    let Some((shell, state)) = shell? else {
+        return Ok(None);
+    };
     let zone = zone?;
-    let rights = Rights::of(&visit, &state);
+    let rights = Rights::of(visit, &state);
     let is_off = state.is_off(DIRECTORY);
     let is_closed = !rights.sees(tab);
     let content = if is_off || is_closed {
         None
     } else {
-        let files = MemberFiles::of(&visit, &state);
-        load(&visit, rights, &files, &zone, tab, &asked).await
+        let files = MemberFiles::of(visit, &state);
+        load(visit, rights, &files, &zone, tab, asked).await
     };
     let page = StaffPage {
         is_off,
         modules: link_to(visit.guild_id(), "/modules"),
         is_closed,
         content,
+        here: here(visit.guild_id()),
+        api: format!("/api/dashboard/guilds/{}/staff", visit.guild_id()),
         text: texts(texts::TEXTS),
     };
-    Ok(visit.show(TEMPLATE, &shell, "staff", &page).await)
+    Ok(Some((shell, page)))
 }
 
 /// `None` when the bot doesn't answer.
@@ -475,7 +526,7 @@ async fn load(
         add_form: None,
         warning_form: None,
         blacklist_form: None,
-        poll_form: None,
+        adds_polls: false,
         settings: staff.rights.manages.then(|| Settings {
             is_automatic: config.is_automatic(),
             warns_to_demote: config.warns_to_demote(),
@@ -503,7 +554,7 @@ async fn load(
                 files,
                 zone,
                 view: &view,
-                server: format!("/api/dashboard/guilds/{id}/staff"),
+                here: here(id),
             };
             content.members = Some(Directory::of(&people));
             content.add_form = staff
@@ -533,9 +584,7 @@ async fn load(
         Tab::Blacklist => content.blacklist = Some(Blacklist::of(&staff, files, zone)),
         Tab::Polls => {
             content.polls = Some(PollList::of(&staff, id, zone, asked));
-            content.poll_form = Some(PollForm {
-                after: polls::open_ones(id),
-            });
+            content.adds_polls = true;
         }
         Tab::Leadership => content.activity = activity::load(visit, &staff, files, asked).await,
         Tab::Permissions => {
@@ -579,7 +628,7 @@ async fn load(
                 organisation: &organisation,
                 files,
                 guild_id: id,
-                server: format!("/api/dashboard/guilds/{id}/staff"),
+                here: here(id),
                 roles: roles.collect(),
                 texts: texts.unwrap_or_default(),
                 voices: voices.unwrap_or_default(),
@@ -616,6 +665,11 @@ fn tabs(staff: &Staff, guild_id: &str, shown: Tab) -> Vec<CountedTab> {
             }
         })
         .collect()
+}
+
+/// Where the forms of the staff are sent.
+fn here(guild_id: &str) -> String {
+    link_to(guild_id, PATH)
 }
 
 fn link_of(guild_id: &str, tab: Tab) -> String {

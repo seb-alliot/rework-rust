@@ -61,6 +61,21 @@ pub struct RuleInPath {
     id: String,
 }
 
+/// An emoji, a sticker or a server to refuse, already checked.
+pub struct NewRule {
+    pub kind: String,
+    pub key: String,
+    pub name: Option<String>,
+    pub icon_url: Option<String>,
+    pub action: String,
+    pub duration_min: Option<i32>,
+}
+
+/// Refuses a member who may not add or change a rule.
+pub async fn check_write(db: &ADb, member: &InGuild) -> Result<(), Failure> {
+    enter(db, member, |rights| rights.can_configure).await
+}
+
 /// Refuses a member the section of AutoMod doesn't let do what `needed` tells.
 /// The rules apply with the module off too: it doesn't gate them.
 async fn enter(db: &ADb, member: &InGuild, needed: fn(Rights) -> bool) -> Result<(), Failure> {
@@ -146,8 +161,7 @@ pub async fn add(
     JsonBody(body): JsonBody,
 ) -> Result<Response, Failure> {
     let db = &engine.db;
-    enter(db, &member, |rights| rights.can_configure).await?;
-    let data_id = data_server(db, &member.guild_id).await;
+    check_write(db, &member).await?;
 
     let refused = |why: &str| Failure::refused(StatusCode::BAD_REQUEST, why);
     if !body.is_object() {
@@ -169,25 +183,42 @@ pub async fn add(
     let minutes = number(minutes).map(|minutes| minutes.round().clamp(1.0, MOST_MINUTES) as i32);
     let icon = said("iconUrl").filter(|icon| icon.starts_with(DISCORD_IMAGES));
 
+    let rule = NewRule {
+        kind: kind.to_string(),
+        key,
+        name: said("name").map(|name| cut(name, LONGEST_NAME).to_string()),
+        icon_url: icon.map(str::to_string),
+        action: action.to_string(),
+        duration_min: minutes,
+    };
+    let rule = write(&engine, &member, rule).await?;
+    Ok((StatusCode::CREATED, Json(json!({ "rule": shown(&rule) }))).into_response())
+}
+
+/// Saves `rule`, in place of the one of the same key.
+pub async fn write(engine: &AEngine, member: &InGuild, rule: NewRule) -> Result<Model, Failure> {
+    let db = &engine.db;
+    let data_id = data_server(db, &member.guild_id).await;
     let of_server = || Entity::find().filter(Column::GuildId.eq(data_id.as_str()));
     let known: Option<String> = of_server()
         .select_only()
         .column(Column::Id)
-        .filter(Column::Kind.eq(kind))
-        .filter(Column::Key.eq(key.as_str()))
+        .filter(Column::Kind.eq(rule.kind.as_str()))
+        .filter(Column::Key.eq(rule.key.as_str()))
         .into_tuple()
         .one(db)
         .await?;
     if known.is_none() && of_server().count(db).await? >= MOST_RULES {
         let most = MOST_RULES.to_string();
-        return Err(refused(&tf("api.emoji_ban_too_many", &[most.as_str()])));
+        let why = tf("api.emoji_ban_too_many", &[most.as_str()]);
+        return Err(Failure::refused(StatusCode::BAD_REQUEST, &why));
     }
 
     let row = ActiveModel {
-        name: Set(said("name").map(|name| cut(name, LONGEST_NAME).to_string())),
-        icon_url: Set(icon.map(str::to_string)),
-        action: Set(action.to_string()),
-        duration_min: Set(minutes),
+        name: Set(rule.name),
+        icon_url: Set(rule.icon_url),
+        action: Set(rule.action),
+        duration_min: Set(rule.duration_min),
         ..Default::default()
     };
     let rule = if let Some(id) = known {
@@ -196,15 +227,15 @@ pub async fn add(
     } else {
         let row = ActiveModel {
             guild_id: Set(data_id.clone()),
-            kind: Set(kind.to_string()),
-            key: Set(key),
+            kind: Set(rule.kind),
+            key: Set(rule.key),
             created_by: Set(Some(member.session.user_id.clone())),
             ..row
         };
         create_or_change(db, row, &[Column::GuildId, Column::Kind, Column::Key]).await?
     };
 
-    forget_server_at_once(&engine, &member.guild_id).await;
+    forget_server_at_once(engine, &member.guild_id).await;
     // The bot keeps the rules in memory, and tells the pages open.
     tell_bot(&member.guild_id, after_write::EMOJI_BANS);
     let name = rule.name.as_deref().unwrap_or(&rule.key);
@@ -215,8 +246,8 @@ pub async fn add(
         kind: "Manuel",
         channel_id: None,
     };
-    journal::note(db, &member, entry).await;
-    Ok((StatusCode::CREATED, Json(json!({ "rule": shown(&rule) }))).into_response())
+    journal::note(db, member, entry).await;
+    Ok(rule)
 }
 
 pub async fn remove(

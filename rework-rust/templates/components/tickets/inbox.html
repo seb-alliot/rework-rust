@@ -1,8 +1,9 @@
 {# The inbox: an `Inbox` of `pages/dashboard/staff/tickets/inbox.rs`. Three
    columns when there is room, two when the right one becomes « Infos », one on
    a phone (list → conversation → infos). The whole of it is read again when the
-   server says the tickets changed; `inbox.js` reads the messages again alone. #}
-{% component ticket_inbox(inbox, server, api, text) %}
+   server says the tickets changed; `inbox.js` reads the messages again alone.
+   The buttons are sent by `ticket-deeds`, of the page. #}
+{% component ticket_inbox(inbox, text, @csrf_token: string) %}
 {% set opened = inbox.opened %}
 <div class="tk-shell"
      id="ticket-inbox"
@@ -178,17 +179,17 @@
                 <div class="tk-conv__actions">
                     {% if opened.claims %}
                         <button class="btn btn-primary btn-sm"
-                                type="button"
-                                data-writes="POST {{ server }}/{{ opened.id }}/claim"
-                                data-tells-why>
+                                type="submit"
+                                form="ticket-deeds"
+                                formaction="{{ opened.writes }}/claim">
                             {{ <icon name="user-check" size={14} /> }}{{ text.e1_tickets_btn_claim }}
                         </button>
                     {% endif %}
                     {% if opened.overclaims %}
                         <button class="btn btn-secondary btn-sm"
-                                type="button"
-                                data-writes="POST {{ server }}/{{ opened.id }}/claim"
-                                data-tells-why>
+                                type="submit"
+                                form="ticket-deeds"
+                                formaction="{{ opened.writes }}/claim">
                             {{ <icon name="user-check" size={14} /> }}{{ text.e1_tickets_btn_overclaim }}
                         </button>
                     {% endif %}
@@ -202,31 +203,31 @@
                     {% endif %}
                     {% if opened.reopens %}
                         <button class="btn btn-primary btn-sm"
-                                type="button"
-                                data-writes="POST {{ server }}/{{ opened.id }}/reopen"
-                                data-tells-why>
+                                type="submit"
+                                form="ticket-deeds"
+                                formaction="{{ opened.writes }}/reopen">
                             {{ <icon name="refresh-cw" size={14} /> }}{{ text.e1_tickets_btn_reopen }}
                         </button>
                         {% if opened.is_archived %}
                             <button class="btn btn-secondary btn-sm"
-                                    type="button"
-                                    data-writes="POST {{ server }}/{{ opened.id }}/unarchive"
-                                    data-tells-why>
+                                    type="submit"
+                                    form="ticket-deeds"
+                                    formaction="{{ opened.writes }}/unarchive">
                                 {{ <icon name="upload" size={14} /> }}{{ text.e1_tickets_btn_unarchive }}
                             </button>
                         {% else %}
                             <button class="btn btn-secondary btn-sm"
-                                    type="button"
-                                    data-writes="POST {{ server }}/{{ opened.id }}/archive"
-                                    data-tells-why>
+                                    type="submit"
+                                    form="ticket-deeds"
+                                    formaction="{{ opened.writes }}/archive">
                                 {{ <icon name="archive" size={14} /> }}{{ text.e1_tickets_btn_archive }}
                             </button>
                         {% endif %}
                         {% if opened.is_locked %}
                             <button class="btn btn-secondary btn-sm"
-                                    type="button"
-                                    data-writes="POST {{ server }}/{{ opened.id }}/unlock"
-                                    data-tells-why>
+                                    type="submit"
+                                    form="ticket-deeds"
+                                    formaction="{{ opened.writes }}/unlock">
                                 {{ <icon name="unlock" size={14} /> }}{{ text.e1_tickets_btn_unlock }}
                             </button>
                         {% else %}
@@ -266,10 +267,9 @@
                         <p>{{ text.e1_tickets_pending_notice }}</p>
                         <div class="tk-notice__actions">
                             <button class="btn btn-primary btn-sm"
-                                    type="button"
-                                    data-writes="POST {{ server }}/{{ opened.id }}/approve"
-                                    data-says="{{ text.tr_approved }}"
-                                    data-tells-why>
+                                    type="submit"
+                                    form="ticket-deeds"
+                                    formaction="{{ opened.writes }}/approve">
                                 {{ <icon name="check" size={14} /> }}{{ text.tr_approve }}
                             </button>
                             <button class="btn btn-danger btn-sm"
@@ -312,11 +312,15 @@
         {% if opened.composer %}
             {% set composer = opened.composer %}
             <form class="composer"
-                  data-writes="POST {{ server }}/{{ opened.id }}/message"
-                  data-omits="profileId"
-                  data-tells-why
+                  method="post"
+                  action="{{ opened.writes }}/message"
+                  hx-post="{{ opened.writes }}/message"
+                  hx-disabled-elt="find button[type=submit]"
                   data-composer
-                  novalidate>
+                  novalidate
+                  data-asks-bot>
+                <input type="hidden" name="runique_form" value="ticket_answer">
+                {% csrf %}
                 <input type="hidden" name="profileId" value="" data-composer-profile>
                 <div class="composer__who-wrap">
                     <button class="composer__who"
@@ -421,9 +425,9 @@
                 <span>{{ <icon name="lock" size={14} /> }}{{ text.e1_tickets_closed_banner }}</span>
                 {% if opened.reopens %}
                     <button class="btn btn-secondary btn-sm"
-                            type="button"
-                            data-writes="POST {{ server }}/{{ opened.id }}/reopen"
-                            data-tells-why>{{ text.e1_tickets_btn_reopen }}</button>
+                            type="submit"
+                            form="ticket-deeds"
+                            formaction="{{ opened.writes }}/reopen">{{ text.e1_tickets_btn_reopen }}</button>
                 {% endif %}
             </div>
         {% endif %}
@@ -475,14 +479,17 @@
             <div class="tk-side__ticket side-in">
                 <div class="tp-list">
                     <form class="tp-row"
-                          data-writes="POST {{ server }}/{{ opened.id }}/assign"
+                          method="post"
+                          action="{{ opened.writes }}/assign"
+                          hx-post="{{ opened.writes }}/assign"
                           data-submits-on-change
-                          data-tells-why>
+                          data-asks-bot>
+                        <input type="hidden" name="runique_form" value="ticket_assignee">
+                        {% csrf %}
                         <label class="tp-label" for="ticket-assignee">{{ text.th_assignee }}</label>
                         <select class="input tp-select"
                                 id="ticket-assignee"
                                 name="userId"
-                                data-or-null
                                 {% if not side.may_assign %}disabled{% endif %}>
                             {% for choice in side.assignee %}
                                 <option value="{{ choice.value }}"{% if choice.is_on %} selected{% endif %}>{{ choice.label }}</option>
@@ -490,9 +497,12 @@
                         </select>
                     </form>
                     <form class="tp-row"
-                          data-writes="PATCH {{ server }}/{{ opened.id }}/properties"
-                          data-submits-on-change
-                          data-tells-why>
+                          method="post"
+                          action="{{ opened.writes }}/priority"
+                          hx-post="{{ opened.writes }}/priority"
+                          data-submits-on-change>
+                        <input type="hidden" name="runique_form" value="ticket_priority">
+                        {% csrf %}
                         <label class="tp-label" for="ticket-priority">{{ text.th_priority }}</label>
                         <select class="input tp-select" id="ticket-priority" name="priority">
                             {% for choice in side.priorities %}
@@ -501,23 +511,24 @@
                         </select>
                     </form>
                     <form class="tp-row tp-row--top"
-                          data-writes="PATCH {{ server }}/{{ opened.id }}/properties"
-                          data-tells-why
+                          method="post"
+                          action="{{ opened.writes }}/tags"
+                          hx-post="{{ opened.writes }}/tags"
                           data-tags>
+                        <input type="hidden" name="runique_form" value="ticket_tags">
+                        {% csrf %}
                         <span class="tp-label tp-label--top">{{ text.th_tags }}</span>
                         <input type="hidden"
                                name="tags"
                                value="{{ side.tags_json }}"
-                               data-json
                                data-tags-value>
                         <div class="tp-tags">
                             {% for tag in side.tags %}
                                 <span class="tp-tag" data-tag="{{ tag.tag }}">#{{ tag.tag }}
-                                    <button type="button"
-                                            aria-label="{{ tag.label }}"
-                                            data-writes="PATCH {{ server }}/{{ opened.id }}/properties"
-                                            data-body="{{ tag.body }}"
-                                            data-tells-why>
+                                    <button type="submit"
+                                            name="removed"
+                                            value="{{ tag.tag }}"
+                                            aria-label="{{ tag.label }}">
                                         {{ <icon name="x" size={10} /> }}
                                     </button>
                                 </span>
@@ -527,7 +538,7 @@
                                    list="ticket-tags"
                                    placeholder="{{ text.th_add_tag }}"
                                    maxlength="30"
-                                   data-unsent
+                                   id="ticket-tag"
                                    data-tag-input>
                             <datalist id="ticket-tags">
                                 {% for tag in side.known_tags %}<option value="{{ tag }}"></option>{% endfor %}
@@ -587,13 +598,13 @@
                 <div class="tk-side__actions">
                     {% if side.wellbeing %}
                         <button class="btn btn-secondary btn-sm tk-side__wellbeing"
-                                type="button"
-                                data-writes="POST {{ api }}/wellbeing/cases/from-ticket"
-                                data-body="{{ side.wellbeing.body }}"
+                                type="submit"
+                                form="ticket-deeds"
+                                formaction="{{ opened.writes }}/wellbeing"
+                                name="closes"
+                                value="{{ side.wellbeing.closes }}"
                                 data-confirms-label="{{ text.tk_wb_transfer_confirm }}"
-                                data-confirms="{{ text.tk_wb_transfer_q }}&#10;&#10;{{ text.tk_wb_transfer_desc }}"
-                                data-goes-to="{{ side.wellbeing.goes_to }}"
-                                data-tells-why>
+                                data-confirms="{{ text.tk_wb_transfer_q }}&#10;&#10;{{ text.tk_wb_transfer_desc }}">
                             {{ <icon name="heart" size={12} /> }}{{ text.tk_wb_transfer }}
                         </button>
                     {% endif %}
@@ -623,9 +634,12 @@
                     {% endif %}
                     {% if side.rename is not none %}
                         <form class="tk-rename"
-                              data-writes="POST {{ server }}/{{ opened.id }}/rename"
-                              data-says="{{ text.e1_tickets_renamed_toast }}"
-                              data-tells-why>
+                              method="post"
+                              action="{{ opened.writes }}/rename"
+                              hx-post="{{ opened.writes }}/rename"
+                              hx-disabled-elt="find button[type=submit]">
+                            <input type="hidden" name="runique_form" value="channel_name">
+                            {% csrf %}
                             <input class="input"
                                    name="name"
                                    value="{{ side.rename }}"
@@ -777,9 +791,13 @@
     > %}
     <form class="stack"
           id="ticket-close-form"
-          data-writes="POST {{ server }}/{{ opened.id }}/close"
-          data-changes-parts
-          data-tells-why>
+          method="post"
+          action="{{ opened.writes }}/close"
+          hx-post="{{ opened.writes }}/close"
+          hx-disabled-elt="[form=ticket-close-form]"
+          data-asks-bot>
+        <input type="hidden" name="runique_form" value="ticket_closing">
+        {% csrf %}
         <label class="field-label" for="ticket-close-reason">{{ text.e1_tickets_close_reason_label }}</label>
         <textarea class="input tk-modal__text"
                   id="ticket-close-reason"
@@ -790,10 +808,9 @@
     {% set footer -%}
         <button class="btn btn-ghost" type="button" data-closes>{{ text.common_cancel }}</button>
         <button class="btn btn-danger"
-                type="button"
-                data-writes="POST {{ server }}/{{ opened.id }}/delete"
-                data-goes-to="{{ inbox.list }}"
-                data-tells-why>{{ text.e1_tickets_delete_confirm }}</button>
+                type="submit"
+                form="ticket-deeds"
+                formaction="{{ opened.writes }}/delete">{{ text.e1_tickets_delete_confirm }}</button>
     {%- endset %}
     {% <modal id="ticket-delete" title={text.e1_tickets_delete_modal_title} close_label={text.common_close} footer={footer}> %}
     <p class="tk-modal__intro">{{ text.e1_tickets_delete_modal_desc }}</p>
@@ -813,10 +830,12 @@
     > %}
     <form class="stack"
           id="ticket-lock-form"
-          data-writes="POST {{ server }}/{{ opened.id }}/lock"
-          data-nulls="reason"
-          data-changes-parts
-          data-tells-why>
+          method="post"
+          action="{{ opened.writes }}/lock"
+          hx-post="{{ opened.writes }}/lock"
+          hx-disabled-elt="[form=ticket-lock-form]">
+        <input type="hidden" name="runique_form" value="ticket_lock">
+        {% csrf %}
         <fieldset class="tk-unboxed">
             <legend class="field-label">{{ text.e1_tickets_lock_duration }}</legend>
             <div class="tk-lock__durations">
@@ -825,7 +844,6 @@
                         <input type="radio"
                                name="durationMs"
                                value="{{ duration.value }}"
-                               data-number
                                {% if duration.is_on %} checked{% endif %}>
                         <span>{{ duration.label }}</span>
                     </label>
@@ -848,11 +866,13 @@
         {% <modal id="ticket-reject" title={text.tr_reject_title} description={text.tr_reject_desc} close_label={text.common_close} footer={footer}> %}
         <form class="stack"
               id="ticket-reject-form"
-              data-writes="POST {{ server }}/{{ opened.id }}/reject"
-              data-nulls="reason"
-              data-says="{{ text.tr_rejected }}"
-              data-changes-parts
-              data-tells-why>
+              method="post"
+              action="{{ opened.writes }}/reject"
+              hx-post="{{ opened.writes }}/reject"
+              hx-disabled-elt="[form=ticket-reject-form]"
+              data-asks-bot>
+            <input type="hidden" name="runique_form" value="ticket_rejection">
+            {% csrf %}
             <label class="field-label" for="ticket-reject-reason">{{ text.tr_reject_reason }}</label>
             <textarea class="input tk-modal__text"
                       id="ticket-reject-reason"
@@ -866,11 +886,9 @@
         {% set footer -%}
             <button class="btn btn-ghost" type="button" data-closes>{{ text.common_cancel }}</button>
             <button class="btn btn-primary tk-restore__confirm"
-                    type="button"
-                    data-writes="POST {{ server }}/{{ opened.id }}/restore"
-                    data-says="{{ text.e1_tickets_restored_toast }}"
-                    data-changes-parts
-                    data-tells-why>{{ text.e1_tickets_restore_confirm }}</button>
+                    type="submit"
+                    form="ticket-deeds"
+                    formaction="{{ opened.writes }}/restore">{{ text.e1_tickets_restore_confirm }}</button>
         {%- endset %}
         {% <modal
             id="ticket-restore"

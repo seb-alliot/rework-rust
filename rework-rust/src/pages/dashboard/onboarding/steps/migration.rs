@@ -6,9 +6,10 @@ use crate::{
     common::response::Failure,
     pages::dashboard::{
         configuration::bot_migration::{Plan, ShownPlan, shown},
-        onboarding::screen_frame::Frame,
+        onboarding::{ADDRESS, screen_frame::Frame},
         shared::{
             member_visit::Visit,
+            page_links::link_to,
             translated_texts::{Texts, texts},
         },
     },
@@ -41,14 +42,11 @@ const TEXTS: &[&str] = &[
 ];
 
 /// What `steps/migration.js` says.
-const SAID: &[&str] = &[
-    "mig_applied_partial",
-    "onb_migration_applied",
-    "onb_migration_apply_failed",
-];
+const SAID: &[&str] = &["onb_migration_apply_failed"];
 
 #[derive(Serialize)]
 struct MigrationScreen {
+    address: String,
     bots_frame: Frame,
     findings_frame: Frame,
     /// `None` when the server couldn't be read: it doesn't stop the setup.
@@ -59,6 +57,7 @@ struct MigrationScreen {
 
 pub async fn part(visit: Visit) -> Result<Response, Failure> {
     let screen = MigrationScreen {
+        address: link_to(visit.guild_id(), ADDRESS),
         bots_frame: Frame::of("migration-bots"),
         findings_frame: Frame::of("migration-findings"),
         plan: visit.ask_bot_to_work::<Plan>("/migration").await.map(shown),

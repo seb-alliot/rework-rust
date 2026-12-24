@@ -10,8 +10,6 @@ import { send } from 'kotbo/send';
 import { reportToText, reportsOf } from './report.js';
 import { channelMention, memberMention, normalize, parseStatQuery, searchViews, targetView, titleWords } from './words.js';
 
-const palette = document.getElementById('ask-palette');
-const dialog = document.getElementById('ask-report');
 const RECENT_KEY = 'kotbo:analytics-ask-recent';
 const PINNED_KEY = 'kotbo:analytics-ask-pinned';
 const LANDED_KEY = 'kotbo:analytics-landed';
@@ -41,7 +39,8 @@ function el(tag, className, ...children) {
   return element;
 }
 
-function start() {
+/** `signal`: ends with the page's part these two dialogs are in. */
+function start(palette, dialog, signal) {
   const asked = JSON.parse(palette.dataset.ask);
   const { views, texts } = asked;
   const t = (key, values = {}) => (texts[key] ?? key).replace(/\{(\w+)\}/g, (_, name) => values[name] ?? '');
@@ -156,14 +155,14 @@ function start() {
   });
   document.addEventListener('click', ({ target }) => {
     if (target.closest('[data-ask-opens]')) open();
-  });
+  }, { signal });
   document.addEventListener('keydown', (event) => {
     if ((event.ctrlKey || event.metaKey) && !event.shiftKey && !event.altKey && event.key.toLowerCase() === 'j') {
       event.preventDefault();
       if (palette.open) palette.close();
       else if (!dialog.open) open();
     }
-  });
+  }, { signal });
 
   // ── What a sentence names ────────────────────────────────────────────────
   async function read(path) {
@@ -411,7 +410,21 @@ function land() {
   target.addEventListener('animationend', () => target.classList.remove('ask-landed'), { once: true });
 }
 
-if (palette && dialog) {
-  start();
-  land();
+let started = null;
+let ending = null;
+
+/** Follows the dialogs of the page: new ones once htmx drew their part again. */
+function startAgain() {
+  const palette = document.getElementById('ask-palette');
+  const dialog = document.getElementById('ask-report');
+  if (palette === started) return;
+  ending?.abort();
+  started = palette;
+  if (!palette || !dialog) return;
+  ending = new AbortController();
+  start(palette, dialog, ending.signal);
 }
+
+startAgain();
+if (started) land();
+document.addEventListener('kotbo:added', startAgain);

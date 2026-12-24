@@ -1,0 +1,29 @@
+.transcript-form { display: flex; flex-direction: column; gap: 1rem; }
+.transcript-form__sources { min-width: 0; margin: 0; padding: 0; border: 0; }
+.transcript-form__pair { display: grid; gap: 0.75rem; }
+@media (min-width: 640px) { .transcript-form__pair { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.transcript-form__switch { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; font-size: 0.875rem; }
+.transcript-chip--large { padding: 0.375rem 0.75rem; }
+
+.transcript-viewer { display: grid; gap: 1rem; }
+@media (min-width: 1024px) { .transcript-viewer { grid-template-columns: minmax(0, 1fr) 21rem; } }
+.transcript-viewer__read, .transcript-viewer__aside { display: flex; flex-direction: column; gap: 0.75rem; min-width: 0; }
+.transcript-viewer__notes { padding: 0.75rem 1rem; border: 1px solid color-mix(in srgb, var(--outline-variant) 40%, transparent); border-radius: 0.75rem; background: color-mix(in srgb, var(--surface-container-low) 40%, transparent); font-size: 0.875rem; white-space: pre-wrap; }
+.transcript-viewer__log { max-height: 60vh; overflow-y: auto; overscroll-behavior: contain; border: 1px solid color-mix(in srgb, var(--outline-variant) 40%, transparent); border-radius: 0.75rem; background: #fbfbfb; }
+:root.dark .transcript-viewer__log { background: #313338; }
+.transcript-viewer__log > p { padding: 1.5rem; color: var(--on-surface-variant); font-size: 0.875rem; }
+
+.transcript-panel { display: flex; flex-direction: column; gap: 0.75rem; padding: 1rem; border: 1px solid color-mix(in srgb, var(--outline-variant) 40%, transparent); border-radius: 0.75rem; background: color-mix(in srgb, var(--surface-container-low) 40%, transparent); }
+.transcript-panel h3 { margin: 0; font-size: 0.875rem; font-weight: 600; }
+.transcript-panel textarea.input { resize: none; }
+.transcript-panel__mode { display: flex; flex-direction: column; gap: 0.75rem; min-width: 0; margin: 0; padding: 0; border: 0; }
+.transcript-panel [hidden] { display: none; }
+.transcript-panel__purged { color: var(--warning-color); font-size: 0.75rem; }
+.transcript-panel__anchor { color: var(--on-surface-variant); font-size: 0.875rem; }
+.transcript-panel__buttons { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+
+.transcript-post { display: flex; flex-direction: column; gap: 0.5rem; }
+@media (min-width: 640px) {
+  .transcript-post { flex-direction: row; align-items: center; }
+  .transcript-post .searchable-select { flex: 1; min-width: 0; }
+}

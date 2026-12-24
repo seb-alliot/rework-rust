@@ -1,0 +1,25 @@
+{# A text that scrolls, as an animated emoji drawn by `moving_text.js`. `studio`:
+   `emojis_address`, which takes a new one. #}
+{% component studio_moving_text(studio, text) %}
+{% set said = {"created": text.studio_created, "failed": text.studio_failed, "unrendered": text.studio_render_failed} %}
+<div class="studio-moving" data-moving-text="{{ studio.emojis_address }}" data-texts="{{ said | json_encode }}">
+    {% <section_card title={text.banner_settings}> %}
+    <div class="studio-fields">
+        <label class="studio-field"><span>{{ text.studio_label_text }}</span><input class="input" type="text" maxlength="24" data-path="text"></label>
+        <label class="studio-field"><span>{{ text.studio_label_prefix }}</span><input class="input" type="text" maxlength="32" data-path="name"></label>
+        <div class="studio-pair">
+            {{ <studio_color_field path="color" label={text.studio_text_color} text={text} /> }}
+            {{ <studio_color_field path="background" label={text.studio_label_background} text={text} /> }}
+        </div>
+        {{ <studio_range path="speed" label={text.gif_speed} least="4" most="24" /> }}
+    </div>
+    {% </section_card> %}
+    {% <section_card title={text.studio_preview}> %}
+    <div class="studio-moving__shown"><img alt="" width="128" height="128" data-shown hidden></div>
+    <div class="studio-moving__buttons">
+        <button class="btn btn-primary btn-md" type="button" data-creates="{{ text.studio_create }}" disabled>{{ <icon name="plus" size={15} /> }}<span></span></button>
+        <button class="btn btn-secondary btn-md" type="button" data-downloads disabled>{{ <icon name="download" size={15} /> }}{{ text.gif_download }}</button>
+    </div>
+    {% </section_card> %}
+</div>
+{% endcomponent studio_moving_text %}

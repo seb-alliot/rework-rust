@@ -1,6 +1,7 @@
 {# The card of `/rank`. `card`: a `RankCard` of
    `pages/dashboard/general/profile/rank_card.rs`. `profile_rank_card.js` keeps
-   the choices, asks the bot for the preview and saves. #}
+   the choices, asks the bot for the preview and saves: with a form of the page at
+   `here`, or without it on a page htmx doesn't replace. #}
 {% component rank_card_drawing(drawing, size: integer) %}
 {% if drawing.image %}
     <img class="pf-card__badge-image"
@@ -48,7 +49,7 @@
     {% endfor %}
 </div>
 {% endcomponent rank_card_choices %}
-{% component profile_rank_card(card, text) %}
+{% component profile_rank_card(card, text, here: string = "", @csrf_token: string) %}
 {{ <rank_card_tiers tiers={card.tiers} /> }}
 <section class="section-card pf-card"
          id="pf-card"
@@ -195,12 +196,29 @@
         {% endfor %}
     </div>
 </div>
+{% if here %}
+    {# Its fields are filled by the script, with what is picked. #}
+    <form id="pf-card-form"
+          method="post"
+          action="{{ here }}/rank_card/save"
+          hx-post="{{ here }}/rank_card/save"
+          hx-disabled-elt="#pf-card-save"
+          hidden>
+        <input type="hidden" name="runique_form" value="rank_card">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        {% for name in ["backgroundId", "fontId", "emojis", "frameId", "patternId", "barStyleId", "titleId", "badges"] %}
+            <input type="hidden" name="{{ name }}">
+        {% endfor %}
+    </form>
+{% endif %}
 <div class="pf-card__actions">
     <button class="btn btn-primary"
-            type="button"
             id="pf-card-save"
-            data-writes="{{ card.saves }}"
-            data-says="{{ text.rc_saved }}"
+            {% if here %}
+                type="submit" form="pf-card-form"
+            {% else %}
+                type="button" data-writes="{{ card.saves }}" data-says="{{ text.rc_saved }}"
+            {% endif %}
             title="{{ text.common_reason_no_changes }}"
             data-unchanged="{{ text.common_reason_no_changes }}"
             disabled>{{ text.rc_save }}</button>

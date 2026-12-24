@@ -91,14 +91,9 @@ pub struct Overview {
     pub modules: Vec<ModuleState>,
     pub sidebar_favorites: Vec<String>,
     pub is_staff_server: bool,
-    /// Where the bot writes its logs, empty for nowhere.
     /// The last changes, those the member may read.
     #[serde(default)]
     pub audit_trail: Vec<AuditEntry>,
-    pub log_channel_id: String,
-    pub log_ignored_channel_ids: Vec<String>,
-    /// Whose members open the dashboard, empty for none.
-    pub moderator_role_id: String,
     #[serde(flatten)]
     pub rules: RulesSettings,
     member: Option<Member>,

@@ -2,7 +2,7 @@
 //! page a member saved under a name, to put back later or to share with a
 //! link.
 use runique::prelude::serde_json::{Value, json};
-use runique::{prelude::*, translation::t};
+use runique::{prelude::*, translation::t, utils::aliases::ADb};
 use sea_orm::{Condition, TransactionTrait};
 
 use super::{ActiveModel as SettingsChange, Column as SettingsColumn, Entity as Settings};
@@ -34,14 +34,19 @@ pub async fn read(
     Extension(engine): Extension<AEngine>,
     Own(member): Own,
 ) -> Result<Response, Failure> {
-    let presets = Entity::find()
-        .filter(Column::GuildId.eq(member.guild_id.as_str()))
-        .filter(Column::CreatorId.eq(member.session.user_id.as_str()))
-        .order_by_desc(Column::UpdatedAt)
-        .all(&engine.db)
-        .await?;
+    let presets = kept_by(&engine.db, &member.guild_id, &member.session.user_id).await?;
     let presets: Vec<Value> = presets.iter().map(shown).collect();
     Ok(Json(json!({ "presets": presets })).into_response())
+}
+
+/// The presets `user_id` keeps on this server, the latest change first.
+pub async fn kept_by(db: &ADb, guild_id: &str, user_id: &str) -> Result<Vec<Model>, DbErr> {
+    Entity::find()
+        .filter(Column::GuildId.eq(guild_id))
+        .filter(Column::CreatorId.eq(user_id))
+        .order_by_desc(Column::UpdatedAt)
+        .all(db)
+        .await
 }
 
 /// `POST /layout-presets`

@@ -1,16 +1,13 @@
 // The free canvas of the chart, as `OrgCanvas.svelte` keeps it: cards and frames
 // moved with the mouse, a finger or the arrow keys, lines drawn between poles.
-// Where they stand is saved apart (`/staff/org-canvas`); only a pole's parent
-// is real data.
+// Where they stand is saved apart (`staff-management/canvas`); only a pole's
+// parent is real data.
 import { notices } from 'kotbo/notices';
-import { send } from 'kotbo/send';
-import { canAttach, moveHierarchy } from 'kotbo/staff-moves';
+import { canAttach, move } from 'kotbo/staff-moves';
 
-const board = document.querySelector('[data-org-board]');
-if (board?.dataset.edits === 'true') {
+function dress(board) {
   const texts = board.dataset;
-  const server = board.dataset.server;
-  const canvas = JSON.parse(board.dataset.saved);
+  const canvas = JSON.parse(board.dataset.canvas);
   // `{id, name, parent, sort}`, for a move of a pole.
   const poles = JSON.parse(board.dataset.parents);
   const stage = board.querySelector('[data-stage]');
@@ -24,19 +21,19 @@ if (board?.dataset.edits === 'true') {
 
   // ── Saving ──
   let timer;
+  const drawing = board.querySelector('[data-drawing]');
+  function write(form) {
+    clearTimeout(timer);
+    timer = undefined;
+    form.elements.canvas.value = JSON.stringify(canvas);
+    form.requestSubmit();
+  }
   function persist() {
     clearTimeout(timer);
-    timer = setTimeout(() => send('PUT', `${server}/org-canvas`, { canvas }).catch(() => notices.error(texts.saveFailedText)), 600);
+    timer = setTimeout(() => write(drawing), 600);
   }
-  // Each move of the bot's own data reads the page again.
-  async function moved(move) {
-    try {
-      if (!(await move())) return;
-    } catch {
-      notices.error(texts.failedText);
-    }
-    location.reload();
-  }
+  // A pole made or moved draws the page again: what waits is saved before.
+  const settle = () => timer && write(drawing);
 
   // ── Where things stand ──
   const cardOf = (id) => stage.querySelector(`[data-node="${id}"]`);
@@ -173,7 +170,8 @@ if (board?.dataset.edits === 'true') {
     const edge = event.target.closest('[data-edge]');
     if (!edge) return;
     if (!edge.dataset.link) {
-      moved(() => moveHierarchy(server, poles, edge.dataset.to, null));
+      settle();
+      move('poles', edge.dataset.to, { pole: null });
       return;
     }
     canvas.links = canvas.links.filter((link) => link.id !== edge.dataset.link);
@@ -184,9 +182,10 @@ if (board?.dataset.edits === 'true') {
   // ── Creating a pole or a frame ──
   const create = board.querySelector('[data-create]');
   const name = create.elements.name;
-  let creating = null;
-  function openCreate(kind, parent = null) {
-    creating = { kind, parent };
+  let creates = null;
+  function openCreate(kind, parent = '') {
+    creates = kind;
+    create.elements.parentHierarchyId.value = parent;
     create.hidden = false;
     name.value = '';
     name.placeholder = kind === 'frame' ? texts.frameText : texts.nameText;
@@ -200,28 +199,21 @@ if (board?.dataset.edits === 'true') {
     else if (under) openCreate('pole', under.closest('[data-node]').dataset.node);
     else if (event.target.closest('[data-create] [data-cancels]')) create.hidden = true;
   });
-  create.addEventListener('submit', async (event) => {
-    event.preventDefault();
+  // A frame is part of the drawing; the form itself makes a pole. Heard before htmx.
+  board.addEventListener('submit', (event) => {
+    if (event.target !== create) return;
     const written = name.value.trim();
-    if (!creating || !written) return;
-    if (creating.kind === 'frame') {
-      const count = canvas.frames.length;
-      canvas.frames.push({ id: crypto.randomUUID(), label: written, x: 30 + count * 20, y: 30 + count * 20, w: 420, h: 220, color: null, dashed: false });
-      clearTimeout(timer);
-      try {
-        await send('PUT', `${server}/org-canvas`, { canvas });
-      } catch {
-        notices.error(texts.saveFailedText);
-      }
-      location.reload();
+    if (written && creates !== 'frame') {
+      settle();
       return;
     }
-    const body = { name: written, description: null, color: '#6366f1', icon: null, discordRoleId: null, responsableUserId: null, parentHierarchyId: creating.parent };
-    moved(async () => {
-      await send('POST', `${server}/hierarchies`, body);
-      return true;
-    });
-  });
+    event.preventDefault();
+    event.stopPropagation();
+    if (!written) return;
+    const count = canvas.frames.length;
+    canvas.frames.push({ id: crypto.randomUUID(), label: written, x: 30 + count * 20, y: 30 + count * 20, w: 420, h: 220, color: null, dashed: false });
+    write(board.querySelector('[data-new-frame]'));
+  }, { capture: true });
 
   // ── Linking two poles ──
   const linkButton = board.querySelector('[data-links]');
@@ -260,7 +252,8 @@ if (board?.dataset.edits === 'true') {
     toggleLinking();
     if (choice === 'parent') {
       if (!canAttach(poles, link.to, link.from)) return notices.error(texts.failedText);
-      moved(() => moveHierarchy(server, poles, link.to, link.from));
+      settle();
+      move('poles', link.to, { pole: link.from });
       return;
     }
     const id = crypto.randomUUID();
@@ -287,3 +280,7 @@ if (board?.dataset.edits === 'true') {
     persist();
   });
 }
+
+const dressAll = (within) => within.querySelectorAll('[data-org-board][data-edits="true"]').forEach(dress);
+dressAll(document);
+document.addEventListener('kotbo:added', ({ target }) => target.id === 'staff' && dressAll(target));

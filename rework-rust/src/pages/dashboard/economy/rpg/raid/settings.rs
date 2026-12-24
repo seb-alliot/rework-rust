@@ -63,6 +63,7 @@ pub struct Settings {
 
 #[derive(Serialize)]
 pub struct SettingsForm {
+    saves: String,
     is_on: bool,
     modes: [Mode; 2],
     is_by_guilds: bool,
@@ -101,7 +102,7 @@ struct Mode {
 /// Opens a raid by hand.
 #[derive(Serialize)]
 struct Start {
-    writes: String,
+    address: String,
     question: String,
     label: String,
     is_ready: bool,
@@ -125,6 +126,7 @@ impl SettingsForm {
             is_picked: config.is_by_guilds() == is_guilds,
         };
         Self {
+            saves: format!("{}/raid/save", known.home),
             is_on: raid.raid_enabled,
             modes: [
                 mode(
@@ -287,7 +289,7 @@ impl Start {
         let raid = &config.raid;
         let hours = raid.raid_duration_hours.to_string();
         Self {
-            writes: format!("POST {}/raid/start", known.api),
+            address: format!("{}/raid/week/start", known.home),
             question: format!(
                 "{}\n\n{}",
                 text("eco_raid_start_confirm_title"),

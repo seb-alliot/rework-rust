@@ -1,0 +1,9 @@
+{# Older drops, added after those shown: a `HistoryPart` of
+   `pages/dashboard/leveling/drops/mod.rs`. A row outside of a table needs a
+   `<template>` around it. #}
+{{ <drop_history_more history={part.history} text={part.text} /> }}
+<template>
+    <tbody hx-swap-oob="beforeend:#drops-history-rows">
+        {{ <drop_history_rows rows={part.history.rows} text={part.text} /> }}
+    </tbody>
+</template>

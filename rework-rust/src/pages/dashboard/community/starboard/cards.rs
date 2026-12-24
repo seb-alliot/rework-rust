@@ -1,6 +1,5 @@
 //! A message of the starboard, with what the staff can do of it.
 use chrono_tz::Tz;
-use runique::prelude::serde_json::json;
 use runique::prelude::*;
 
 use super::{address, answer::Entry};
@@ -41,16 +40,12 @@ pub struct Card {
     star: Option<String>,
     history: String,
     history_label: String,
-    exclusion: Option<Exclusion>,
+    author_id: String,
+    /// The question to answer before the author is kept away from the starboard;
+    /// `None` for one who already is, or for who may not.
+    exclusion: Option<String>,
     /// The question to answer before it is taken away; `None` for who may not.
     removal: Option<String>,
-}
-
-/// What keeps its author away from the starboard.
-#[derive(Serialize)]
-struct Exclusion {
-    body: String,
-    confirms: String,
 }
 
 impl Reader<'_> {
@@ -89,19 +84,14 @@ impl Reader<'_> {
             history: address(self.guild_id, "/entries", &[("member", &entry.author_id)]),
             history_label: text_with("starboard_member_history", &[("name", &author.name)]),
             exclusion: (self.may_manage && !is_excluded).then(|| {
-                let mut excluded = self.excluded.clone();
-                excluded.push(entry.author_id.clone());
-                Exclusion {
-                    body: json!({ "blockedUserIds": excluded }).to_string(),
-                    confirms: asks(
-                        "starboard_exclude_title",
-                        "starboard_exclude_desc",
-                        [
-                            "starboard_exclude_impact_discord",
-                            "starboard_exclude_impact_undo",
-                        ],
-                    ),
-                }
+                asks(
+                    "starboard_exclude_title",
+                    "starboard_exclude_desc",
+                    [
+                        "starboard_exclude_impact_discord",
+                        "starboard_exclude_impact_undo",
+                    ],
+                )
             }),
             removal: self.settles.then(|| {
                 asks(
@@ -113,6 +103,7 @@ impl Reader<'_> {
                     ],
                 )
             }),
+            author_id: entry.author_id,
             id: entry.id,
             score: entry.score,
             upvotes: entry.upvotes,

@@ -8,10 +8,14 @@ function follow(all) {
   all.indeterminate = !all.checked && boxes.some((box) => box.checked);
 }
 
-for (const all of document.querySelectorAll('[data-checks-all]')) {
+function dress(all) {
   follow(all);
   all.closest('fieldset').addEventListener('change', ({ target }) => {
     if (target === all) for (const box of boxesOf(all)) box.checked = all.checked;
     follow(all);
   });
 }
+
+document.querySelectorAll('[data-checks-all]').forEach(dress);
+// A part of the page htmx replaced.
+document.addEventListener('kotbo:replaced', ({ target }) => target.querySelectorAll('[data-checks-all]').forEach(dress));

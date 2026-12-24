@@ -1,0 +1,5 @@
+{# What a form of a window is answered. `said`: what it did, which goes where the form
+   aims; the ties, `staff_server`, go in their own place, and the window closes. #}
+{{ <inline_feedback message={said} /> }}
+{% include "pages/dashboard/integrations/_staff_servers_content.html" %}
+<div id="asked-dialog" hx-swap-oob="true"></div>

@@ -1,10 +1,10 @@
-{# `level`: `info`, `success`, `warning` or `danger`. Its buttons go between its
-   tags. #}
-{% component callout(text: string, level: string = "info", title: string = "") %}
+{# `level`: `info`, `success`, `warning` or `danger`, whose icon `icon` replaces. Its
+   buttons go between its tags. #}
+{% component callout(text: string, level: string = "info", title: string = "", icon: string = "") %}
 {% set icons = {"info": "info", "success": "check-circle", "warning": "alert-triangle", "danger": "alert-octagon"} %}
 <div class="callout callout--{{ level }}"
      role="{% if level == "warning" or level == "danger" %}alert{% else %}status{% endif %}">
-    <span class="callout__icon">{{ <icon name={icons[level]} /> }}</span>
+    <span class="callout__icon">{{ <icon name={icon or icons[level]} /> }}</span>
     <div class="callout__body">
         {% if title %}<p class="callout__title">{{ title }}</p>{% endif %}
         <p class="callout__text">{{ text }}</p>

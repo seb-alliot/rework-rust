@@ -1,5 +1,4 @@
 //! Who climbed the highest, since the season began and today.
-use runique::prelude::serde_json::json;
 use runique::prelude::*;
 
 use super::{Tower, navigation::Section};
@@ -57,7 +56,7 @@ pub struct Board {
 /// Starts the board again.
 #[derive(Serialize)]
 struct Season {
-    writes: String,
+    address: String,
     question: String,
     explains: String,
 }
@@ -220,7 +219,7 @@ impl Board {
             empty: text("eco_tower_leaderboard_empty"),
             lines: season(tower, usize::MAX, true, known),
             season: known.may_manage.then(|| Season {
-                writes: format!("POST {}/tower/season", known.api),
+                address: format!("{}/tower/season", known.home),
                 question: format!(
                     "{}\n\n{}",
                     text("eco_tower_season_confirm"),
@@ -230,9 +229,4 @@ impl Board {
             }),
         }
     }
-}
-
-/// The body that empties the tower: of its players, or of everything.
-pub fn reset(everything: bool) -> String {
-    json!({ "everything": everything }).to_string()
 }

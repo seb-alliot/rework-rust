@@ -7,8 +7,6 @@ pub const TEXTS: &[&str] = &[
     "asp_config_unavailable",
     "asp_intro",
     "asp_labels_needed_desc",
-    "asp_marked_false_positive",
-    "asp_marked_true_positive",
     "asp_no_detection",
     "asp_no_evaluation",
     "asp_pending_only",

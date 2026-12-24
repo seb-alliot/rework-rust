@@ -1,0 +1,12 @@
+{# A link that opens the MCP server with a key by itself, just made. `link`: a
+   `MadeLink` of `pages/dashboard/configuration/ai_connection/mod.rs`. The script
+   of the page copies it. #}
+{% component ai_direct_link(link, text) %}
+<div class="ai-direct" data-direct-made>
+    {{ <callout text={text.mcp_direct_url_desc} level="warning" title={text.mcp_direct_url_title} /> }}
+    <div class="ai-direct__made">
+        {{ <copy_row value={link.url} copy={text.mcp_btn_copy} copied={text.mcp_btn_copied} /> }}
+        <p class="ai-small">{{ link.expires }}</p>
+    </div>
+</div>
+{% endcomponent ai_direct_link %}

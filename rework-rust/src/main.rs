@@ -83,7 +83,11 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
             m.csrf_exempt(CALLED_BY_SERVICES.to_vec())
                 .with_lang(vec!["fr", "en"])
                 .with_csp(dashboard_policy)
-                .add_custom(|router| router.layer(map_response(frontend::allow_outside_images)))
+                .add_custom(|router| {
+                    router
+                        .layer(map_response(frontend::allow_outside_images))
+                        .layer(map_response(bot::presence::tell_pages))
+                })
                 // Small JSON answers gain a few bytes and cost a third of the
                 // throughput: only what fills a packet is compressed.
                 .with_compression(|c| c.min_size(1024).level(CompressionLevel::Fastest))

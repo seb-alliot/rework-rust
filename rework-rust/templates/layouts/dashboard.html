@@ -33,6 +33,11 @@
         <link rel="stylesheet"
               href='{% static "components/feedback/notices.css" %}'>
         <link rel="stylesheet"
+              href='{% static "components/feedback/instance_blocked_banner.css" %}'>
+        <link rel="stylesheet"
+              href='{% static "components/feedback/bot_state.css" %}'>
+        <link rel="stylesheet" href='{% static "components/feedback/undo.css" %}'>
+        <link rel="stylesheet"
               href='{% static "components/navigation/command_palette.css" %}'>
         <link rel="stylesheet"
               href='{% static "components/actions/segmented.css" %}'>
@@ -49,6 +54,7 @@
     <body class="dashboard"
           data-guild="{{ shell.guild_id }}"
           data-save-failed="{{ shell.text.save_failed }}"
+          data-undo-label="{{ shell.text.d7_cancel }}"
           data-select-no-result="{{ shell.text.e6_searchable_select_no_results }}"
           data-select-clear="{{ shell.text.common_clear }}"
           data-select-create="{{ shell.text.e6_searchable_select_create }}"
@@ -59,6 +65,11 @@
         {{ <sidebar shell={shell} /> }}
         <div class="dashboard__content">
             {{ <topbar shell={shell} lang={lang} has_palette={true} /> }}
+            <div class="bot-state"
+                 data-bot-state
+                 hx-get="/dashboard/bot-state"
+                 hx-trigger="{% if bot_state.is_uncertain %}load delay:1s, {% endif %}every 15s, kotbo:bot-changed"
+                 hx-swap="innerHTML">{% include "includes/bot_state.html" %}</div>
             <main class="dashboard__main" id="main-content" tabindex="-1">
                 {# Those of `success!`: a form sent without htmx. #}
                 {% if messages %}
@@ -100,6 +111,9 @@
         <script {% csp %}
                 type="module"
                 src='{% static "components/navigation/command_palette.js" %}'></script>
+        <script {% csp %}
+                type="module"
+                src='{% static "components/feedback/bot_state.js" %}'></script>
         <script {% csp %}
                 type="module"
                 src='{% static "components/feedback/feedback_dialog.js" %}'></script>

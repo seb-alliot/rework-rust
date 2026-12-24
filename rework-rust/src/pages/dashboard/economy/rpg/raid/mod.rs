@@ -178,7 +178,7 @@ impl RaidTab {
                 .iter()
                 .map(|boss| Card::of(boss, known))
                 .collect(),
-            restores: format!("POST {}/raid/seed", known.api),
+            restores: format!("{}/raid/bosses/restore", known.home),
             form: Form::asked(&answer.bosses, &answer.spells, known),
         })
     }

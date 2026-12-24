@@ -1,8 +1,9 @@
 {# The prepared answers of the support. `macros`: a `Macros` of
    `pages/dashboard/staff/tickets/macros.rs`. The search and the category are
-   those of `search_list.js`; the previews and the editor, `macros.js`. #}
-{% component ticket_macros(macros, lang: string, text) %}
-<div class="stack" data-search-list>
+   those of `search_list.js`; the previews and the editor, `macros.js`. `here`: the
+   page, whose `ticket-deeds` sends what the buttons do. #}
+{% component ticket_macros(macros, here: string, lang: string, text, @csrf_token: string) %}
+<div class="stack" data-search-list hx-boost="true">
     <div class="tk-toolbar">
         {{ <ticket_search label={text.tkm2_search_aria} placeholder={text.tkm2_search_ph} clear={text.tkm2_clear} /> }}
         {% if macros.categories %}
@@ -38,13 +39,12 @@
                             </div>
                         </div>
                         <button class="toggle"
-                                type="button"
+                                type="submit"
+                                form="ticket-deeds"
+                                formaction="{{ here }}/macros/{{ card.id }}/switch/{% if card.enabled %}off{% else %}on{% endif %}"
                                 role="switch"
                                 aria-checked="{% if card.enabled %}true{% else %}false{% endif %}"
-                                aria-label="{{ card.switch_label }}"
-                                data-writes="PATCH {{ macros.server }}/macros/{{ card.id }}"
-                                data-body="{{ card.switched }}"
-                                data-tells-why></button>
+                                aria-label="{{ card.switch_label }}"></button>
                     </div>
                     <p class="tk-macro__content">{{ card.content }}</p>
                     {% if card.chips %}
@@ -60,23 +60,21 @@
                                href="{{ card.edit }}"
                                data-first-action>{{ <icon name="pencil" size={15} /> }}{{ text.common_edit }}</a>
                             <button class="btn btn-ghost btn-sm btn-icon"
-                                    type="button"
+                                    type="submit"
+                                    form="ticket-deeds"
+                                    formaction="{{ here }}/macros/{{ card.id }}/copy"
                                     aria-label="{{ text.tkm2_duplicate }}"
-                                    title="{{ text.tkm2_duplicate }}"
-                                    data-writes="POST {{ macros.server }}/macros"
-                                    data-body="{{ card.copy }}"
-                                    data-says="{{ text.tkm2_duplicated }}"
-                                    data-tells-why>
+                                    title="{{ text.tkm2_duplicate }}">
                                 {{ <icon name="copy" size={15} /> }}
                             </button>
                             {% if card.deletion %}
                                 <button class="btn btn-ghost btn-sm btn-icon tk-macro__delete"
-                                        type="button"
+                                        type="submit"
+                                        form="ticket-deeds"
+                                        formaction="{{ here }}/macros/{{ card.id }}/delete"
                                         aria-label="{{ text.common_delete }}"
                                         title="{{ text.common_delete }}"
-                                        data-writes="DELETE {{ macros.server }}/macros/{{ card.id }}"
-                                        data-confirms="{{ text.tmac_delete_title }}&#10;&#10;{{ card.deletion }}"
-                                        data-says="{{ text.tmac_deleted }}">
+                                        data-confirms="{{ text.tmac_delete_title }}&#10;&#10;{{ card.deletion }}">
                                     {{ <icon name="trash" size={15} /> }}
                                 </button>
                             {% endif %}
@@ -116,17 +114,17 @@
         close_label={text.common_close}
     > %}
     <form class="tk-editor"
-          data-writes="{{ editor.writes }}"
-          data-lists="ticketTypeIds allowedRoleIds"
-          data-nulls="category emoji setTicketTypeId addRoleId removeRoleId"
-          data-says="{{ editor.says }}"
-          data-tells-why
-          data-goes-to="{{ editor.closes_to }}"
+          method="post"
+          action="{{ here }}/macros/{{ editor.id }}"
+          hx-post="{{ here }}/macros/{{ editor.id }}"
+          hx-disabled-elt="find button[type=submit]"
           data-macro-editor
           data-samples="{{ macros.samples }}"
           data-signature="{{ macros.signature.content }}"
           data-steps="{{ macros.steps }}"
           data-required="{{ text.tmac_err_required }}">
+        <input type="hidden" name="runique_form" value="saved_macro">
+        {% csrf %}
         <div class="tk-editor__form">
             <section class="stack" aria-labelledby="macro-message">
                 <h4 id="macro-message">{{ text.tkm2_section_message }}</h4>
@@ -203,9 +201,7 @@
                            id="macro-keywords"
                            name="keywords"
                            value="{{ editor.keywords }}"
-                           placeholder="{{ text.tmac_keywords_ph }}"
-                           data-unsent
-                           data-keywords>
+                           placeholder="{{ text.tmac_keywords_ph }}">
                     {% </field> %}
                 </section>
                 <section class="stack" aria-labelledby="macro-actions">
@@ -280,8 +276,7 @@
                     /> }}{% </settings_row> %}
                     <input type="hidden"
                            name="position"
-                           value="{{ editor.position }}"
-                           data-number>
+                           value="{{ editor.position }}">
                 </section>
             </div>
             <aside class="tk-editor__aside" aria-label="{{ text.tkm2_preview }}">
@@ -295,7 +290,7 @@
                 </div>
             </aside>
             <div class="form-buttons tk-editor__buttons">
-                <a class="btn btn-ghost" href="{{ editor.closes_to }}">{{ text.common_cancel }}</a>{{ <button
+                <a class="btn btn-ghost" href="{{ editor.closes_to }}" data-closes>{{ text.common_cancel }}</a>{{ <button
                     label={text.common_save}
                     kind="submit"
                     variant="primary"
@@ -303,16 +298,18 @@
             </div>
         </form>
         {% </modal> %}
-        {{ <emojis emojis={macros.emojis} lang={lang} /> }}
     {% endif %}
     {% <modal id="ticket-signature" title={text.tmac_sig_title} description={text.tmac_sig_desc} close_label={text.common_close}> %}
     <form class="stack"
-          data-writes="PUT {{ macros.server }}/signature"
-          data-says="{{ text.tmac_sig_saved }}"
-          data-tells-why
+          method="post"
+          action="{{ here }}/macros/signature/save"
+          hx-post="{{ here }}/macros/signature/save"
+          hx-disabled-elt="find button[type=submit]"
           data-ticket-signature
           data-me="{{ macros.signature.me }}"
           data-samples="{{ macros.samples }}">
+        <input type="hidden" name="runique_form" value="own_signature">
+        {% csrf %}
         <textarea class="input"
                   name="content"
                   rows="3"
@@ -342,7 +339,6 @@
         <input type="checkbox"
                name="{{ name }}"
                {% if checked %}checked{% endif %}
-               {% if field %}data-unsent{% endif %}
                data-step="{{ name }}">
         <span><b>{{ title }}</b><small>{{ description }}</small></span>
         <span class="tk-action__tick" aria-hidden="true">{{ <icon name="check" size={12} /> }}</span>

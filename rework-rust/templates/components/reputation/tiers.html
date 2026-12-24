@@ -1,21 +1,25 @@
 {# `tiers`: a `Tiers` of `pages/dashboard/community/reputation/tiers.rs`. #}
-{% component reputation_tiers(tiers, api: string, may_manage: bool, text) %}
+{% component reputation_tiers(tiers, address: string, may_manage: bool, text, @csrf_token: string) %}
 {% if tiers.refused %}
     {{ <callout title={text.rep_tiers_unmanageable_title} text={tiers.refused} level="warning" /> }}
 {% endif %}
-{% set version = {"tiers": tiers.tiers.rows, "channel": tiers.channel_id} %}
+{% set version = {"tiers": tiers.tiers.shown, "channel": tiers.channel_id} %}
 <form class="stack"
-      data-writes="PATCH {{ api }}/config"
-      data-body='{"tiers": []}'
-      data-nulls="announceChannelId"
-      data-tells-why
+      id="reputation-tiers"
+      method="post"
+      action="{{ address }}/roles"
+      hx-post="{{ address }}/roles"
+      hx-disabled-elt="find .save-bar button[type=submit]"
       data-guards
-      data-version="{{ version | json_encode }}">
+      data-settings-version="{{ version | json_encode }}">
+    <input type="hidden" name="runique_form" value="reputation_tiers">
+    {% csrf %}
     <fieldset class="stack settings-form"
               {% if not may_manage %}disabled{% endif %}>
         {% <section_card title={text.rep_tiers_heading} description={text.rep_tiers_desc} icon="award"> %}
         {% <role_tiers
             tiers={tiers.tiers}
+            adds={address ~ "/roles/new"}
             may_manage={may_manage}
         > %}{{ <empty_state
             title={text.rep_tiers_empty_title}

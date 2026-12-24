@@ -1,7 +1,7 @@
 {# A contest kept ready under a name. Its announcement is drawn by
    `contest_form.js` when it is unfolded. `row`: a `Row` of
-   `pages/dashboard/community/giveaways/templates.rs`. #}
-{% component giveaway_template_row(row, api: string, text) %}
+   `pages/dashboard/community/giveaways/templates.rs`; `address`: the page. #}
+{% component giveaway_template_row(row, address: string, text) %}
 <li class="giveaway-row" data-template="{{ row.id }}">
     <div class="giveaway-row__line">
         <button class="btn btn-ghost btn-sm btn-icon giveaway-row__unfolds"
@@ -40,10 +40,11 @@
                 {{ <icon name="pencil" size={14} /> }}
             </button>
             <button class="btn btn-ghost btn-sm btn-icon"
-                    type="button"
+                    type="submit"
                     title="{{ text.giv_tpl_delete_title }}"
                     aria-label="{{ text.giv_tpl_delete_title }}"
-                    data-writes="DELETE {{ api }}/templates/{{ row.id }}"
+                    form="giveaway-deeds"
+                    formaction="{{ address }}/templates/{{ row.id }}/remove"
                     data-confirms="{{ text.giv_tpl_confirm_delete_title }}&#10;{{ text.giv_tpl_confirm_delete_desc }}">
                 {{ <icon name="trash" size={14} /> }}
             </button>

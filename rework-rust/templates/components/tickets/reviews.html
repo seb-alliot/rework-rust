@@ -1,8 +1,9 @@
 {# What the members think of the support: the average, its evolution, each
    member of the staff and the reviews. `reviews`: a `ReviewsPage` of
    `pages/dashboard/general/ticket_reviews.rs`, on its own page or in the
-   Satisfaction tab of the tickets. #}
-{% component ticket_reviews(reviews, text) %}
+   Satisfaction tab of the tickets. `here`: the address of the page, for one whose
+   part htmx replaces. #}
+{% component ticket_reviews(reviews, text, here: string = "") %}
 {% if not reviews.content %}
     {% <section_card flush={true}> %}{{ <empty_state title={text.e1_tickets_err_load_satisfaction} icon="star" /> }}{% </section_card> %}
 {% elif reviews.is_empty %}
@@ -14,7 +15,7 @@
 {% else %}
     {% set content = reviews.content %}{% set feed = content.feed %}
     <div class="stack">
-        <div class="review-period">
+        <div class="review-period" {% if here %}hx-boost="true"{% endif %}>
             {{ <filters label={text.th_period} filters={reviews.periods} /> }}
             <a class="btn btn-ghost btn-sm"
                href="{{ reviews.comparison.href }}"
@@ -40,7 +41,9 @@
                     {{ text.tks2_all_time }}
                 </p>
             </div>
-            <nav class="review-shares" aria-label="{{ text.tks2_distribution }}">
+            <nav class="review-shares"
+                 aria-label="{{ text.tks2_distribution }}"
+                 {% if here %}hx-boost="true"{% endif %}>
                 {% for share in content.shares %}
                     <a href="{{ share.href }}"
                        title="{{ share.label }}"
@@ -54,7 +57,9 @@
                     {% set compared_to -%}
                         {% if reviews.comparison.active %}{{ text.th_previous_period }}{% endif %}
                     {%- endset %}
-                    {{ <metric_tabs label={text.tks2_trend_label} metrics={content.evolution.metrics} compared_to={compared_to} /> }}
+                    <div {% if here %}hx-boost="true"{% endif %}>
+                        {{ <metric_tabs label={text.tks2_trend_label} metrics={content.evolution.metrics} compared_to={compared_to} /> }}
+                    </div>
                     {{ <series_chart chart={content.evolution.chart} /> }}
                 </div>
             {% else %}
@@ -80,7 +85,7 @@
                             <strong class="score--{{ staff.rated.tone }}">{{ staff.rated.value }}</strong>
                         </p>
                         <span class="review-bar score--{{ staff.rated.tone }}" aria-hidden="true"><i data-style="width: {{ staff.rated.percent }}%;"></i></span>
-                        {{ <button label={staff.link} href={staff.href} size="sm" full={true} /> }}
+                        <div {% if here %}hx-boost="true"{% endif %}>{{ <button label={staff.link} href={staff.href} size="sm" full={true} /> }}</div>
                     </li>
                 {% endfor %}
             </ul>
@@ -92,18 +97,23 @@
             {% <section_card title={text.tks2_feed_title} description={feed.count} flush={true}> %}
             <form class="review-filters"
                   role="search"
-                  action="#reviews"
+                  action="{{ here }}#reviews"
+                  {% if here %}hx-get="{{ here }}" hx-replace-url="true" hx-boost="true"
+                  hx-trigger="submit, input changed delay:300ms from:find input[type=search]"
+                  hx-sync="this:replace"{% endif %}
                   data-submits-on-change>
                 {% for field in feed.kept %}
                     {% if field[1] %}<input type="hidden" name="{{ field[0] }}" value="{{ field[1] }}">{% endif %}
                 {% endfor %}
+                {# An `id` keeps the focus once the reviews are there. #}
                 <input class="input review-filters__text"
+                       id="review-search"
                        type="search"
                        name="q"
                        value="{{ feed.query }}"
                        placeholder="{{ text.tks2_search_ph }}"
                        aria-label="{{ text.tks2_search_aria }}">
-                {% for select in feed.selects %}{{ <filter_select select={select} /> }}{% endfor %}
+                {% for select in feed.selects %}{{ <filter_select select={select} id={"review-" ~ select.name} /> }}{% endfor %}
                 {% if feed.reset %}
                     {{ <button label={text.tks2_reset} href={feed.reset} icon="rotate-ccw" size="sm" variant="ghost" /> }}
                 {% endif %}
@@ -154,7 +164,9 @@
                 </p>
             {% endif %}
             {% if feed.previous or feed.next %}
-                <nav class="review-pages" aria-label="{{ text.tks2_feed_title }}">
+                <nav class="review-pages"
+                     aria-label="{{ text.tks2_feed_title }}"
+                     {% if here %}hx-boost="true"{% endif %}>
                     {% if feed.previous %}
                         <a class="btn btn-secondary btn-sm btn-icon"
                            href="{{ feed.previous }}"

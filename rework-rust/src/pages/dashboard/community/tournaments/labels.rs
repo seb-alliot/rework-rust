@@ -1,5 +1,6 @@
 //! How the page names the formats, the phases, the rounds and the states of a
 //! tournament.
+use chrono::{DateTime, Utc};
 use chrono_tz::Tz;
 
 use super::answer::{Match, Phase, PhaseKind, Schedule, Stage, StageKind, Status};
@@ -112,6 +113,11 @@ pub fn schedule_text(schedule: Option<&Schedule>, zone: &Tz) -> String {
         .chain(place)
         .collect::<Vec<_>>()
         .join(" · ")
+}
+
+/// An instant as a field `datetime-local` holds it, on the clock of the server.
+pub fn in_time_field(at: &DateTime<Utc>, zone: &Tz) -> String {
+    at.with_timezone(zone).format("%Y-%m-%dT%H:%M").to_string()
 }
 
 /// `A` for the first group.

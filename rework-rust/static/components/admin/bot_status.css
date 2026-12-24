@@ -1,0 +1,11 @@
+.bot-status__pair { display: grid; gap: 0.75rem; }
+.bot-status__about { color: var(--on-surface-variant); font-size: 0.8125rem; }
+.bot-status__entry { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; min-width: 0; margin: 0; padding: 0; border: 0; }
+.bot-status__entry fieldset { flex: 1; min-width: 12rem; margin: 0; padding: 0; border: 0; }
+.bot-status__entry > input { flex: 1; width: auto; min-width: 12rem; }
+[data-row] ~ .bot-status__none { display: none; }
+.bot-status__foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.5rem; }
+@media (min-width: 640px) {
+  .bot-status__pair { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .bot-status__entry > select { width: 11rem; }
+}

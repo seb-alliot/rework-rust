@@ -11,7 +11,7 @@ use crate::{
 };
 
 /// Who may use a command, and where. A command without a rule is open to all.
-#[derive(Clone, Serialize)]
+#[derive(Clone, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Rule {
     pub command_name: String,
@@ -19,10 +19,10 @@ pub struct Rule {
     pub enabled: bool,
     pub allowed_channel_ids: Vec<String>,
     blocked_channel_ids: Vec<String>,
-    allowed_role_ids: Vec<String>,
-    blocked_role_ids: Vec<String>,
-    allowed_user_ids: Vec<String>,
-    blocked_user_ids: Vec<String>,
+    pub allowed_role_ids: Vec<String>,
+    pub blocked_role_ids: Vec<String>,
+    pub allowed_user_ids: Vec<String>,
+    pub blocked_user_ids: Vec<String>,
 }
 
 impl Rule {
@@ -42,13 +42,22 @@ impl Rule {
 
     /// Whether the rule says nothing: it is then removed instead of kept.
     pub fn is_blank(&self) -> bool {
-        self.enabled
-            && self.allowed_channel_ids.is_empty()
-            && self.blocked_channel_ids.is_empty()
-            && self.allowed_role_ids.is_empty()
-            && self.blocked_role_ids.is_empty()
-            && self.allowed_user_ids.is_empty()
-            && self.blocked_user_ids.is_empty()
+        self.enabled && self.restrictions() == 0
+    }
+
+    /// How many channels, roles and members it names.
+    pub fn restrictions(&self) -> usize {
+        [
+            &self.allowed_channel_ids,
+            &self.blocked_channel_ids,
+            &self.allowed_role_ids,
+            &self.blocked_role_ids,
+            &self.allowed_user_ids,
+            &self.blocked_user_ids,
+        ]
+        .into_iter()
+        .map(Vec::len)
+        .sum()
     }
 
     fn read(saved: &Value) -> Option<Self> {

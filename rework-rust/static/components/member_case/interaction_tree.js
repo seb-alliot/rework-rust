@@ -138,6 +138,8 @@ function drawNode(node) {
 }
 
 function start(tree) {
+  if (tree.dataset.isDressed !== undefined) return;
+  tree.dataset.isDressed = '';
   const { nodes: members, edges } = JSON.parse(tree.dataset.graph);
   if (!members.length) return;
   const said = JSON.parse(tree.dataset.said);
@@ -205,7 +207,10 @@ function start(tree) {
   const open = (id) => {
     pick(picked === id ? null : id);
     // The file of the others opens at once, as from everywhere.
-    if (id !== center.id) location.assign(`${tree.dataset.members}${id}/case`);
+    if (id === center.id) return;
+    const address = `${tree.dataset.members}${id}/case`;
+    if (tree.closest('[data-sheet-window]')) tree.dispatchEvent(new CustomEvent('sheet:open', { bubbles: true, detail: { address } }));
+    else location.assign(address);
   };
 
   const redraw = () => {
@@ -288,4 +293,6 @@ function start(tree) {
   new ResizeObserver(redraw).observe(tree);
 }
 
-for (const tree of document.querySelectorAll('.interaction-tree')) start(tree);
+const startAll = (within) => within.querySelectorAll('.interaction-tree').forEach(start);
+startAll(document);
+document.addEventListener('kotbo:added', ({ target }) => startAll(target));

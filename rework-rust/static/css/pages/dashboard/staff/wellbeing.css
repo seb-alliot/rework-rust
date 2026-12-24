@@ -1,6 +1,8 @@
 /* The follow-up cell. */
 .wb [hidden] { display: none; }
 .wb .stack > * { min-width: 0; }
+/* A part drawn on its own, or a form around a single field: what it holds is laid out as if it weren't there. */
+.wb-part { display: contents; }
 
 /* An emergency access that waits for an answer. */
 .wb-request { display: flex; flex-direction: column; align-items: flex-start; gap: 0.5rem; }

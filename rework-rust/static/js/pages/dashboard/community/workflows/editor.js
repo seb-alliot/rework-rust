@@ -8,6 +8,7 @@ import { compileRecipe } from '../../../../shared/workflow/compile.js';
 import { RECIPE_TEMPLATES } from '../../../../shared/workflow/recipeTemplates.js';
 import { hasBlockingIssue } from '../../../../shared/workflow/validate.js';
 import { el, fill, icon, templateNames, text } from './dom.js';
+import { goTo } from './kept_filters.js';
 import { read } from './read.js';
 import { recipeEditor } from './recipe_editor.js';
 
@@ -204,7 +205,7 @@ if (app && list && app.dataset.mayConfigure === 'true') {
     const question = `${text.banner_unsaved_title}\n${fill(text.banner_unsaved_desc, { page: text.wf_page_title })}`;
     if (isDirty() && !await asks(question, { confirmLabel: text.banner_unsaved_leave, tone: 'warning' })) return;
     state.saved = null;
-    location.assign(here);
+    goTo();
   }
 
   function say(words) {

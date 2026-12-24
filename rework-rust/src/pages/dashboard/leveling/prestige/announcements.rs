@@ -1,11 +1,14 @@
 //! Where the bot says who changed tier, and with which words.
 use runique::prelude::serde_json::{Value, json};
-use runique::prelude::*;
+use runique::{http::request::Request as Page, prelude::*};
 
 use super::answer::Overview;
-use crate::pages::dashboard::shared::{
-    form_choices::{Choice, keeping},
-    translated_texts::{text, text_with},
+use crate::{
+    formulaires::prestige::{AnnouncementPlace, TierMessages},
+    pages::dashboard::shared::{
+        form_choices::{Choice, keeping},
+        translated_texts::{text, text_with},
+    },
 };
 
 /// The tiers a sample message names: the third and the fourth of the ladder.
@@ -14,7 +17,16 @@ const SAMPLE_TIER: usize = 3;
 
 #[derive(Serialize)]
 pub struct Announcements {
-    saved: Value,
+    place: Place,
+    messages: TierMessages,
+    /// What replaces each variable in the previews.
+    sample: Value,
+}
+
+/// What is saved as soon as it is picked.
+#[derive(Serialize)]
+pub struct Place {
+    form: AnnouncementPlace,
     channel_id: String,
     /// With the saved one, even gone from the server.
     channels: Vec<Choice>,
@@ -22,30 +34,43 @@ pub struct Announcements {
     said: String,
     /// No channel holds the announcements yet.
     may_create: bool,
-    says_promotions: bool,
-    says_demotions: bool,
-    is_in_global: bool,
-    promotion: String,
-    demotion: String,
-    /// What replaces each variable in the previews.
-    sample: Value,
 }
 
-pub fn load(overview: &Overview, channels: Option<Vec<Choice>>) -> Announcements {
+/// `sent`: the messages that were refused.
+pub fn load(
+    overview: &Overview,
+    channels: Option<Vec<Choice>>,
+    request: &Page,
+    sent: Option<TierMessages>,
+) -> Announcements {
     let Overview { config, ladder, .. } = overview;
-    let id = config.announce_channel_id.as_deref().unwrap_or_default();
-    let known = channels.as_deref().unwrap_or_default();
-    let found = known.iter().find(|channel| channel.id == id);
-    // An empty list is Discord not answering, not a channel that is gone.
-    let is_gone = !id.is_empty() && !known.is_empty() && found.is_none();
-    let is_set = !id.is_empty() && !is_gone;
     let name_at = |at: usize, usual: &str| {
         ladder
             .get(at.min(ladder.len().saturating_sub(1)))
             .map_or_else(|| usual.to_string(), |tier| tier.name.clone())
     };
     Announcements {
-        saved: config.saved(),
+        place: load_place(overview, channels, request),
+        messages: sent.unwrap_or_else(|| config.form(request, TierMessages::NAME)),
+        sample: json!({
+            "user": format!("@{}", text("mb_member_fallback")),
+            "tier": name_at(SAMPLE_TIER, "Gold I"),
+            "from": name_at(SAMPLE_FROM, "Silver III"),
+            "rp": "2 000",
+        }),
+    }
+}
+
+pub fn load_place(overview: &Overview, channels: Option<Vec<Choice>>, request: &Page) -> Place {
+    let config = &overview.config;
+    let id = config.announce_channel_id.as_deref().unwrap_or_default();
+    let known = channels.as_deref().unwrap_or_default();
+    let found = known.iter().find(|channel| channel.id == id);
+    // An empty list is Discord not answering, not a channel that is gone.
+    let is_gone = !id.is_empty() && !known.is_empty() && found.is_none();
+    let is_set = !id.is_empty() && !is_gone;
+    Place {
+        form: config.form(request, AnnouncementPlace::NAME),
         channel_id: id.to_string(),
         said: if is_gone {
             text("prg_announce_channel_missing")
@@ -61,19 +86,5 @@ pub fn load(overview: &Overview, channels: Option<Vec<Choice>>) -> Announcements
             &[&config.announce_channel_id],
             "#",
         ),
-        says_promotions: config.announce_promotions,
-        says_demotions: config.announce_demotions,
-        is_in_global: config.global_leaderboard,
-        promotion: config
-            .announce_promotion_message
-            .clone()
-            .unwrap_or_default(),
-        demotion: config.announce_demotion_message.clone().unwrap_or_default(),
-        sample: json!({
-            "user": format!("@{}", text("mb_member_fallback")),
-            "tier": name_at(SAMPLE_TIER, "Gold I"),
-            "from": name_at(SAMPLE_FROM, "Silver III"),
-            "rp": "2 000",
-        }),
     }
 }

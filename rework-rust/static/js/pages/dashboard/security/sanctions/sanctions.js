@@ -1,8 +1,7 @@
 // What the sanctions page does in the browser, whatever its tab: the export of
 // the list, the rows picked for a grouped action, the filters of a column, the
-// switch shared with the appeals, the approval of a permission.
-import { asks, notices } from 'kotbo/notices';
-import { send } from 'kotbo/send';
+// switch shared with the appeals, the approval of a permission. htmx draws the tab
+// again: nothing is kept of what it held.
 
 const json = (id) => JSON.parse(document.getElementById(id)?.textContent ?? 'null');
 
@@ -33,95 +32,70 @@ document.addEventListener('click', ({ target }) => {
 });
 
 // ── Rows picked, and what is done to them together ──
-const bar = document.querySelector('[data-bulk-bar]');
-if (bar) {
-  const boxes = () => [...document.querySelectorAll('input[data-selects]')];
+const boxes = () => [...document.querySelectorAll('input[data-selects]')];
+function followPicked() {
+  const bar = document.querySelector('[data-bulk-bar]');
+  const ids = boxes().filter((box) => box.checked).map((box) => box.value);
+  const count = bar.dataset.selected.replace('{count}', ids.length);
+  bar.hidden = ids.length === 0;
+  bar.querySelector('[data-bulk-count]').textContent = count;
+  for (const button of bar.querySelectorAll('[data-question]')) button.dataset.confirms = `${button.dataset.question} (${count})`;
+  document.querySelector('[data-picked-ids]').value = ids.join(',');
   const all = document.querySelector('[data-selects-all]');
-  const picked = () => boxes().filter((box) => box.checked).map((box) => box.value);
-  const follow = () => {
-    const ids = picked();
-    bar.hidden = ids.length === 0;
-    bar.querySelector('[data-bulk-count]').textContent = bar.dataset.selected.replace('{count}', ids.length);
-    all.checked = ids.length > 0 && ids.length === boxes().length;
-    all.indeterminate = ids.length > 0 && !all.checked;
-  };
-  all.addEventListener('change', () => {
-    for (const box of boxes()) box.checked = all.checked;
-    follow();
-  });
-  for (const box of boxes()) box.addEventListener('change', follow);
-  bar.querySelector('[data-bulk-clear]').addEventListener('click', () => {
-    for (const box of boxes()) box.checked = false;
-    follow();
-  });
-  const { api } = bar.dataset;
-  for (const button of bar.querySelectorAll('[data-bulk]')) {
-    button.addEventListener('click', async () => {
-      const ids = picked();
-      if (!ids.length) return;
-      const question = `${button.dataset.confirm} (${bar.dataset.selected.replace('{count}', ids.length)})`;
-      const tone = button.dataset.bulk === 'delete' ? 'danger' : 'warning';
-      if (!await asks(question, { confirmLabel: button.textContent.trim(), tone })) return;
-      for (const each of bar.querySelectorAll('button')) each.disabled = true;
-      try {
-        const answer = await send('POST', `${api}/sanctions/bulk`, { action: button.dataset.bulk, sanctionIds: ids });
-        notices.success(bar.dataset.done.replace('{count}', answer?.count ?? ids.length));
-        location.reload();
-      } catch ({ reason }) {
-        notices.error(typeof reason === 'string' && reason ? reason : bar.dataset.failed);
-        for (const each of bar.querySelectorAll('button')) each.disabled = false;
-      }
-    });
-  }
+  all.checked = ids.length > 0 && ids.length === boxes().length;
+  all.indeterminate = ids.length > 0 && !all.checked;
 }
+function pickAll(isPicked) {
+  for (const box of boxes()) box.checked = isPicked;
+  followPicked();
+}
+document.addEventListener('change', ({ target }) => {
+  if (target.matches('[data-selects-all]')) pickAll(target.checked);
+  else if (target.matches('input[data-selects]')) followPicked();
+});
+document.addEventListener('click', ({ target }) => target.closest('[data-bulk-clear]') && pickAll(false));
 
 // ── The filters of a column: one panel open at once, its values searched ──
-const panels = [...document.querySelectorAll('[data-column-filter]')];
-for (const panel of panels) {
-  panel.addEventListener('toggle', () => {
-    if (panel.open) for (const other of panels) if (other !== panel) other.open = false;
-  });
-  panel.querySelector('[data-filters-options]')?.addEventListener('input', ({ target }) => {
-    const wanted = target.value.trim().toLowerCase();
-    let shown = 0;
-    for (const label of panel.querySelectorAll('[data-option-label]')) {
-      label.hidden = Boolean(wanted) && !label.dataset.optionLabel.includes(wanted);
-      shown += label.hidden ? 0 : 1;
-    }
-    panel.querySelector('[data-no-option]').hidden = shown > 0;
-  });
-}
+const openPanels = () => document.querySelectorAll('[data-column-filter][open]');
+// `toggle` doesn't bubble.
+document.addEventListener('toggle', ({ target }) => {
+  if (!target.matches('[data-column-filter][open]')) return;
+  for (const other of openPanels()) if (other !== target) other.open = false;
+}, { capture: true });
+document.addEventListener('input', ({ target }) => {
+  if (!target.matches('[data-filters-options]')) return;
+  const panel = target.closest('[data-column-filter]');
+  const wanted = target.value.trim().toLowerCase();
+  let shown = 0;
+  for (const label of panel.querySelectorAll('[data-option-label]')) {
+    label.hidden = Boolean(wanted) && !label.dataset.optionLabel.includes(wanted);
+    shown += label.hidden ? 0 : 1;
+  }
+  panel.querySelector('[data-no-option]').hidden = shown > 0;
+});
 document.addEventListener('pointerdown', ({ target }) => {
-  for (const panel of panels) if (panel.open && !panel.contains(target)) panel.open = false;
+  for (const panel of openPanels()) if (!panel.contains(target)) panel.open = false;
 });
 
 // ── Whether a ban sends the way to contest it: written at once ──
-for (const toggle of document.querySelectorAll('[data-dm-on-ban]')) {
-  toggle.addEventListener('change', async () => {
-    toggle.disabled = true;
-    try {
-      await send(...toggle.dataset.dmOnBan.split(' ', 2), { notifyOnBanDM: toggle.checked });
-    } catch {
-      toggle.checked = !toggle.checked;
-      notices.error(toggle.dataset.failed);
-    } finally {
-      toggle.disabled = false;
-    }
-  });
-}
+const noticeSwitch = () => document.querySelector('[data-ban-notice]');
+document.addEventListener('change', ({ target }) => target.matches('[data-ban-notice]') && target.form.requestSubmit());
+document.addEventListener('htmx:beforeRequest', ({ target }) => {
+  if (target.id === 'sc-ban-notice') noticeSwitch().disabled = true;
+});
+document.addEventListener('htmx:afterRequest', ({ target, detail }) => {
+  if (target.id !== 'sc-ban-notice') return;
+  const toggle = noticeSwitch();
+  toggle.disabled = false;
+  if (detail.successful) toggle.defaultChecked = toggle.checked;
+  else toggle.checked = !toggle.checked;
+});
 
-// ── A permission approved or refused: a refusal without a reason asks first ──
-for (const form of document.querySelectorAll('form[data-reject-confirm]')) {
-  let isSure = false;
-  form.addEventListener('submit', async (event) => {
-    const { submitter } = event;
-    const decision = submitter?.dataset.decision ?? 'APPROVED';
-    form.elements.decision.value = decision;
-    if (isSure || decision !== 'REJECTED' || form.elements.reason.value.trim()) return;
-    event.preventDefault();
-    event.stopImmediatePropagation();
-    isSure = await asks(form.dataset.rejectConfirm, { confirmLabel: form.dataset.rejectLabel, tone: 'warning' });
-    if (isSure) form.requestSubmit(submitter);
-    isSure = false;
-  });
-}
+// ── A permission refused without a reason asks first ──
+// On the window: before `swapped_forms.js` reads the question.
+window.addEventListener('click', ({ target }) => {
+  const button = target.closest?.('button[data-confirms-unless-reason]');
+  if (!button) return;
+  if (button.form.elements.reason.value.trim()) delete button.dataset.confirms;
+  else button.dataset.confirms = button.dataset.confirmsUnlessReason;
+}, { capture: true });

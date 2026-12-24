@@ -1,11 +1,10 @@
 // What is around the screens of the setup: the header, how far the member is, and the
 // ways out. The screens are `screens.js`, their steps `steps/<name>.js`.
 import { notices } from 'kotbo/notices';
-import { send } from 'kotbo/send';
 import { sound } from 'kotbo/onboarding-rewards';
 import { settleSaves } from 'kotbo/onboarding-saves';
 import { actionOf, askAgain, drawScreen, prepare, pressMain } from 'kotbo/onboarding-screens';
-import { server } from 'kotbo/onboarding-server';
+import { sendForm, server } from 'kotbo/onboarding-server';
 import { setup, wizard } from 'kotbo/onboarding-wizard';
 
 /** Where Enter has a use of its own. */
@@ -91,8 +90,8 @@ async function defer(asked) {
     await settleSaves();
     // Sent later, it would erase that the setup is put off.
     await wizard.saveNow();
-    await send('POST', `${setup.api}/onboarding/complete`, { deferred: true });
-    location.assign(setup.home);
+    // Its answer opens the dashboard.
+    await sendForm(document.getElementById('onboarding-defer'));
   } catch (error) {
     console.warn(error);
     notices.error(error.reason || setup.said.obx_wc_defer_failed);

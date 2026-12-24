@@ -1,7 +1,6 @@
 //! A member of the staff as the directory and their file show them, with what
 //! may be done to them.
 use chrono_tz::Tz;
-use runique::prelude::serde_json::json;
 use runique::prelude::*;
 
 use super::{
@@ -19,6 +18,9 @@ use crate::pages::dashboard::shared::{
 };
 
 const DAYS_FOLLOWED: f64 = 30.0;
+/// The form of what is done without a field: `staff_deeds` of
+/// `components/staff/write_forms.html`.
+pub const DEEDS: &str = "staff-deeds";
 
 /// As `components/staff/directory.html` takes it.
 #[derive(Serialize)]
@@ -55,7 +57,7 @@ pub struct HeldGrade {
     pub grade: String,
 }
 
-/// What each button sends: nothing at an end of the ladder.
+/// The grade each button gives: none at an end of the ladder.
 #[derive(Serialize)]
 struct Moves {
     up: Option<String>,
@@ -70,8 +72,8 @@ pub struct People<'a> {
     pub files: &'a MemberFiles<'a>,
     pub zone: &'a Tz,
     pub view: &'a View<'a>,
-    /// Where the bot is written to.
-    pub server: String,
+    /// Where the forms are sent.
+    pub here: String,
 }
 
 impl People<'_> {
@@ -149,10 +151,9 @@ impl People<'_> {
             return None;
         }
         let (up, down) = self.organisation.around(member, &self.scope);
-        let sent = |grade: &str| json!({"grade": grade}).to_string();
         Some(Moves {
-            up: up.map(sent),
-            down: down.map(sent),
+            up: up.map(str::to_string),
+            down: down.map(str::to_string),
         })
     }
 
@@ -161,8 +162,7 @@ impl People<'_> {
         let may_edit = self.may_edit(member);
         let may_warn = self.may_warn(member);
         let is_suspended = member.suspended_at.is_some();
-        let address = format!("{}/members/{}", self.server, member.user_id);
-        let written = |action: &str| json!({"action": action}).to_string();
+        let address = format!("{}/members/{}", self.here, member.user_id);
         let mut menu = Vec::new();
         if may_warn {
             menu.push(MenuItem {
@@ -182,7 +182,8 @@ impl People<'_> {
             menu.push(MenuItem {
                 label: text(label),
                 icon,
-                writes: format!("POST {address}/tutor"),
+                sends: format!("{address}/tutor"),
+                form: DEEDS,
                 ..Default::default()
             });
             menu.push(MenuItem {
@@ -195,8 +196,8 @@ impl People<'_> {
                 MenuItem {
                     label: text("sm_title_unsuspend"),
                     icon: "play",
-                    writes: format!("PATCH {address}"),
-                    body: written("unsuspend"),
+                    sends: format!("{address}/status/unsuspend"),
+                    form: DEEDS,
                     confirms: asked(
                         "sm_confirm_unsuspend_title",
                         &text("sm_confirm_unsuspend_desc"),
@@ -209,8 +210,8 @@ impl People<'_> {
                     label: text("sm_title_suspend"),
                     description: text("sx_action_suspend_desc"),
                     icon: "pause",
-                    writes: format!("PATCH {address}"),
-                    body: written("suspend"),
+                    sends: format!("{address}/status/suspend"),
+                    form: DEEDS,
                     confirms: asked("sm_confirm_suspend_title", &text("sm_confirm_suspend_desc")),
                     confirm_label: text("sm_confirm_suspend_btn"),
                     tone: "warning",
@@ -231,12 +232,11 @@ impl People<'_> {
             menu.push(MenuItem {
                 label: text("sm_title_remove_staff"),
                 icon: "user-minus",
-                writes: format!("PATCH {address}"),
-                body: written("remove"),
+                sends: format!("{address}/status/remove"),
+                form: DEEDS,
                 confirms: asked("sm_confirm_remove_staff_title", &lost_with(member)),
                 confirm_label: text("sm_confirm_remove_staff_btn"),
                 tone: "danger",
-                goes_to: self.view.address(&[]),
                 ..Default::default()
             });
         }

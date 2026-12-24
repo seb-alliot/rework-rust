@@ -1,0 +1,31 @@
+{# Where the lotteries stand. `facts`: the `Fact`s of
+   `pages/dashboard/economy/lotteries/mod.rs`. #}
+{% component lottery_state(facts) %}
+<dl class="lottery-state" hx-boost="true">
+    {% for fact in facts %}
+        <div>
+            <dt>{{ fact.label }}</dt>
+            <dd>
+                {% if fact.waits %}
+                    <a href="{{ fact.waits.href }}" aria-label="{{ fact.waits.label }}">{{ fact.value }}</a>
+                {% else %}
+                    {{ fact.value }}
+                {% endif %}
+            </dd>
+        </div>
+    {% endfor %}
+</dl>
+{% endcomponent lottery_state %}
+{# The page anyone may open, at `address`. #}
+{% component lottery_public(address: string, text) %}
+<p class="lottery-public">
+    {{ <icon name="globe" size={14} /> }}<span>{{ text.lot_public_line }}</span><span class="sr-only" id="public-address">{{ address }}</span><a class="btn btn-ghost btn-sm"
+   href="{{ address }}"
+   target="_blank"
+   rel="noopener">{{ text.lot_public_view }}{{ <icon name="external-link" size={14} /> }}</a>
+    <button class="btn btn-ghost btn-sm"
+            type="button"
+            data-copies="public-address"
+            data-copied="{{ text.lot_public_copied }}">{{ text.lot_public_copy }}</button>
+</p>
+{% endcomponent lottery_public %}

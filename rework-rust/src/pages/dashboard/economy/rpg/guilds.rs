@@ -96,7 +96,7 @@ struct Built {
 
 #[derive(Serialize)]
 struct Dissolves {
-    writes: String,
+    address: String,
     question: String,
     explains: String,
     word_label: String,
@@ -106,7 +106,7 @@ struct Dissolves {
 
 #[derive(Serialize)]
 struct Form {
-    writes: String,
+    saves: String,
     name: String,
     emoji: String,
     description: String,
@@ -146,7 +146,7 @@ impl GuildsTab {
 
 impl Card {
     fn of(guild: &Guild, known: &Known) -> Self {
-        let address = format!("{}/guilds/{}", known.api, guild.id);
+        let address = format!("{}/guilds/{}", known.home, guild.id);
         let members = guild.members.len().to_string();
         let treasury = number(guild.treasury);
         Self {
@@ -184,9 +184,9 @@ impl Card {
                 .map(|member| Row::of(member, guild, &address, known))
                 .collect(),
             buildings: guild.buildings.iter().map(Built::of).collect(),
-            edit: format!("{}?edit={}", known.address, guild.id),
+            edit: known.opens(&guild.id),
             dissolves: Dissolves {
-                writes: format!("DELETE {address}"),
+                address: format!("{address}/dissolve"),
                 question: text_with("eco_guilds_dissolve_confirm", &[("name", &guild.name)]),
                 explains: text_with(
                     "eco_guilds_dissolve_confirm_desc",
@@ -215,7 +215,7 @@ impl Row {
                 ],
             ),
             is_owner: member.user_id == guild.owner_id,
-            kicks: format!("DELETE {address}/members/{}", member.user_id),
+            kicks: format!("{address}/members/{}/remove", member.user_id),
             question: text_with(
                 "eco_guilds_kick_confirm",
                 &[("name", &member.display_name), ("guild", &guild.name)],
@@ -244,7 +244,7 @@ impl Built {
 impl Form {
     fn of(guild: &Guild, known: &Known) -> Self {
         Self {
-            writes: format!("PATCH {}/guilds/{}", known.api, guild.id),
+            saves: format!("{}/guilds/{}/save", known.home, guild.id),
             name: guild.name.clone(),
             emoji: guild.emoji.clone(),
             description: guild.description.clone().unwrap_or_default(),

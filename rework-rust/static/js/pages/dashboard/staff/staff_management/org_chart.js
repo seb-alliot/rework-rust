@@ -1,18 +1,18 @@
-// The chart of `pages/dashboard/staff/staff_management.html`, as `OrgChart.svelte`
+// The chart of `pages/dashboard/staff/_staff_management_content.html`, as `OrgChart.svelte`
 // shows it: three organisations and three layouts of the same cards, both kept
 // on this browser; « Réorganiser » drags poles, grades and members, each move
 // also in the menu of what moves; the exports of what is shown.
 import { confirms, notices } from 'kotbo/notices';
-import { canAttach, moveGrade, moveHierarchy, moveMember, siblingsOf } from 'kotbo/staff-moves';
+import { canAttach, move, siblingsOf } from 'kotbo/staff-moves';
 import { downloadSheet } from 'kotbo/xlsx';
 
-const chart = document.querySelector('[data-org-chart]');
-if (chart) {
+/** Whether it is being reorganised: a move draws the chart again. */
+let editing = false;
+
+function dress(chart) {
   const texts = chart.dataset;
-  const server = chart.dataset.server;
   const { poles: schema, memberPoles } = JSON.parse(chart.dataset.poles);
   const poles = schema.map((pole) => ({ ...pole, parent: pole.parent ?? null }));
-  const grades = JSON.parse(chart.dataset.order).map((grade) => ({ ...grade, pole: grade.pole ?? '' }));
   const movesGrades = chart.dataset.movesGrades === 'true';
   const movesMembers = chart.dataset.movesMembers === 'true';
   const filled = (text, values) => text.replace(/\{(\w+)\}/g, (_, name) => values[name] ?? '');
@@ -39,7 +39,6 @@ if (chart) {
   const narrow = matchMedia('(max-width: 640px)').matches;
   let type = remembered(TYPE, ['hierarchy', 'teams', 'grades'], 'hierarchy');
   let layout = remembered(LAYOUT, ['tree', 'horizontal', 'outline'], narrow ? 'outline' : 'tree');
-  let editing = false;
   const trees = [...chart.querySelectorAll('[data-tree]')];
   const tree = () => trees.find((each) => each.dataset.tree === type);
   const editButton = chart.querySelector('[data-edits]');
@@ -94,14 +93,6 @@ if (chart) {
   show();
 
   // ── Moves ──
-  async function saved(move) {
-    try {
-      if (!(await move())) return;
-    } catch {
-      notices.error(texts.failedText);
-    }
-    location.reload();
-  }
   const parentOf = (id) => poles.find((pole) => pole.id === id)?.parent ?? null;
   const poleOf = (id) => poles.find((pole) => pole.id === id);
   const gradeName = (pole, grade) => poleOf(pole)?.grades.find((each) => each.id === grade)?.name ?? '';
@@ -110,16 +101,17 @@ if (chart) {
     return { id: item.dataset.member, name: item.dataset.name, pole: section.dataset.pole, grade: section.dataset.grade };
   };
 
+  const attach = (id, parent, before) => canAttach(poles, id, parent) && move('poles', id, { pole: parent, before });
   function movePole(id, card, position) {
-    if (card.dataset.card === 'chief') return moveHierarchy(server, poles, id, null);
+    if (card.dataset.card === 'chief') return attach(id, null);
     const target = card.dataset.id;
-    if (position === 'inside') return moveHierarchy(server, poles, id, target);
+    if (position === 'inside') return attach(id, target);
     const parent = parentOf(target);
     const order = siblingsOf(poles, parent).filter((sibling) => sibling !== id);
     const before = position === 'before' ? target : order[order.indexOf(target) + 1];
-    return moveHierarchy(server, poles, id, parent, before);
+    return attach(id, parent, before);
   }
-  const moveGradeTo = (grade, target) => moveGrade(server, grades, grade, target);
+  const moveGradeTo = (grade, target) => grade !== target.before && move('grades', grade, target);
   async function moveMemberTo(member, pole, grade) {
     const name = gradeName(pole, grade);
     const impacts = [texts.impactRolesText, ...((memberPoles[member.id] ?? 0) > 1 ? [texts.impactPolesText] : [])];
@@ -128,9 +120,8 @@ if (chart) {
       impacts,
       confirmLabel: texts.confirmMoveLabel,
       tone: 'warning',
-    })) return false;
-    await moveMember(server, member.id, member.pole, pole, name);
-    return true;
+    })) return;
+    move('members', member.id, { from: member.pole, pole, grade: name });
   }
 
   // ── Dragging ──
@@ -207,13 +198,13 @@ if (chart) {
     end();
     if (!moved || !target) return;
     if (moved.kind === 'member' && target.section) {
-      saved(() => moveMemberTo(moved, target.section.dataset.pole, target.section.dataset.grade));
+      moveMemberTo(moved, target.section.dataset.pole, target.section.dataset.grade);
     } else if (moved.kind === 'grade' && target.section) {
-      saved(() => moveGradeTo(moved.id, { before: target.section.dataset.grade, pole: target.section.dataset.pole }));
+      moveGradeTo(moved.id, { before: target.section.dataset.grade, pole: target.section.dataset.pole });
     } else if (moved.kind === 'grade' && target.card) {
-      saved(() => moveGradeTo(moved.id, { pole: target.card.dataset.id }));
+      moveGradeTo(moved.id, { pole: target.card.dataset.id });
     } else if (moved.kind === 'pole' && target.card) {
-      saved(() => movePole(moved.id, target.card, target.at));
+      movePole(moved.id, target.card, target.at);
     }
   });
 
@@ -251,11 +242,11 @@ if (chart) {
     const choice = list.value;
     dialog.close();
     if (!what || !choice) return;
-    if (what.kind === 'pole') saved(() => moveHierarchy(server, poles, what.id, choice === 'top' ? null : choice));
-    else if (what.kind === 'grade') saved(() => moveGradeTo(what.id, { pole: choice }));
+    if (what.kind === 'pole') attach(what.id, choice === 'top' ? null : choice);
+    else if (what.kind === 'grade') moveGradeTo(what.id, { pole: choice });
     else {
       const [pole, grade] = choice.split(':');
-      saved(() => moveMemberTo(what, pole, grade));
+      moveMemberTo(what, pole, grade);
     }
   });
 
@@ -265,7 +256,7 @@ if (chart) {
     const order = siblingsOf(poles, parent);
     const index = order.indexOf(id);
     if (direction < 0 ? index === 0 : index === order.length - 1) return;
-    saved(() => moveHierarchy(server, poles, id, parent, order[direction < 0 ? index - 1 : index + 2]));
+    attach(id, parent, order[direction < 0 ? index - 1 : index + 2]);
   }
 
   chart.addEventListener('click', (event) => {
@@ -301,6 +292,8 @@ if (chart) {
     }
   });
 }
+document.querySelectorAll('[data-org-chart]').forEach(dress);
+document.addEventListener('kotbo:added', ({ target }) => target.id === 'staff' && target.querySelectorAll('[data-org-chart]').forEach(dress));
 
 /** The cards of a tree as it is drawn, with their children. */
 function cardsOf(list) {

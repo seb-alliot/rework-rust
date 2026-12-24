@@ -7,33 +7,42 @@ mod answer;
 mod form;
 mod prizes;
 mod standings;
+mod writes;
 
 use chrono::TimeDelta;
 use chrono_tz::Tz;
-use runique::{axum::extract::rejection::QueryRejection, prelude::*};
+use runique::{
+    axum::extract::rejection::QueryRejection, http::request::Request as Page, prelude::*,
+};
 
 use crate::common::response::Failure;
+use crate::formulaires::leveling::SeasonDetails;
 use crate::guild::access::Own;
 use crate::guild::leveling::season_reading;
 use crate::pages::dashboard::shared::route_answers::{path_with, read_answer};
 use crate::pages::dashboard::{
-    layout::page_frame,
+    layout::page_frame::{self, Overview, Shell},
     shared::{
         assignable_roles::AssignableRoles,
         charts::{Chart, Kind, Plot, Series},
         form_choices::{self, Choice, channel_name},
+        htmx_forms::is_from_htmx,
         measures::{MetricTab, PageTab},
-        member_visit::Visit,
+        member_visit::{Visit, render_page},
         page_links::link_to,
         translated_texts::{Texts, day, day_and_time, number, text, text_with, texts},
     },
 };
 use answer::{Answer, Season, Stats, Status};
-use form::Form;
+use form::Editor;
 use prizes::Prizes;
 use standings::{Leaderboards, Standing};
+pub(in crate::pages::dashboard) use writes::instant;
+pub use writes::{change_season, new_line, save_season};
 
 const TEMPLATE: &str = "pages/dashboard/leveling/seasons.html";
+/// What the buttons and the form change, for htmx.
+const PART: &str = "pages/dashboard/leveling/_seasons_content.html";
 const PATH: &str = "/seasons";
 const MODULE: &str = "seasons";
 const ECONOMY: &str = "economy";
@@ -139,13 +148,14 @@ pub struct Asked {
     metric: Option<String>,
 }
 
-/// What `pages/dashboard/leveling/seasons.html` shows.
+/// What `pages/dashboard/leveling/_seasons_content.html` shows.
 #[derive(Serialize)]
 struct SeasonsPage {
     is_off: bool,
     modules: String,
     address: String,
-    api: String,
+    /// What is asked after it, sent back by the buttons.
+    asked: String,
     may_manage: bool,
     /// `None` when the bot doesn't answer.
     content: Option<Content>,
@@ -157,7 +167,7 @@ struct Content {
     tabs: Vec<PageTab>,
     facts: Vec<Fact>,
     /// One of these is shown.
-    form: Option<Form>,
+    editor: Option<Editor>,
     board: Option<Board>,
     now: Option<Now>,
     all: Option<All>,
@@ -278,38 +288,95 @@ struct Reader<'a> {
     may_manage: bool,
     guild_id: &'a str,
     address: &'a str,
-    api: &'a str,
     zone: Tz,
+}
+
+/// What every answer of the page reads.
+struct Loaded {
+    shell: Shell,
+    state: Overview,
+    /// `None` when it can't be read.
+    answer: Option<Answer>,
+    roles: AssignableRoles,
+    channels: Vec<Choice>,
+    zone: Tz,
+    guild_id: String,
+    address: String,
+    may_manage: bool,
 }
 
 pub async fn seasons(
     Extension(engine): Extension<AEngine>,
     asked: Result<Query<Asked>, QueryRejection>,
     visit: Visit,
+    request: Page,
 ) -> Result<Response, Failure> {
     let Query(asked) = asked.unwrap_or_default();
+    let Some(loaded) = load(&engine, &visit).await? else {
+        return Ok(StatusCode::NOT_FOUND.into_response());
+    };
+    show(&visit, request, &asked, loaded, None).await
+}
+
+/// `None` for a server the database doesn't know.
+async fn load(engine: &AEngine, visit: &Visit) -> Result<Option<Loaded>, Failure> {
     let (shell, answer, channels, roles, zone) = tokio::join!(
-        page_frame::load(&engine, &visit.member, PATH),
+        page_frame::load(engine, &visit.member, PATH),
         read_answer::<Answer>(season_reading::read(
             visit.engine(),
             Own(visit.member.clone())
         )),
-        form_choices::writable_channels(&visit),
-        AssignableRoles::ask(&visit),
-        visit.timezone(&engine),
+        form_choices::writable_channels(visit),
+        AssignableRoles::ask(visit),
+        visit.timezone(engine),
     );
     let Some((shell, state)) = shell? else {
-        return Ok(StatusCode::NOT_FOUND.into_response());
+        return Ok(None);
     };
-    let zone = zone?;
-    let may_manage = visit.member.access.can_manage_settings() || state.may_configure(MODULE);
-    let address = link_to(visit.guild_id(), PATH);
-    let api = format!("/api/dashboard/guilds/{}/seasons", visit.guild_id());
-    let content = match answer {
+    let mut answer = answer;
+    let rights = answer
+        .as_mut()
+        .and_then(|answer| answer.bot_role_access.take());
+    Ok(Some(Loaded {
+        may_manage: visit.member.access.can_manage_settings() || state.may_configure(MODULE),
+        address: link_to(visit.guild_id(), PATH),
+        guild_id: visit.guild_id().to_string(),
+        channels: channels.unwrap_or_default(),
+        roles: roles.given_by(rights),
+        zone: zone?,
+        shell,
+        state,
+        answer,
+    }))
+}
+
+impl Loaded {
+    fn reader<'a>(&'a self, answer: &'a Answer) -> Reader<'a> {
+        Reader {
+            answer,
+            roles: &self.roles,
+            channels: self.channels.clone(),
+            economy_is_on: self.state.is_on(ECONOMY),
+            may_manage: self.may_manage,
+            guild_id: &self.guild_id,
+            address: &self.address,
+            zone: self.zone,
+        }
+    }
+}
+
+/// The page, or its part for htmx. `sent`: the season that was refused.
+async fn show(
+    visit: &Visit,
+    request: Page,
+    asked: &Asked,
+    loaded: Loaded,
+    sent: Option<SeasonDetails>,
+) -> Result<Response, Failure> {
+    let content = match &loaded.answer {
         None => None,
-        Some(mut answer) => {
-            let roles = roles.given_by(answer.bot_role_access.take());
-            let ranking = match answer.ranking_wanted(&asked) {
+        Some(answer) => {
+            let ranking = match answer.ranking_wanted(asked) {
                 Some(id) => {
                     read_answer(async {
                         season_reading::read_leaderboard(
@@ -323,35 +390,56 @@ pub async fn seasons(
                 }
                 None => None,
             };
-            let reader = Reader {
-                answer: &answer,
-                roles: &roles,
-                channels: channels.unwrap_or_default(),
-                economy_is_on: state.is_on(ECONOMY),
-                may_manage,
-                guild_id: visit.guild_id(),
-                address: &address,
-                api: &api,
-                zone,
-            };
-            Some(reader.content(&asked, ranking))
+            let editor = loaded.reader(answer).editor(&request, asked, sent);
+            Some(loaded.reader(answer).content(asked, ranking, editor))
         }
     };
     let page = SeasonsPage {
-        is_off: state.is_off(MODULE),
+        is_off: loaded.state.is_off(MODULE),
         modules: link_to(visit.guild_id(), "/modules"),
-        may_manage,
+        may_manage: loaded.may_manage,
         content,
-        address,
-        api,
+        address: loaded.address,
+        asked: asked.query(),
         text: texts(TEXTS),
     };
-    Ok(visit.show(TEMPLATE, &shell, "seasons", &page).await)
+    let (template, shell) = if is_from_htmx(&request.headers) {
+        (PART, None)
+    } else {
+        (TEMPLATE, Some(&loaded.shell))
+    };
+    Ok(render_page(request, template, shell, "seasons", &page))
 }
 
 impl Asked {
     fn is_all(&self) -> bool {
         self.tab.as_deref() == Some(ALL)
+    }
+
+    /// What the address of the page holds, `?` included.
+    fn query(&self) -> String {
+        let asked = [
+            ("tab", &self.tab),
+            ("new", &self.new),
+            ("edit", &self.edit),
+            ("board", &self.board),
+            ("metric", &self.metric),
+        ];
+        let asked: Vec<_> = asked
+            .into_iter()
+            .filter_map(|(name, value)| {
+                let value = urlencoding::encode(value.as_ref()?);
+                Some(format!("{name}={value}"))
+            })
+            .collect();
+        if asked.is_empty() {
+            return String::new();
+        }
+        format!("?{}", asked.join("&"))
+    }
+
+    fn address(&self, guild_id: &str) -> String {
+        format!("{}{}", link_to(guild_id, PATH), self.query())
     }
 }
 
@@ -374,18 +462,22 @@ impl Head {
 }
 
 impl Reader<'_> {
-    fn content(&self, asked: &Asked, ranking: Option<Leaderboards>) -> Content {
-        let form = self.form(asked);
-        let board = match (&form, self.answer.board_of(asked)) {
+    fn content(
+        &self,
+        asked: &Asked,
+        ranking: Option<Leaderboards>,
+        editor: Option<Editor>,
+    ) -> Content {
+        let board = match (&editor, self.answer.board_of(asked)) {
             (None, Some(season)) => Some(season),
             _ => None,
         };
-        let shows_tab = form.is_none() && board.is_none();
+        let shows_tab = editor.is_none() && board.is_none();
         let mut ranking = ranking;
         Content {
             tabs: self.tabs(asked),
             facts: self.facts(),
-            form,
+            editor,
             board: board.map(|season| self.board(season, ranking.take())),
             all: (shows_tab && asked.is_all()).then(|| self.all(asked.metric.as_deref())),
             now: (shows_tab && !asked.is_all()).then(|| self.now(ranking)),
@@ -423,17 +515,14 @@ impl Reader<'_> {
         ]
     }
 
-    fn form(&self, asked: &Asked) -> Option<Form> {
+    fn editor(&self, request: &Page, asked: &Asked, sent: Option<SeasonDetails>) -> Option<Editor> {
         if !self.may_manage {
             return None;
         }
-        let edited = asked.edit.as_deref().and_then(|id| {
-            self.answer
-                .seasons
-                .iter()
-                .find(|season| season.id == id && season.status != Status::Ended)
-        });
-        (edited.is_some() || asked.new.is_some()).then(|| Form::of(edited, self))
+        let edited = self.answer.edited(asked);
+        let is_open = edited.is_some() || asked.new.is_some();
+        let action = format!("{}{}", self.address, asked.query());
+        is_open.then(|| Editor::of(request, action, edited, sent, self))
     }
 
     fn facts(&self) -> Vec<Fact> {

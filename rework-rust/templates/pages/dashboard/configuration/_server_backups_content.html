@@ -1,0 +1,191 @@
+{# `backups`: a `BackupsPage` of `pages/dashboard/configuration/server_backups.rs`.
+   What the buttons and the form change: alone when htmx asks. #}
+{% set text = backups.text %}
+<div id="backups"
+     data-page-part
+     hx-target="this"
+     hx-swap="outerHTML show:none">
+{{ <action_form id="backup-changes" address={backups.address} disables="#backups button:not([disabled])" asks_bot={true} hidden={true} /> }}
+{% <page_header title={text.backups_page_title} description={text.backups_page_desc}> %}
+{% if backups.may_manage and backups.backups is not none and not backups.editor %}
+    <div hx-boost="true">{{ <button label={text.backups_new_btn} href={backups.address ~ "?new=1"} variant="primary" icon="plus" /> }}</div>
+{% endif %}
+{% </page_header> %}
+<div class="stack">
+    {% if not backups.may_manage %}
+        {% <section_card flush={true}> %}{{ <empty_state title={text.common_reason_no_permission} icon="lock" /> }}{% </section_card> %}
+    {% elif backups.backups is none %}
+        {% <section_card flush={true}> %}{{ <empty_state title={text.common_error_occurred} icon="archive" /> }}{% </section_card> %}
+    {% else %}
+        {% if backups.editor %}
+            {% <section_card title={text.backups_create_modal_title} description={text.backups_creating_desc} icon="archive"> %}
+            {% set editor = backups.editor %}
+            {% set backup_form = editor.form %}
+            <form class="stack"
+                  method="post"
+                  action="{{ backups.address }}"
+                  hx-post="{{ backups.address }}"
+                  hx-disabled-elt="find button[type=submit]"
+                  data-asks-bot>
+                {% form.backup_form.runique_form %}
+                {% form.backup_form.csrf_token %}
+                {% for error in editor.form.form_errors %}{{ <callout text={error} level="danger" /> }}{% endfor %}
+                <div class="field-pair">
+                    {% <field id="id_new_backup-name" label={text.backups_field_name}> %}<div class="bare-fields">{% form.backup_form.name %}</div>{% </field> %}
+                    {% <field id="id_new_backup-description" label={text.backups_field_desc}> %}<div class="bare-fields">{% form.backup_form.description %}</div>{% </field> %}
+                </div>
+                <fieldset class="settings-form field">
+                    <legend class="field__label">{{ text.backups_field_include }}</legend>
+                    <div class="backup-parts">
+                        <label>
+                            <input type="checkbox"
+                                   name="include_messages"
+                                   value="true"
+                                   {% if editor.has_messages %}checked{% endif %}>
+                            {{ text.backups_opt_messages_default_off }}
+                        </label>
+                        {% for part in editor.parts %}
+                            <label>
+                                <input type="checkbox"
+                                           name="{{ part.name }}"
+                                           value="true"
+                                           {% if part.is_held %}checked{% endif %}>
+                                {{ part.label }}
+                            </label>
+                        {% endfor %}
+                    </div>
+                </fieldset>
+                {% <field id="id_new_backup-messages_days" label={text.backups_messages_days}> %}<div class="bare-fields">{% form.backup_form.messages_days %}</div>{% </field> %}
+                <div class="form-buttons" hx-boost="true">
+                    {{ <button
+                        label={text.common_cancel}
+                        href={backups.address}
+                        variant="ghost"
+                    /> }}{{ <button
+                        label={text.backups_create_submit}
+                        kind="submit"
+                        variant="primary"
+                    /> }}
+                </div>
+            </form>
+            {% </section_card> %}
+        {% endif %}
+        {% if backups.import %}
+            {% <section_card title={text.backups_import_modal_title} icon="upload"> %}
+            {% set import_form = backups.import %}
+            <form class="stack"
+                  method="post"
+                  enctype="multipart/form-data"
+                  action="{{ backups.address }}/import"
+                  hx-post="{{ backups.address }}/import"
+                  hx-encoding="multipart/form-data"
+                  hx-disabled-elt="find button[type=submit]"
+                  data-asks-bot>
+                {% form.import_form.runique_form %}
+                {% form.import_form.csrf_token %}
+                {% for error in backups.import.form_errors %}{{ <callout text={error} level="danger" /> }}{% endfor %}
+                <div class="field-pair">
+                    {% <field id="id_imported_backup-file" label={text.backups_field_file} required={true}> %}<div class="bare-fields">{% form.import_form.file %}</div>{% </field> %}
+                    {% <field id="id_imported_backup-name" label={text.backups_field_name_optional}> %}<div class="bare-fields">{% form.import_form.name %}</div>{% </field> %}
+                </div>
+                <div class="form-buttons" hx-boost="true">
+                    {{ <button
+                        label={text.common_cancel}
+                        href={backups.address}
+                        variant="ghost"
+                    /> }}{{ <button
+                        label={text.backups_import_submit}
+                        kind="submit"
+                        variant="primary"
+                        icon="upload"
+                    /> }}
+                </div>
+            </form>
+            {% </section_card> %}
+        {% endif %}
+        {% if backups.backups %}
+            <ul class="backups">
+                {% for backup in backups.backups %}
+                    <li class="backup">
+                        <header>
+                            {% if backup.icon_url %}
+                                <img src="{{ backup.icon_url }}"
+                                     alt="{{ backup.server }}"
+                                     width="44"
+                                     height="44"
+                                     crossorigin="anonymous">
+                            {% else %}
+                                <span title="{{ backup.server }}">{{ <icon name="server" size={20} /> }}</span>
+                            {% endif %}
+                            <div>
+                                <h2>{{ backup.name }}</h2>
+                                <p>{{ backup.date }}</p>
+                            </div>
+                            {% if backup.is_preset %}{{ <badge label={text.backups_preset_badge} tone="primary" /> }}{% endif %}
+                        </header>
+                        {% if backup.description %}<p>{{ backup.description }}</p>{% endif %}
+                        <ul class="backup__facts">
+                            {% for fact in backup.facts %}
+                                <li>
+                                    {{ <icon name={fact.icon} size={14} /> }}{{ fact.label }}
+                                </li>
+                            {% endfor %}
+                        </ul>
+                        <p class="backup__parts">
+                            {% for part in backup.parts %}{{ <badge label={part} /> }}{% endfor %}
+                        </p>
+                        <footer>
+                            <small>{{ backup.author }}</small>
+                            <a class="btn btn-ghost btn-sm"
+                               href="{{ backups.api }}/{{ backup.id }}/export"
+                               download>{{ <icon name="download" size={14} /> }}{{ text.backups_export_btn }}</a>
+                            <button class="btn btn-ghost btn-sm"
+                                    type="submit"
+                                    form="backup-changes"
+                                    formaction="{{ backups.address }}/{{ backup.id }}/restore"
+                                    data-confirms-label="{{ text.backups_restore_btn }}"
+                                    data-confirms-tone="warning"
+                                    data-confirms="{{ backup.restore_question }}">
+                                {{ <icon name="rotate-ccw" size={14} /> }}{{ text.backups_restore_btn }}
+                            </button>
+                            <button class="btn btn-danger btn-sm btn-icon"
+                                    type="submit"
+                                    form="backup-changes"
+                                    formaction="{{ backups.address }}/{{ backup.id }}/delete"
+                                    data-confirms-tone="danger"
+                                    data-confirms="{{ backup.delete_question }}"
+                                    aria-label="{{ text.common_delete }}"
+                                    title="{{ text.common_delete }}">
+                                {{ <icon name="trash-2" size={14} /> }}
+                            </button>
+                        </footer>
+                    </li>
+                {% endfor %}
+            </ul>
+        {% elif not backups.editor %}
+            {% <section_card flush={true}> %}{% <empty_state
+                title={text.backups_empty_title}
+                description={text.backups_empty_desc}
+                icon="archive"
+            > %}<div hx-boost="true">{{ <button
+                label={text.backups_empty_btn}
+                href={backups.address ~ "?new=1"}
+                variant="primary"
+                icon="plus"
+                size="sm"
+            /> }}</div>{% </empty_state> %}{% </section_card> %}
+        {% endif %}
+        {% if not backups.import %}
+            {% set import -%}
+                <div hx-boost="true">{{ <button label={text.backups_import_section_btn} href={backups.address ~ "?import=1"} icon="upload" size="sm" /> }}</div>
+            {%- endset %}
+            {% <section_card
+                title={text.backups_import_section_title}
+                description={text.backups_import_section_desc}
+                icon="upload"
+                actions={import}
+            > %}{% </section_card> %}
+        {% endif %}
+    {% endif %}
+</div>
+</div>

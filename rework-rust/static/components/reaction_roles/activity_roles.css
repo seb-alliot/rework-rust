@@ -1,0 +1,31 @@
+.activity-roles {
+  display: grid;
+  gap: 1rem;
+  padding: 1.5rem;
+  border: 1px solid color-mix(in srgb, var(--outline-variant) 10%, transparent);
+  border-radius: 0.75rem;
+  background: color-mix(in srgb, var(--surface-container-low) 30%, transparent);
+}
+.activity-roles h3 { margin: 0; font-size: 1rem; font-weight: 600; }
+.activity-roles__quiet { color: var(--on-surface-variant); font-size: 0.75rem; }
+.activity-roles__none { color: var(--on-surface-variant); font-size: 0.875rem; }
+.activity-roles__rule {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.75rem 1rem;
+  border-radius: 0.5rem;
+  background: color-mix(in srgb, var(--surface-container-high) 20%, transparent);
+}
+.activity-roles__rule b { overflow: hidden; font-size: 0.875rem; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.activity-roles__rule span { margin-left: auto; color: var(--on-surface-variant); font-size: 0.75rem; }
+.activity-roles__rule button { padding: 0; border: 0; background: none; color: var(--on-surface-variant); cursor: pointer; }
+.activity-roles__rule button:hover { color: var(--error-color); }
+.activity-roles__form { display: grid; gap: 1rem; }
+.activity-roles__fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: end; gap: 0.75rem; }
+.activity-roles__field { display: grid; gap: 0.25rem; font-size: 0.75rem; font-weight: 600; }
+.activity-roles__buttons { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; }
+.activity-roles__buttons > span { font-size: 0.75rem; }
+.activity-roles__buttons > .btn:first-of-type { margin-left: auto; }
+@media (min-width: 768px) { .activity-roles__fields { grid-template-columns: repeat(4, minmax(0, 1fr)); } }

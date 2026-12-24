@@ -148,8 +148,10 @@ struct RunAnswer {
 pub struct Ghosts {
     computed: String,
     may_manage: bool,
-    /// Where the page writes: `…/ghost-members`.
+    /// Where the page previews a cleanup: `…/ghost-members`.
     api: String,
+    /// Where it writes.
+    here: String,
     tiles: Vec<Tile>,
     settings: Option<SettingsForm>,
     /// Sent with a cleanup, as the form holds it.
@@ -320,6 +322,7 @@ pub async fn load(ask: &Ask<'_>, asked: &Asked, members: &MemberFiles<'_>) -> Op
         },
         may_manage,
         api: format!("{}/ghost-members", ask.api),
+        here: format!("{}/ghosts", ask.here),
         tiles: STATUSES
             .iter()
             .map(|status| {

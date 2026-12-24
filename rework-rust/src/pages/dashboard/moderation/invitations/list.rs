@@ -15,11 +15,11 @@ use crate::pages::dashboard::shared::{
     translated_texts::{day, decimal, number, percent, text, text_with},
 };
 
-/// A provenance's name is at most that long, as the bot takes it.
-pub const LONGEST_SOURCE: usize = 60;
 /// An invitation without arrivals for longer sleeps.
 const DORMANT_DAYS: i64 = 30;
 const TOP_INVITERS: usize = 6;
+/// The form its buttons send, each to its address.
+const CHANGES: &str = "invitations-changes";
 const STATUSES: [(&str, &str); 5] = [
     ("all", "iv_all_statuses"),
     ("active", "iv_filter_active"),
@@ -242,18 +242,20 @@ struct MenuItem {
     icon: &'static str,
     href: Option<String>,
     step: Option<String>,
-    writes: Option<String>,
-    body: Option<&'static str>,
+    sends: Option<String>,
+    form: &'static str,
     confirms: Option<String>,
     confirm_label: Option<String>,
     tone: &'static str,
-    says: Option<String>,
     danger: bool,
 }
 
 fn menu(invite: &Invite, details: String, names: String, at: &Where) -> Vec<MenuItem> {
     let code = &invite.code;
-    let api = format!("{}/invitations/{}", at.api, urlencoding::encode(code));
+    let sends = |change: &str| {
+        let link = format!("{}/links/{}", at.address, urlencoding::encode(code));
+        Some(format!("{link}/{change}{}", at.query))
+    };
     let mut items = vec![
         MenuItem {
             label: text("iv_details"),
@@ -294,40 +296,35 @@ fn menu(invite: &Invite, details: String, names: String, at: &Where) -> Vec<Menu
             "iv_status_suspended"
         }),
         icon: if invite.is_suspended { "play" } else { "pause" },
-        writes: Some(format!("PUT {api}/suspend")),
-        body: Some(if invite.is_suspended {
-            r#"{"suspended": false}"#
+        sends: sends(if invite.is_suspended {
+            "restore"
         } else {
-            r#"{"suspended": true}"#
+            "suspend"
         }),
-        says: Some(text(if invite.is_suspended {
-            "iv_invite_restored"
-        } else {
-            "iv_invite_suspended"
-        })),
+        form: CHANGES,
         ..MenuItem::default()
     });
     items.push(MenuItem {
         label: text("iv_purge"),
         icon: "trash-2",
-        writes: Some(format!("POST {api}/purge")),
+        sends: sends("purge"),
+        form: CHANGES,
         confirms: Some(text_with("iv_purge_confirm", &[("code", code)])),
         confirm_label: Some(text("iv_purge")),
         tone: "danger",
-        says: Some(text_with("iv_purge_done", &[("count", "{purgedCount}")])),
         danger: true,
         ..MenuItem::default()
     });
     items.push(MenuItem {
         label: text("iv_delete"),
         icon: "x",
-        writes: Some(format!("DELETE {api}")),
+        sends: sends("delete"),
+        form: CHANGES,
         confirms: Some(format!(
             "{}\n\n{}",
             text_with("iv_delete_confirm", &[("code", code)]),
             text("iv_delete_confirm_desc")
         )),
-        says: Some(text("iv_invite_deleted")),
         danger: true,
         ..MenuItem::default()
     });
@@ -350,7 +347,10 @@ struct ExportRow {
 
 pub struct Where<'a> {
     pub asked: &'a Asked,
-    pub api: &'a str,
+    /// The address of the page, whatever its tab.
+    pub address: &'a str,
+    /// What the buttons add to their address, for the page to come back as it is.
+    pub query: &'a str,
     /// Moderates the invitations: suspends, purges, deletes, names.
     pub may_moderate: bool,
     pub here: &'a str,

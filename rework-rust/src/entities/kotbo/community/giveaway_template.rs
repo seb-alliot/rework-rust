@@ -49,6 +49,7 @@ model! {
     relations: {
         belongs_to: Guild via guild_id [cascade, cascade] as "giveaway_templates_guildId_fkey",
         belongs_to: GiveawayConfigPreset via preset_id [set_null, cascade] as "giveaway_templates_presetId_fkey",
+        has_many: ScheduledTask via giveaway_template_id as scheduled_tasks,
     },
     meta: {
         unique_together: [

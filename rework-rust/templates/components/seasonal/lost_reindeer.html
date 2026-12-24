@@ -1,0 +1,9 @@
+{# A lost reindeer on a heap of snow, for the page that isn't found in winter: it looks
+   left then right under a question mark that hops. Only an ornament. #}
+{% component lost_reindeer(animated: bool = true) %}
+<div class="lost-reindeer{% if animated %} lost-reindeer--animated{% endif %}" aria-hidden="true">
+    <div class="lost-reindeer__snow">{{ <pixel_snow /> }}</div>
+    <div class="lost-reindeer__deer">{{ <pixel_reindeer /> }}</div>
+    <div class="lost-reindeer__question">{{ <pixel_question /> }}</div>
+</div>
+{% endcomponent lost_reindeer %}

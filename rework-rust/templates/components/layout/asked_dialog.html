@@ -1,0 +1,7 @@
+{# Where a dialog asked for by htmx goes, once in the page that needs it:
+   `hx-get="…" hx-target="#asked-dialog" hx-swap="innerHTML"`. The server answers with a
+   `modal`, which `asked_dialog.js` opens, and removes once closed. A form in it with
+   `data-closes-saved` closes it as soon as it is saved. #}
+{% component asked_dialog() %}
+<div id="asked-dialog"></div>
+{% endcomponent asked_dialog %}

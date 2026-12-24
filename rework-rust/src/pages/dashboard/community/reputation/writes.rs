@@ -1,0 +1,173 @@
+//! What the page changes. The settings are written here; the bot gives, takes and
+//! resets the points, which may give a role or take one.
+use runique::{
+    http::request::Request as Page,
+    prelude::{
+        serde_json::{Map, Value, json},
+        *,
+    },
+};
+
+use super::{MODULE, PATH, show, tiers};
+use crate::{
+    common::{request::JsonBody, response::Failure},
+    formulaires::reputation::{MemberReset, PointsAdjustment, ThanksRules, TierEditor},
+    guild::{access::Own, reputation::settings},
+    pages::dashboard::{
+        community::bot_deeds::{ask_bot, refused_by},
+        shared::{
+            htmx_forms::{check_action, is_from_htmx, refused, saying, why_refused},
+            member_visit::{OwnVisit, Visit, render_page},
+            opened_page::OpenedPage,
+            role_tiers::NewLine,
+            route_answers::read_answer_or_why,
+            translated_texts::text,
+        },
+    },
+};
+
+const TIER_LINE: &str = "pages/dashboard/community/_role_tier_line.html";
+
+/// `POST /reputation/rules`: who thanks whom, how often and what it gives.
+pub async fn save_settings(
+    Extension(engine): Extension<AEngine>,
+    OwnVisit(visit): OwnVisit,
+    request: Page,
+) -> Result<Response, Failure> {
+    let form = request.form::<ThanksRules>(ThanksRules::NAME);
+    let written = match ValidationForm::try_form(form, &request).await {
+        Ok(form) => change(&visit, form.into_form().settings()).await,
+        Err(form) => Err(why_refused(form.forms())),
+    };
+    answer(&engine, &visit, request, written, SAVED).await
+}
+
+/// `POST /reputation/roles`: the roles the points bring.
+pub async fn save_tiers(
+    Extension(engine): Extension<AEngine>,
+    OwnVisit(visit): OwnVisit,
+    request: Page,
+) -> Result<Response, Failure> {
+    let form = request.form::<TierEditor>(TierEditor::NAME);
+    let written = match ValidationForm::try_form(form, &request).await {
+        Ok(form) => change(&visit, form.into_form().settings()).await,
+        Err(form) => Err(why_refused(form.forms())),
+    };
+    answer(&engine, &visit, request, written, SAVED).await
+}
+
+/// `GET /reputation/roles/new`: one more tier, after those in the form.
+pub async fn new_tier(Query(written): Query<StrMap>, _visit: OwnVisit, request: Page) -> Response {
+    match NewLine::after(&written, tiers::STEP, tiers::TEXTS) {
+        Some(line) => render_page(request, TIER_LINE, None, "added", &line),
+        None => StatusCode::NO_CONTENT.into_response(),
+    }
+}
+
+/// `POST /reputation/adjustments`: points given to a member, or taken.
+pub async fn adjust_points(
+    Extension(engine): Extension<AEngine>,
+    OwnVisit(visit): OwnVisit,
+    request: Page,
+) -> Result<Response, Failure> {
+    let form = request.form::<PointsAdjustment>(PointsAdjustment::NAME);
+    let written = match ValidationForm::try_form(form, &request).await {
+        Ok(form) => {
+            let form = form.into_form();
+            let body = form.body_for(form.member());
+            ask_bot(&visit, Method::POST, "/reputation/adjustments", &body).await
+        }
+        Err(form) => Err(why_refused(form.forms())),
+    };
+    answer(
+        &engine,
+        &visit,
+        request,
+        written,
+        "api_ok_adjust_reputation",
+    )
+    .await
+}
+
+/// `POST /reputation/reset/member`: the points of one member.
+pub async fn reset_member(
+    Extension(engine): Extension<AEngine>,
+    OwnVisit(visit): OwnVisit,
+    request: Page,
+) -> Result<Response, Failure> {
+    let form = request.form::<MemberReset>(MemberReset::NAME);
+    let written = match ValidationForm::try_form(form, &request).await {
+        Ok(form) => {
+            let form = form.into_form();
+            let body = json!({ "scope": "member", "userId": form.member() });
+            ask_bot(&visit, Method::POST, "/reputation/reset", &body).await
+        }
+        Err(form) => Err(why_refused(form.forms())),
+    };
+    answer(&engine, &visit, request, written, "api_ok_reset_reputation").await
+}
+
+/// `POST /reputation/reset/everyone`
+pub async fn reset_everyone(
+    Extension(engine): Extension<AEngine>,
+    OwnVisit(visit): OwnVisit,
+    request: Page,
+) -> Result<Response, Failure> {
+    check_action(&request).await?;
+    let body = json!({ "scope": "guild" });
+    let written = ask_bot(&visit, Method::POST, "/reputation/reset", &body).await;
+    answer(&engine, &visit, request, written, "api_ok_reset_reputation").await
+}
+
+/// `POST /reputation/votes/{vote_id}/remove`
+pub async fn remove_vote(
+    Extension(engine): Extension<AEngine>,
+    OwnVisit(visit): OwnVisit,
+    request: Page,
+) -> Result<Response, Failure> {
+    check_action(&request).await?;
+    let vote = urlencoding::encode(request.get_path("vote_id").unwrap_or_default()).into_owned();
+    let path = format!("/{MODULE}/votes/{vote}");
+    let written = ask_bot(&visit, Method::DELETE, &path, &json!({})).await;
+    answer(
+        &engine,
+        &visit,
+        request,
+        written,
+        "api_ok_delete_reputation_vote",
+    )
+    .await
+}
+
+const SAVED: &str = "api_ok_update_reputation_config";
+
+/// `PATCH /reputation/config`, whose route holds the rights and the limits.
+async fn change(visit: &Visit, sent: Map<String, Value>) -> Result<Value, Failure> {
+    read_answer_or_why::<Value>(settings::change(
+        visit.engine(),
+        Own(visit.member.clone()),
+        JsonBody(Value::Object(sent)),
+    ))
+    .await
+    .map_err(refused_by)
+}
+
+/// The tab the form was sent from, which says `said`; or why it was refused.
+async fn answer(
+    engine: &AEngine,
+    visit: &Visit,
+    request: Page,
+    written: Result<Value, Failure>,
+    said: &str,
+) -> Result<Response, Failure> {
+    let opened = OpenedPage::of(visit, &request, PATH);
+    if let Err(failure) = written {
+        return Ok(refused(&request, failure, &opened.address()).await);
+    }
+    let said = text(said);
+    if !is_from_htmx(&request.headers) {
+        return Ok(opened.again(&request, &said).await);
+    }
+    let page = show(engine, visit, request, &opened.tab, opened.asked()).await?;
+    Ok(saying(page, &said))
+}

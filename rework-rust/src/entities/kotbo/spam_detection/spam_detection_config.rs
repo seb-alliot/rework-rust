@@ -23,6 +23,10 @@ model! {
 
         timeout_minutes: int [default: 60],
 
+        // Public message posted when the engine sanctions (null = default text).
+        public_message_enabled: bool [default: false],
+        public_message: text [nullable],
+
         // Salon recevant les alertes du moteur (fallback : salon de logs).
         alert_channel_id: text [nullable],
 

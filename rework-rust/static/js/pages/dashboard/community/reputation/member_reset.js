@@ -1,11 +1,17 @@
 // The points of one member taken away: it asks first, naming them.
-const form = document.querySelector('[data-resets-member]');
-const box = form.querySelector('[data-member-search]');
-const submit = form.querySelector('[type="submit"]');
-const { userId } = form.elements;
+const formOf = (target) => target.closest?.('[data-resets-member]');
 
-form.addEventListener('change', () => {
-  submit.disabled = !userId.value;
-  form.dataset.confirms = form.dataset.asks.replace('{name}', () => box.querySelector('input').value);
+function check(form) {
+  const submit = form.querySelector('[type="submit"]');
+  submit.disabled = !form.elements.userId.value;
+  submit.dataset.confirms = form.dataset.asks.replace('{name}', () => form.querySelector('[role="combobox"]').value);
+}
+
+document.addEventListener('change', ({ target }) => {
+  const form = formOf(target);
+  if (form) check(form);
 });
-form.addEventListener('kotbo:written', () => queueMicrotask(() => box.dispatchEvent(new Event('kotbo:clear'))));
+document.addEventListener('kotbo:says', ({ target }) => {
+  const box = formOf(target)?.querySelector('[data-member-search]');
+  if (box) queueMicrotask(() => box.dispatchEvent(new Event('kotbo:clear')));
+});

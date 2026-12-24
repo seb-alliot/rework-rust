@@ -1,12 +1,11 @@
 {# Silent members. `ghosts`: a `Ghosts` of
    `pages/dashboard/general/server_analytics/ghosts.rs`; `text`: the texts of the
-   page. The new count and the cleanup in two steps are led by `ghosts.js`. #}
-{% component ghosts(ghosts, text) %}
+   page. `ghosts.js` leads the cleanup in two steps. #}
+{% component ghosts(ghosts, text, @csrf_token: string) %}
 <div class="ghosts"
      data-ghosts
      data-api="{{ ghosts.api }}"
-     data-failed="{{ text.ghost_error }}"
-     data-recomputed="{{ text.ghost_recompute_done }}">
+     data-failed="{{ text.ghost_error }}">
     <div class="ghosts__head">
         <div>
             <h2 class="ghosts__title">
@@ -18,8 +17,9 @@
         {% if ghosts.may_manage %}
             <div class="ghosts__actions">
                 <button class="ghosts__button"
-                        type="button"
-                        data-ghost-recomputes
+                        type="submit"
+                        form="analytics-change"
+                        formaction="{{ ghosts.here }}/recompute"
                         data-busy="{{ text.ghost_recomputing }}">
                     {{ <icon name="refresh-cw" size={14} /> }}<span>{{ text.ghost_recompute }}</span>
                 </button>
@@ -52,16 +52,19 @@
     {% if ghosts.settings %}
         {% set form = ghosts.settings %}
         <form class="ghosts__card ghosts__settings"
-              data-writes="PATCH {{ ghosts.api }}/config"
-              data-numbers="inactiveDays spectatorWindowDays gracePeriodDays maxPruneBatch"
-              data-tells-why
-              data-says="{{ text.ghost_saved }}">
+              method="post"
+              action="{{ ghosts.here }}/save"
+              hx-post="{{ ghosts.here }}/save"
+              hx-disabled-elt="find button[type=submit]">
+            <input type="hidden" name="runique_form" value="silent_members">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
             <h3 class="ghosts__card-title">
                 {{ <icon name="settings" size={16} /> }}{{ text.ghost_config_title }}
             </h3>
             <label class="ghosts__check">
                 <input type="checkbox"
                        name="enabled"
+                       value="on"
                        {% if form.enabled %}checked{% endif %}>
                 <span>{{ text.ghost_config_enabled }}</span>
             </label>
@@ -86,12 +89,14 @@
                     <label class="ghosts__check">
                         <input type="checkbox"
                                name="protectStaff"
+                               value="on"
                                {% if form.protect_staff %}checked{% endif %}>
                         <span>{{ text.ghost_protect_staff }}</span>
                     </label>
                     <label class="ghosts__check">
                         <input type="checkbox"
                                name="protectBoosters"
+                               value="on"
                                {% if form.protect_boosters %}checked{% endif %}>
                         <span>{{ text.ghost_protect_boosters }}</span>
                     </label>
@@ -136,12 +141,14 @@
                        {% if filter.active %}aria-current="true"{% endif %}
                        {% if filter.color %}data-style="--ghost-color: {{ filter.color }};"{% endif %}>{{ filter.label }}</a>
                 {% endfor %}
-                <form method="get" action="{{ ghosts.search.action }}" data-ghost-search>
+                <form method="get" action="{{ ghosts.search.action }}" data-ghost-search
+                      hx-sync="this:replace">
                     {% for field in ghosts.search.kept %}
                         <input type="hidden" name="{{ field.name }}" value="{{ field.value }}">
                     {% endfor %}
                     {% if ghosts.search.status %}<input type="hidden" name="status" value="{{ ghosts.search.status }}">{% endif %}
                     <input class="ghosts__search"
+                           id="ghost-search"
                            type="search"
                            name="q"
                            value="{{ ghosts.search.value }}"
@@ -242,10 +249,21 @@
              data-reason="{{ ghosts.prune_reason }}"
              data-summary="{{ text.ghost_prune_summary }}"
              data-never="{{ text.ghost_never }}"
-             data-done="{{ text.ghost_prune_done }}"
-             data-partial="{{ text.ghost_prune_partial }}"
-             data-none-done="{{ text.ghost_prune_failed }}"
              data-pick-one="{{ text.common_reason_select_one }}">
+            {# Filled in from the preview, once its number is written. #}
+            <form method="post"
+                  action="{{ ghosts.here }}/prune"
+                  hx-post="{{ ghosts.here }}/prune"
+                  data-asks-bot
+                  data-ghost-cleanup
+                  hidden>
+                <input type="hidden" name="runique_form" value="silent_cleanup">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                <input type="hidden" name="statuses">
+                <input type="hidden" name="userIds">
+                <input type="hidden" name="confirmCount">
+                <input type="hidden" name="reason">
+            </form>
             <div class="ghosts__targets">
                 <span>{{ text.ghost_prune_target }}</span>
                 <div>

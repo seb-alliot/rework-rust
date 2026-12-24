@@ -1,0 +1,106 @@
+{# `page`: a `CasePage` of `pages/dashboard/moderation/member_case/mod.rs`, with its
+   `content`: alone when a tab or what is written in it asks. #}
+{% set text = page.text %}
+{% set content = page.content %}
+<div id="member-case"
+     data-page-part
+     hx-target="this"
+     hx-swap="outerHTML show:none">
+    <div class="member-sheet">
+        <aside class="member-sheet__rail">{{ <case_rail page={page} content={content} text={text} /> }}</aside>
+        <div class="member-sheet__main">
+            {% if content.groups | length > 1 %}<div class="member-sheet__groups" hx-boost="true">{{ <page_tabs label={text.nav_members} tabs={content.groups} /> }}</div>{% endif %}
+            {% for group in content.groups %}
+                {% if group.active and group.tabs | length > 1 %}
+                    {# The window over a page takes the menu itself. #}
+                    {% if page.is_in_window %}
+                        {{ <page_tabs label={group.label} tabs={group.tabs} /> }}
+                    {% else %}
+                        <div hx-boost="true">{{ <page_tabs label={group.label} tabs={group.tabs} /> }}</div>
+                    {% endif %}
+                {% endif %}
+            {% endfor %}
+            {% if content.is_suspected %}{{ <callout text={text.mcm_dc_desc} title={text.mcm_dc_title} level="danger" /> }}{% endif %}
+            {% if content.summary %}
+                {{ <case_summary summary={content.summary} curve={content.curve} here={page.here} text={text} /> }}
+            {% elif content.identity %}
+                {{ <case_identity identity={content.identity} text={text} /> }}
+            {% elif content.activity %}
+                {{ <case_activity activity={content.activity} page={page} text={text} /> }}
+            {% elif content.tab == "analytics" %}
+                {% if content.curve %}
+                    {% <section_card> %}
+                    <div data-keeps-chart hx-boost="true">{{ <chart_card card={content.curve} text={text} /> }}</div>
+                    {% </section_card> %}
+                {% else %}
+                    {% <section_card flush={true}> %}{{ <empty_state title={text.mcm_no_analytics} description={text.mcm_no_analytics_desc} icon="bar-chart-2" /> }}{% </section_card> %}
+                {% endif %}
+            {% elif content.posted %}
+                {{ <case_posted posted={content.posted} text={text} /> }}
+            {% elif content.messages %}
+                {{ <case_messages messages={content.messages} in_window={page.is_in_window} text={text} /> }}
+            {% elif content.logs %}
+                {{ <case_logs logs={content.logs} text={text} /> }}
+            {% elif content.sanctions %}
+                {{ <case_sanctions sanctions={content.sanctions} api={page.api} in_window={page.is_in_window} text={text} /> }}
+            {% elif content.arrivals %}
+                {{ <case_arrivals arrivals={content.arrivals} text={text} /> }}
+            {% elif content.relations %}
+                {{ <case_relations relations={content.relations} text={text} /> }}
+            {% elif content.applications %}
+                {{ <case_applications applications={content.applications} text={text} /> }}
+            {% elif content.linked %}
+                {{ <case_linked linked={content.linked} may_moderate={content.may_moderate} text={text} /> }}
+            {% elif content.tab == "notes" %}
+                {% <section_card title={text.mcm_mod_notes}> %}
+                {% if content.note %}
+                    <p class="case-written">{{ content.note }}</p>
+                {% else %}
+                    <p class="member-none">{{ text.fiche_note_empty }}</p>
+                {% endif %}
+                <p class="case-quiet">{{ text.mcm_mod_notes_desc }}</p>
+                {% if content.may_moderate %}
+                    <div class="form-buttons case-note-button">
+                        {% if content.note %}
+                            {{ <button label={text.fiche_note_edit} opens="member-note" icon="edit-3" variant="primary" size="sm" /> }}
+                        {% else %}
+                            {{ <button label={text.fiche_note_add} opens="member-note" icon="edit-3" variant="primary" size="sm" /> }}
+                        {% endif %}
+                    </div>
+                {% endif %}
+                {% </section_card> %}
+            {% elif content.wellbeing %}
+                {{ <case_wellbeing wellbeing={content.wellbeing} page={page} text={text} /> }}
+            {% elif content.staff %}
+                {% set here = content.staff.here %}
+                {{ <staff_deeds here={here} /> }}
+                {{ <staff_member_content file={content.staff.file} here={here} text={text} /> }}
+                {% if content.staff.warning_form %}
+                    {{ <staff_warning_form form={content.staff.warning_form} here={here} text={text} /> }}
+                {% endif %}
+                {% if content.staff.blacklist_form %}
+                    {{ <staff_blacklist_form form={content.staff.blacklist_form} here={here} text={text} /> }}
+                {% endif %}
+            {% elif content.tab == "extra" %}
+                {{ <callout text={text.mcm_load_error} level="danger" /> }}
+            {% endif %}
+        </div>
+    </div>
+    {% if content.may_moderate %}
+        <div class="case-bar-actions">
+            <button class="btn btn-danger btn-md"
+                    type="button"
+                    data-opens="member-action"
+                    data-picks-action="WARN"
+                    aria-haspopup="dialog">{{ <icon name="gavel" size={15} /> }}{{ text.fiche_sanction }}</button>
+            {% if content.has_notes %}
+                {% if content.note %}
+                    {{ <button label={text.fiche_note_edit} opens="member-note" icon="edit-3" variant="primary" /> }}
+                {% else %}
+                    {{ <button label={text.fiche_note_add} opens="member-note" icon="edit-3" variant="primary" /> }}
+                {% endif %}
+            {% endif %}
+        </div>
+        {{ <case_dialogs page={page} content={content} text={text} /> }}
+    {% endif %}
+</div>

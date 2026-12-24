@@ -3,7 +3,7 @@
 use std::collections::HashSet;
 
 use chrono_tz::Tz;
-use runique::prelude::serde_json::json;
+use runique::prelude::serde_json::{Value, json};
 use runique::prelude::*;
 
 use super::{
@@ -44,9 +44,30 @@ struct ShownLink {
     /// `bloque`, `est bloquée par`…
     label: String,
     other: Named,
-    removes: String,
+    /// Where it is removed.
+    address: String,
     /// `Retirer le lien vers {key}`.
     remove_label: String,
+}
+
+/// A card a link can be tied to: a button of the form of the links.
+#[derive(Serialize)]
+pub struct Found {
+    id: String,
+    key: String,
+    kind: Kind,
+    title: String,
+}
+
+impl Found {
+    pub fn of(card: &Reference) -> Self {
+        Self {
+            id: card.id.clone(),
+            key: card.key.clone(),
+            kind: Kind::of(&card.kind),
+            title: card.title.clone(),
+        }
+    }
 }
 
 /// Where the element a card was pinned from is shown.
@@ -62,18 +83,15 @@ struct Source {
 pub struct CardFile {
     id: String,
     key: String,
-    /// Where the card is written.
+    /// Where the card is written, its comments and its links being under it.
     address: String,
     /// Where a card is added to the list, a subtask here.
     cards: String,
-    /// Where the cards of the server are looked for.
-    search: String,
     may_edit: bool,
     /// The card as the bot holds it: the script fills the fields with it and
     /// sends what differs.
     saved: String,
     steps: Vec<Choice>,
-    kinds: Vec<Kind>,
     kind_choices: Vec<Choice>,
     priorities: Vec<Choice>,
     assignees: Vec<Choice>,
@@ -90,15 +108,13 @@ pub struct CardFile {
     in_planning: Option<String>,
     /// What deleting it asks first.
     removal: String,
-    /// `Carte attribuée à {name}, elle est dans son planning.`
+    /// `Carte attribuée à Ana, elle est dans son planning.`
     assigned: String,
     thread: Vec<Line>,
     /// The bot doesn't give the thread.
     thread_failed: bool,
     /// What removing a comment asks first.
     comment_removal: String,
-    /// Where a comment is written.
-    comments: String,
 }
 
 /// Who opens the file, and where things are.
@@ -106,8 +122,6 @@ pub struct Opening<'a> {
     pub guild_id: &'a str,
     /// The page of the lists.
     pub lists: &'a str,
-    /// `…/doing-lists`, where the lists are written.
-    pub api: &'a str,
     pub list_id: &'a str,
     pub member_id: &'a str,
     pub rights: Rights,
@@ -124,8 +138,8 @@ impl CardFile {
         opening: &Opening,
     ) -> Option<Self> {
         let card = known.card(card_id)?;
-        let list = format!("{}/{}", opening.api, opening.list_id);
-        let address = format!("{list}/items/{}", card.id);
+        let cards = format!("{}/{}/cards", opening.lists, opening.list_id);
+        let address = format!("{cards}/{}", card.id);
         let comments = format!("{address}/comments");
         let assignee = card.assignee();
         let children = known.children_of(&card.id);
@@ -148,14 +162,13 @@ impl CardFile {
         Some(Self {
             id: card.id.clone(),
             key: known.key_of(card),
-            cards: format!("{list}/items"),
-            search: format!("{}/search", opening.api),
+            cards,
             may_edit: opening.rights.may_edit,
             saved: json!({
                 "title": card.title,
                 "description": card.description,
                 "priority": card.priority,
-                "dueDate": card.due_date,
+                "dueDate": due_day(card, opening.zone),
                 "labels": card.labels,
                 "checklist": card.checklist(),
                 "type": card.kind,
@@ -166,7 +179,6 @@ impl CardFile {
             })
             .to_string(),
             steps: step_choices(known),
-            kinds: KINDS.iter().map(|kind| Kind::of(kind)).collect(),
             kind_choices: KINDS
                 .iter()
                 .map(|kind| Choice::of(kind, Kind::of(kind).label))
@@ -224,7 +236,10 @@ impl CardFile {
                 text_with("dl_card_in_planning", &[("name", name)])
             }),
             removal: removal.join("\n\n"),
-            assigned: text_with("dl_card_assigned", &[("name", "{name}")]),
+            assigned: text_with(
+                "dl_card_assigned",
+                &[("name", assignee.map_or("", Assignee::name))],
+            ),
             thread: events
                 .map(|events| {
                     thread::lines(
@@ -242,10 +257,15 @@ impl CardFile {
                 text("dl_comment_delete_desc"),
             ]
             .join("\n\n"),
-            comments,
             address,
         })
     }
+}
+
+/// The day it is due where the server is, as its field holds it.
+fn due_day(card: &Card, zone: &Tz) -> Value {
+    let day = |due: &DateTime<Utc>| due.with_timezone(zone).format("%Y-%m-%d").to_string();
+    json!(card.due_date.as_ref().map(day))
 }
 
 /// The steps, each with how full it is when it has a limit.
@@ -318,7 +338,7 @@ fn links_of(known: &Known, card: &Card, address: &str, lists: &str) -> Vec<Shown
             ShownLink {
                 label: link_label(&link.kind, !is_outward),
                 remove_label: text_with("dl_link_remove", &[("key", &other.key)]),
-                removes: format!("DELETE {address}/links/{}", link.id),
+                address: format!("{address}/links/{}/delete", link.id),
                 other: named(other),
             }
         })

@@ -1,0 +1,71 @@
+{# `members`: a `MembersPage` of `pages/dashboard/moderation/member_list.rs`. What
+   the search and the pages change: alone when htmx asks. #}
+{% set text = members.text %}
+<div id="member-list"
+     data-page-part
+     hx-target="this"
+     hx-swap="outerHTML show:none">
+    <form class="member-search"
+          role="search"
+          action="{{ members.address }}"
+          hx-get="{{ members.address }}"
+          hx-replace-url="true"
+          hx-trigger="submit, input changed delay:300ms from:find input[type=search]"
+          hx-sync="this:replace"
+          hx-boost="true"
+          data-submits-on-change>
+        {# An `id` keeps the focus once the results are there. #}
+        <input class="input member-search__text"
+               id="member-query"
+               type="search"
+               name="q"
+               value="{{ members.query }}"
+               placeholder="{{ text.mb_search_placeholder }}"
+               aria-label="{{ text.mb_search_placeholder }}">
+        {% for select in members.selects %}{{ <filter_select select={select} id={"member-" ~ select.name} /> }}{% endfor %}
+        {% if members.is_filtered %}
+            {{ <button label={text.mb_reset_filters} href={members.address} icon="rotate-ccw" size="sm" variant="ghost" /> }}
+        {% endif %}
+    </form>
+    {% if not members.found %}
+        {% <section_card flush={true}> %}{{ <empty_state title={text.mb_error_load} icon="users" /> }}{% </section_card> %}
+    {% else %}
+        <p class="member-search__summary">{{ members.found.summary }}</p>
+        {% if members.found.members %}
+            <ul class="member-grid">
+                {% for member in members.found.members %}
+                    <li>
+                        {{ <member_card member={member} text={text} /> }}
+                    </li>
+                {% endfor %}
+            </ul>
+        {% else %}
+            {% <section_card flush={true}> %}{{ <empty_state
+                title={text.mb_no_result}
+                description={text.mb_no_result_desc}
+                icon="users"
+            /> }}{% </section_card> %}
+        {% endif %}
+        {% if members.found.position %}
+            <nav class="member-pages"
+                 aria-label="{{ members.found.count }}"
+                 hx-boost="true"
+                 hx-swap="outerHTML show:window:top">
+                <p>{{ members.found.count }}</p>
+                {% if members.found.previous %}
+                    <a class="btn btn-secondary btn-sm btn-icon"
+                       href="{{ members.found.previous }}"
+                       rel="prev"
+                       aria-label="←">{{ <icon name="chevron-left" size={15} /> }}</a>
+                {% endif %}
+                <span>{{ members.found.position }}</span>
+                {% if members.found.next %}
+                    <a class="btn btn-secondary btn-sm btn-icon"
+                       href="{{ members.found.next }}"
+                       rel="next"
+                       aria-label="→">{{ <icon name="chevron-right" size={15} /> }}</a>
+                {% endif %}
+            </nav>
+        {% endif %}
+    {% endif %}
+</div>

@@ -1,7 +1,6 @@
 //! What is written over the planning: a new item of each kind, a meeting's
 //! changes, the rights on calls.
 use chrono::TimeDelta;
-use runique::prelude::serde_json::json;
 use runique::prelude::*;
 
 use super::{
@@ -11,6 +10,7 @@ use super::{
     clock::{Clock, read_field},
     items::Layer,
 };
+use crate::formulaires::planning::MOST_TIMES;
 use crate::pages::dashboard::shared::{
     emojis::Emojis,
     form_choices::{Choice, SelectOption},
@@ -18,18 +18,13 @@ use crate::pages::dashboard::shared::{
     translated_texts::{text, text_with},
 };
 
-/// The most a meeting repeats: each one makes its event on Discord.
-const MOST_REPEATS: u8 = 12;
-
 /// A meeting's answer, a call's, an absence's, a task's, a server event's or a
 /// reminder's: `kind` says which.
 #[derive(Serialize)]
 pub struct New {
     kind: &'static str,
     kinds: Vec<PageTab>,
-    writes: String,
-    /// What the fields are added to, in JSON.
-    body: String,
+    sends: String,
     start: String,
     end: String,
     zone: String,
@@ -55,7 +50,7 @@ pub struct New {
 
 #[derive(Serialize)]
 pub struct Edited {
-    writes: String,
+    sends: String,
     title: String,
     description: String,
     start: String,
@@ -68,7 +63,7 @@ pub struct Edited {
 
 #[derive(Serialize)]
 pub struct CallsForm {
-    writes: String,
+    sends: String,
     is_restricted: bool,
     roles: Vec<Pick>,
     members: Vec<Pick>,
@@ -109,7 +104,6 @@ impl New {
     pub fn asked(
         asked: &Asked,
         address: &Address,
-        api: &str,
         clock: &Clock,
         rights: &Rights,
         choices: Choices,
@@ -136,23 +130,6 @@ impl New {
         let until = clock.field(&end);
         let person = asked.person.as_deref().unwrap_or_default();
         let me = choices.me;
-        let (path, body) = match layer {
-            Layer::Call => ("calls", json!({ "isTempChannel": true })),
-            Layer::Absence => (
-                "absences",
-                json!({
-                    "staffUserId": me.map(|me| &me.user_id),
-                    "confirmIndefinite": false,
-                }),
-            ),
-            Layer::Task => ("tasks", json!({})),
-            Layer::ServerEvent => (
-                "events",
-                json!({ "type": "CUSTOM", "createDiscordEvent": true }),
-            ),
-            Layer::Reminder => ("reminders", json!({})),
-            _ => ("meetings", json!({})),
-        };
         let refusal = match layer {
             Layer::Absence if me.is_none() => Some(text("planning_err_not_staff")),
             Layer::Absence if choices.superiors.superiors.is_empty() => {
@@ -184,8 +161,7 @@ impl New {
                     }
                 })
                 .collect(),
-            writes: format!("POST {api}/{path}"),
-            body: body.to_string(),
+            sends: address.to(&format!("/new/{kind}")),
             whole: address.with(&[
                 ("new", kind),
                 ("at", &at),
@@ -199,7 +175,7 @@ impl New {
                 &[("server", &zone.replace('_', " "))],
             ),
             zone,
-            most_repeats: MOST_REPEATS,
+            most_repeats: MOST_TIMES,
             repeats: vec![
                 SelectOption::of("", "planning_repeat_none", true),
                 SelectOption::of("weekly", "planning_repeat_weekly", false),
@@ -279,20 +255,14 @@ fn superior_choice(superior: &Superior) -> Choice {
 }
 
 impl Edited {
-    pub fn of(
-        meeting: &Meeting,
-        address: &Address,
-        guild_id: &str,
-        api: &str,
-        clock: &Clock,
-    ) -> Self {
+    pub fn of(meeting: &Meeting, address: &Address, guild_id: &str, clock: &Clock) -> Self {
         // Read again where it was written.
         let there = clock.elsewhere(meeting.timezone.as_deref());
         let end = meeting
             .ended_at
             .unwrap_or(meeting.scheduled_at + TimeDelta::hours(1));
         Self {
-            writes: format!("PATCH {api}/meetings/{}", meeting.id),
+            sends: address.to(&format!("/meetings/{}", meeting.id)),
             title: meeting.title.clone(),
             description: meeting.description.clone().unwrap_or_default(),
             start: there.field(&meeting.scheduled_at),
@@ -311,10 +281,10 @@ impl CallsForm {
         rights: &CallRights,
         roles: Vec<Choice>,
         names: &HashMap<String, String>,
-        api: &str,
+        address: &Address,
     ) -> Self {
         Self {
-            writes: format!("POST {api}/calls/config"),
+            sends: address.to("/calls/rights"),
             is_restricted: rights.mode == "RESTRICTED",
             roles: roles
                 .into_iter()

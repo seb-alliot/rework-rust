@@ -1,0 +1,35 @@
+{# What each one did, by part of the period. `team`: `parts`, the names of the parts;
+   `width`, that of the table in rem (`max(44, parts * 3 + 24)`); `rows`, a list of `{name,
+   avatar_url, total, last, address, cells}`, `last` the day of the last action, `address`
+   all of their history; a cell: `{count, strength, is_strong, label, address}`,
+   `strength` between 14 and 90 as its count to the highest one (`14 + count / max * 76`),
+   `is_strong` over 55 %, `label` being `lgj_team_cell` filled. #}
+{% component logs_team_grid(team, text) %}
+<div class="logs-team{% if team.parts | length > 8 %} logs-team--many{% endif %}">
+    <div role="table" aria-label="{{ text.lgj_team_label }}" data-style="--parts: {{ team.parts | length }}; --width: {{ team.width }}rem;">
+        <div class="logs-team__row logs-team__row--head" role="row">
+            <span role="columnheader">{{ text.lgj_team_member }}</span>
+            {% for part in team.parts %}<span role="columnheader">{{ part }}</span>{% endfor %}
+            <span role="columnheader">{{ text.lgj_team_total }}</span>
+        </div>
+        {% for row in team.rows %}
+            <div class="logs-team__row" role="row">
+                <span class="logs-team__who" role="cell">
+                    <a href="{{ row.address }}" hx-get="{{ row.address }}">{{ <log_avatar name={row.name} avatar_url={row.avatar_url or ""} /> }}<b>{{ row.name }}</b></a>
+                </span>
+                {% for cell in row.cells %}
+                    <span class="logs-team__cell" role="cell">
+                        <small aria-hidden="true">{{ team.parts[loop.index0] }}</small>
+                        {% if cell.count %}
+                            <a class="{% if cell.is_strong %}is-strong{% endif %}" href="{{ cell.address }}" hx-get="{{ cell.address }}" aria-label="{{ cell.label }}" data-style="--strength: {{ cell.strength }}%;">{{ cell.count }}</a>
+                        {% else %}
+                            <span aria-label="{{ cell.label }}"></span>
+                        {% endif %}
+                    </span>
+                {% endfor %}
+                <span class="logs-team__total" role="cell"><b>{{ row.total }}</b><small>{{ row.last }}</small></span>
+            </div>
+        {% endfor %}
+    </div>
+</div>
+{% endcomponent logs_team_grid %}

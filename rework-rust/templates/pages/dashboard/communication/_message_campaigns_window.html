@@ -1,0 +1,166 @@
+{# `window`: a `Window` of `pages/dashboard/communication/message_campaigns/mod.rs`, put by
+   htmx in the `asked_dialog` of the page: a campaign, new or not. Nothing is checked
+   before it is sent: the server says what is missing. #}
+{% set text = window.text %}
+{% set form = window.form %}
+{% set footer -%}
+    <button class="btn btn-ghost btn-md" type="button" data-closes>{{ text.common_cancel }}</button>
+    <button class="btn btn-primary btn-md" type="submit" form="campaign-form">
+        <span class="campaign-wait">{{ text.camp_saving }}</span><span class="campaign-ready">{{ text.common_save }}</span>
+    </button>
+{%- endset %}
+{% <modal
+    id="campaign-dialog"
+    title={form.title}
+    description={text.camp_modal_subtitle}
+    close_label={text.common_close}
+    size="xl"
+    footer={footer}
+> %}
+<form class="stack"
+      id="campaign-form"
+      method="post"
+      action="{{ form.address }}"
+      novalidate
+      hx-post="{{ form.address }}"
+      hx-target="#campaigns"
+      hx-swap="outerHTML show:none"
+      hx-disabled-elt="#campaign-dialog .modal__footer button"
+      data-saved="{{ form.saved }}"
+      data-closes-saved>
+    <input type="hidden" name="runique_form" value="campaign">
+    {% csrf %}
+    <section class="campaign-section">
+        <div class="field-pair">
+            {% <field id="name" label={text.camp_name}> %}
+            <input class="input"
+                   id="name"
+                   name="name"
+                   value="{{ form.name }}"
+                   placeholder="{{ text.camp_name_ph }}">
+            {% </field> %}
+            {% <field id="start" label={text.camp_pivot}> %}
+            <input class="input"
+                   id="start"
+                   type="datetime-local"
+                   name="startAt"
+                   value="{{ form.start_at }}">
+            {% </field> %}
+        </div>
+        {% <field id="description" label={text.camp_internal_desc}> %}
+        <input class="input"
+               id="description"
+               name="description"
+               value="{{ form.description }}"
+               placeholder="{{ text.camp_internal_desc_ph }}">
+        {% </field> %}
+    </section>
+    <section class="campaign-section"
+             data-rows
+             data-campaign-steps
+             data-day-zero="{{ text.camp_day_zero }}"
+             data-days="{{ text.camp_unit_days }}"
+             data-hours="{{ text.camp_unit_hours }}"
+             data-minutes="{{ text.camp_unit_minutes }}"
+             data-before="{{ text.camp_offset_before }}"
+             data-after="{{ text.camp_offset_after }}">
+        <header>
+            <span class="campaign-section__icon">{{ <icon name="layers" size={16} /> }}</span>
+            <div>
+                <h3>{{ text.camp_steps }}</h3>
+                <p>{{ text.camp_steps_hint }}</p>
+            </div>
+            <button class="btn btn-secondary btn-sm"
+                    type="button"
+                    data-adds
+                    hx-get="{{ form.new_step }}"
+                    hx-include="closest [data-rows]"
+                    hx-params="step"
+                    hx-target="#campaign-steps"
+                    hx-swap="beforeend"
+                    hx-sync="this:queue all">{{ <icon name="plus" size={15} /> }}{{ text.camp_add_step }}</button>
+        </header>
+        <div class="campaign-steps" id="campaign-steps">
+            {% for step in form.steps %}{{ <campaign_step step={step} form={form} text={text} /> }}{% endfor %}
+        </div>
+    </section>
+    <section class="campaign-section">
+        <header>
+            <span class="campaign-section__icon">{{ <icon name="users" size={16} /> }}</span>
+            <div>
+                <h3>{{ text.camp_audience }}</h3>
+                <p>{{ text.camp_audience_hint }}</p>
+            </div>
+            <button class="btn btn-secondary btn-sm"
+                    type="button"
+                    hx-post="{{ form.audience }}"
+                    hx-target="#campaign-audience"
+                    hx-swap="innerHTML"
+                    hx-disabled-elt="this"
+                    data-asks-bot>
+                {{ <icon name="users" size={14} /> }}<span class="campaign-wait">{{ text.camp_counting }}</span><span class="campaign-ready">{{ text.camp_count }}</span>
+            </button>
+        </header>
+        <div id="campaign-audience" class="campaign-audience" aria-live="polite"></div>
+        <div class="field-pair">
+            {% <field
+                id="roles-in"
+                label={text.camp_roles_in}
+            > %}{{ <multi_select
+                id="roles-in"
+                name="audienceRoleIds"
+                options={form.roles}
+                values={form.included}
+                placeholder={text.camp_all_members}
+            /> }}{% </field> %}
+            {% <field
+                id="roles-out"
+                label={text.camp_roles_out}
+            > %}{{ <multi_select
+                id="roles-out"
+                name="audienceExcludeRoleIds"
+                options={form.roles}
+                values={form.excluded}
+                placeholder={text.camp_nobody}
+            /> }}{% </field> %}
+        </div>
+        <div class="campaign-limits">
+            {% for limit in form.limits %}
+                {% <field id={limit.name} label={limit.label}> %}
+                <input class="input"
+                       id="{{ limit.name }}"
+                       type="number"
+                       name="{{ limit.name }}"
+                       value="{{ limit.value }}"
+                       placeholder="-">
+                {% </field> %}
+            {% endfor %}
+        </div>
+    </section>
+    <section class="campaign-section">
+        <header>
+            <span class="campaign-section__icon">{{ <icon name="bar-chart-2" size={16} /> }}</span>
+            <div>
+                <h3>{{ text.camp_measure }}</h3>
+                <p>{{ text.camp_measure_hint }}</p>
+            </div>
+        </header>
+        {% <field id="code" label={text.camp_invite_code} hint={text.camp_invite_code_hint}> %}
+        <input class="input"
+               id="code"
+               name="inviteCode"
+               value="{{ form.invite_code }}"
+               placeholder="{{ text.camp_invite_code_ph }}"
+               aria-describedby="code-help">
+        {% </field> %}
+        {% <field id="targets" label={text.camp_targets} hint={text.camp_targets_hint}> %}
+        <input class="input"
+               id="targets"
+               name="targetGuildIds"
+               value="{{ form.targets }}"
+               placeholder="1234…, 5678…"
+               aria-describedby="targets-help">
+        {% </field> %}
+    </section>
+</form>
+{% </modal> %}

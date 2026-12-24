@@ -1,0 +1,90 @@
+{# `window`: a `Window` of `pages/dashboard/integrations/linked_channels/mod.rs`, put by
+   htmx in the `asked_dialog` of the page: the channels to link, or the settings of a link. #}
+{% set text = window.text %}
+{% if window.form %}
+    {% set form = window.form %}
+    {% <modal id="link-dialog" title={text.channel_links_modal_create_title} close_label={text.common_close}> %}
+    <form class="link-form"
+          method="post"
+          action="{{ form.address }}"
+          hx-post="{{ form.address }}"
+          hx-target="#integration-feedback"
+          hx-swap="innerHTML"
+          hx-disabled-elt="find button[type=submit]"
+          data-asks-bot
+          data-link-form>
+        <input type="hidden" name="runique_form" value="new_channel_link">
+        {% csrf %}
+        {{ <text_field
+            name="name"
+            label={text.channel_links_group_name_label}
+            placeholder={text.channel_links_group_name_ph}
+        /> }}
+        {% <field id="source" label={text.channel_links_source_channel_label}> %}
+        <select class="input" id="source" name="sourceChannelId">
+            <option value="">{{ text.channel_links_select_channel_ph }}</option>
+            {% for channel in form.channels %}<option value="{{ channel.id }}">{{ channel.name }}</option>{% endfor %}
+        </select>
+        {% </field> %}
+        <div>
+            <p class="field__label">{{ text.channel_links_targets_label }}</p>
+            <p class="field__hint">{{ text.channel_links_targets_hint }}</p>
+            {% if form.servers is none %}
+                <p class="field__error">{{ text.channel_links_load_guilds_error }}</p>
+            {% elif form.servers %}
+                <ul class="link-targets">
+                    {% for server in form.servers %}
+                        <li>
+                            <label>
+                                <input class="sr-only" type="checkbox" data-picks-server>
+                                {{ <linked_server icon_url={server.icon or ""} name={server.name} channel={server.count} /> }}
+                                {{ <icon name="check" size={16} /> }}
+                            </label>
+                            <select class="input"
+                                    name="target"
+                                    data-server="{{ server.name }}"
+                                    aria-label="{{ server.label }}"
+                                    disabled>
+                                <option value="">{{ text.channel_links_select_channel_ph }}</option>
+                                <option value="{{ server.id }}:{{ form.created }}" data-created>{{ text.channel_links_create_channel_option }}</option>
+                                {% for channel in server.channels %}
+                                    <option value="{{ server.id }}:{{ channel.id }}"
+                                            {% if server.id == form.here %}data-own="{{ channel.id }}"{% endif %}>{{ channel.name }}</option>
+                                {% endfor %}
+                            </select>
+                        </li>
+                    {% endfor %}
+                </ul>
+            {% else %}
+                <div class="link-none">
+                    <p>{{ text.channel_links_no_guilds_title }}</p>
+                    <p class="field__hint">{{ text.channel_links_no_guilds_desc }}</p>
+                </div>
+            {% endif %}
+        </div>
+        <div class="link-pair">
+            {{ <options id="own-mode" name="ownerMode" label={text.channel_links_field_member_mode} options={form.modes} /> }}
+            {{ <options id="written" name="relayMode" label={text.channel_links_field_relay_mode} options={form.written} /> }}
+        </div>
+        <label class="link-option">
+            <span>{{ text.channel_links_option_invite_title }}<small>{{ text.channel_links_option_invite_desc }}</small></span>
+            {{ <toggle name="createServerInvite" label={text.channel_links_option_invite_title} /> }}
+        </label>
+        <p class="link-summary"
+           data-link-summary
+           data-created="{{ text.channel_links_new_channel_tag }}"
+           hidden></p>
+        <div id="new-link-end">
+            <button class="btn btn-primary btn-md btn-full"
+                    type="submit"
+                    data-no-source="{{ text.common_reason_pick_channel }}"
+                    data-no-server="{{ text.common_reason_select_one }}">{{ text.channel_links_create_submit }}</button>
+        </div>
+    </form>
+    {% </modal> %}
+{% elif window.config %}
+    {% set config = window.config %}
+    {% <modal id="link-dialog" title={text.channel_links_modal_config_title} close_label={text.common_close}> %}
+    {% include "pages/dashboard/integrations/_link_config.html" %}
+    {% </modal> %}
+{% endif %}

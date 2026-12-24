@@ -1,6 +1,6 @@
 {# What lays the home page out, moved by `js/pages/dashboard/general/home.js`.
    `studio`: a `Studio` of `pages/dashboard/general/home/mod.rs`. #}
-{% component home_studio(studio, text) %}
+{% component home_studio(studio, text, @csrf_token: string) %}
 <div class="home-bar"
      role="toolbar"
      aria-label="{{ text.home_edit_title }}"
@@ -24,7 +24,6 @@
     <button class="btn btn-ghost btn-sm" type="button" data-does="cancels-layout">{{ text.common_cancel }}</button>
     <button class="btn btn-primary btn-sm" type="button" data-does="saves-layout">{{ text.common_save }}</button>
 </div>
-<p class="home-said" role="status" data-said hidden></p>
 <template data-tools>
     <div class="home-tools" data-block-tools>
         <button class="btn btn-ghost btn-sm btn-icon"
@@ -101,7 +100,18 @@
             {% endfor %}
         </ul>
     </section>
-    <form class="home-choice" data-keeps-preset novalidate>
+    <form class="home-choice"
+          method="post"
+          action="{{ studio.here }}/presets/save"
+          hx-post="{{ studio.here }}/presets/save"
+          hx-target="#home-kept"
+          hx-swap="outerHTML"
+          hx-disabled-elt="find button[type=submit]"
+          data-keeps-layout
+          novalidate>
+        <input type="hidden" name="runique_form" value="layout_preset">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <input type="hidden" name="layout">
         <h3 class="home-presets__title">{{ text.home_save_current_layout }}</h3>
         <div class="home-presets__fields">
             <input class="input"
@@ -115,11 +125,24 @@
             <button class="btn btn-primary btn-sm" type="submit">{{ text.common_save }}</button>
         </div>
     </form>
-    <form class="home-choice" data-imports-preset novalidate>
+    <form class="home-choice"
+          method="post"
+          action="{{ studio.here }}/presets/import"
+          hx-post="{{ studio.here }}/presets/import"
+          hx-target="#home-kept"
+          hx-swap="outerHTML"
+          hx-disabled-elt="find button[type=submit]"
+          data-imports-layout
+          novalidate>
+        <input type="hidden" name="runique_form" value="imported_layout">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <input type="hidden" name="name">
+        <input type="hidden" name="description">
+        <input type="hidden" name="layout">
         <h3 class="home-presets__title">{{ text.home_import_preset_json }}</h3>
         <div class="home-presets__fields">
             <textarea class="input"
-                      name="written"
+                      data-written
                       rows="3"
                       aria-label="{{ text.home_import_preset_json }}"
                       placeholder='{{ text.home_paste_json_ph }} {"name": "...", "layout": [...]}'></textarea>
@@ -128,42 +151,21 @@
     </form>
     <section>
         <h3 class="home-presets__title">{{ text.home_my_presets }}</h3>
-        <ul class="home-presets" data-presets></ul>
-        <div class="home-empty" data-no-preset hidden>
-            {{ <icon name="layers" size={24} /> }}
-            <p>{{ text.home_no_presets }}</p>
-            <p class="home-block__note">{{ text.home_no_presets_hint }}</p>
+        <div id="home-kept"
+             hx-get="{{ studio.here }}/presets"
+             hx-trigger="kotbo:opened"
+             hx-swap="outerHTML">
+            <div data-no-layout hidden>{{ <no_layout text={text} /> }}</div>
         </div>
     </section>
 </div>
-<template data-preset>
-    <li class="home-preset">
-        <div>
-            <p class="home-line__title" data-name></p>
-            <p class="home-block__note" data-description></p>
-            <p class="home-block__note" data-detail></p>
-        </div>
-        <button class="btn btn-ghost btn-sm btn-icon"
-                type="button"
-                data-preset-does="apply"
-                title="{{ text.us_apply }}"
-                aria-label="{{ text.us_apply }}">{{ <icon name="check" size={12} /> }}</button>
-        <button class="btn btn-ghost btn-sm btn-icon"
-                type="button"
-                data-preset-does="share"
-                title="{{ text.home_share_link }}"
-                aria-label="{{ text.home_share_link }}">{{ <icon name="share-2" size={12} /> }}</button>
-        <button class="btn btn-ghost btn-sm btn-icon"
-                type="button"
-                data-preset-does="export"
-                title="{{ text.home_export_json }}"
-                aria-label="{{ text.home_export_json }}">{{ <icon name="download" size={12} /> }}</button>
-        <button class="btn btn-ghost btn-sm btn-icon home-tone--danger"
-                type="button"
-                data-preset-does="remove"
-                title="{{ text.common_delete }}"
-                aria-label="{{ text.common_delete }}">{{ <icon name="trash-2" size={12} /> }}</button>
-    </li>
-</template>
 {% </modal> %}
 {% endcomponent home_studio %}
+{# In place of the layouts the member keeps, while there is none. #}
+{% component no_layout(text) %}
+<div class="home-empty">
+    {{ <icon name="layers" size={24} /> }}
+    <p>{{ text.home_no_presets }}</p>
+    <p class="home-block__note">{{ text.home_no_presets_hint }}</p>
+</div>
+{% endcomponent no_layout %}

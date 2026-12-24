@@ -1,5 +1,6 @@
 //! `/dashboard/{guild_id}/channel-health`: the channels that overflow and those
 //! that fade. The channels are only analysed when the member asks (`?run=1`).
+mod actions;
 mod settings_form;
 
 use chrono_tz::Tz;
@@ -9,16 +10,21 @@ use runique::{
     prelude::*,
 };
 
+pub use actions::{apply_preset, change_channel, resolve_alert};
 pub use settings_form::save_settings;
 use settings_form::{SETTINGS_FORM, SettingsForm};
 
 use crate::common::response::Failure;
+use crate::formulaires::channels_management::{
+    AppliedPreset, BALANCED, JudgedChannel, Limits, PRESETS, ResolvedAlert,
+};
 use crate::guild::access::Own;
 use crate::guild::channels::{channel_analysis, channel_health};
 use crate::pages::dashboard::shared::route_answers::{read_answer, read_long_answer};
 use crate::pages::dashboard::{
     layout::page_frame,
     shared::{
+        htmx_forms::is_from_htmx,
         measures::PageTab,
         member_visit::{Visit, render_page},
         page_links::{channel_sheet, link_to},
@@ -27,6 +33,8 @@ use crate::pages::dashboard::{
 };
 
 const TEMPLATE: &str = "pages/dashboard/configuration/channel_health.html";
+/// What its tabs and its buttons change, for htmx.
+const PART: &str = "pages/dashboard/configuration/_channel_health_content.html";
 const PATH: &str = "/channel-health";
 const MODULE: &str = "channel_health";
 
@@ -113,73 +121,15 @@ impl Tab {
     }
 }
 
-/// What a preset sets, always together. `overload_msg_per_hour` is compared by
-/// the bot to a day's messages, whatever its name says.
-#[derive(Clone, Copy, PartialEq, Deserialize, Serialize)]
-#[serde(rename_all = "camelCase")]
-struct Limits {
-    analysis_period_days: i32,
-    overload_msg_per_hour: i32,
-    overload_unique_users: i32,
-    underused_msg_per_day: i32,
-    underused_unique_users: i32,
-    dead_msg_per_week: i32,
-}
-
-struct Preset {
-    id: &'static str,
-    icon: &'static str,
-    name: &'static str,
-    description: &'static str,
-    limits: Limits,
-}
-
-/// The one advised, and where a server starts.
-const BALANCED: Preset = Preset {
-    id: "balanced",
-    icon: "star",
-    name: "ch_preset_balanced_name",
-    description: "ch_preset_balanced_desc",
-    limits: Limits {
-        analysis_period_days: 14,
-        overload_msg_per_hour: 120,
-        overload_unique_users: 80,
-        underused_msg_per_day: 5,
-        underused_unique_users: 3,
-        dead_msg_per_week: 2,
-    },
-};
-
-const PRESETS: [Preset; 3] = [
-    Preset {
-        id: "lenient",
-        icon: "moon",
-        name: "ch_preset_lenient_name",
-        description: "ch_preset_lenient_desc",
-        limits: Limits {
-            analysis_period_days: 30,
-            overload_msg_per_hour: 200,
-            overload_unique_users: 120,
-            underused_msg_per_day: 2,
-            underused_unique_users: 2,
-            dead_msg_per_week: 1,
-        },
-    },
-    BALANCED,
-    Preset {
-        id: "strict",
-        icon: "alert-triangle",
-        name: "ch_preset_strict_name",
-        description: "ch_preset_strict_desc",
-        limits: Limits {
-            analysis_period_days: 7,
-            overload_msg_per_hour: 60,
-            overload_unique_users: 40,
-            underused_msg_per_day: 10,
-            underused_unique_users: 5,
-            dead_msg_per_week: 5,
-        },
-    },
+/// How the presets are shown, in their order: icon, name and description.
+const SHOWN_PRESETS: [(&str, &str, &str); 3] = [
+    ("moon", "ch_preset_lenient_name", "ch_preset_lenient_desc"),
+    ("star", "ch_preset_balanced_name", "ch_preset_balanced_desc"),
+    (
+        "alert-triangle",
+        "ch_preset_strict_name",
+        "ch_preset_strict_desc",
+    ),
 ];
 
 /// The states of a channel: their name in the answer, their text, icon and tone.
@@ -298,7 +248,6 @@ struct HealthPage {
     is_off: bool,
     modules: String,
     tabs: Vec<PageTab>,
-    api: String,
     /// The address that starts an analysis.
     analyse: String,
     is_answered: bool,
@@ -310,6 +259,9 @@ struct HealthPage {
 
 #[derive(Serialize)]
 struct Presets {
+    form: AppliedPreset,
+    /// Where it is sent.
+    action: String,
     is_on: bool,
     cards: Vec<Card>,
 }
@@ -322,8 +274,8 @@ struct Card {
     is_current: bool,
     is_advised: bool,
     tiles: Option<Tiles>,
-    /// What the bot saves; `None` for the server's own limits.
-    body: Option<Limits>,
+    /// What applies it; `None` for the server's own limits.
+    preset: Option<&'static str>,
     detail: String,
 }
 
@@ -338,6 +290,9 @@ struct Tiles {
 
 #[derive(Serialize)]
 struct Overview {
+    form: JudgedChannel,
+    /// Where a channel is split or archived, the word added.
+    action: String,
     is_on: bool,
     config: String,
     has_failed: bool,
@@ -371,6 +326,9 @@ struct Channel {
 
 #[derive(Serialize)]
 struct Alerts {
+    form: ResolvedAlert,
+    /// Where an alert is resolved, its id added.
+    action: String,
     title: String,
     pending: Vec<Raised>,
     history: Vec<Raised>,
@@ -414,7 +372,7 @@ pub async fn channel_health(
     show(&engine, &visit, request, tab, runs, settings).await
 }
 
-/// The whole page, `settings` being those of its tab `Config`.
+/// The page, `settings` being those of its tab `Config`; its tab alone for htmx.
 async fn show(
     engine: &AEngine,
     visit: &Visit,
@@ -456,7 +414,6 @@ async fn show(
                 active: each == tab,
             })
             .collect(),
-        api: format!("/api/dashboard/guilds/{id}{PATH}"),
         analyse: link_to(id, &format!("{}?run=1", Tab::Overview.path())),
         is_answered: answer.is_some(),
         presets: None,
@@ -467,9 +424,18 @@ async fn show(
     if let Some(answer) = answer {
         let config = link_to(id, &Tab::Config.path());
         match tab {
-            Tab::Presets => page.presets = Some(Presets::of(answer.config.as_ref(), &config)),
+            Tab::Presets => {
+                page.presets = Some(Presets::of(
+                    request.form(AppliedPreset::NAME),
+                    answer.config.as_ref(),
+                    link_to(id, &tab.path()),
+                    &config,
+                ))
+            }
             Tab::Overview => {
                 page.overview = Some(Overview {
+                    form: request.form(JudgedChannel::NAME),
+                    action: link_to(id, &tab.path()),
                     is_on: answer.config.is_some_and(|config| config.enabled),
                     config,
                     has_failed: runs && analysis.is_none(),
@@ -488,6 +454,8 @@ async fn show(
                         .collect()
                 };
                 page.alerts = Some(Alerts {
+                    form: request.form(ResolvedAlert::NAME),
+                    action: link_to(id, &tab.path()),
                     title: text_with(
                         "channel_health_pending_alerts_heading",
                         &[("count", &answer.pending_alerts.len().to_string())],
@@ -503,23 +471,27 @@ async fn show(
             }
         }
     }
+    if is_from_htmx(&request.headers) {
+        return Ok(render_page(request, PART, None, MODULE, &page));
+    }
     Ok(render_page(request, TEMPLATE, Some(&shell), MODULE, &page))
 }
 
 impl Presets {
-    fn of(saved: Option<&Settings>, config: &str) -> Self {
+    fn of(form: AppliedPreset, saved: Option<&Settings>, action: String, config: &str) -> Self {
         let current = saved.map(|saved| saved.limits);
-        let is_own = current.filter(|current| PRESETS.iter().all(|p| p.limits != *current));
+        let is_own = current.filter(|current| PRESETS.iter().all(|(_, limits)| limits != current));
         let mut cards: Vec<_> = PRESETS
-            .iter()
-            .map(|preset| Card {
-                icon: preset.icon,
-                name: text(preset.name),
-                description: text(preset.description),
-                is_current: current == Some(preset.limits),
-                is_advised: preset.id == BALANCED.id,
-                tiles: Some(Tiles::of(preset.limits)),
-                body: Some(preset.limits),
+            .into_iter()
+            .zip(SHOWN_PRESETS)
+            .map(|((preset, limits), (icon, name, description))| Card {
+                icon,
+                name: text(name),
+                description: text(description),
+                is_current: current == Some(limits),
+                is_advised: preset == BALANCED,
+                tiles: Some(Tiles::of(limits)),
+                preset: Some(preset),
                 detail: String::new(),
             })
             .collect();
@@ -530,10 +502,12 @@ impl Presets {
             is_current: is_own.is_some(),
             is_advised: false,
             tiles: is_own.map(Tiles::of),
-            body: None,
+            preset: None,
             detail: config.to_string(),
         });
         Self {
+            form,
+            action,
             is_on: saved.is_none_or(|saved| saved.enabled),
             cards,
         }

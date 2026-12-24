@@ -1,5 +1,5 @@
 // The members of `picked_members.html`: the one found is added to them.
-for (const box of document.querySelectorAll('[data-picks-members]')) {
+function start(box) {
   const list = box.querySelector('ul');
   const search = box.querySelector('[data-member-search]');
   const most = Number(box.dataset.most) || Infinity;
@@ -31,3 +31,15 @@ for (const box of document.querySelectorAll('[data-picks-members]')) {
   });
   if (search) search.hidden = kept().length >= most;
 }
+
+const started = new WeakSet();
+function startAll(within) {
+  for (const box of within.querySelectorAll('[data-picks-members]')) {
+    if (started.has(box)) continue;
+    started.add(box);
+    start(box);
+  }
+}
+startAll(document);
+// A part drawn again by the server.
+document.addEventListener('kotbo:added', ({ target }) => startAll(target));

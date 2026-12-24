@@ -2,6 +2,7 @@
 {% component setup_card(setup, text) %}
 {% set actions -%}
     <span class="setup__progress">{{ setup.progress }}</span>
+    {{ <menu id="setup-menu" label={text.home_setup_block_menu} items={setup.menu} /> }}
 {%- endset %}
 {% <section_card title={text.home_setup_title} icon="settings" actions={actions}> %}
 <progress class="setup__bar"
@@ -10,7 +11,7 @@
           aria-label="{{ setup.progress }}"></progress>
 <ul class="setup__steps">
     {% for step in setup.steps %}
-        <li>
+        <li class="todo__line">
             <a class="setup__step" href="{{ step.href }}">
                 <span class="setup__text">
                     <span class="todo__title">{{ step.title }}</span>
@@ -19,6 +20,7 @@
                 </span>
                 {{ <icon name="chevron-right" /> }}
             </a>
+            {{ <menu id={step.menu_id} label={step.menu_label} items={step.menu} /> }}
         </li>
     {% endfor %}
 </ul>

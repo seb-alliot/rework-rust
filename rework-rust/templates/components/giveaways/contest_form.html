@@ -1,14 +1,16 @@
 {# The window a contest is launched from, and the same fields kept under a name
    as a template: only the first field and the last button differ.
-   `contest_form.js` opens it from `data-launches`, `data-new-template` and
+   `contest_form.js` says where it is sent and opens it from `data-launches`, `data-new-template` and
    `data-edits-template`. `known`: the `Known` of
    `pages/dashboard/community/giveaways/known.rs`; `choices`: its `Choices`. #}
-{% component giveaway_form(known, choices, emojis, text) %}
+{% component giveaway_form(known, address: string, choices, emojis, text, @csrf_token: string) %}
 {% set footer -%}
     <button class="btn btn-ghost" type="button" data-closes>{{ text.giv_btn_cancel }}</button>
     <button class="btn btn-primary"
             type="submit"
             form="giveaway-form"
+            data-launch-to="{{ address }}/contests/launch"
+            data-templates="{{ address }}/templates"
             data-launch="{{ text.giv_btn_submit_discord }}"
             data-saves="{{ text.giv_tpl_btn_save }}"
             data-updates="{{ text.giv_tpl_btn_update }}">{{ text.giv_btn_submit_discord }}</button>
@@ -23,11 +25,20 @@
 > %}
 <form class="stack"
       id="giveaway-form"
+      method="post"
+      hx-post="{{ address }}/contests/launch"
+      data-asks-bot
       data-launch-title="{{ text.giv_modal_title }}"
       data-launch-subtitle="{{ text.giv_modal_subtitle }}"
       data-template-title="{{ text.giv_tpl_modal_title }}"
       data-template-subtitle="{{ text.giv_tpl_modal_subtitle }}">
-    <p class="field__error" data-refused role="alert" hidden></p>
+    <input type="hidden" name="runique_form" value="contest_window">
+    {% csrf %}
+    {# Written by `contest_form.js`, from the buttons and the lines below. #}
+    <input type="hidden" name="endMode" value="duration">
+    <input type="hidden" name="lookSource" value="plain">
+    <input type="hidden" name="conditions">
+    <div data-feedback="giveaway-form giveaway-deeds" hidden></div>
     <div data-only="template">
         {% <field id="gw-name" label={text.giv_tpl_name_label} hint={text.giv_tpl_name_help}> %}
         <input class="input"

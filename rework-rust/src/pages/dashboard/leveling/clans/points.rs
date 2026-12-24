@@ -1,11 +1,12 @@
 //! What earns points for a clan, and the points given or taken by hand.
 use runique::prelude::serde_json::json;
-use runique::prelude::*;
+use runique::{http::request::Request as Page, prelude::*};
 
 use super::{
     answer::{LevelCurve, Levels, Overview},
     version_of,
 };
+use crate::formulaires::clans::{ClanGains, HandGivenPoints};
 use crate::guild::access::Own;
 use crate::guild::leveling;
 use crate::pages::dashboard::shared::route_answers::read_answer;
@@ -15,23 +16,21 @@ use crate::pages::dashboard::shared::{
     translated_texts::{Texts, texts},
 };
 
-/// What `points.js` says: the scale as it is set, and what became of the
-/// points given by hand.
-const DRAWN: &[&str] = &[
-    "clan_err_add_clan_points",
-    "clan_err_add_member_points",
-    "clan_err_invalid_amount",
-    "clan_err_remove_clan_points",
-    "clan_err_remove_member_points",
-    "clan_points_debt_repaid",
-    "clan_preview_level_n",
-    "clan_reference_level_hint",
-    "clan_success_member_points_adjusted",
-    "clan_success_points_adjusted",
-];
+/// What `points.js` says of the scale as it is set.
+const DRAWN: &[&str] = &["clan_preview_level_n", "clan_reference_level_hint"];
+
+/// The points given by hand to a clan, or to a member.
+#[derive(Serialize)]
+pub struct Giving {
+    form: HandGivenPoints,
+    is_member: bool,
+    /// To pick from; empty for a member.
+    clans: Vec<Choice>,
+}
 
 #[derive(Serialize)]
 pub struct PointsTab {
+    form: ClanGains,
     /// Of the settings its form holds, and of the clans to pick from.
     version: String,
     by_level_up: bool,
@@ -42,19 +41,31 @@ pub struct PointsTab {
     points_by_boost: i64,
     /// What a level costs on this server; none for the usual curve.
     curve: Option<LevelCurve>,
-    clans: Vec<Choice>,
+    to_clan: Giving,
+    to_member: Giving,
     drawn: Texts,
 }
 
-pub async fn load(visit: &Visit, overview: &Overview) -> PointsTab {
-    let clans: Vec<Choice> = overview
-        .clans
-        .iter()
-        .map(|clan| Choice {
-            id: clan.id.clone(),
-            name: clan.name.clone(),
-        })
-        .collect();
+/// `is_member`: given to a member rather than to a clan.
+pub fn giving(overview: Option<&Overview>, is_member: bool, request: &Page) -> Giving {
+    let clans = overview.map(|overview| overview.clans.as_slice());
+    Giving {
+        form: request.form(HandGivenPoints::NAME),
+        is_member,
+        clans: clans
+            .filter(|_| !is_member)
+            .unwrap_or_default()
+            .iter()
+            .map(|clan| Choice {
+                id: clan.id.clone(),
+                name: clan.name.clone(),
+            })
+            .collect(),
+    }
+}
+
+pub async fn load(visit: &Visit, overview: &Overview, request: &Page) -> PointsTab {
+    let to_clan = giving(Some(overview), false, request);
     let settings = json!({
         "clanXpFromLevelUp": overview.clan_xp_from_level_up,
         "clanXpPerLevelUp": overview.clan_xp_per_level_up,
@@ -62,9 +73,10 @@ pub async fn load(visit: &Visit, overview: &Overview) -> PointsTab {
         "clanXpReferenceLevel": overview.clan_xp_reference_level,
         "clanXpFromBoost": overview.clan_xp_from_boost,
         "clanXpPerBoost": overview.clan_xp_per_boost,
-        "clans": clans,
+        "clans": to_clan.clans,
     });
     PointsTab {
+        form: request.form(ClanGains::NAME),
         version: version_of(&settings),
         by_level_up: overview.clan_xp_from_level_up,
         points_by_level_up: overview.clan_xp_per_level_up,
@@ -78,7 +90,8 @@ pub async fn load(visit: &Visit, overview: &Overview) -> PointsTab {
         ))
         .await
         .and_then(|levels| levels.config),
-        clans,
+        to_clan,
+        to_member: giving(None, true, request),
         drawn: texts(DRAWN),
     }
 }

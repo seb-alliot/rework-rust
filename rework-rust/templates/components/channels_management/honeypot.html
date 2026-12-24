@@ -1,11 +1,17 @@
 {# `honeypot`: a `Honeypot`. #}
-{% component honeypot_settings(honeypot, api: string, may_manage: bool, text) %}
+{% component honeypot_settings(honeypot, address: string, forms, may_manage: bool, text) %}
 <form class="stack"
-      data-writes="PATCH {{ api }}"
-      data-nulls="honeypotChannelId"
-      data-numbers="honeypotGraceSeconds"
-      data-tells-why
+      id="honeypot-settings"
+      method="post"
+      action="{{ address }}"
+      hx-post="{{ address }}"
+      hx-disabled-elt="#honeypot-settings button[type=submit]:not([disabled])"
+      data-asks-bot
+      data-saved="{{ text.nset_saved }}"
       data-guards>
+    {% set trap_form = forms.trap %}{% form.trap_form.runique_form %}{% form.trap_form.csrf_token %}
+    {# What the Enter key sends: the browser takes the first button. #}
+    <button type="submit" hidden></button>
     <fieldset class="stack settings-form"
               {% if not may_manage %}disabled{% endif %}>
         {% <section_card> %}{% <settings_row
@@ -34,14 +40,9 @@
                         show_id={false}
                     /> }}
                     <button class="btn btn-secondary"
-                            type="button"
-                            data-writes="PATCH {{ api }}"
-                            data-body='{"honeypotEnabled": true, "honeypotChannelId": null, "createHoneypotChannel": true}'
-                            data-sends-form
-                            data-empties="honeypotChannelId"
-                            data-tells-why
-                            data-says-if="resolved.honeypotChannelId"
-                            data-says="{{ text.cm_honeypot_created }}">{{ text.cm_create_automatically }}</button>
+                            type="submit"
+                            name="createHoneypotChannel"
+                            value="on">{{ text.cm_create_automatically }}</button>
                 </div>
                 {% </field> %}
                 <div class="field-pair">
@@ -111,10 +112,10 @@
     {{ <save_bar label={text.common_save} refused={text.common_reason_no_permission} may_save={may_manage} /> }}
 </form>
 {% endcomponent honeypot_settings %}
-{# None, the longest, is sent as null. #}
+{# None is the longest. #}
 {% component honeypot_duration(id: string, options, label: string) %}
 {% <field id={id} label={label}> %}
-<select class="input" id="{{ id }}" name="honeypotDurationMin" data-number>
+<select class="input" id="{{ id }}" name="honeypotDurationMin">
     {% for option in options %}
         <option value="{{ option.value }}"{% if option.picked %} selected{% endif %}>{{ option.label }}</option>
     {% endfor %}

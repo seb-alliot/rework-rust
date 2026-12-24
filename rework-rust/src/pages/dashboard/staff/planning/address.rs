@@ -87,11 +87,6 @@ pub struct Address {
     kept: Vec<(&'static str, String)>,
 }
 
-#[derive(Deserialize)]
-pub struct Tab {
-    pub tab: Option<String>,
-}
-
 /// The kinds with an address of their own.
 const TABS: [&str; 4] = ["meeting", "absence", "call", "task"];
 
@@ -105,6 +100,28 @@ impl Asked {
 
     pub fn is(field: &Option<String>, value: &str) -> bool {
         field.as_deref() == Some(value)
+    }
+
+    /// Whether something is open over the page.
+    pub fn opens(&self) -> bool {
+        [&self.open, &self.new, &self.edit, &self.share, &self.calls]
+            .iter()
+            .any(|asked| asked.is_some())
+    }
+
+    /// The page once what is over it closes.
+    pub fn closed(self) -> Self {
+        Self {
+            open: None,
+            new: None,
+            at: None,
+            until: None,
+            person: None,
+            edit: None,
+            share: None,
+            calls: None,
+            ..self
+        }
     }
 
     pub fn words(&self) -> &str {
@@ -135,6 +152,11 @@ impl Address {
                 .filter(|(name, value)| !value.is_empty() || *name == "hide")
                 .collect(),
         }
+    }
+
+    /// Where something of the page is written, `path` being under its own address.
+    pub fn to(&self, path: &str) -> String {
+        format!("{}{path}", self.page)
     }
 
     /// The page as it is, once what is over it closes.

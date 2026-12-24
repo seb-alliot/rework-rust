@@ -1,0 +1,367 @@
+{# `seasons`: a `SeasonsPage` of `pages/dashboard/leveling/seasons/mod.rs`. What
+   the buttons, the tabs and the form change: alone when htmx asks. #}
+<div id="seasons"
+     data-page-part
+     hx-target="this"
+     hx-swap="outerHTML show:none">
+{% set text = seasons.text %}
+{% set content = seasons.content %}
+{% set new = seasons.address ~ "?tab=all&new=1" %}
+{% <page_header title={text.sea_page_title} description={text.sea_page_desc}> %}
+{% if content and seasons.may_manage and not seasons.is_off and not content.editor %}
+    <div hx-boost="true">{{ <button label={text.sea_btn_new_season} href={new} variant="primary" icon="plus" /> }}</div>
+{% endif %}
+{% </page_header> %}
+{% if seasons.is_off %}
+    {{ <module_off title={text.mp_module_off_title} action={text.nav_modules} modules={seasons.modules} /> }}
+{% elif not content %}
+    {% <section_card flush={true}> %}{% <empty_state
+        title={text.sea_load_error}
+        icon="flag"
+    > %}<div hx-boost="true">{{ <button
+        label={text.sea_retry}
+        href={seasons.address}
+        size="sm"
+        icon="refresh-cw"
+    /> }}</div>{% </empty_state> %}{% </section_card> %}
+{% else %}
+    <div class="season-page">
+        <div class="stack">
+            <div hx-boost="true">{{ <page_tabs label={text.sea_tabs_label} tabs={content.tabs} /> }}</div>
+            {% if content.editor %}
+                {% set editor = content.editor %}
+                {% set season_form = editor.form %}
+                <form class="stack"
+                      method="post"
+                      action="{{ editor.action }}"
+                      hx-post="{{ editor.action }}"
+                      hx-disabled-elt="find button[type=submit]"
+                      data-asks-bot
+                      data-guards>
+                    {% form.season_form.runique_form %}
+                    {% form.season_form.csrf_token %}
+                    {% for error in editor.form.form_errors %}{{ <callout text={error} level="danger" /> }}{% endfor %}
+                    {% <section_card title={editor.title} description={editor.description} icon="flag"> %}
+                    <div class="stack">
+                        {% <field id="id_season-name" label={text.sea_field_name} required={true}> %}<div class="bare-fields">{% form.season_form.name %}</div>{% </field> %}
+                        <div class="field-pair">
+                            {% <field id="id_season-start_date" label={text.sea_field_start_date} required={true}> %}<div class="bare-fields">{% form.season_form.start_date %}</div>
+                            <p class="field__hint" id="start-help">{{ editor.start_hint }}</p>{% </field> %}
+                            {% <field id="id_season-end_date" label={text.sea_field_end_date} required={true}> %}<div class="bare-fields">{% form.season_form.end_date %}</div>{% </field> %}
+                        </div>
+                        {% if editor.waits %}{{ <callout text={editor.waits} level="warning" /> }}{% endif %}
+                        {{ <callout text={text.sea_editor_explainer} /> }}
+                        {% <field id="id_season-announce_channel_id" label={text.sea_announce_channel_label}> %}<div class="searchable-select bare-fields">{% form.season_form.announce_channel_id %}</div>
+                        <p class="field__hint" id="channel-help">{{ text.sea_announce_channel_hint }}</p>{% </field> %}
+                        <div class="settings-list">
+                            {% <settings_row
+                                label={text.sea_auto_renew_label}
+                                description={text.sea_auto_renew_desc}
+                            > %}<div class="bare-fields">{% form.season_form.auto_renew %}</div>{% </settings_row> %}
+                            <fieldset class="settings-form"
+                                      data-when="announce_channel_id"
+                                      data-is="*"
+                                      {% if not editor.has_channel %}hidden disabled{% endif %}>
+                                {% <settings_row
+                                    label={text.sea_reminder_label}
+                                    description={text.sea_reminder_desc}
+                                > %}<div class="bare-fields">{% form.season_form.remind_before_end %}</div>{% </settings_row> %}
+                            </fieldset>
+                            <fieldset class="settings-form"
+                                      data-when="announce_channel_id"
+                                      data-is=""
+                                      {% if editor.has_channel %}hidden disabled{% endif %}>
+                                {% <settings_row label={text.sea_reminder_label} description={text.sea_reminder_needs_channel}> %}
+                                <input class="toggle"
+                                       type="checkbox"
+                                       role="switch"
+                                       aria-label="{{ text.sea_reminder_label }}"
+                                       disabled>
+                                {% </settings_row> %}
+                            </fieldset>
+                        </div>
+                    </div>
+                    {% </section_card> %}
+                    {% <section_card title={text.sea_rewards_heading} description={text.sea_rewards_desc} icon="award"> %}
+                    <div class="stack">
+                        {% for refusal in editor.refusals %}
+                            <p class="season-refusal">
+                                {{ <icon name="alert-triangle" size={13} /> }}{{ refusal }}
+                            </p>
+                        {% endfor %}
+                        {% if editor.economy_is_off %}
+                            <p class="season-refusal">
+                                {{ <icon name="alert-triangle" size={13} /> }}{{ text.sea_rewards_economy_off }}
+                            </p>
+                        {% endif %}
+                        {% <field id="id_season-top_role_id" label={text.sea_top_role_label}> %}<div class="searchable-select bare-fields">{% form.season_form.top_role_id %}</div>
+                        <p class="field__hint" id="top-role-help">{{ text.sea_top_role_hint }}</p>{% </field> %}
+                        {{ <season_prize_rows
+                            list="rewards"
+                            rows={editor.rewards}
+                            form={season_form}
+                            asks={editor.lines}
+                            from={text.sea_reward_rank_label}
+                            add={text.sea_reward_add}
+                            text={text}
+                        /> }}
+                    </div>
+                    {% </section_card> %}
+                    {% <section_card
+                        title={text.sea_tiers_heading}
+                        description={text.sea_tiers_desc}
+                        icon="zap"
+                    > %}{{ <season_prize_rows
+                        list="tiers"
+                        rows={editor.tiers}
+                        form={season_form}
+                        asks={editor.lines}
+                        from={text.sea_tier_xp_label}
+                        add={text.sea_tier_add}
+                        text={text}
+                    /> }}{% </section_card> %}
+                    <div class="form-buttons" hx-boost="true">
+                        {{ <button
+                            label={text.common_cancel}
+                            href={editor.after}
+                            variant="ghost"
+                        /> }}{{ <button
+                            label={editor.save}
+                            kind="submit"
+                            variant="primary"
+                        /> }}
+                    </div>
+                    {% if editor.announcements %}{{ <season_announcement_preview announcements={editor.announcements} /> }}{% endif %}
+                </form>
+            {% elif content.board %}
+                {% set board = content.board %}
+                {% set close -%}
+                    <div hx-boost="true">{{ <button label={text.common_close} href={board.close} variant="ghost" size="sm" icon="x" icon_only={true} /> }}</div>
+                {%- endset %}
+                {% <section_card title={board.title} description={board.period} icon="trophy" actions={close}> %}
+                {% if board.standings %}
+                    {{ <season_standings entries={board.standings} /> }}
+                {% elif board.standings is none %}
+                    {{ <empty_state title={text.sea_load_error} icon="trophy" /> }}
+                {% else %}
+                    {{ <empty_state title={text.sea_board_empty} icon="trophy" /> }}
+                {% endif %}
+                {% </section_card> %}
+                {% if board.ranked %}
+                    {% <section_card
+                        title={text.sea_current_ranking_rp}
+                        icon="shield"
+                    > %}{{ <season_standings entries={board.ranked} /> }}{% </section_card> %}
+                {% endif %}
+            {% elif content.now %}
+                {% set now = content.now %}
+                {% if now.running %}
+                    {% set running = now.running %}
+                    {% set edit = seasons.address ~ "?edit=" ~ running.head.id %}
+                    <div class="stack"
+                         data-reloads-in="60"
+                         hx-get="{{ seasons.address }}"
+                         hx-trigger="kotbo:due">
+                        {% for advice in running.advice %}
+                            {% <callout text={advice.text} title={advice.title} level={advice.level}> %}
+                            {% if advice.action and seasons.may_manage %}
+                                <div hx-boost="true">{{ <button label={advice.action} href={edit} size="sm" icon="edit-3" /> }}</div>
+                            {% endif %}
+                            {% </callout> %}
+                        {% endfor %}
+                        {% <section_card> %}
+                        <div class="stack">
+                            {% <season_head head={running.head}> %}
+                            {% if seasons.may_manage %}
+                                {{ <button label={text.sea_btn_edit} href={edit} size="sm" icon="edit-3" /> }}
+                                <button class="btn btn-danger btn-sm"
+                                        type="submit"
+                                        form="season-changes"
+                                        formaction="{{ seasons.address }}/{{ running.head.id }}/end{{ seasons.asked }}"
+                                        data-confirms-label="{{ text.sea_btn_end_season }}"
+                                        data-confirms-tone="warning"
+                                        data-confirms="{{ running.end_question }}">
+                                    {{ <icon name="flag" size={15} /> }}{{ text.sea_btn_end_season }}
+                                </button>
+                            {% endif %}
+                            {% </season_head> %}
+                            <div class="season-progress">
+                                <p>
+                                    <span>{{ running.progress }}</span><span>{{ running.left }}</span>
+                                </p>
+                                <progress max="100"
+                                          value="{{ running.percent }}"
+                                          aria-label="{{ text.sea_progress_aria }}"></progress>
+                            </div>
+                            <div class="season-figures">
+                                {{ <stat label={text.sea_stat_participants} value={running.participants} icon="users" tone="primary" /> }}
+                                {{ <stat label={text.sea_stat_xp} value={running.total_xp} icon="zap" tone="success" /> }}
+                                {{ <stat label={text.sea_stat_days_left} value={running.days_left} icon="clock" tone="warning" /> }}
+                            </div>
+                            <h3>
+                                {{ <icon name="award" size={15} /> }}{{ text.sea_rewards_heading }}
+                            </h3>
+                            {{ <season_prizes prizes={running.prizes} text={text} /> }}
+                        </div>
+                        {% </section_card> %}
+                        {% <section_card title={text.sea_current_ranking} description={text.sea_ranking_hint} icon="crown"> %}
+                        {% if running.standings %}
+                            {{ <season_standings entries={running.standings} /> }}
+                        {% else %}
+                            {{ <empty_state title={text.sea_ranking_empty_title} description={text.sea_ranking_empty_desc} icon="trophy" /> }}
+                        {% endif %}
+                        {% </section_card> %}
+                        {% if running.ranked %}
+                            {% <section_card
+                                title={text.sea_current_ranking_rp}
+                                description={text.sea_ranking_rp_hint}
+                                icon="shield"
+                            > %}{{ <season_standings entries={running.ranked} /> }}{% </section_card> %}
+                        {% endif %}
+                    </div>
+                {% else %}
+                    {% if now.next %}
+                        {% <callout text={now.next.text} title={now.next.title}> %}
+                        {% if seasons.may_manage %}
+                            <button class="btn btn-secondary btn-sm"
+                                    type="submit"
+                                    form="season-changes"
+                                    formaction="{{ seasons.address }}/{{ now.next.id }}/start"
+                                    data-confirms-label="{{ text.sea_btn_start }}"
+                                    data-confirms="{{ now.next.start_question }}">
+                                {{ <icon name="zap" size={15} /> }}{{ text.sea_btn_start_now }}
+                            </button>
+                        {% endif %}
+                        {% </callout> %}
+                    {% endif %}
+                    {% if now.recap %}
+                        {% set recap = now.recap %}
+                        {% <section_card> %}
+                        <div class="stack">
+                            {% <season_head head={recap.head}> %}{{ <button label={text.sea_btn_view_ranking} href={recap.board} size="sm" icon="list" /> }}
+                            {% if seasons.may_manage and not now.next %}
+                                {{ <button label={text.sea_recap_cta} href={new} variant="primary" size="sm" icon="plus" /> }}
+                            {% endif %}
+                            {% </season_head> %}
+                            {% if recap.podium %}
+                                {{ <season_standings entries={recap.podium} /> }}
+                            {% elif recap.podium is none %}
+                                <p class="season-quiet">{{ text.sea_load_error }}</p>
+                            {% else %}
+                                <p class="season-quiet">{{ text.sea_recap_empty }}</p>
+                            {% endif %}
+                            <h3>
+                                {{ <icon name="award" size={15} /> }}{{ text.sea_recap_rewards }}
+                            </h3>
+                            {% if seasons.may_manage %}
+                                {{ <season_prizes
+                                    prizes={recap.prizes}
+                                    text={text}
+                                    retries={seasons.address ~ "/" ~ recap.head.id ~ "/retry" ~ seasons.asked}
+                                /> }}
+                            {% else %}
+                                {{ <season_prizes prizes={recap.prizes} text={text} /> }}
+                            {% endif %}
+                        </div>
+                        {% </section_card> %}
+                    {% else %}
+                        {% <section_card flush={true}> %}{% <empty_state title={text.sea_no_active_title} description={text.sea_empty_desc} icon="flag"> %}
+                        {% if seasons.may_manage and not now.next %}
+                            <div hx-boost="true">{{ <button label={text.sea_empty_cta} href={new} variant="primary" icon="plus" size="sm" /> }}</div>
+                        {% endif %}
+                        {% </empty_state> %}{% </section_card> %}
+                    {% endif %}
+                {% endif %}
+            {% elif content.all.seasons %}
+                {% set all = content.all %}
+                {% if all.comparison %}
+                    {% <section_card title={text.sea_stats_heading} description={text.sea_stats_desc} icon="bar-chart-2"> %}
+                    <div class="stack">
+                        <p class="season-quiet">{{ text.sea_stats_last_hint }}</p>
+                        <div hx-boost="true">{{ <metric_tabs label={text.sea_stats_tabs_label} metrics={all.comparison.metrics} /> }}</div>
+                        {{ <series_chart chart={all.comparison.chart} /> }}
+                    </div>
+                    {% </section_card> %}
+                {% endif %}
+                <ul class="seasons">
+                    {% for season in all.seasons %}
+                        <li>
+                            {% <season_head head={season.head}> %}
+                            {% if season.is_active %}
+                                {{ <button label={text.sea_btn_view_current} href={seasons.address} size="sm" icon="trophy" /> }}
+                            {% elif not season.is_upcoming %}
+                                {{ <button label={text.sea_btn_view_ranking} href={season.board} size="sm" icon="list" /> }}
+                            {% elif seasons.may_manage %}
+                                <button class="btn btn-secondary btn-sm"
+                                        type="submit"
+                                        form="season-changes"
+                                        formaction="{{ seasons.address }}/{{ season.head.id }}/start"
+                                        data-confirms-label="{{ text.sea_btn_start }}"
+                                        data-confirms="{{ season.start_question }}"
+                                        {% if not all.may_start %}disabled title="{{ text.sea_start_blocked }}"{% endif %}>
+                                    {{ <icon name="zap" size={15} /> }}{{ text.sea_btn_start }}
+                                </button>
+                                {{ <button
+                                    label={text.sea_btn_edit}
+                                    href={seasons.address ~ "?tab=all&edit=" ~ season.head.id}
+                                    variant="ghost"
+                                    size="sm"
+                                    icon="edit-3"
+                                    icon_only={true}
+                                /> }}
+                                <button class="btn btn-ghost btn-sm btn-icon"
+                                        type="submit"
+                                        form="season-changes"
+                                        formaction="{{ seasons.address }}/{{ season.head.id }}/delete{{ seasons.asked }}"
+                                        data-confirms-tone="danger"
+                                        data-confirms-label="{{ text.sea_btn_delete }}"
+                                        data-confirms="{{ season.delete_question }}"
+                                        aria-label="{{ text.sea_btn_delete }}"
+                                        title="{{ text.sea_btn_delete }}">
+                                    {{ <icon name="trash-2" size={15} /> }}
+                                </button>
+                            {% endif %}
+                            {% </season_head> %}
+                            {% if season.participants %}
+                                <p class="season-quiet">
+                                    {{ <icon name="users" size={13} /> }}{{ season.participants }}
+                                </p>
+                            {% endif %}
+                            {% if seasons.may_manage %}
+                                {{ <season_prizes
+                                    prizes={season.prizes}
+                                    text={text}
+                                    retries={seasons.address ~ "/" ~ season.head.id ~ "/retry" ~ seasons.asked}
+                                /> }}
+                            {% else %}
+                                {{ <season_prizes prizes={season.prizes} text={text} /> }}
+                            {% endif %}
+                        </li>
+                    {% endfor %}
+                </ul>
+            {% else %}
+                {% <section_card flush={true}> %}{% <empty_state title={text.sea_empty_title} description={text.sea_empty_desc} icon="flag"> %}
+                {% if seasons.may_manage %}
+                    <div hx-boost="true">{{ <button label={text.sea_empty_cta} href={new} variant="primary" icon="plus" size="sm" /> }}</div>
+                {% endif %}
+                {% </empty_state> %}{% </section_card> %}
+            {% endif %}
+        </div>
+        <aside aria-label="{{ text.sea_status_title }}">
+            {% <section_card title={text.sea_status_title} icon="list"> %}
+            <dl class="season-facts">
+                {% for fact in content.facts %}
+                    <div>
+                        <dt>{{ fact.label }}</dt>
+                        <dd>
+                            {{ fact.value }}
+                        </dd>
+                    </div>
+                {% endfor %}
+            </dl>
+            {% </section_card> %}
+        </aside>
+    </div>
+{% endif %}
+{{ <action_form id="season-changes" address={seasons.address} disables="#seasons button:not([disabled])" asks_bot={true} hidden={true} /> }}
+</div>

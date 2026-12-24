@@ -8,4 +8,5 @@
 .network__servers b { overflow: hidden; font-weight: 500; text-overflow: ellipsis; white-space: nowrap; }
 .network__servers .badge { flex: none; }
 .network__servers .btn { flex: none; margin-left: auto; color: var(--error-color); }
+.network__failure { margin-bottom: 1rem; color: var(--error-color); font-size: 0.875rem; }
 .network__note { color: var(--on-surface-variant); font-size: 0.8125rem; }

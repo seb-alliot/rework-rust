@@ -1,11 +1,18 @@
-// The dialogs of the members tab of `pages/dashboard/staff/staff_management.html`:
+// The dialogs of the members tab of `pages/dashboard/staff/_staff_management_content.html`:
 // the member they are opened for, the grade their Discord roles give, the grades
-// of a pole, the clearances added.
-import { notices } from 'kotbo/notices';
-import { send } from 'kotbo/send';
+// of a pole, the clearances added. Also in the file of a member, for its tab of the staff.
+const PARTS = '#staff, #member-case';
+
+/** What names its member to each dialog. */
+const picks = new WeakMap();
+document.addEventListener('click', ({ target }) => {
+  const opener = target.closest('[data-opens]');
+  const dialog = opener && document.getElementById(opener.dataset.opens);
+  if (dialog) picks.get(dialog)?.(opener.closest('[data-member]'));
+});
 
 // Warned or blacklisted from their row or their file: the dialog names them.
-for (const dialog of document.querySelectorAll('#warn-member, #blacklist-member')) {
+function dressPreset(dialog) {
   const preset = dialog.querySelector('[data-preset]');
   const field = preset.nextElementSibling;
   const only = dialog.querySelector('[data-preset-only]');
@@ -29,18 +36,14 @@ for (const dialog of document.querySelectorAll('#warn-member, #blacklist-member'
     const avatar = holder.querySelector('.user__avatar')?.cloneNode(true);
     preset.querySelector('[data-preset-avatar]').replaceChildren(...(avatar ? [avatar] : []));
   };
-  document.addEventListener('click', ({ target }) => {
-    const opener = target.closest(`[data-opens="${dialog.id}"]`);
-    if (opener) pick(opener.closest('[data-member]'));
-  });
+  picks.set(dialog, pick);
   preset.querySelector('button').addEventListener('click', () => {
     pick(null);
     field.querySelector('input:not([type="hidden"])').focus();
   });
 }
 
-const adding = document.querySelector('#add-member form');
-if (adding) {
+function dressAdding(adding) {
   const grade = adding.elements.grade;
   const [usual, detected] = adding.querySelectorAll('#added-grade-usual span');
   const poles = [...adding.querySelectorAll('[data-other-poles] [data-pole]')];
@@ -69,26 +72,10 @@ if (adding) {
     usual.hidden = !!found;
     detected.hidden = !found;
   });
-  // Then in the other poles, one by one: each one gives the member their roles.
-  adding.addEventListener('kotbo:written', async (event) => {
-    event.preventDefault();
-    for (const button of adding.querySelectorAll('button')) button.disabled = true;
-    const address = `${adding.dataset.members}/${adding.elements.userId.value}/hierarchy-grade`;
-    try {
-      for (const pole of poles.filter(({ hidden }) => !hidden)) {
-        const chosen = pole.querySelector('select').value;
-        if (chosen) await send('POST', address, { hierarchyId: pole.dataset.pole, grade: chosen });
-      }
-    } catch ({ reason }) {
-      notices.error((typeof reason === 'string' && reason) || document.body.dataset.saveFailed);
-    }
-    location.reload();
-  });
 }
 
 // The grades of the pole picked, theirs first.
-const poles = document.querySelector('#member-poles form');
-if (poles) {
+function dressPoles(poles) {
   const { hierarchyId: pole, grade } = poles.elements;
   const grades = [...grade.options].filter(({ value }) => value);
   const follow = (isPicked) => {
@@ -104,7 +91,7 @@ if (poles) {
 }
 
 // A level added in a pole is written in the list, saved with the others.
-for (const adder of document.querySelectorAll('[data-adds-access]')) {
+function dressAccess(adder) {
   const [pole, level] = adder.querySelectorAll('select');
   const button = adder.querySelector('button');
   const follow = () => { button.disabled = !pole.value || !level.value; };
@@ -124,3 +111,12 @@ for (const adder of document.querySelectorAll('[data-adds-access]')) {
     follow();
   });
 }
+
+function dress(part) {
+  part.querySelectorAll('#warn-member, #blacklist-member').forEach(dressPreset);
+  part.querySelectorAll('#add-member form').forEach(dressAdding);
+  part.querySelectorAll('#member-poles form').forEach(dressPoles);
+  part.querySelectorAll('[data-adds-access]').forEach(dressAccess);
+}
+dress(document);
+document.addEventListener('kotbo:added', ({ target }) => target.matches(PARTS) && dress(target));

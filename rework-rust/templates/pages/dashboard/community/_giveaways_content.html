@@ -1,0 +1,90 @@
+{# `giveaways`: a `GiveawaysPage` of `pages/dashboard/community/giveaways/mod.rs`. What
+   the tabs and the forms change: alone when htmx asks. #}
+<div id="giveaways"
+     data-page-part
+     hx-target="this"
+     hx-swap="outerHTML show:none">
+    {% set text = giveaways.text %}{% set address = giveaways.address %}{% set shown = giveaways.shown %}
+    {{ <page_header title={text.giv_page_title} description={text.giv_page_desc} /> }}
+    {% if giveaways.is_off %}
+        {{ <module_off title={text.mp_module_off_title} action={text.nav_modules} modules={giveaways.modules} /> }}
+    {% else %}
+        <div class="stack giveaways">
+            <div id="giveaway-known"
+                 data-known="{{ giveaways.known | json_encode }}"
+                 data-said="{{ giveaways.said | json_encode }}"
+                 hidden></div>
+            {% if giveaways.may_manage %}<div data-feedback="giveaway-form giveaway-deeds" hidden></div>{% endif %}
+            {% if giveaways.tabs %}<div hx-boost="true">{{ <page_tabs label={text.giv_page_title} tabs={giveaways.tabs} /> }}</div>{% endif %}
+            {% if shown.kind == "templates" %}
+                <div class="giveaways__head">
+                    <div>
+                        <p class="giveaways__title">{{ text.giv_tpl_title }}</p>
+                        <p class="field__hint">{{ text.giv_tpl_desc }}</p>
+                        <p class="field__hint">{{ text.giv_tpl_vs_config_hint }}</p>
+                    </div>
+                    <button class="btn btn-primary" type="button" data-new-template>
+                        {{ <icon name="plus" size={14} /> }}{{ text.giv_tpl_btn_new }}
+                    </button>
+                </div>
+                {% if shown.content %}
+                    <ul class="giveaway-rows">
+                        {% for row in shown.content %}{{ <giveaway_template_row row={row} address={address} text={text} /> }}{% endfor %}
+                    </ul>
+                {% else %}
+                    <div class="giveaways__none">
+                        {{ <empty_state title={text.giv_tpl_empty} icon="copy" /> }}
+                        <button class="btn btn-secondary btn-sm" type="button" data-new-template>
+                            {{ <icon name="plus" size={14} /> }}{{ text.giv_tpl_btn_new }}
+                        </button>
+                    </div>
+                {% endif %}
+            {% elif shown.kind == "settings" %}
+                {{ <giveaway_settings known={giveaways.known} settings={shown.content} address={address} choices={giveaways.choices} emojis={giveaways.emojis} text={text} /> }}
+            {% else %}
+                <div class="giveaways__head">
+                    <h2 class="giveaways__title">{{ shown.content.title }}</h2>
+                    {% if giveaways.may_manage %}
+                        <button class="btn btn-primary" type="button" data-launches>
+                            {{ <icon name="plus" size={14} /> }}{{ text.giv_btn_create }}
+                        </button>
+                    {% endif %}
+                </div>
+                {% if shown.content.cards %}
+                    <div class="giveaway-cards">
+                        {% for card in shown.content.cards %}
+                            {{ <giveaway_card card={card} address={address} may_manage={giveaways.may_manage} text={text} /> }}
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <div class="giveaways__none">
+                        {{ <empty_state title={text.giv_empty_text} icon="sparkles" /> }}
+                        {% if giveaways.may_manage %}
+                            <button class="btn btn-secondary btn-sm" type="button" data-launches>
+                                {{ <icon name="plus" size={14} /> }}{{ text.giv_empty_btn }}
+                            </button>
+                        {% endif %}
+                    </div>
+                {% endif %}
+                <p class="giveaways__public">
+                    {{ <icon name="globe" size={14} /> }}<span>{{ text.giv_public_line }}</span>
+                    <span id="giveaways-public" hidden>{{ giveaways.public_address }}</span>
+                    <a class="btn btn-ghost btn-sm"
+                       href="{{ giveaways.public_address }}"
+                       target="_blank"
+                       rel="noopener">{{ text.giv_public_page_view }}{{ <icon name="external-link" size={14} /> }}</a>
+                    <button class="btn btn-ghost btn-sm"
+                            type="button"
+                            data-copies="giveaways-public"
+                            data-copied="{{ text.giv_public_page_copied }}">
+                        {{ <icon name="copy" size={14} /> }}{{ text.giv_public_page_copy }}
+                    </button>
+                </p>
+            {% endif %}
+            {% if giveaways.may_manage and shown.kind != "settings" %}
+                {{ <giveaway_form known={giveaways.known} address={address} choices={giveaways.choices} emojis={giveaways.emojis} text={text} /> }}
+                {{ <action_form id="giveaway-deeds" address={address ~ "/contests"} only_htmx={true} asks_bot={true} hidden={true} /> }}
+            {% endif %}
+        </div>
+    {% endif %}
+</div>

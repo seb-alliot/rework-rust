@@ -2,23 +2,25 @@
 //! the bot. Each opens their sheet, `member_sheet/`.
 use chrono_tz::Tz;
 use runique::prelude::serde_json;
-use runique::{axum::extract::rejection::QueryRejection, prelude::*};
+use runique::{http::request::Request as Page, prelude::*};
 
 use crate::common::response::Failure;
-use crate::guild::members::progression_export;
+use crate::guild::members::{progression_export, search};
 use crate::pages::dashboard::{
     layout::page_frame,
     shared::{
         csv_file::CsvFile,
         form_choices::{Select, SelectOption},
-        member_visit::Visit,
+        htmx_forms::is_from_htmx,
+        member_visit::{Visit, render_page},
         page_links::link_to,
-        route_answers::read_answer,
+        route_answers::{query_in, read_answer},
         translated_texts::{Texts, ago, day, number, text, text_with, texts},
     },
 };
 
 const TEMPLATE: &str = "pages/dashboard/moderation/member_list.html";
+const PART: &str = "pages/dashboard/moderation/_member_list_content.html";
 const PATH: &str = "/members";
 const PAGE_SIZES: [u32; 3] = [12, 24, 48];
 const PAGE_SIZE: u32 = 24;
@@ -118,7 +120,7 @@ struct Search {
     page: u32,
 }
 
-/// `/members/search`, as the bot answers it.
+/// `/members/search`, as `guild::members::search` answers it.
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 struct Answer {
@@ -149,9 +151,10 @@ struct Member {
 struct MembersPage {
     query: String,
     selects: Vec<Select>,
-    /// The address without any filter, when there is one.
-    reset: Option<String>,
-    /// `None` when the bot doesn't answer.
+    /// The page without any filter.
+    address: String,
+    is_filtered: bool,
+    /// `None` when nothing answers.
     found: Option<Found>,
     export: Export,
     text: Texts,
@@ -196,15 +199,16 @@ struct ExportItem {
 
 pub async fn members(
     Extension(engine): Extension<AEngine>,
-    asked: Result<Query<Asked>, QueryRejection>,
     visit: Visit,
+    request: Page,
 ) -> Result<Response, Failure> {
-    let Query(asked) = asked.unwrap_or_default();
-    let search = Search::checked(asked);
-    let path = search.bot_path();
+    let search = Search::checked(request.query().unwrap_or_default());
+    let path = search.route();
     let (shell, answer, zone) = tokio::join!(
         page_frame::load(&engine, &visit.member, PATH),
-        visit.ask_bot::<Answer>(&path),
+        read_answer::<Answer>(async {
+            search::read(visit.engine(), visit.member.clone(), query_in(&path)?).await
+        }),
         visit.timezone(&engine),
     );
     let (Some((shell, _)), zone) = (shell?, zone?) else {
@@ -213,7 +217,8 @@ pub async fn members(
     let id = visit.guild_id();
     let page = MembersPage {
         selects: search.selects(),
-        reset: (!search.is_plain()).then(|| link_to(id, PATH)),
+        address: link_to(id, PATH),
+        is_filtered: !search.is_plain(),
         found: answer.map(|answer| Found::of(answer, &search, id, &zone)),
         export: Export {
             label: text("an_export_button"),
@@ -233,7 +238,18 @@ pub async fn members(
         query: search.text,
         text: texts(TEXTS),
     };
-    Ok(visit.show(TEMPLATE, &shell, "members", &page).await)
+    let template = if is_from_htmx(&request.headers) {
+        PART
+    } else {
+        TEMPLATE
+    };
+    Ok(render_page(
+        request,
+        template,
+        Some(&shell),
+        "members",
+        &page,
+    ))
 }
 
 /// `/members/progression.csv`: the level, coins and quests of every member.
@@ -317,7 +333,8 @@ impl Search {
             .all(|(filter, picked)| filter.values[0].0 == *picked)
     }
 
-    fn bot_path(&self) -> String {
+    /// Where our own route looks for them.
+    fn route(&self) -> String {
         format!(
             "/members/search?q={}&limit={}&page={}&sortBy={}&sortOrder={}&botFilter={}&serverStatus={}",
             urlencoding::encode(&self.text),

@@ -1,4 +1,5 @@
-// What the bot sees of the server: the template it would lay out, and what is there.
+// What the bot sees of the server: the template it would lay out, and what is there. And
+// the forms sent to it.
 import { defaultMapping, isSameMapping } from 'kotbo/onboarding-mapping';
 import { setup, tell, wizard } from 'kotbo/onboarding-wizard';
 
@@ -12,6 +13,32 @@ export async function read(path) {
     throw Object.assign(new Error(`GET ${path}: ${response.status}`), { status: response.status, reason: answer?.error });
   }
   return answer;
+}
+
+/** Has htmx send `form`, one the server drew. Throws as `send` does: what is refused is
+ * told by who asked, not by `swapped_forms.js`. */
+export function sendForm(form) {
+  return new Promise((resolve, reject) => {
+    const listening = new AbortController();
+    const on = (type, act) => form.addEventListener(type, act, { signal: listening.signal });
+    for (const type of ['htmx:responseError', 'htmx:sendError']) on(type, (event) => event.stopPropagation());
+    on('htmx:afterRequest', ({ detail: { successful, xhr } }) => {
+      // `htmx:sendError` comes after it.
+      setTimeout(() => listening.abort());
+      const answer = answerOf(xhr);
+      if (successful) resolve(answer);
+      else reject(Object.assign(new Error(`${form.getAttribute('hx-post')}: ${xhr.status}`), { status: xhr.status, reason: answer?.error }));
+    });
+    form.requestSubmit();
+  });
+}
+
+function answerOf({ responseText }) {
+  try {
+    return JSON.parse(responseText);
+  } catch {
+    return null;
+  }
 }
 
 let template = null;

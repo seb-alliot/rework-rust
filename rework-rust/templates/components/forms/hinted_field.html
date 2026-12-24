@@ -1,0 +1,6 @@
+{# A field of a Runique form with the label and the hint of the page around it.
+   `id`: the one Runique gives its control, `id_<form>-<field>`; the form links
+   the hint with `aria-describedby`. #}
+{% component hinted_field(id: string, label: string, hint: string = "") %}
+{% <field id={id} label={label} hint={hint}> %}<div class="bare-fields">{{ body }}</div>{% </field> %}
+{% endcomponent hinted_field %}

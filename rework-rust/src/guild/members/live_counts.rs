@@ -1,6 +1,7 @@
 //! `GET /api/dashboard/guilds/{guild_id}/members/live-counts`: how many
 //! members are there at this moment, and how. The bot keeps who is online, in
 //! voice and a bot in Redis; Discord gives the size of the server.
+use runique::prelude::serde_json::{Value, json};
 use runique::{prelude::*, utils::aliases::ADb};
 
 use crate::{
@@ -23,6 +24,21 @@ pub struct LiveCounts {
     bots_count: i64,
 }
 
+impl LiveCounts {
+    /// Under the names the statistics give them.
+    pub(in crate::guild) fn shown(&self) -> Value {
+        json!({
+            "totalMembers": self.total_members,
+            "onlineMembers": self.online_now,
+            "idleMembers": self.idle_now,
+            "dndMembers": self.dnd_now,
+            "voiceConnected": self.voice_now,
+            "botsCount": self.bots_count,
+            "humansCount": self.total_members - self.bots_count,
+        })
+    }
+}
+
 pub async fn read(
     Extension(engine): Extension<AEngine>,
     member: InGuild,
@@ -33,7 +49,10 @@ pub async fn read(
 }
 
 /// All zero on a server the bot isn't in.
-async fn counted(engine: &AEngine, guild_id: &str) -> Result<LiveCounts, DbErr> {
+pub(in crate::guild) async fn counted(
+    engine: &AEngine,
+    guild_id: &str,
+) -> Result<LiveCounts, DbErr> {
     let (server, live) = tokio::join!(
         server::server(guild_id),
         member_directory::live(engine, guild_id),

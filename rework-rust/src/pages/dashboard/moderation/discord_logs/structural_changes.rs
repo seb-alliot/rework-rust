@@ -2,22 +2,27 @@
 //! and after.
 use chrono::{NaiveDate, NaiveTime, SecondsFormat};
 use chrono_tz::Tz;
-use runique::prelude::serde_json::Value;
-use runique::prelude::*;
+use runique::{
+    http::request::Request as Page,
+    prelude::{serde_json::Value, *},
+};
 
 use super::{Tab, text_comparison::Comparison};
-use crate::guild::discord_logs::structural_changes;
 use crate::pages::dashboard::shared::{
-    form_choices::{self, Choice, SelectOption, keeping},
+    form_choices::{self, SelectOption, keeping},
     member_visit::Visit,
     page_links::link_to,
     route_answers::{query_in, read_answer},
     translated_texts::{day, number, text, text_with},
 };
+use crate::{
+    common::{db::now, response::Failure},
+    entities::audit_logger_config,
+    formulaires::discord_logs::ChangeRecording,
+    guild::discord_logs::structural_changes,
+};
 
 const BY_PAGE: i64 = 25;
-/// The most days the bot keeps the changes (`auditDiffService.ts`).
-const LONGEST_RETENTION: u32 = 3650;
 
 /// The kinds of changes: their label, their icon and their color.
 const KINDS: [(&str, &str, &str, &str); 5] = [
@@ -111,24 +116,6 @@ struct Executor {
     count: i64,
 }
 
-#[derive(Deserialize)]
-struct ConfigAnswer {
-    config: Config,
-}
-
-#[derive(Deserialize)]
-#[serde(rename_all = "camelCase")]
-struct Config {
-    enabled: bool,
-    retention_days: u32,
-    capture_messages: bool,
-    capture_members: bool,
-    capture_roles: bool,
-    capture_channels: bool,
-    ignored_channel_ids: Vec<String>,
-    ignored_user_ids: Vec<String>,
-}
-
 #[derive(Serialize)]
 pub struct StructuralChanges {
     is_paused: bool,
@@ -144,21 +131,11 @@ pub struct StructuralChanges {
 
 #[derive(Serialize)]
 struct Settings {
-    is_on: bool,
-    captures: Vec<Capture>,
-    days: u32,
-    most_days: u32,
-    channels: Vec<Choice>,
-    ignored_channels: Vec<String>,
-    /// One by line.
-    ignored_members: String,
-}
-
-#[derive(Serialize)]
-struct Capture {
-    name: &'static str,
-    label: String,
-    is_on: bool,
+    form: ChangeRecording,
+    /// The page as it is filtered, which the answer shows again.
+    action: String,
+    /// Refused, it stays open.
+    is_open: bool,
 }
 
 #[derive(Serialize)]
@@ -168,8 +145,9 @@ struct Filters {
     executors: Vec<SelectOption>,
     from: String,
     to: String,
-    /// The address without any filter, when there is one.
-    reset: Option<String>,
+    /// The page without any filter.
+    address: String,
+    is_filtered: bool,
 }
 
 #[derive(Serialize)]
@@ -202,34 +180,50 @@ struct Item {
 }
 
 impl StructuralChanges {
-    pub async fn ask(visit: &Visit, asked: Asked, zone: &Tz, may_manage: bool) -> Option<Self> {
+    /// `sent`: the settings, when they were refused.
+    pub async fn ask(
+        visit: &Visit,
+        request: &Page,
+        zone: &Tz,
+        may_manage: bool,
+        sent: Option<ChangeRecording>,
+    ) -> Result<Option<Self>, Failure> {
+        let asked: Asked = request.query().unwrap_or_default();
         let page = asked.page.parse::<i64>().unwrap_or(1).max(1);
         let search = asked.search(page, zone);
-        let (found, config, executors, channels) = tokio::join!(
+        let (found, saved, executors) = tokio::join!(
             read_answer::<Found>(async {
                 structural_changes::read(visit.engine(), visit.member.clone(), query_in(&search)?)
                     .await
             }),
-            read_answer::<ConfigAnswer>(structural_changes::read_settings(
-                visit.engine(),
-                visit.member.clone()
-            )),
+            saved_settings(request, visit.guild_id()),
             read_answer::<Executors>(structural_changes::read_authors(
                 visit.engine(),
                 visit.member.clone()
             )),
-            form_choices::writable_channels(visit),
         );
-        let Found { events, total } = found?;
-        let config = config.map(|answer| answer.config);
+        let saved = saved?;
+        let Some(Found { events, total }) = found else {
+            return Ok(None);
+        };
         let guild_id = visit.guild_id();
         let pages = (total + BY_PAGE - 1).div_euclid(BY_PAGE).max(1);
         let page_at = |page: i64| asked.address(guild_id, page);
-        Some(Self {
-            is_paused: config.as_ref().is_some_and(|config| !config.enabled),
-            settings: config
-                .filter(|_| may_manage)
-                .map(|config| Settings::of(config, channels.unwrap_or_default())),
+        let settings = if may_manage {
+            Some(Settings {
+                action: page_at(page),
+                is_open: sent.is_some(),
+                form: match sent {
+                    Some(form) => form,
+                    None => settings_form(request, visit, &saved).await,
+                },
+            })
+        } else {
+            None
+        };
+        Ok(Some(Self {
+            is_paused: !saved.enabled,
+            settings,
             total: text_with("audit_total_events", &[("n", &number(total))]),
             events: events
                 .into_iter()
@@ -246,8 +240,61 @@ impl StructuralChanges {
                 executors.map_or_else(Vec::new, |answer| answer.executors),
                 guild_id,
             ),
-        })
+        }))
     }
+}
+
+/// The settings the member sent.
+pub async fn sent_settings(request: &Page, visit: &Visit) -> Result<ChangeRecording, DbErr> {
+    let saved = saved_settings(request, visit.guild_id()).await?;
+    Ok(settings_form(request, visit, &saved).await)
+}
+
+/// What is kept; without a row, what the bot does then.
+async fn saved_settings(
+    request: &Page,
+    guild_id: &str,
+) -> Result<audit_logger_config::Model, DbErr> {
+    let saved = audit_logger_config::Entity::find_by_id(guild_id)
+        .one(request.db())
+        .await?;
+    Ok(saved.unwrap_or_else(|| audit_logger_config::Model {
+        guild_id: guild_id.to_string(),
+        enabled: false,
+        retention_days: 90,
+        capture_messages: true,
+        capture_members: true,
+        capture_roles: true,
+        capture_channels: true,
+        ignored_channel_ids: None,
+        ignored_user_ids: None,
+        created_at: now(),
+        updated_at: now(),
+    }))
+}
+
+/// The settings as they were sent, or else as they were last saved.
+async fn settings_form(
+    request: &Page,
+    visit: &Visit,
+    saved: &audit_logger_config::Model,
+) -> ChangeRecording {
+    let mut form = ChangeRecording::from_model(request, ChangeRecording::NAME, saved);
+    let channels = saved.ignored_channel_ids.clone().unwrap_or_default();
+    let kept: Vec<_> = channels.iter().cloned().map(Some).collect();
+    let known = form_choices::writable_channels(visit).await;
+    let known = keeping(
+        known.unwrap_or_default(),
+        &kept.iter().collect::<Vec<_>>(),
+        "#",
+    );
+    form.offer(known.into_iter().map(|c| (c.id, c.name)).collect());
+    if !form.is_submitted() {
+        let members = saved.ignored_user_ids.clone().unwrap_or_default();
+        form.add_value(ChangeRecording::IGNORED_CHANNELS, &channels.join(","));
+        form.add_value(ChangeRecording::IGNORED_MEMBERS, &members.join("\n"));
+    }
+    form
 }
 
 impl Asked {
@@ -327,52 +374,11 @@ impl Filters {
             ))
             .chain(known)
             .collect(),
-            reset: is_filtered.then(|| link_to(guild_id, Tab::Changes.path())),
+            address: link_to(guild_id, Tab::Changes.path()),
+            is_filtered,
             query: asked.q,
             from: asked.from,
             to: asked.to,
-        }
-    }
-}
-
-impl Settings {
-    fn of(config: Config, channels: Vec<Choice>) -> Self {
-        let capture = |name, label, is_on| Capture {
-            name,
-            label: text(label),
-            is_on,
-        };
-        let saved: Vec<_> = config
-            .ignored_channel_ids
-            .iter()
-            .cloned()
-            .map(Some)
-            .collect();
-        Self {
-            is_on: config.enabled,
-            captures: vec![
-                capture(
-                    "captureMessages",
-                    "audit_capture_messages",
-                    config.capture_messages,
-                ),
-                capture(
-                    "captureMembers",
-                    "audit_capture_members",
-                    config.capture_members,
-                ),
-                capture("captureRoles", "audit_capture_roles", config.capture_roles),
-                capture(
-                    "captureChannels",
-                    "audit_capture_channels",
-                    config.capture_channels,
-                ),
-            ],
-            days: config.retention_days,
-            most_days: LONGEST_RETENTION,
-            channels: keeping(channels, &saved.iter().collect::<Vec<_>>(), "#"),
-            ignored_channels: config.ignored_channel_ids,
-            ignored_members: config.ignored_user_ids.join("\n"),
         }
     }
 }

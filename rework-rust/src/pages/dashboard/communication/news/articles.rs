@@ -14,7 +14,6 @@ pub struct Articles {
     rows: Vec<Row>,
     may_edit: bool,
     delete_question: String,
-    deleted: String,
 }
 
 #[derive(Serialize)]
@@ -30,13 +29,13 @@ struct Row {
     published: bool,
     /// What the search reads, in small letters: the title, the summary, the author.
     words: String,
+    id: String,
     edit: String,
-    delete: String,
 }
 
 impl Articles {
-    /// `here`: the list; `api`: where the articles are written.
-    pub fn of(articles: &[Article], may_edit: bool, here: &str, api: &str, zone: &Tz) -> Self {
+    /// `here`: the list.
+    pub fn of(articles: &[Article], may_edit: bool, here: &str, zone: &Tz) -> Self {
         let row = |article: &Article| {
             let summary = filled(&article.summary);
             let words = [
@@ -60,14 +59,13 @@ impl Articles {
                 words: words.join("\n").to_lowercase(),
                 summary,
                 edit: format!("{here}{}", query_of(&[("edit", &article.id)])),
-                delete: format!("DELETE {api}/{}", article.id),
+                id: article.id.clone(),
             }
         };
         Self {
             rows: articles.iter().map(row).collect(),
             may_edit,
             delete_question: text("news_confirm_delete_article"),
-            deleted: text("news_toast_article_deleted"),
         }
     }
 }

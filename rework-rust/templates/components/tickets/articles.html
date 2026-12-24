@@ -1,0 +1,193 @@
+{# The articles of the support: the staff posts them, and the bot offers them to who is
+   about to open a ticket. Laid out as the prepared answers of `macros.html`, whose
+   `tk-…` classes they take. `articles`: `list_address`, which answers with
+   `ticket_article_list` for a `q` and a `category`; `new_address`, with
+   `ticket_article_editor`; `query`, `category`, `categories`, and what the list takes.
+   The page holds an `asked_dialog`. `token`: what `set token` captured of the csrf tag. #}
+{% component ticket_articles(articles, text, token = "") %}
+<div class="stack">
+    <form class="tk-toolbar"
+          id="article-search"
+          method="get"
+          role="search"
+          hx-get="{{ articles.list_address }}"
+          hx-trigger="input changed delay:300ms from:find input, change from:find select, submit"
+          hx-target="#ticket-articles"
+          hx-swap="outerHTML show:none"
+          hx-sync="this:replace"
+          data-article-search>
+        <label class="tk-search">
+            <span class="sr-only">{{ text.kbl_search_aria }}</span>
+            {{ <icon name="search" size={15} /> }}
+            <input class="input"
+                   type="search"
+                   name="q"
+                   value="{{ articles.query }}"
+                   placeholder="{{ text.kbl_search_ph }}"
+                   autocomplete="off"
+                   aria-keyshortcuts="/">
+            <button class="tk-search__clear" type="button" aria-label="{{ text.tkm2_clear }}" data-clears {% if not articles.query %}hidden{% endif %}>{{ <icon name="x" size={12} /> }}</button>
+            <kbd class="tk-search__key" aria-hidden="true" {% if articles.query %}hidden{% endif %}>Ctrl F</kbd>
+        </label>
+        {% if articles.categories %}
+            <select class="input tk-toolbar__select" name="category" aria-label="{{ text.tmac_category }}">
+                <option value="">{{ text.tkm2_cat_all }}</option>
+                {% for category in articles.categories %}
+                    <option value="{{ category }}" {% if category == articles.category %}selected{% endif %}>{{ category }}</option>
+                {% endfor %}
+            </select>
+        {% endif %}
+        <button class="btn btn-primary btn-md" type="button" hx-get="{{ articles.new_address }}" hx-target="#asked-dialog" hx-swap="innerHTML">{{ <icon name="plus" size={15} /> }}{{ text.kbl_new }}</button>
+    </form>
+    {{ <ticket_article_list articles={articles} text={text} token={token} /> }}
+</div>
+{% endcomponent ticket_articles %}
+{# `articles`: `has_any`, whether the server has one; `none_found`, `tkm2_no_result`
+   filled; `new_address`; `cards`, a list of `{id, address, edit_address, title, category,
+   content, chips, uses, bar, enabled, switch_label, deletion}`, `uses` being `kbl_stats`
+   filled, `bar` its part, on 100, of the most useful one, and `deletion`
+   `kbl_delete_desc` filled. The writes answer with this list, searched the same way. #}
+{% component ticket_article_list(articles, text, token = "") %}
+<div id="ticket-articles"
+     hx-target="this"
+     hx-swap="outerHTML show:none"
+     hx-include="#article-search [name=q], #article-search [name=category]"
+     data-page-part>
+    <form id="article-writes" hidden method="post">{{ token }}</form>
+    {% if not articles.has_any %}
+        {% <empty_state title={text.kbl_empty_title} description={text.kbl_empty_desc} icon="file-text"> %}
+        <button class="btn btn-secondary btn-sm" type="button" hx-get="{{ articles.new_address }}" hx-target="#asked-dialog" hx-swap="innerHTML">{{ text.kbl_new }}</button>
+        {% </empty_state> %}
+    {% elif not articles.cards %}
+        {% <empty_state title={articles.none_found} description={text.tkm2_no_result_desc} icon="search"> %}
+        <button class="btn btn-secondary btn-sm" type="button" data-resets-articles>{{ <icon name="x" size={15} /> }}{{ text.tkm2_reset }}</button>
+        {% </empty_state> %}
+    {% else %}
+        <div class="tk-macros">
+            {% for card in articles.cards %}{{ <ticket_article_card card={card} text={text} /> }}{% endfor %}
+        </div>
+    {% endif %}
+</div>
+{% endcomponent ticket_article_list %}
+{% component ticket_article_card(card, text) %}
+<article class="tk-macro{% if not card.enabled %} is-off{% endif %}">
+    <div class="tk-macro__top">
+        <span class="tk-macro__emoji" aria-hidden="true">{{ <icon name="file-text" size={18} /> }}</span>
+        <div class="tk-macro__title">
+            <h4>{{ card.title }}</h4>
+            {% if card.category %}
+                <div class="tk-macro__chips"><span class="tk-chip ticket-article__category">{{ card.category }}</span></div>
+            {% endif %}
+        </div>
+        <button class="toggle"
+                type="submit"
+                role="switch"
+                form="article-writes"
+                name="enabled"
+                value="{{ not card.enabled }}"
+                formaction="{{ card.address }}/enabled"
+                hx-post="{{ card.address }}/enabled"
+                aria-checked="{{ card.enabled }}"
+                aria-label="{{ card.switch_label }}"></button>
+    </div>
+    <p class="tk-macro__content">{{ card.content }}</p>
+    {% if card.chips %}
+        <div class="tk-macro__actions">
+            {% for chip in card.chips %}<span>{{ chip }}</span>{% endfor %}
+        </div>
+    {% endif %}
+    <div class="tk-macro__foot">
+        <p class="tk-macro__uses">{{ card.uses }}</p>
+        <span class="tk-macro__bar" role="presentation"><span data-style="width: {{ card.bar }}%;"></span></span>
+        <div class="tk-macro__buttons">
+            <button class="btn btn-secondary btn-sm"
+                    type="button"
+                    hx-get="{{ card.edit_address }}"
+                    hx-target="#asked-dialog"
+                    hx-swap="innerHTML"
+                    data-edits-article>{{ <icon name="pencil" size={15} /> }}{{ text.common_edit }}</button>
+            <button class="btn btn-ghost btn-sm btn-icon"
+                    type="submit"
+                    form="article-writes"
+                    formaction="{{ card.address }}/copy"
+                    hx-post="{{ card.address }}/copy"
+                    title="{{ text.tkm2_duplicate }}"
+                    aria-label="{{ text.tkm2_duplicate }}">{{ <icon name="copy" size={15} /> }}</button>
+            <button class="btn btn-ghost btn-sm btn-icon tk-macro__delete"
+                    type="submit"
+                    form="article-writes"
+                    formaction="{{ card.address }}/delete"
+                    hx-post="{{ card.address }}/delete"
+                    data-confirms="{{ text.kbl_delete_title }}&#10;&#10;{{ card.deletion }}"
+                    data-confirms-label="{{ text.common_delete }}"
+                    data-confirms-tone="danger"
+                    title="{{ text.common_delete }}"
+                    aria-label="{{ text.common_delete }}">{{ <icon name="trash" size={15} /> }}</button>
+        </div>
+    </div>
+</article>
+{% endcomponent ticket_article_card %}
+{# An article written on the left, as Discord shows it on the right. `editor`:
+   `address`, which takes it and answers with `ticket_article_list`; `title` of the dialog;
+   `saved`, what to say then; `article`, `{title, category, content, keywords, types,
+   enabled}`, empty for a new one; `types`, those of the tickets, `{id, name}`; `longest`. #}
+{% component ticket_article_editor(editor, lang: string, text, token = "") %}
+{% set footer -%}
+    <button class="btn btn-ghost btn-md" type="button" data-closes>{{ text.common_cancel }}</button>
+    <button class="btn btn-primary btn-md" type="submit" form="article-editor">{{ text.common_save }}</button>
+{%- endset %}
+{% <modal id="article-dialog" title={editor.title} description={text.kbl_modal_subtitle} close_label={text.common_close} size="xl" footer={footer}> %}
+{% set article = editor.article %}
+<form class="tk-editor"
+      id="article-editor"
+      method="post"
+      action="{{ editor.address }}"
+      hx-post="{{ editor.address }}"
+      hx-target="#ticket-articles"
+      hx-swap="outerHTML show:none"
+      hx-include="#article-search [name=q]"
+      hx-disabled-elt="#article-dialog button[type=submit]"
+      data-saved="{{ editor.saved }}"
+      data-closes-saved
+      data-article-editor
+      data-required="{{ text.kbl_err_required }}">
+    {{ token }}
+    <div class="tk-editor__form">
+        <section class="stack" aria-labelledby="article-sec-content">
+            <h4 id="article-sec-content">{{ text.kbl_section_article }}</h4>
+            <div class="ticket-article__names">
+                {% <field id="article-title" label={text.kbl_f_title}> %}
+                <input class="input" id="article-title" name="title" required value="{{ article.title }}" placeholder="{{ text.kbl_f_title_ph }}">
+                {% </field> %}
+                {% <field id="article-category" label={text.kbl_f_category}> %}
+                <input class="input" id="article-category" name="article_category" value="{{ article.category }}" placeholder="{{ text.kbl_f_category_ph }}">
+                {% </field> %}
+            </div>
+            <div class="tk-editor__content">
+                <span class="tk-editor__count" data-count="{{ text.tkm2_count }}"></span>
+                {% <field id="article-content" label={text.kbl_f_content}> %}
+                <textarea class="input" id="article-content" name="content" rows="8" required data-longest="{{ editor.longest }}" data-too-long="{{ text.kbl_err_too_long }}" placeholder="{{ text.kbl_f_content_ph }}">{{ article.content }}</textarea>
+                {% </field> %}
+            </div>
+        </section>
+        <section class="stack" aria-labelledby="article-sec-when">
+            <h4 id="article-sec-when">{{ text.tkm2_section_when }}</h4>
+            {% <field id="article-keywords" label={text.kbl_f_keywords} hint={text.kbl_f_keywords_hint}> %}
+            <input class="input" id="article-keywords" name="keywords" value="{{ article.keywords }}" placeholder="{{ text.kbl_f_keywords_ph }}" aria-describedby="article-keywords-help">
+            {% </field> %}
+            {% <field id="article-types" label={text.tmac_types}> %}
+            {{ <multi_select id="article-types" name="types" options={editor.types} values={article.types} placeholder={text.tmac_types_ph} /> }}
+            {% </field> %}
+        </section>
+        <section class="stack" aria-labelledby="article-sec-options">
+            <h4 id="article-sec-options">{{ text.tkm2_section_options }}</h4>
+            {% <settings_row label={text.kbl_f_enabled}> %}{{ <toggle name="enabled" label={text.kbl_f_enabled} checked={article.enabled} /> }}{% </settings_row> %}
+        </section>
+    </div>
+    <aside class="tk-editor__aside" aria-label="{{ text.tkm2_preview }}">
+        <h4>{{ text.tkm2_preview }}</h4>
+        {{ <ticket_message_preview lang={lang} /> }}
+    </aside>
+</form>
+{% </modal> %}
+{% endcomponent ticket_article_editor %}

@@ -11,6 +11,7 @@ mod cell_review;
 mod customization;
 mod distress_signals;
 mod labels;
+mod lines;
 mod network_cases;
 mod new_case;
 mod profiles;
@@ -19,9 +20,13 @@ mod saved;
 mod settings;
 mod tabs;
 mod texts;
+mod writes;
 
 use chrono_tz::Tz;
 use runique::{axum::extract::rejection::QueryRejection, prelude::*};
+
+pub use lines::{entrusted_case, new_plan_task, new_resource, new_word};
+pub use writes::*;
 
 use crate::common::response::Failure;
 use crate::guild::wellbeing;
@@ -29,7 +34,7 @@ use crate::guild::wellbeing::alert_preview;
 use crate::guild::wellbeing::emergency_accesses;
 use crate::pages::dashboard::shared::route_answers::{read_answer, read_answer_or_why};
 use crate::pages::dashboard::{
-    layout::page_frame,
+    layout::page_frame::{self, Shell},
     shared::{
         form_choices,
         member_visit::Visit,
@@ -61,14 +66,19 @@ use tabs::{Tab, Waiting};
 const TEMPLATE: &str = "pages/dashboard/staff/wellbeing.html";
 const CASE: &str = "pages/dashboard/staff/wellbeing_case.html";
 const PROFILE: &str = "pages/dashboard/staff/wellbeing_profile.html";
+const LIST: &str = "pages/dashboard/staff/wellbeing_list.html";
+const SIGNALS: &str = "pages/dashboard/staff/wellbeing_signals.html";
 const BIN: &str = "pages/dashboard/staff/wellbeing_bin.html";
 const REVIEW: &str = "pages/dashboard/staff/wellbeing_review.html";
 const PATH: &str = "/wellbeing";
 const MODULE: &str = "wellbeing";
+/// What the templates call the page, and a part of it.
+const NAME: &str = "wellbeing";
+const PART: &str = "part";
 /// The bot's refusal of a session opened too long ago to read the cases.
 const SIGN_IN_AGAIN: &str = "WELLBEING_REAUTH";
 
-#[derive(Deserialize)]
+#[derive(Default, Deserialize)]
 pub struct Asked {
     /// A case to open on arrival.
     case: Option<String>,
@@ -77,7 +87,7 @@ pub struct Asked {
     /// The tab to arrive on.
     tab: Option<String>,
     /// A part of the page, for its script: `case` with `open`, `profile` with
-    /// `subject`, `bin`, or `review`.
+    /// `subject`, `bin`, `review`, `list` or `signals`.
     part: Option<String>,
     /// The case the script opens.
     open: Option<String>,
@@ -99,7 +109,10 @@ struct WellbeingPage {
 
 #[derive(Serialize)]
 struct Cell {
+    /// The server's routes, for what a script reads.
     api: String,
+    /// Where the page sends what it writes.
+    here: String,
     is_on: bool,
     may_configure: bool,
     is_director: bool,
@@ -174,6 +187,8 @@ struct CasePart {
 struct ProfilePart {
     /// `None` when the bot didn't answer.
     file: Option<PersonFile>,
+    /// Where what is written about them goes.
+    here: String,
     must_sign_in_again: bool,
     text: Texts,
 }
@@ -192,7 +207,24 @@ struct BinPart {
     /// The bot didn't answer.
     has_failed: bool,
     binned: Vec<Binned>,
-    api: String,
+    here: String,
+    text: Texts,
+}
+
+/// What `pages/dashboard/staff/wellbeing_list.html` shows: the lines read again
+/// once a case is added, or once the steps of the board changed.
+#[derive(Serialize)]
+struct ListPart {
+    list: CaseList,
+    people: Option<People>,
+    text: Texts,
+}
+
+/// What `pages/dashboard/staff/wellbeing_signals.html` shows.
+#[derive(Serialize)]
+struct SignalsPart {
+    waiting: Option<Signals>,
+    here: String,
     text: Texts,
 }
 
@@ -216,36 +248,43 @@ pub async fn wellbeing(
     asked: Result<Query<Asked>, QueryRejection>,
     visit: Visit,
 ) -> Result<Response, Failure> {
-    let asked = asked.map_or(
-        Asked {
-            case: None,
-            profile: None,
-            tab: None,
-            part: None,
-            open: None,
-            subject: None,
-        },
-        |Query(asked)| asked,
-    );
+    let asked = asked.map_or_else(|_| Asked::default(), |Query(asked)| asked);
     match (asked.part.as_deref(), asked.open.as_deref()) {
         (Some("case"), Some(id)) => return opened_case(&engine, visit, id).await,
         (Some("bin"), _) => return bin(&engine, visit).await,
         (Some("review"), _) => return review(visit).await,
+        (Some("list"), _) => return list(&engine, visit).await,
+        (Some("signals"), _) => {
+            let part = signals_of(&engine, &visit).await?;
+            return Ok(visit.show_part(SIGNALS, PART, &part).await);
+        }
         _ => {}
     }
     if let (Some("profile"), Some(subject)) = (asked.part.as_deref(), asked.subject.as_deref()) {
         return person_file(&engine, visit, subject).await;
     }
+    let Some((shell, page)) = page_of(&engine, &visit, &asked).await? else {
+        return Ok(StatusCode::NOT_FOUND.into_response());
+    };
+    Ok(visit.show(TEMPLATE, &shell, NAME, &page).await)
+}
+
+/// The page, with what surrounds it; `None` for a server that isn't there.
+async fn page_of(
+    engine: &AEngine,
+    visit: &Visit,
+    asked: &Asked,
+) -> Result<Option<(Shell, WellbeingPage)>, Failure> {
     let (shell, zone, status) = tokio::join!(
-        page_frame::load(&engine, &visit.member, PATH),
-        visit.timezone(&engine),
+        page_frame::load(engine, &visit.member, PATH),
+        visit.timezone(engine),
         read_answer_or_why::<Status>(wellbeing::status::read(
             visit.engine(),
             visit.member.clone()
         )),
     );
     let Some((shell, state)) = shell? else {
-        return Ok(StatusCode::NOT_FOUND.into_response());
+        return Ok(None);
     };
     let zone = zone?;
     let is_off = state.is_off(MODULE);
@@ -255,8 +294,8 @@ pub async fn wellbeing(
             .is_err_and(|refusal| refusal.status != StatusCode::FORBIDDEN);
     let cell = match status {
         Ok(status) if !is_off => {
-            let files = MemberFiles::of(&visit, &state);
-            Some(cell(&visit, &files, &zone, status, &asked).await)
+            let files = MemberFiles::of(visit, &state);
+            Some(cell(visit, &files, &zone, status, asked).await)
         }
         _ => None,
     };
@@ -267,7 +306,7 @@ pub async fn wellbeing(
         cell,
         text: texts(texts::TEXTS),
     };
-    Ok(visit.show(TEMPLATE, &shell, "wellbeing", &page).await)
+    Ok(Some((shell, page)))
 }
 
 async fn cell(
@@ -463,6 +502,7 @@ async fn cell(
     let custom = status.customization.as_ref().unwrap_or(&no_custom);
     Cell {
         api: format!("/api/dashboard/guilds/{}/wellbeing", visit.guild_id()),
+        here: link_to(visit.guild_id(), PATH),
         is_on: on,
         may_configure: status.can_configure,
         is_director: status.is_director,
@@ -535,7 +575,6 @@ async fn cell(
                     named: &named,
                     zone,
                     is_review_due: status.access_review_due,
-                    guild_id: visit.guild_id(),
                 },
             )
         }),
@@ -544,6 +583,7 @@ async fn cell(
                 custom,
                 team.as_ref().map_or(&[][..], |team| &team.members[..]),
                 viewer,
+                zone,
             )
         }),
         signals: signals
@@ -554,7 +594,7 @@ async fn cell(
             .and_then(|answer| Entrusted::of(answer.cases, custom)),
         custom: status
             .customization
-            .as_ref()
+            .clone()
             .filter(|_| in_cell)
             .map(|saved| {
                 OwnWords::of(
@@ -660,7 +700,7 @@ async fn opened_case(engine: &AEngine, visit: Visit, id: &str) -> Result<Respons
         must_sign_in_again,
         text: texts(texts::TEXTS),
     };
-    Ok(visit.show_part(CASE, "part", &part).await)
+    Ok(visit.show_part(CASE, PART, &part).await)
 }
 
 /// The file of notes the script opens, read from the bot which writes the
@@ -707,12 +747,14 @@ async fn person_file(engine: &AEngine, visit: Visit, subject: &str) -> Result<Re
         }
         _ => None,
     };
+    let here = link_to(visit.guild_id(), PATH);
     let part = ProfilePart {
         file,
+        here: format!("{here}/profiles/{}", urlencoding::encode(subject)),
         must_sign_in_again,
         text: texts(texts::TEXTS),
     };
-    Ok(visit.show_part(PROFILE, "part", &part).await)
+    Ok(visit.show_part(PROFILE, PART, &part).await)
 }
 
 /// Who a case may be given to: the cell, and the other cells of the network
@@ -744,21 +786,69 @@ async fn written_with(
 
 /// The cases the cell threw away, which it still puts back.
 async fn bin(engine: &AEngine, visit: Visit) -> Result<Response, Failure> {
+    let part = bin_of(engine, &visit).await?;
+    Ok(visit.show_part(BIN, PART, &part).await)
+}
+
+async fn bin_of(engine: &AEngine, visit: &Visit) -> Result<BinPart, Failure> {
     let (zone, binned) = tokio::join!(
         visit.timezone(engine),
         visit.ask_bot::<Cases>("/wellbeing/cases?trash=1"),
     );
     let zone = zone?;
     let viewer = visit.member.session.user_id.as_str();
-    let part = BinPart {
+    Ok(BinPart {
         has_failed: binned.is_none(),
         binned: binned.map_or_else(Vec::new, |answer| {
             case_list::bin(&answer.cases, viewer, &zone)
         }),
-        api: format!("/api/dashboard/guilds/{}/wellbeing", visit.guild_id()),
+        here: link_to(visit.guild_id(), PATH),
+        text: texts(texts::TEXTS),
+    })
+}
+
+/// The cases and the people as they are now, without opening any.
+async fn list(engine: &AEngine, visit: Visit) -> Result<Response, Failure> {
+    let (zone, status, cases, profiles) = tokio::join!(
+        visit.timezone(engine),
+        read_answer::<Status>(wellbeing::status::read(
+            visit.engine(),
+            visit.member.clone()
+        )),
+        visit.ask_bot::<Cases>("/wellbeing/cases"),
+        read_answer::<Profiles>(wellbeing::profiles::read(
+            visit.engine(),
+            visit.member.clone(),
+        )),
+    );
+    let zone = zone?;
+    let (Some(status), Some(Cases { cases })) = (status, cases) else {
+        return Ok(StatusCode::BAD_GATEWAY.into_response());
+    };
+    let no_custom = Customization::default();
+    let custom = status.customization.as_ref().unwrap_or(&no_custom);
+    let viewer = visit.member.session.user_id.as_str();
+    let part = ListPart {
+        list: CaseList::of(&cases, &status, custom, viewer, None),
+        people: profiles.map(|answer| People::of(&answer.profiles, &cases, custom, &zone, None)),
         text: texts(texts::TEXTS),
     };
-    Ok(visit.show_part(BIN, "part", &part).await)
+    Ok(visit.show_part(LIST, PART, &part).await)
+}
+
+/// The distress signals nobody looked at yet.
+async fn signals_of(engine: &AEngine, visit: &Visit) -> Result<SignalsPart, Failure> {
+    let zone = visit.timezone(engine).await?;
+    let signals = read_answer::<DistressSignals>(wellbeing::help::read_signals(
+        visit.engine(),
+        visit.member.clone(),
+    ))
+    .await;
+    Ok(SignalsPart {
+        waiting: signals.and_then(|answer| Signals::of(answer.signals, &zone)),
+        here: link_to(visit.guild_id(), PATH),
+        text: texts(texts::TEXTS),
+    })
 }
 
 /// The cell in figures, counted again each time its tab opens.
@@ -798,5 +888,5 @@ async fn review(visit: Visit) -> Result<Response, Failure> {
         review,
         text: texts(texts::TEXTS),
     };
-    Ok(visit.show_part(REVIEW, "part", &part).await)
+    Ok(visit.show_part(REVIEW, PART, &part).await)
 }

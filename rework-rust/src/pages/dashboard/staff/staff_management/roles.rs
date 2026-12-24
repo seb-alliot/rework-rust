@@ -6,6 +6,7 @@ use runique::prelude::*;
 use super::{
     Staff, Tab, address,
     organisation::{Grade, Organisation, Pole, PoleLook},
+    person::DEEDS,
 };
 use crate::pages::dashboard::shared::{
     form_choices::Choice,
@@ -101,7 +102,7 @@ pub struct Known<'a> {
     pub organisation: &'a Organisation,
     pub files: &'a MemberFiles<'a>,
     pub guild_id: &'a str,
-    pub server: String,
+    pub here: String,
     /// The server's roles, without their `@`.
     pub roles: Vec<Choice>,
     pub texts: Vec<Choice>,
@@ -247,7 +248,9 @@ impl PoleCard {
             MenuItem {
                 label: text("sm_title_delete_hierarchy"),
                 icon: "trash-2",
-                writes: format!("DELETE {}/hierarchies/{}", known.server, pole.id),
+                sends: format!("{}/poles/{}/delete", known.here, pole.id),
+                form: DEEDS,
+                tone: "danger",
                 confirms: asked(
                     &text("sm_confirm_delete_hierarchy_title"),
                     &text("sm_confirm_delete_hierarchy_desc"),
@@ -329,7 +332,9 @@ impl GradeRow {
             MenuItem {
                 label: text("sm_title_delete_role"),
                 icon: "trash-2",
-                writes: format!("DELETE {}/roles/{}", known.server, grade.id),
+                sends: format!("{}/grades/{}/delete", known.here, grade.id),
+                form: DEEDS,
+                tone: "danger",
                 confirms: asked(
                     &text_with("sm_confirm_delete_role_title", &[("name", &grade.name)]),
                     &text("sm_confirm_delete_role_desc"),

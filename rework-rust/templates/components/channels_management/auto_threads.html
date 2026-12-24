@@ -1,38 +1,78 @@
 {# `threads`: an `AutoThreads`. One set of rules is edited at a time. #}
-{% component auto_threads(threads, api: string, may_manage: bool, text) %}
+{% component auto_threads(threads, forms, unsaved: string, may_manage: bool, text) %}
 {% set edited = threads.edited %}
 {% set actions -%}
-    {% if may_manage %}{{ <button label={text.at_add_config} href={threads.new} size="sm" icon="plus" /> }}{% endif %}
+    {% if may_manage %}{{ <start_draft address={threads.new} label={text.at_add_config} size="sm" is_full={threads.is_full} text={text} /> }}{% endif %}
 {%- endset %}
+<div id="auto-threads" data-page-part>
 {% <section_card title={text.at_title} description={text.at_desc} icon="git-branch" actions={actions}> %}
 {% if not edited %}
     {% <empty_state title={text.at_empty_title} description={text.at_empty_desc} icon="message-square"> %}
     {% if may_manage %}
-        {{ <button label={text.at_add_config} href={threads.new} variant="primary" icon="plus" /> }}
+        {{ <start_draft address={threads.new} label={text.at_add_config} variant="primary" text={text} /> }}
     {% endif %}
     {% </empty_state> %}
 {% else %}
-    {% set settings = edited.settings %}{% set limits = edited.limits %}{% set configs = api ~ "/auto-thread/configs" %}
+    {% set settings = edited.settings %}{% set limits = edited.limits %}{% set rules = edited.list ~ edited.shown %}
     <div class="stack">
         {{ <thread_picker picker={threads.picker} name="config" other="panel" label={text.at_config_select_label} /> }}
-        <form class="stack"
-              id="auto-thread"
-              data-writes="{% if settings.id %}PUT {{ configs }}/{{ settings.id }}{% else %}POST {{ configs }}{% endif %}"
-              {% if not settings.id %}data-is-new data-goes-to="{{ edited.opens }}"{% endif %}
+        {# Of the buttons in the form below: those that move the rules, whose list alone is
+           drawn again, then those that copy or remove them. #}
+        {{ <action_form id="rules-order" address={rules} target="#rules-tried" select="#rules-tried" hidden={true} /> }}
+        {{ <action_form id="rules-changes" address={rules} disables="button[form=rules-changes]:not([disabled])" sync={"#auto-thread:queue all" if settings.is_draft else ""} hidden={true} /> }}
+        {# Empty: the rules that name the threads have forms of their own in the middle of
+           its fields, which are in the part after it and name it. #}
+        <form id="auto-thread"
+              method="post"
+              action="{{ rules }}"
+              hx-post="{{ rules }}"
+              {# Saved alone, it leaves what is being written in the panels. #}
+              {% if settings.is_draft %}data-is-new{% else %}hx-target="#auto-threads" hx-select="#auto-threads"{% endif %}
+              hx-sync="this:queue all"
+              hx-disabled-elt="button[form=auto-thread]:not([disabled])"
+              data-asks-bot
+              data-sends-body
+              data-takes-rows
+              data-saved="{{ text.nset_saved }}"
+              data-unsaved="{{ unsaved }}"
+              data-unsaved-leave="{{ text.banner_unsaved_leave }}"
               data-numbers="archiveMinutes"
               data-needs-one="channelId"
               data-needs-one-text="{{ text.at_err_channel_required }}"
-              data-tells-why
               data-guards
               novalidate
               data-count="{{ edited.next }}"
               data-json-invalid="{{ text.at_err_json_invalid }}">
+            {% set settings_form = forms.settings %}{% form.settings_form.runique_form %}{% form.settings_form.csrf_token %}
+            <input type="hidden" name="changes" value="{}" data-unsent>
+        </form>
+        {% if may_manage %}
+            {# Of the rules that come together: those of a text, or those a new name starts with. #}
+            {% set keeps_at = edited.list ~ "/" ~ settings.id ~ "/keep" ~ edited.shown %}
+            <form id="all-rules"
+                  method="post"
+                  action="{{ keeps_at }}"
+                  hx-post="{{ keeps_at }}"
+                  hx-target="#naming-rules"
+                  hx-select="#naming-rules"
+                  hx-swap="outerHTML show:none"
+                  hx-sync="#auto-thread:queue all"
+                  data-asks-bot
+                  hidden>
+                {% set settings_form = forms.settings %}{% form.settings_form.runique_form %}{% form.settings_form.csrf_token %}
+                <input type="hidden" name="changes" value="{}">
+            </form>
+        {% endif %}
+        <div class="stack" data-part-of="auto-thread">
+            {% if settings.is_draft and may_manage %}
+                {{ <keeps_draft form="auto-thread" address={edited.list ~ "/" ~ settings.id ~ "/keep" ~ edited.shown} within="[data-part-of]" /> }}
+            {% endif %}
             <fieldset class="stack settings-form"
                       {% if not may_manage %}disabled{% endif %}>
                 <div class="edited-title">
                     <h3 data-summary="channel">{{ text.at_new_config }}</h3>
                     <label>
-                        {{ <toggle name="enabled" label={text.at_enabled} checked={settings.enabled} /> }}<span data-when="enabled"
+                        {{ <toggle form="auto-thread" name="enabled" label={text.at_enabled} checked={settings.enabled} /> }}<span data-when="enabled"
       data-is="*"
       {% if not settings.enabled %}hidden{% endif %}>{{ text.at_state_on }}</span><span data-when="enabled"
       data-is=""
@@ -69,7 +109,7 @@
                                     {% <field
                                         id="config-channel"
                                         label={text.at_channel_label}
-                                    > %}{{ <searchable_select
+                                    > %}{{ <searchable_select form="auto-thread"
                                         id="config-channel"
                                         name="channelId"
                                         options={edited.channels}
@@ -79,7 +119,7 @@
                                         show_id={false}
                                     /> }}{% </field> %}
                                     {% <field id="config-name" label={text.at_name_label}> %}
-                                    <input class="input"
+                                    <input form="auto-thread" class="input"
                                            id="config-name"
                                            type="text"
                                            name="name"
@@ -93,8 +133,8 @@
                                     <span class="step-number">2</span>{{ text.at_step_trigger }}
                                 </h4>
                                 <p class="field__hint">{{ text.at_step_trigger_desc }}</p>
-                                {{ <choice_cards name="trigger" label={text.at_step_trigger} options={edited.triggers} value={settings.trigger} /> }}
-                                <input type="hidden"
+                                {{ <choice_cards form="auto-thread" name="trigger" label={text.at_step_trigger} options={edited.triggers} value={settings.trigger} /> }}
+                                <input form="auto-thread" type="hidden"
                                        name="conditions"
                                        value="{{ edited.conditions }}"
                                        data-json>
@@ -110,22 +150,33 @@
                                 </h4>
                                 <p class="field__hint">{{ text.at_step_naming_desc }}</p>
                                 <div class="stack">
-                                    {{ <options id="config-naming" name="namingMode" label={text.at_naming_label} options={edited.namings} /> }}
+                                    {{ <options form="auto-thread" id="config-naming" name="namingMode" label={text.at_naming_label} options={edited.namings} /> }}
                                     <fieldset class="stack settings-form"
                                               data-when="namingMode"
                                               data-is="custom"
                                               data-stays-sent
                                               {% if settings.naming_mode != "custom" %}hidden{% endif %}>
                                         <p class="field__hint" id="rules-help">{{ text.at_rules_help }}</p>
+                                        {{ <row_changes id="naming-rules-changes" part="naming-rules" address={edited.naming} /> }}
                                         <div class="stack"
+                                             id="naming-rules"
                                              data-rows
                                              data-most="{{ limits.rules }}"
                                              data-ends
-                                             data-naming-rules>
-                                            {% for rule in edited.rules %}{{ <naming_rule rule={rule} limits={limits} text={text} /> }}{% endfor %}
-                                            <template>{{ <naming_rule rule={edited.new_rule} limits={limits} text={text} /> }}</template>
+                                             {# Until the configuration is saved with them. #}
+                                             {% if edited.has_changed_rows %}data-rows-changed{% endif %}>
+                                            {% for rule in edited.rules %}
+                                                {{ <naming_rule rule={rule} limits={limits} form={forms.naming_rule} unsaved={unsaved} text={text} /> }}
+                                            {% endfor %}
                                             <div class="line">
-                                                <button class="btn btn-secondary btn-sm" type="button" data-adds>
+                                                <button class="btn btn-secondary btn-sm"
+                                                        type="button"
+                                                        data-adds
+                                                        hx-post="{{ edited.naming }}/new/add"
+                                                        hx-include="#naming-rules-changes"
+                                                        hx-target="closest .line"
+                                                        hx-swap="beforebegin"
+                                                        hx-sync="this:drop">
                                                     {{ <icon name="plus" size={14} /> }}{{ text.at_rule_add }}
                                                 </button>
                                                 <span class="field__hint">{{ edited.rules_max }}</span>
@@ -147,14 +198,14 @@
                                 </summary>
                                 <div class="stack">
                                     <div class="field-pair">
-                                        {{ <options
+                                        {{ <options form="auto-thread"
                                             id="config-archive"
                                             name="archiveMinutes"
                                             label={text.at_archive_label}
                                             options={edited.archives}
                                             hint={text.at_archive_hint}
                                         /> }}
-                                        {{ <options
+                                        {{ <options form="auto-thread"
                                             id="config-rename"
                                             name="renamePermission"
                                             label={text.at_rename_label}
@@ -165,7 +216,7 @@
                                     {% <settings_row
                                         label={text.at_bots_label}
                                         description={text.at_bots_desc}
-                                    > %}{{ <toggle
+                                    > %}{{ <toggle form="auto-thread"
                                         name="allowBots"
                                         label={text.at_bots_label}
                                         checked={settings.allow_bots}
@@ -173,29 +224,30 @@
                                     <div>
                                         <p class="field__label">{{ text.at_order_label }}</p>
                                         <p class="field__hint">{{ text.at_order_desc }}</p>
-                                        {% if not settings.id %}
+                                        {% if settings.is_draft %}
                                             <p class="field__hint">{{ text.at_order_save_first }}</p>
                                         {% elif edited.order | length < 2 %}
                                             <p class="field__hint">{{ text.at_order_single }}</p>
                                         {% else %}
-                                            <ol class="tried" data-order="{{ settings.channel_id }}">
+                                            <ol class="tried" id="rules-tried">
                                                 {% for each in edited.order %}
-                                                    <li data-id="{{ each.id }}"
-                                                        {% if each.is_edited %}aria-current="true"{% endif %}>
+                                                    <li {% if each.is_edited %}aria-current="true"{% endif %}>
                                                         <span>{{ each.name }}</span>
                                                         <button class="btn btn-ghost btn-sm btn-icon"
-                                                                type="button"
-                                                                data-step="-1"
-                                                                data-writes="POST {{ configs }}/reorder"
-                                                                data-tells-why
+                                                                type="submit"
+                                                                form="rules-order"
+                                                                formaction="{{ edited.list }}/{{ each.id }}/up{{ edited.shown }}"
+                                                                id="up-{{ each.id }}"
+                                                                {% if loop.first %}disabled{% endif %}
                                                                 aria-label="{{ each.up }}">
                                                             {{ <icon name="chevron-up" size={14} /> }}
                                                         </button>
                                                         <button class="btn btn-ghost btn-sm btn-icon"
-                                                                type="button"
-                                                                data-step="1"
-                                                                data-writes="POST {{ configs }}/reorder"
-                                                                data-tells-why
+                                                                type="submit"
+                                                                form="rules-order"
+                                                                formaction="{{ edited.list }}/{{ each.id }}/down{{ edited.shown }}"
+                                                                id="down-{{ each.id }}"
+                                                                {% if loop.last %}disabled{% endif %}
                                                                 aria-label="{{ each.down }}">
                                                             {{ <icon name="chevron-down" size={14} /> }}
                                                         </button>
@@ -262,7 +314,7 @@
                                 {{ <callout text={text.at_reject_disabled} /> }}
                             </div>
                             <div data-reject>
-                                {{ <choice_cards
+                                {{ <choice_cards form="auto-thread"
                                     name="rejectAction"
                                     label={text.at_reject_title}
                                     options={edited.refused}
@@ -277,13 +329,13 @@
                                           data-stays-sent
                                           {% if settings.reject_action == "keep" %}hidden{% endif %}>
                                     {% <field id="reject-delay" label={text.at_reject_delay_label} hint={text.at_reject_delay_hint}> %}
-                                    <input class="input"
+                                    <input form="auto-thread" class="input"
                                            id="reject-delay"
                                            type="number"
                                            name="rejectDelaySeconds"
                                            min="{{ limits.shortest_delay }}"
                                            max="{{ limits.longest_delay }}"
-                                           value="{{ settings.reject_delay_seconds }}"
+                                           value="{% if settings.reject_delay_seconds is not none %}{{ settings.reject_delay_seconds }}{% endif %}"
                                            data-number
                                            aria-describedby="reject-delay-help">
                                     {% </field> %}
@@ -291,7 +343,7 @@
                                         id="reject-message"
                                         label={text.at_reject_message_label}
                                         hint={edited.warning_hint}
-                                    > %}<textarea class="input" id="reject-message" name="rejectMessage" rows="3" maxlength="{{ limits.warning }}" data-or-null data-warned="{{ edited.warned }}" data-deleted="{{ edited.deleted }}" aria-describedby="reject-message-help">{{ settings.reject_message or "" }}</textarea>{% </field> %}
+                                    > %}<textarea form="auto-thread" class="input" id="reject-message" name="rejectMessage" rows="3" maxlength="{{ limits.warning }}" data-or-null data-warned="{{ edited.warned }}" data-deleted="{{ edited.deleted }}" aria-describedby="reject-message-help">{{ settings.reject_message or "" }}</textarea>{% </field> %}
                                     <p class="field__hint">{{ text.at_reject_exempt }}</p>
                                 </fieldset>
                             </div>
@@ -334,38 +386,49 @@
             </fieldset>
             {% if may_manage %}
                 <div class="save-bar">
-                    {% if settings.id %}
+                    {% if not settings.is_draft %}
                         <button class="btn btn-secondary"
-                                type="button"
-                                data-writes="POST {{ configs }}/{{ settings.id }}/duplicate"
-                                data-goes-to="{{ edited.opens }}"
-                                data-tells-why>
+                                type="submit"
+                                form="rules-changes"
+                                formaction="{{ edited.list }}/{{ settings.id }}/duplicate{{ edited.shown }}">
                             {{ <icon name="copy" size={15} /> }}{{ text.at_duplicate }}
                         </button>
                         <button class="btn btn-danger"
-                                type="button"
-                                data-writes="DELETE {{ configs }}/{{ settings.id }}"
-                                data-goes-to="{{ edited.leaves }}"
-                                data-tells-why
+                                type="submit"
+                                form="rules-changes"
+                                formaction="{{ edited.list }}/{{ settings.id }}/delete{{ edited.shown }}"
+                                data-confirms-tone="danger"
                                 data-confirms="{{ edited.delete_text }}">
                             {{ <icon name="trash-2" size={15} /> }}{{ text.common_delete }}
                         </button>
                     {% else %}
-                        {{ <button label={text.common_delete} href={edited.leaves} variant="danger" icon="trash-2" /> }}
+                        <button class="btn btn-danger"
+                                type="submit"
+                                form="rules-changes"
+                                formaction="{{ edited.list }}/{{ settings.id }}/delete{{ edited.shown }}">
+                            {{ <icon name="trash-2" size={15} /> }}{{ text.common_delete }}
+                        </button>
                     {% endif %}
                     <span class="save-bar__space"></span>
                     <span class="save-bar__edited" data-shown-edited hidden>{{ text.at_unsaved }}</span>
                     <button class="btn btn-ghost"
-                            type="button"
-                            data-reverts
+                            {% if settings.is_draft %}
+                                type="submit"
+                                form="rules-changes"
+                                formaction="{{ edited.list }}/{{ settings.id }}/delete{{ edited.shown }}"
+                            {% else %}
+                                type="button"
+                                form="auto-thread"
+                                data-reverts
+                            {% endif %}
                             data-shown-edited
                             hidden>{{ text.at_revert }}</button>
-                    <button class="btn btn-primary" type="submit" data-needs-edits>
+                    <button class="btn btn-primary" type="submit" form="auto-thread" data-needs-edits>
                         {{ <icon name="check" size={15} /> }}{{ text.common_save }}
                     </button>
                 </div>
             {% endif %}
-        </form>
+        </div>
         <template data-options="roles">
             {% for role in edited.roles %}<option value="{{ role.id }}">{{ role.name }}</option>{% endfor %}
         </template>
@@ -373,6 +436,7 @@
     </div>
 {% endif %}
 {% </section_card> %}
+</div>
 {% endcomponent auto_threads %}
 {# Opens another one of a list; the one of the other list stays. #}
 {% component thread_picker(picker, name: string, other: string, label: string) %}
@@ -381,9 +445,28 @@
     {{ <options id={name ~ "-picker"} name={name} label={label} options={picker.options} /> }}
 </form>
 {% endcomponent thread_picker %}
-{# `rule`: a `RuleRow`. #}
-{% component naming_rule(rule, limits, text) %}
-<fieldset class="own-item naming-rule" data-row data-item="namingRules">
+{# `rule`: a `RuleRow`, a row of the list; `form`: the one of Runique it is sent as.
+   `kept_rows.js` saves it as it is changed, and follows its key in `data-changes-row`. #}
+{% component naming_rule(rule, limits, form, unsaved: string, text) %}
+{% set state = rule.state %}
+<form class="own-item naming-rule"
+      id="naming-rule-{{ state.key }}"
+      method="post"
+      action="{{ state.address }}"
+      hx-post="{{ state.address }}"
+      hx-target="this"
+      hx-swap="outerHTML"
+      hx-disabled-elt="#naming-rule-{{ state.key }} button[type=submit]:not([disabled])"
+      data-row
+      data-keeps-row
+      data-asks-bot
+      data-saved="{{ text.nset_saved }}"
+      data-guards
+      data-unsaved="{{ unsaved }}"
+      data-unsaved-leave="{{ text.banner_unsaved_leave }}">
+    {% form.form.runique_form %}{% form.form.csrf_token %}
+    {# What the Enter key sends: the browser takes the first button. #}
+    <button type="submit" hidden></button>
     <div class="line">
         <span class="naming-rule__number" data-numbered="{{ text.at_rule_n }}"></span>
         <select class="input"
@@ -394,23 +477,32 @@
             {% endfor %}
         </select>
         <button class="btn btn-ghost btn-sm btn-icon"
-                type="button"
+                data-changes-row
+                type="submit"
+                form="naming-rules-changes"
+                formaction="{{ state.address }}/up"
                 data-moves="up"
                 data-numbered-label="{{ text.at_rule_up }}">
             {{ <icon name="chevron-up" size={14} /> }}
         </button>
         <button class="btn btn-ghost btn-sm btn-icon"
-                type="button"
+                data-changes-row
+                type="submit"
+                form="naming-rules-changes"
+                formaction="{{ state.address }}/down"
                 data-moves="down"
                 data-numbered-label="{{ text.at_rule_down }}">
             {{ <icon name="chevron-down" size={14} /> }}
         </button>
         <button class="btn btn-ghost btn-sm btn-icon"
-                type="button"
-                data-removes
+                data-changes-row
+                type="submit"
+                form="naming-rules-changes"
+                formaction="{{ state.address }}/delete"
                 data-numbered-label="{{ text.at_rule_remove }}">
             {{ <icon name="trash-2" size={14} /> }}
         </button>
+        {{ <button label={text.common_save} kind="submit" variant="primary" size="sm" icon="check" icon_only={true} /> }}
     </div>
     <fieldset class="settings-form"
               data-when="type"
@@ -426,7 +518,8 @@
                data-template="{displayName}"
                data-regex="{{ text.at_rule_regex_placeholder }}">
     </fieldset>
-</fieldset>
+    {{ <row_refusal state={state} /> }}
+</form>
 {% endcomponent naming_rule %}
 {# One condition, or a group of them: `conditions.js` shows what its kind needs. #}
 {% component condition_template(kinds, limits, text) %}

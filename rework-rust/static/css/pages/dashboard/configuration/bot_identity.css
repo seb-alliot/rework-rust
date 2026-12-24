@@ -12,6 +12,7 @@
 .cb-prose { max-width: 65ch; }
 
 .cb-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; }
+.cb-alerts { display: grid; gap: 1.5rem; }
 .cb-running { display: inline-flex; align-items: center; gap: 0.5rem; color: var(--on-surface-variant); font-size: 0.875rem; }
 .cb-running__dot { width: 0.5rem; height: 0.5rem; border-radius: 999px; background: var(--on-surface-variant); }
 .cb-running--on { color: var(--success-color); }

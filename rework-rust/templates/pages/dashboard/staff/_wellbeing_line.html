@@ -1,0 +1,20 @@
+{# `line`: an `Added` of `pages/dashboard/staff/wellbeing/lines.rs`, added to a list of
+   the page and saved with its form. #}
+{% if line.word %}
+    {% set word = line.word %}
+    {% if word.block == "categories" %}
+        {{ <wb_own_category category={word.category} plans={word.plans} at={word.at} text={line.text} /> }}
+    {% elif word.block == "tags" %}
+        {{ <wb_own_tag tag={word.tag} at={word.at} text={line.text} /> }}
+    {% elif word.block == "crisisTasks" %}
+        {{ <wb_own_step step={word.step} at={word.at} text={line.text} /> }}
+    {% elif word.block == "taskPlans" %}
+        {{ <wb_own_plan plan={word.plan} at={word.at} most={line.most_tasks} here={line.here} text={line.text} /> }}
+    {% else %}
+        {{ <wb_own_note note={word.note} at={word.at} text={line.text} /> }}
+    {% endif %}
+{% elif line.task %}
+    {{ <wb_own_plan_task task={line.task} list={line.start} at={line.at} text={line.text} /> }}
+{% elif line.resource %}
+    {{ <wb_resource resource={line.resource} at={line.at} languages={line.languages} text={line.text} /> }}
+{% endif %}

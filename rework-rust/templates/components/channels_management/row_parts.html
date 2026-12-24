@@ -1,0 +1,37 @@
+{# What the rows of the lists share: each is a form of its own, saved and removed alone.
+   `state`: a `RowState` of
+   `pages/dashboard/configuration/channels_management/rows/mod.rs`. #}
+{% component row_refusal(state) %}
+{% if state.refusal %}<p class="field__error" role="alert" data-row-refusal>{{ state.refusal }}</p>{% endif %}
+{% endcomponent row_refusal %}
+{# Of the buttons that move or remove the rows of a list, which is drawn again alone:
+   `part` is its id. #}
+{% component row_changes(id: string, part: string, address: string) %}
+{{ <action_form id={id} address={address} target={"#" ~ part} select={"#" ~ part} swap="outerHTML show:none" disables={"button[form=" ~ id ~ "]:not([disabled])"} asks_bot={true} hidden={true} /> }}
+{% endcomponent row_changes %}
+{# Starts another one at `address`, unless too many already are (`is_full`). #}
+{% component start_draft(address: string, label: string, text, variant: string = "secondary", size: string = "md", is_full: bool = false) %}
+{% <action_form address={address}> %}
+    <button class="btn btn-{{ variant }} btn-{{ size }}"
+            type="submit"
+            {% if is_full %}
+                disabled
+                title="{{ text.cm_drafts_full }}"
+            {% endif %}>
+        {{ <icon name="plus" size={15} /> }}{{ label }}
+    </button>
+{% </action_form> %}
+{% endcomponent start_draft %}
+{# Has the draft take what the form `form` holds as it is written: `address` is where,
+   and `within` what its fields are in. One request at a time with that form, which
+   drops the draft once it is saved. `sent_settings.js` tells the form it is kept. #}
+{% component keeps_draft(form: string, address: string, within: string) %}
+<span data-keeps="{{ form }}"
+      hx-post="{{ address }}"
+      hx-trigger="input delay:500ms from:closest {{ within }}, change delay:500ms from:closest {{ within }}"
+      hx-include="#{{ form }}"
+      hx-target="this"
+      hx-swap="none"
+      hx-sync="#{{ form }}:queue all"
+      hidden></span>
+{% endcomponent keeps_draft %}

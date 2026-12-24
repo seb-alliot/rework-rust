@@ -1,5 +1,5 @@
-//! `/api/dashboard/guilds/{guild_id}/banned-words`: the words the moderation
-//! refuses, Kotbo's own list and the server's.
+//! The words the moderation refuses, Kotbo's own list and the server's: shown
+//! and written by `/dashboard/{guild_id}/security/filters/nicknames`.
 //!
 //! The bot keeps the lists in memory and copies them to Discord's AutoMod: it
 //! is told after each write.
@@ -21,9 +21,8 @@ use crate::{
     cache::shared_with_bot::forget_server_at_once,
     common::{
         db::{now, read_column},
-        request::JsonBody,
         response::Failure,
-        sent_values::{cut, text},
+        sent_values::cut,
     },
     entities::{
         banned_word::{self, Column, Entity},
@@ -80,12 +79,7 @@ enum Doing {
     Removing,
 }
 
-#[derive(Deserialize)]
-pub struct WordInPath {
-    word_id: String,
-}
-
-/// `GET /banned-words`
+/// The two lists.
 pub async fn read(
     Extension(engine): Extension<AEngine>,
     Own(member): Own,
@@ -100,29 +94,20 @@ pub async fn read(
     Ok(Json(json!({ "global": of_kotbo, "custom": of_server })).into_response())
 }
 
-/// `POST /banned-words`: `{ word, category? }`
+/// Refuses a member who may not write the list.
+pub async fn check_write(db: &ADb, member: &InGuild) -> Result<(), Failure> {
+    enter(db, member, Doing::Writing).await
+}
+
+/// Adds `word`, in lower case, to the list of the server.
 pub async fn add(
-    Extension(engine): Extension<AEngine>,
-    Own(member): Own,
-    JsonBody(body): JsonBody,
-) -> Result<Response, Failure> {
+    engine: &AEngine,
+    member: &InGuild,
+    word: &str,
+    category: &str,
+) -> Result<(), Failure> {
     let db = &engine.db;
-    enter(db, &member, Doing::Writing).await?;
     let data_id = data_server(db, &member.guild_id).await;
-
-    let lowered = text(body.get("word")).to_lowercase();
-    let word = cut(&lowered, LONGEST_WORD);
-    let sent = body.get("category").and_then(Value::as_str);
-    let category = sent
-        .filter(|category| CATEGORIES.contains(category))
-        .unwrap_or(CATEGORIES[0]);
-
-    if word.is_empty() {
-        return Err(refused("api.banned_word_missing"));
-    }
-    if is_reserved(word) {
-        return Err(refused("api.banned_word_reserved"));
-    }
     if is_allowed_in_nicknames(db, &member.guild_id, word).await? {
         let why = tf("api.banned_word_allowed", &[word]);
         return Err(Failure::refused(StatusCode::BAD_REQUEST, &why));
@@ -136,7 +121,7 @@ pub async fn add(
         return Err(already_there());
     }
 
-    let added = banned_word::ActiveModel {
+    banned_word::ActiveModel {
         guild_id: Set(Some(data_id)),
         word: Set(word.to_string()),
         category: Set(category.to_string()),
@@ -151,7 +136,7 @@ pub async fn add(
         _ => error.into(),
     })?;
 
-    told(&engine, &member.guild_id).await;
+    told(engine, &member.guild_id).await;
     let entry = journal::Entry {
         module: JOURNAL,
         action: "Ajout mot banni",
@@ -159,26 +144,20 @@ pub async fn add(
         kind: "Manuel",
         channel_id: None,
     };
-    journal::note(db, &member, entry).await;
-    let answer = json!({ "ok": true, "id": added.id });
-    Ok((StatusCode::CREATED, Json(answer)).into_response())
+    journal::note(db, member, entry).await;
+    Ok(())
 }
 
-/// `PATCH /banned-words/{word_id}`: `{ enabled }`
+/// Turns the word `word_id` on or off.
 pub async fn switch(
-    Extension(engine): Extension<AEngine>,
-    Own(member): Own,
-    Path(WordInPath { word_id }): Path<WordInPath>,
-    JsonBody(body): JsonBody,
-) -> Result<Response, Failure> {
+    engine: &AEngine,
+    member: &InGuild,
+    word_id: &str,
+    is_enabled: bool,
+) -> Result<(), Failure> {
     let db = &engine.db;
-    enter(db, &member, Doing::Writing).await?;
     let data_id = data_server(db, &member.guild_id).await;
-
-    let Some(is_enabled) = body.get("enabled").and_then(Value::as_bool) else {
-        return Err(refused("api.banned_word_switch_missing"));
-    };
-    let Some(word) = word_of_server(db, &data_id, &word_id).await? else {
+    let Some(word) = word_of_server(db, &data_id, word_id).await? else {
         let why = t("api.banned_word_not_found");
         return Err(Failure::refused(StatusCode::NOT_FOUND, &why));
     };
@@ -194,21 +173,17 @@ pub async fn switch(
         .exec(db)
         .await?;
 
-    told(&engine, &member.guild_id).await;
-    Ok(Json(json!({ "ok": true })).into_response())
+    told(engine, &member.guild_id).await;
+    Ok(())
 }
 
-/// `DELETE /banned-words/{word_id}`
-pub async fn remove(
-    Extension(engine): Extension<AEngine>,
-    Own(member): Own,
-    Path(WordInPath { word_id }): Path<WordInPath>,
-) -> Result<Response, Failure> {
+/// Takes the word `word_id` out of the list of the server.
+pub async fn remove(engine: &AEngine, member: &InGuild, word_id: &str) -> Result<(), Failure> {
     let db = &engine.db;
-    enter(db, &member, Doing::Removing).await?;
+    enter(db, member, Doing::Removing).await?;
     let data_id = data_server(db, &member.guild_id).await;
 
-    let Some(word) = word_of_server(db, &data_id, &word_id).await? else {
+    let Some(word) = word_of_server(db, &data_id, word_id).await? else {
         let why = t("api.banned_word_not_removable");
         return Err(Failure::refused(StatusCode::NOT_FOUND, &why));
     };
@@ -218,7 +193,7 @@ pub async fn remove(
         .exec(db)
         .await?;
 
-    told(&engine, &member.guild_id).await;
+    told(engine, &member.guild_id).await;
     let entry = journal::Entry {
         module: JOURNAL,
         action: "Suppression mot banni",
@@ -226,8 +201,8 @@ pub async fn remove(
         kind: "Manuel",
         channel_id: None,
     };
-    journal::note(db, &member, entry).await;
-    Ok(Json(json!({ "ok": true })).into_response())
+    journal::note(db, member, entry).await;
+    Ok(())
 }
 
 /// Refuses a server where neither module runs, and a member the sections
@@ -285,10 +260,6 @@ async fn word_of_server(db: &ADb, data_id: &str, word_id: &str) -> Result<Option
         .into_tuple()
         .one(db)
         .await
-}
-
-fn refused(why: &str) -> Failure {
-    Failure::refused(StatusCode::BAD_REQUEST, &t(why))
 }
 
 /// The server already bans that word.

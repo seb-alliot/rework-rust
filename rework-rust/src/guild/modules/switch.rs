@@ -16,7 +16,7 @@ use crate::{
     cache::shared_with_bot::forget_server_at_once,
     common::response::Failure,
     guild::{
-        access::Own,
+        access::{InGuild, Own},
         features::{self, Changes},
     },
 };
@@ -57,7 +57,24 @@ pub async fn write(
         tracing::error!("réponse du bot illisible après le changement d'un module");
         return Ok(StatusCode::BAD_GATEWAY.into_response());
     };
+    record(&engine, &member, switched).await?;
+    Ok(Response::from_parts(parts, Body::from(body)))
+}
 
+/// Writes here what the bot, asked by a page, answered it changed. An answer
+/// that names nothing changed is that of a change put off until later.
+pub async fn record_answer(
+    engine: &AEngine,
+    member: &InGuild,
+    answer: serde_json::Value,
+) -> Result<(), Failure> {
+    match serde_json::from_value::<Switched>(answer) {
+        Ok(switched) => record(engine, member, switched).await,
+        Err(_) => Ok(()),
+    }
+}
+
+async fn record(engine: &AEngine, member: &InGuild, switched: Switched) -> Result<(), Failure> {
     let on = switched.enabled_requirements.iter().map(|key| (key, true));
     let off = switched.disabled_dependents.iter().map(|key| (key, false));
     let transaction = engine.db.begin().await?;
@@ -73,6 +90,6 @@ pub async fn write(
         features::change(&transaction, &member.guild_id, key, changes).await?;
     }
     transaction.commit().await?;
-    forget_server_at_once(&engine, &member.guild_id).await;
-    Ok(Response::from_parts(parts, Body::from(body)))
+    forget_server_at_once(engine, &member.guild_id).await;
+    Ok(())
 }

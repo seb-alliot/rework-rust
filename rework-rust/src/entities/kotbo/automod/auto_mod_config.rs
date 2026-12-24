@@ -102,6 +102,8 @@ model! {
         admin_lock_security_role_ids: array(text) [nullable, default: []],
         // salon staff/log dédié (fallback: logChannelId)
         admin_lock_notify_channel_id: text [nullable],
+        // Staff grades also give their Administrator roles.
+        admin_lock_staff_grant_admin: bool [default: false],
 
         // Admin Permission Lock - sous-fonctionnalité : suspension auto en cas d'activité destructrice en rafale
         burst_suspend_enabled: bool [default: false],

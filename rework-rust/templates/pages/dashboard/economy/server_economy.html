@@ -18,6 +18,8 @@
     <link rel="stylesheet"
           href='{% static "components/feedback/empty_state.css" %}'>
     <link rel="stylesheet"
+          href='{% static "components/feedback/inline_feedback.css" %}'>
+    <link rel="stylesheet"
           href='{% static "components/forms/amount_range.css" %}'>
     <link rel="stylesheet"
           href='{% static "components/forms/duration_presets.css" %}'>
@@ -38,135 +40,58 @@
           href='{% static "css/pages/dashboard/economy/server_economy.css" %}'>
 {% endblock styles %}
 {% block content %}
-    {% set text = economy.text %}
-    {% set content = economy.content %}
-    {% set address = economy.address %}
-    {% set api = economy.api %}
-    {% set may_manage = economy.may_manage %}
-    {% <page_header title={text.eco_page_title} description={text.eco_page_desc}> %}
-    {% if may_manage and not economy.is_off %}
-        {{ <button label={text.eco_quick_setup_title} href={economy.quick_setup} icon="sparkles" /> }}
-    {% endif %}
-    {% </page_header> %}
-    {% if economy.is_off %}
-        {{ <module_off title={text.mp_module_off_title} action={text.nav_modules} modules={economy.modules} /> }}
-    {% else %}
-        {{ <page_tabs label={text.eco_page_title} tabs={economy.tabs} /> }}
-        {% if not content %}
-            {% <section_card flush={true}> %}{% <empty_state
-                title={text.sea_load_error}
-                icon="coins"
-            > %}{{ <button
-                label={text.sea_retry}
-                href={address}
-                size="sm"
-                icon="refresh-cw"
-            /> }}{% </empty_state> %}{% </section_card> %}
-        {% else %}
-            {% set config = content.config %}
-            {% set shown = content.shown %}
-            {% if not config.enabled %}
-                {% <callout title={text.eco_paused_title} text={text.eco_paused_desc} level="warning"> %}
-                {% if may_manage %}
-                    <button class="btn btn-primary btn-sm"
-                            type="button"
-                            data-writes="PATCH {{ api }}/config"
-                            data-body='{"enabled": true}'
-                            data-tells-why>
-                        {{ <icon name="play" size={15} /> }}{{ text.eco_paused_action }}
-                    </button>
-                {% endif %}
-                {% </callout> %}
-            {% endif %}
-            {% if shown.kind == "settings" %}
-                {{ <economy_settings settings={shown.content} config={config} api={api} may_manage={may_manage} text={text} /> }}
-                {% if shown.content.emojis %}{{ <emojis emojis={shown.content.emojis} lang={lang} /> }}{% endif %}
-            {% elif shown.kind == "items" %}
-                {% if content.currency.has_icon %}{{ <currency_image source={config.currency_icon} /> }}{% endif %}
-                {% if shown.content.form %}
-                    {{ <item_form form={shown.content.form} address={address} text={text} /> }}
-                    {{ <emojis emojis={shown.content.form.emojis} lang={lang} /> }}
-                {% else %}
-                    {{ <economy_items items={shown.content} currency={content.currency} address={address} may_manage={may_manage} text={text} /> }}
-                {% endif %}
-            {% elif shown.kind == "shop" %}
-                {% if shown.content %}
-                    {{ <economy_shop shop={shown.content} text={text} /> }}
-                {% else %}
-                    {% <section_card flush={true}> %}{% <empty_state
-                        title={text.sea_load_error}
-                        icon="shopping-bag"
-                    > %}{{ <button
-                        label={text.sea_retry}
-                        href={address}
-                        size="sm"
-                        icon="refresh-cw"
-                    /> }}{% </empty_state> %}{% </section_card> %}
-                {% endif %}
-            {% elif shown.kind == "black_market" %}
-                {{ <black_market market={shown.content} config={config} api={api} may_manage={may_manage} text={text} /> }}
-            {% else %}
-                {% if content.currency.has_icon %}{{ <currency_image source={config.currency_icon} /> }}{% endif %}
-                {{ <economy_players players={shown.content} currency={content.currency} address={address} api={api} may_manage={may_manage} text={text} /> }}
-            {% endif %}
-        {% endif %}
+    {% include "pages/dashboard/economy/_server_economy_content.html" %}
+    {% if economy.emojis %}
+        {{ <emojis emojis={economy.emojis} lang={lang} /> }}
     {% endif %}
 {% endblock content %}
+{# The tabs change in place: the scripts of them all are there. #}
 {% block scripts %}
-    {% if not economy.is_off and economy.content %}
-        {% set kind = economy.content.shown.kind %}
+    <script {% csp %}
+            type="module"
+            src='{% static "components/feedback/page_feedback.js" %}'></script>
+    <script {% csp %}
+            type="module"
+            src='{% static "components/layout/modal.js" %}'></script>
+    <script {% csp %}
+            type="module"
+            src='{% static "components/forms/dependent_fields.js" %}'></script>
+    <script {% csp %}
+            type="module"
+            src='{% static "components/forms/search_select.js" %}'></script>
+    <script {% csp %}
+            type="module"
+            src='{% static "components/forms/multi_select.js" %}'></script>
+    <script {% csp %}
+            type="module"
+            src='{% static "components/forms/ordered_fields.js" %}'></script>
+    <script {% csp %}
+            type="module"
+            src='{% static "components/forms/amount_range.js" %}'></script>
+    <script {% csp %}
+            type="module"
+            src='{% static "components/forms/check_all.js" %}'></script>
+    <script {% csp %}
+            type="module"
+            src='{% static "components/forms/duration_presets.js" %}'></script>
+    <script {% csp %}
+            type="module"
+            src='{% static "components/forms/image_file.js" %}'></script>
+    <script {% csp %}
+            type="module"
+            src='{% static "components/forms/missing_choice.js" %}'></script>
+    <script {% csp %}
+            type="module"
+            src='{% static "components/economy/difficulties.js" %}'></script>
+    <script {% csp %}
+            type="module"
+            src='{% static "js/pages/dashboard/economy/server_economy.js" %}'></script>
+    <script {% csp %}
+            type="module"
+            src='{% static "components/forms/live_errors.js" %}'></script>
+    {% if economy.emojis %}
         <script {% csp %}
                 type="module"
-                src='{% static "components/layout/modal.js" %}'></script>
-        {% if kind != "players" %}
-            <script {% csp %}
-                    type="module"
-                    src='{% static "components/forms/dependent_fields.js" %}'></script>
-        {% endif %}
-        {% if kind == "settings" or kind == "black_market" %}
-            <script {% csp %}
-                    type="module"
-                    src='{% static "components/forms/search_select.js" %}'></script>
-            <script {% csp %}
-                    type="module"
-                    src='{% static "components/forms/ordered_fields.js" %}'></script>
-        {% endif %}
-        {% if kind == "settings" or kind == "shop" %}
-            <script {% csp %}
-                    type="module"
-                    src='{% static "components/forms/multi_select.js" %}'></script>
-        {% endif %}
-        {% if kind == "settings" %}
-            <script {% csp %}
-                    type="module"
-                    src='{% static "components/forms/amount_range.js" %}'></script>
-            <script {% csp %}
-                    type="module"
-                    src='{% static "components/forms/check_all.js" %}'></script>
-            <script {% csp %}
-                    type="module"
-                    src='{% static "components/forms/duration_presets.js" %}'></script>
-            <script {% csp %}
-                    type="module"
-                    src='{% static "components/forms/image_file.js" %}'></script>
-        {% endif %}
-        {% if kind == "items" %}
-            <script {% csp %}
-                    type="module"
-                    src='{% static "components/economy/difficulties.js" %}'></script>
-        {% endif %}
-        {% if kind == "settings" or kind == "items" %}
-            <script {% csp %}
-                    type="module"
-                    src='{% static "components/forms/emojis.js" %}'></script>
-            <script {% csp %}
-                    type="module"
-                    src='{% static "js/pages/dashboard/economy/server_economy.js" %}'></script>
-        {% endif %}
-        {% if kind != "players" %}
-            <script {% csp %}
-                    type="module"
-                    src='{% static "components/forms/live_errors.js" %}'></script>
-        {% endif %}
+                src='{% static "components/forms/emojis.js" %}'></script>
     {% endif %}
 {% endblock scripts %}

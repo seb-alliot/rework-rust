@@ -1,7 +1,7 @@
 //! Who has the most prestige points, here and across the servers, and the file
 //! of a member: their points, how they moved, and the way to adjust them.
 use chrono_tz::Tz;
-use runique::prelude::*;
+use runique::{http::request::Request as Page, prelude::*};
 
 use super::{
     Asked,
@@ -14,6 +14,7 @@ use crate::guild::prestige::leaderboard;
 use crate::guild::prestige::member_sheet;
 use crate::pages::dashboard::shared::route_answers::{path_with, query_in, read_answer};
 use crate::{
+    formulaires::prestige::MemberPoints,
     pages::dashboard::shared::{
         member_visit::Visit,
         page_links::{link_to, query_of},
@@ -32,7 +33,7 @@ const MEDALS: [&str; 3] = ["🥇", "🥈", "🥉"];
 /// `/ranked/leaderboard`, as the bot answers it.
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
-struct Page {
+struct Ranking {
     rows: Vec<Ranked>,
     total: i64,
     page: i64,
@@ -158,7 +159,9 @@ struct StreakRow {
 
 #[derive(Serialize)]
 struct MemberFile {
-    id: String,
+    /// To the same page, where their points are given and taken.
+    adjusts: String,
+    form: MemberPoints,
     closes: String,
     /// `None` when the bot doesn't answer.
     shown: Option<ShownFile>,
@@ -200,7 +203,13 @@ fn days(count: i64) -> String {
     text_with("prg_streak_days", &[("days", &count.to_string())])
 }
 
-pub async fn load(visit: &Visit, overview: &Overview, asked: &Asked, zone: &Tz) -> Board {
+pub async fn load(
+    visit: &Visit,
+    overview: &Overview,
+    asked: &Asked,
+    zone: &Tz,
+    request: &Page,
+) -> Board {
     let id = visit.guild_id();
     let address = link_to(id, "/prestige/classement");
     let is_global = asked.vue.as_deref() == Some(GLOBAL);
@@ -239,7 +248,7 @@ pub async fn load(visit: &Visit, overview: &Overview, asked: &Asked, zone: &Tz) 
         });
         (None, global)
     } else {
-        let found = read_answer::<Page>(async {
+        let found = read_answer::<Ranking>(async {
             let path = format!(
                 "/ranked/leaderboard?page={page}&search={}",
                 urlencoding::encode(search)
@@ -250,9 +259,13 @@ pub async fn load(visit: &Visit, overview: &Overview, asked: &Asked, zone: &Tz) 
         .map(|answer| Found::of(answer, search, &address, opened, &with));
         (found, None)
     };
+    // Empty again once the points are given.
+    let mut points = request.form::<MemberPoints>(MemberPoints::NAME);
+    points.forms_mut().clear_values();
     let file = match opened {
         Some(member) => Some(MemberFile {
-            id: member.to_string(),
+            adjusts: with(member).replacen(&address, &format!("{address}/{member}/adjust"), 1),
+            form: points,
             closes: with(""),
             shown: read_answer::<File>(async {
                 member_sheet::read(
@@ -288,7 +301,7 @@ pub async fn load(visit: &Visit, overview: &Overview, asked: &Asked, zone: &Tz) 
 
 impl Found {
     fn of(
-        page: Page,
+        page: Ranking,
         search: &str,
         address: &str,
         opened: Option<&str>,

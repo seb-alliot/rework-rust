@@ -1,9 +1,9 @@
 // `components/giveaways/conditions.html`: who may join a contest, condition by
 // condition. A row shows only the fields of its kind. The server checks them
 // all again: this only serves the screen.
-const holder = document.querySelector('[data-conditions]');
-const rows = holder.querySelector('[data-rows-of-conditions]');
-const template = holder.querySelector('template');
+let holder;
+let rows;
+let template;
 
 const WITH_ROLES = ['roles_all', 'roles_any', 'roles_none'];
 const WITH_DAYS = ['account_age', 'member_age'];
@@ -100,27 +100,34 @@ function place(row, before = null) {
   holder.querySelector('[data-none]').hidden = true;
 }
 
-holder.addEventListener('click', ({ target }) => {
-  if (target.closest('[data-adds-condition]')) place(rowOf(usual('roles_any')));
-  const row = target.closest('[data-removes-condition]')?.closest('[data-condition]');
-  if (!row) return;
-  row.remove();
-  holder.querySelector('[data-none]').hidden = rows.childElementCount > 0;
-});
-
-holder.addEventListener('input', ({ target }) => {
-  const row = target.closest('[data-condition]');
-  if (row) show(row);
-});
-
-holder.addEventListener('change', ({ target }) => {
-  const row = target.closest('[data-condition]');
-  if (!row) return;
-  if (target.dataset.field !== 'type') return show(row);
-  // The group stays: another kind must not take the row out of its "or".
-  place(rowOf(usual(target.value, field(row, 'group').value.trim())), row);
-  row.remove();
-});
+/** Works with the rows of `form`, the window the server just drew. */
+export function connect(form) {
+  holder = form.querySelector('[data-conditions]');
+  rows = holder.querySelector('[data-rows-of-conditions]');
+  template = holder.querySelector('template');
+  holder.addEventListener('click', ({ target }) => {
+    if (target.closest('[data-adds-condition]')) place(rowOf(usual('roles_any')));
+    const row = target.closest('[data-removes-condition]')?.closest('[data-condition]');
+    if (!row) return;
+    row.remove();
+    holder.querySelector('[data-none]').hidden = rows.childElementCount > 0;
+  });
+  holder.addEventListener('input', ({ target }) => {
+    const row = target.closest('[data-condition]');
+    if (row) show(row);
+  });
+  holder.addEventListener('change', ({ target }) => {
+    const row = target.closest('[data-condition]');
+    if (!row) return;
+    if (target.dataset.field !== 'type') {
+      show(row);
+      return;
+    }
+    // The group stays: another kind must not take the row out of its "or".
+    place(rowOf(usual(target.value, field(row, 'group').value.trim())), row);
+    row.remove();
+  });
+}
 
 /** Writes `conditions` in place of the rows. */
 export function write(conditions) {

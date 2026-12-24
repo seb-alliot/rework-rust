@@ -1,0 +1,111 @@
+{# The score of a match: the sets won by each, or the score of each set when the
+   tournament asks for it. `dialog`: a `Dialog` of
+   `pages/dashboard/moderation/event_control/match_dialog.rs`. `event_control.js`
+   numbers the sets and counts those each side won. #}
+{% component match_set(set, text) %}
+<span class="event-control__quiet" data-set-name></span>
+<input class="input" type="number" min="0" name="{{ set.first }}" value="{{ set.score1 }}">
+<input class="input" type="number" min="0" name="{{ set.second }}" value="{{ set.score2 }}">
+<button class="btn btn-ghost btn-sm btn-icon"
+        type="button"
+        data-removes-set
+        aria-label="{{ text.tn_remove_set }}"
+        title="{{ text.tn_remove_set }}">{{ <icon name="x" size={14} /> }}</button>
+{% endcomponent match_set %}
+{% component match_dialog(dialog) %}
+{% set text = dialog.text %}
+<dialog class="modal modal--md"
+        id="tournament-match"
+        aria-labelledby="tournament-match-title"
+        data-closes-to="{{ dialog.board }}">
+    <header class="modal__header">
+        <div class="modal__titles">
+            <h2 class="modal__title" id="tournament-match-title">{{ dialog.title }}</h2>
+            <p class="modal__description">{{ dialog.subtitle }}</p>
+        </div>
+        <button class="btn btn-ghost btn-sm btn-icon"
+                type="button"
+                data-closes
+                aria-label="{{ text.sbx_close }}">{{ <icon name="x" size={14} /> }}</button>
+    </header>
+    <div class="modal__body">
+        <form class="stack"
+              id="tournament-match-form"
+              method="post"
+              action="{{ dialog.action }}?tab=board"
+              hx-post="{{ dialog.action }}?tab=board"
+              hx-target="#event-control"
+              hx-swap="outerHTML show:none"
+              hx-disabled-elt="#tournament-match button[type=submit]"
+              data-best-of="{{ dialog.best_of }}"
+              data-first="{{ dialog.first }}"
+              data-second="{{ dialog.second }}">
+            {% form.dialog.runique_form %}{% form.dialog.csrf_token %}
+            {% if dialog.sets %}
+                <div>
+                    <input type="hidden" name="by_set" value="1">
+                    <div class="tournament-sets">
+                        <span></span>
+                        <b>{{ dialog.first }}</b>
+                        <b>{{ dialog.second }}</b>
+                        <span></span>
+                        {% for set in dialog.sets %}{{ <match_set set={set} text={text} /> }}{% endfor %}
+                    </div>
+                    <div class="tournament-sets__foot">
+                        <button class="btn btn-ghost btn-sm"
+                                type="button"
+                                data-adds-set
+                                hx-get="{{ dialog.action }}/set"
+                                hx-include="closest form"
+                                hx-params="not csrf_token"
+                                hx-target="previous .tournament-sets"
+                                hx-swap="beforeend">
+                            {{ <icon name="plus" size={15} /> }}{{ text.tn_add_set }}
+                        </button>
+                        <span class="event-control__quiet" data-match-sets-won></span>
+                    </div>
+                </div>
+            {% else %}
+                <div>
+                    <div class="tournament-scores">
+                        <label>
+                            <span>{{ dialog.first }}</span>
+                            <input class="input"
+                                   type="number"
+                                   min="0"
+                                   max="{{ dialog.need }}"
+                                   name="score1"
+                                   value="{{ dialog.score1 }}">
+                        </label>
+                        <label>
+                            <span>{{ dialog.second }}</span>
+                            <input class="input"
+                                   type="number"
+                                   min="0"
+                                   max="{{ dialog.need }}"
+                                   name="score2"
+                                   value="{{ dialog.score2 }}">
+                        </label>
+                    </div>
+                    <p class="event-control__quiet">{{ dialog.hint }}</p>
+                </div>
+            {% endif %}
+        </form>
+    </div>
+    <footer class="modal__footer tournament-match__foot">
+        {% if dialog.is_played %}
+            <button class="btn btn-ghost btn-md"
+                    type="submit"
+                    form="tournament-match-form"
+                    formaction="{{ dialog.action }}/clear?tab=board"
+                    formnovalidate>{{ <icon name="rotate-ccw" size={15} /> }}{{ text.tn_clear_score }}</button>
+        {% endif %}
+        <span>
+            <button class="btn btn-secondary btn-md" type="button" data-closes>{{ text.common_cancel }}</button>
+            <button class="btn btn-primary btn-md"
+                    type="submit"
+                    form="tournament-match-form">{{ text.common_save }}</button>
+        </span>
+    </footer>
+</dialog>
+{% endcomponent match_dialog %}

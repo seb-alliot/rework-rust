@@ -1,7 +1,7 @@
 {# A contest of the list. `card`: a `Card` of
-   `pages/dashboard/community/giveaways/contests.rs`. `api`: the address of the
-   contests on the server. #}
-{% component giveaway_card(card, api: string, may_manage: bool, text) %}
+   `pages/dashboard/community/giveaways/contests.rs`. Its buttons send the
+   form `giveaway-deeds`, `address` being the one of the page. #}
+{% component giveaway_card(card, address: string, may_manage: bool, text) %}
 <article class="giveaway-card">
     <div class="giveaway-card__content">
         <div class="giveaway-card__top">
@@ -55,9 +55,10 @@
         <footer class="giveaway-card__actions">
             {% if card.is_over %}
                 <button class="btn btn-secondary btn-sm"
-                        type="button"
+                        type="submit"
                         title="{{ text.giv_title_reroll }}"
-                        data-writes="POST {{ api }}/{{ card.id }}/reroll"
+                        form="giveaway-deeds"
+                        formaction="{{ address }}/contests/{{ card.id }}/reroll"
                         data-confirms-label="{{ text.e8_giveaways_confirm_reroll_button }}"
                         data-confirms-tone="warning"
                         data-confirms="{{ text.e8_giveaways_confirm_reroll_title }}&#10;{{ text.e8_giveaways_confirm_reroll_desc }}">
@@ -65,9 +66,10 @@
                 </button>
             {% else %}
                 <button class="btn btn-primary btn-sm"
-                        type="button"
+                        type="submit"
                         title="{{ text.giv_title_pick_winner }}"
-                        data-writes="POST {{ api }}/{{ card.id }}/end"
+                        form="giveaway-deeds"
+                        formaction="{{ address }}/contests/{{ card.id }}/end"
                         data-confirms-label="{{ text.e8_giveaways_confirm_end_button }}"
                         data-confirms-tone="warning"
                         data-confirms="{{ text.e8_giveaways_confirm_end_title }}&#10;{{ text.e8_giveaways_confirm_end_desc }}">
@@ -75,10 +77,11 @@
                 </button>
             {% endif %}
             <button class="btn btn-ghost btn-sm btn-icon giveaway-card__deletes"
-                    type="button"
+                    type="submit"
                     title="{{ text.giv_title_delete }}"
                     aria-label="{{ text.giv_title_delete }}"
-                    data-writes="DELETE {{ api }}/{{ card.id }}"
+                    form="giveaway-deeds"
+                    formaction="{{ address }}/contests/{{ card.id }}/delete"
                     data-confirms="{{ text.e8_giveaways_confirm_delete_title }}&#10;{{ text.e8_giveaways_confirm_delete_desc }}">
                 {{ <icon name="trash" size={16} /> }}
             </button>

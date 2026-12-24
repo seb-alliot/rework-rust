@@ -1,5 +1,6 @@
 //! What the members play and celebrate.
 pub mod birthdays;
+mod bot_deeds;
 pub mod game_channels;
 pub mod giveaways;
 pub mod reaction_roles;

@@ -1,5 +1,6 @@
 // Fills `components/analytics/live_panel.html` from what the bot says every 5
-// seconds on the dashboard's WebSocket, once the page asked it for the server.
+// seconds on the dashboard's WebSocket, once the page asked it for the server. The
+// panel may leave the page, replaced by htmx: it is then followed no more.
 const FIRST_WAIT = 2000;
 const LONGEST_WAIT = 60_000;
 
@@ -76,8 +77,11 @@ function follow(panel) {
   if (!panel.classList.contains('live--compact')) {
     panel.querySelector('summary').addEventListener('click', (event) => event.preventDefault());
   }
+  let socket;
+  let retry;
+  let isOver = false;
   const connect = () => {
-    const socket = new WebSocket(`${location.origin.replace(/^http/, 'ws')}/api/dashboard/ws`);
+    socket = new WebSocket(`${location.origin.replace(/^http/, 'ws')}/api/dashboard/ws`);
     socket.addEventListener('open', () => {
       tries = 0;
       socket.send(JSON.stringify({ type: 'analytics_live_subscribe', guildId: guild }));
@@ -94,17 +98,38 @@ function follow(panel) {
       else if (event.type === 'analytics_live_denied') deny(panel);
     });
     socket.addEventListener('close', () => {
+      if (isOver) return;
       panel.querySelector('.live__dot').classList.add('live__dot--off');
       tries += 1;
-      setTimeout(connect, Math.min(LONGEST_WAIT, FIRST_WAIT * 2 ** (tries - 1)));
+      retry = setTimeout(connect, Math.min(LONGEST_WAIT, FIRST_WAIT * 2 ** (tries - 1)));
     });
-    addEventListener('pagehide', () => {
-      if (socket.readyState === WebSocket.OPEN) {
-        socket.send(JSON.stringify({ type: 'analytics_live_unsubscribe', guildId: guild }));
-      }
-    }, { once: true });
   };
+  const leave = () => {
+    if (socket.readyState === WebSocket.OPEN) {
+      socket.send(JSON.stringify({ type: 'analytics_live_unsubscribe', guildId: guild }));
+    }
+  };
+  addEventListener('pagehide', leave);
+  followed.set(panel, () => {
+    isOver = true;
+    clearTimeout(retry);
+    removeEventListener('pagehide', leave);
+    leave();
+    socket.close();
+  });
   connect();
 }
 
-for (const panel of document.querySelectorAll('[data-live-panel]')) follow(panel);
+/** What stops each panel followed. */
+const followed = new Map();
+
+function followAll(within) {
+  for (const [panel, stop] of followed) {
+    if (panel.isConnected) continue;
+    stop();
+    followed.delete(panel);
+  }
+  for (const panel of within.querySelectorAll('[data-live-panel]')) if (!followed.has(panel)) follow(panel);
+}
+followAll(document);
+document.addEventListener('kotbo:added', ({ target }) => followAll(target));

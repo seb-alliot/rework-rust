@@ -1,0 +1,42 @@
+{# The teams of the servers of a network that have their own grades. `teams`: a list
+   of `{guild_id, name, error, members, grades}`; `members`: `{id, name, grade, label}`,
+   `label` being `network_grade_of` filled; `grades`: their names, the one of a member
+   included. `address`: `/{guild_id}/{member_id}` under it takes the `grade` picked and
+   answers with the line of the member. `token`: what `set token` captured of the csrf tag. #}
+{% component network_teams(teams, address: string, text, token = "") %}
+{% for team in teams %}
+    <section class="network-team">
+        <h2>{{ team.name }}</h2>
+        {% if team.error %}
+            <p class="network-team__error">{{ team.error }}</p>
+        {% elif not team.members %}
+            <p class="network-team__none">{{ text.network_team_empty }}</p>
+        {% else %}
+            <div class="network-team__members">
+                {% for member in team.members %}
+                    {{ <network_team_member member={member} grades={team.grades} address={address ~ "/" ~ team.guild_id ~ "/" ~ member.id} text={text} token={token} /> }}
+                {% endfor %}
+            </div>
+        {% endif %}
+    </section>
+{% endfor %}
+{% endcomponent network_teams %}
+{% component network_team_member(member, grades, address: string, text, token = "") %}
+<form method="post"
+      action="{{ address }}"
+      hx-post="{{ address }}"
+      hx-target="this"
+      hx-swap="outerHTML show:none"
+      data-saved="{{ text.network_grade_saved }}"
+      data-submits-on-change>
+    {{ token }}
+    <span>{{ member.name }}</span>
+    <select class="input" name="grade" aria-label="{{ member.label }}">
+        {% if member.grade not in grades %}<option value="{{ member.grade }}" selected>{{ member.grade }}</option>{% endif %}
+        {% for grade in grades %}
+            <option value="{{ grade }}"
+                    {% if grade == member.grade %}selected{% endif %}>{{ grade }}</option>
+        {% endfor %}
+    </select>
+</form>
+{% endcomponent network_team_member %}

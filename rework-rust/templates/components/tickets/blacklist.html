@@ -1,7 +1,8 @@
 {# Who may no longer open a ticket. `blacklist`: a `Blacklist` of
    `pages/dashboard/staff/tickets/blacklist.rs`. The search and the filter are
-   those of `search_list.js`. #}
-{% component ticket_blacklist(blacklist, server: string, text) %}
+   those of `search_list.js`. `here`: the page, whose `ticket-deeds` sends what the
+   buttons do. #}
+{% component ticket_blacklist(blacklist, here: string, text, @csrf_token: string) %}
 <div class="stack" data-search-list>
     <div class="tk-stats">
         {{ <stat label={text.tkb2_stat_blocked} value={blacklist.count} icon="user-x" tone="danger" /> }}
@@ -70,13 +71,13 @@
                             {% endif %}
                             {% if blacklist.lifts %}
                                 <button class="btn btn-secondary btn-sm tk-ban__lift"
-                                        type="button"
+                                        type="submit"
+                                        form="ticket-deeds"
+                                        formaction="{{ here }}/blacklist/{{ row.member.id }}/lift"
                                         aria-label="{{ row.remove_label }}"
-                                        data-writes="DELETE {{ server }}/blacklist/{{ row.member.id }}"
                                         data-confirms-label="{{ text.e1_tickets_bl_remove_confirm }}"
                                         data-confirms-tone="usual"
-                                        data-confirms="{{ text.e1_tickets_bl_remove_title }}&#10;&#10;{{ row.confirm }}"
-                                        data-says="{{ text.e1_tickets_bl_removed }}">
+                                        data-confirms="{{ text.e1_tickets_bl_remove_title }}&#10;&#10;{{ row.confirm }}">
                                     {{ text.e1_tickets_bl_remove_confirm }}
                                 </button>
                             {% endif %}
@@ -101,11 +102,13 @@
 </div>
 {% <modal id="ticket-ban" title={text.tkb2_modal_title} description={text.tkb2_modal_subtitle} close_label={text.common_close}> %}
 <form class="stack"
-      data-writes="POST {{ server }}/blacklist"
-      data-nulls="reason"
-      data-says="{{ text.e1_tickets_bl_added }}"
-      data-tells-why
+      method="post"
+      action="{{ here }}/blacklist/new"
+      hx-post="{{ here }}/blacklist/new"
+      hx-disabled-elt="find button[type=submit]"
       data-ticket-ban>
+    <input type="hidden" name="runique_form" value="ticket_ban">
+    {% csrf %}
     {% <field
         id="ban-member"
         label={text.tkb2_member}
@@ -119,7 +122,7 @@
         takes_ids={true}
     /> }}{% </field> %}
     <div class="tk-tight">
-        {{ <segmented name="duration" label={text.tkb2_duration} options={blacklist.durations} value="week" stretch={true} unsent={true} /> }}
+        {{ <segmented name="duration" label={text.tkb2_duration} options={blacklist.durations} value="week" stretch={true} /> }}
         <fieldset class="tk-unboxed" data-when="duration" data-is="custom">
             {% <field id="ban-days" label={text.tkb2_custom_days}> %}
             <input class="input tk-days"
@@ -132,7 +135,6 @@
                    inputmode="numeric"
                    value="14"
                    required
-                   data-unsent
                    data-says-why="{{ text.tkb2_custom_invalid }}">
             {% </field> %}
         </fieldset>

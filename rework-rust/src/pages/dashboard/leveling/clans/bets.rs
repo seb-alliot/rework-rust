@@ -1,26 +1,27 @@
 //! The bets in clan points: their rules, who owes points, and the last ones.
 use runique::prelude::serde_json;
-use runique::prelude::*;
+use runique::{http::request::Request as Page, prelude::*};
 
 use super::{
     Places,
     answer::{Bet, BetSettings, Debt, Overview, Side, Wagers},
     version_of,
 };
+use crate::formulaires::clans::{ClanBets, DebtClearing};
 use crate::guild::access::Own;
 use crate::guild::clans::bets;
 use crate::pages::dashboard::shared::route_answers::read_answer;
 use crate::pages::dashboard::shared::{
     form_choices::{Choice, keeping},
     member_visit::Visit,
-    translated_texts::{Texts, number, text, text_with, texts},
+    translated_texts::{number, text, text_with},
 };
-
-/// What `bets.js` says once a debt is cleared.
-const DRAWN: &[&str] = &["clan_bets_debt_cleared", "clan_bets_debt_cleared_partial"];
 
 #[derive(Serialize)]
 pub struct BetsTab {
+    form: ClanBets,
+    /// Its fields are in the windows of the debts.
+    clearing: DebtClearing,
     /// Of the settings its form holds.
     version: String,
     /// The clans are stopped: no bet can be made.
@@ -36,7 +37,6 @@ pub struct BetsTab {
     more_debts: String,
     bets: Vec<BetRow>,
     more_bets: String,
-    drawn: Texts,
 }
 
 #[derive(Serialize)]
@@ -74,6 +74,7 @@ pub async fn load(
     overview: &Overview,
     places: Places,
     roles: Vec<Choice>,
+    request: &Page,
 ) -> BetsTab {
     let settings = overview.bets.clone();
     let wagers = read_answer::<Wagers>(bets::read(visit.engine(), Own(visit.member.clone()))).await;
@@ -93,6 +94,8 @@ pub async fn load(
         .chain([settings.bet_season_reward_role_id.clone()])
         .collect();
     BetsTab {
+        form: request.form(ClanBets::NAME),
+        clearing: request.form(DebtClearing::NAME),
         version: version_of(&serde_json::to_value(&settings).unwrap_or_default()),
         are_clans_stopped: !overview.clans_enabled,
         channel_id: settings.bet_channel_id.clone().unwrap_or_default(),
@@ -118,7 +121,6 @@ pub async fn load(
         more_bets: cut_short(bets.len(), bet_count),
         bets: bets.iter().map(bet_row).collect(),
         settings,
-        drawn: texts(DRAWN),
     }
 }
 

@@ -2,7 +2,7 @@
    `pages/dashboard/staff/planning/forms.rs`. Dates are read in the zone of
    `data-zone`; `forms.js` checks them, repeats the meetings and says who is
    already busy. #}
-{% component plan_new(new, api: string, text) %}
+{% component plan_new(new, api: string, text, @csrf_token: string) %}
 {% set footer -%}
     <button class="btn btn-ghost" type="button" data-closes>{{ text.common_cancel }}</button>
     {% if not new.refusal %}
@@ -17,14 +17,15 @@
     {% elif new.kind == "meeting" %}
         <form class="stack"
               id="plan-new-form"
+              method="post"
+              action="{{ new.sends }}"
+              hx-post="{{ new.sends }}"
+              hx-disabled-elt="[form=plan-new-form]"
+              data-asks-bot
               data-plan-form="{{ api }}/absences/calendar-data"
-              data-writes="{{ new.writes }}"
-              data-instants="scheduledAt endedAt"
-              data-nulls="timezone"
-              data-zone="{{ new.zone }}"
-              data-goes-to="{{ new.after }}"
-              data-stopped="{{ text.planning_err_repeat_partial }}"
-              data-tells-why>
+              data-zone="{{ new.zone }}">
+            <input type="hidden" name="runique_form" value="meeting">
+            {% csrf %}
             {{ <plan_title label={text.meetings_field_title_label} text={text} /> }}
             {{ <plan_dates
                 start_name="scheduledAt"
@@ -42,16 +43,15 @@
     {% elif new.kind == "call" %}
         <form class="stack"
               id="plan-new-form"
+              method="post"
+              action="{{ new.sends }}"
+              hx-post="{{ new.sends }}"
+              hx-disabled-elt="[form=plan-new-form]"
+              data-asks-bot
               data-plan-form="{{ api }}/absences/calendar-data"
-              data-writes="{{ new.writes }}"
-              data-body="{{ new.body }}"
-              data-instants="scheduledAt"
-              data-lists="inviteeUserIds"
-              data-nulls="channelType discordChannelId"
-              data-zone="{{ new.zone }}"
-              data-goes-to="{{ new.after }}"
-              data-stopped="{{ text.planning_err_repeat_partial }}"
-              data-tells-why>
+              data-zone="{{ new.zone }}">
+            <input type="hidden" name="runique_form" value="call">
+            {% csrf %}
             {{ <plan_title label={text.event_poster_field_title} text={text} /> }}
             {{ <plan_dates start_name="scheduledAt" end_name="" start={new.start} end="" past="" text={text} /> }}
             <p class="plan-form__zone">{{ new.zone_hint }}</p>
@@ -114,13 +114,15 @@
     {% elif new.kind == "absence" %}
         <form class="stack"
               id="plan-new-form"
+              method="post"
+              action="{{ new.sends }}"
+              hx-post="{{ new.sends }}"
+              hx-disabled-elt="[form=plan-new-form]"
+              data-asks-bot
               data-plan-form
-              data-writes="{{ new.writes }}"
-              data-body="{{ new.body }}"
-              data-instants="startDate endDate"
-              data-zone="{{ new.zone }}"
-              data-goes-to="{{ new.after }}"
-              data-tells-why>
+              data-zone="{{ new.zone }}">
+            <input type="hidden" name="runique_form" value="absence">
+            {% csrf %}
             {{ <plan_dates start_name="startDate" end_name="endDate" start={new.start} end={new.end} past="" text={text} durations={false} /> }}
             <p class="plan-form__zone">{{ new.zone_hint }}</p>
             {% <field id="absence-reason" label={text.planning_quick_reason_ph} required={true}> %}<textarea class="input"
@@ -145,12 +147,15 @@
     {% elif new.kind == "task" %}
         <form class="stack"
               id="plan-new-form"
+              method="post"
+              action="{{ new.sends }}"
+              hx-post="{{ new.sends }}"
+              hx-disabled-elt="[form=plan-new-form]"
+              data-asks-bot
               data-plan-form
-              data-writes="{{ new.writes }}"
-              data-instants="dueDate"
-              data-zone="{{ new.zone }}"
-              data-goes-to="{{ new.after }}"
-              data-tells-why>
+              data-zone="{{ new.zone }}">
+            <input type="hidden" name="runique_form" value="task">
+            {% csrf %}
             {{ <plan_title label={text.event_poster_field_title} text={text} /> }}
             {{ <plan_dates start_name="dueDate" end_name="" start={new.start} end="" past="" text={text} /> }}
             <p class="plan-form__zone">{{ new.zone_hint }}</p>
@@ -171,14 +176,15 @@
     {% elif new.kind == "server_event" %}
         <form class="stack"
               id="plan-new-form"
+              method="post"
+              action="{{ new.sends }}"
+              hx-post="{{ new.sends }}"
+              hx-disabled-elt="[form=plan-new-form]"
+              data-asks-bot
               data-plan-form
-              data-writes="{{ new.writes }}"
-              data-body="{{ new.body }}"
-              data-instants="startTime endTime"
-              data-omits="description location"
-              data-zone="{{ new.zone }}"
-              data-goes-to="{{ new.after }}"
-              data-tells-why>
+              data-zone="{{ new.zone }}">
+            <input type="hidden" name="runique_form" value="server_event">
+            {% csrf %}
             {{ <plan_title label={text.event_poster_field_title} text={text} /> }}
             {{ <plan_dates start_name="startTime" end_name="endTime" start={new.start} end={new.end} past={text.planning_err_event_in_past} text={text} /> }}
             <p class="plan-form__zone">{{ new.zone_hint }}</p>
@@ -194,12 +200,14 @@
     {% else %}
         <form class="stack"
               id="plan-new-form"
+              method="post"
+              action="{{ new.sends }}"
+              hx-post="{{ new.sends }}"
+              hx-disabled-elt="[form=plan-new-form]"
               data-plan-form
-              data-writes="{{ new.writes }}"
-              data-instants="targetTime"
-              data-zone="{{ new.zone }}"
-              data-goes-to="{{ new.after }}"
-              data-tells-why>
+              data-zone="{{ new.zone }}">
+            <input type="hidden" name="runique_form" value="reminder">
+            {% csrf %}
             {% <field id="reminder-message" label={text.planning_type_reminder} hint={text.planning_reminder_private} required={true}> %}<textarea class="input"
           id="reminder-message"
           name="message"
@@ -216,7 +224,7 @@
 {% </modal> %}
 {% endcomponent plan_new %}
 {# The least a new item takes, in the bubble of the hours that were drawn. #}
-{% component plan_quick(new, api: string, text) %}
+{% component plan_quick(new, api: string, text, @csrf_token: string) %}
 {{ <page_tabs label={text.planning_type_aria} tabs={new.kinds} /> }}
 {% if new.refusal %}
     {{ <callout text={new.refusal} level="warning" /> }}
@@ -251,13 +259,15 @@
     {% set dates = names[new.kind] %}
     <form class="stack"
           id="plan-quick-form"
+          method="post"
+          action="{{ new.sends }}"
+          hx-post="{{ new.sends }}"
+          hx-disabled-elt="find [type=submit]"
+          data-asks-bot
           data-plan-form="{% if new.kind in ["meeting", "call"] %}{{ api }}/absences/calendar-data{% endif %}"
-          data-writes="{{ new.writes }}"
-          data-body="{{ new.body }}"
-          data-instants="{{ dates[0] }}{% if dates[1] %} {{ dates[1] }}{% endif %}"
-          data-zone="{{ new.zone }}"
-          {% if new.kind == "call" %}data-lists="inviteeUserIds" data-nulls="discordChannelId"{% endif %}
-          data-tells-why>
+          data-zone="{{ new.zone }}">
+        <input type="hidden" name="runique_form" value="{{ new.kind }}">
+        {% csrf %}
         {% if new.kind == "absence" %}
             <input class="input"
                    name="reason"
@@ -296,6 +306,7 @@
         {% if new.kind == "call" %}
             <input type="hidden" name="channelMode" value="CREATE_NEW">
             <input type="hidden" name="channelType" value="VOICE">
+            <input type="hidden" name="isTempChannel" value="on">
             {% if new.guest %}<input type="hidden" name="inviteeUserIds" value="{{ new.guest }}">{% endif %}
         {% endif %}
         {% if new.kind == "task" %}
@@ -393,7 +404,7 @@
 <div class="field-pair">
     <div class="field">
         <label class="field__label" for="plan-repeat">{{ text.planning_repeat_aria }}</label>
-        <select class="input" id="plan-repeat" name="repeat" data-unsent>
+        <select class="input" id="plan-repeat" name="repeat">
             {% for option in new.repeats %}
                 <option value="{{ option.value }}"{% if option.picked %} selected{% endif %}>{{ option.label }}</option>
             {% endfor %}
@@ -409,8 +420,7 @@
                    min="2"
                    max="{{ new.most_repeats }}"
                    value="4"
-                   required
-                   data-unsent>
+                   required>
         </div>
     </fieldset>
 </div>
@@ -439,7 +449,7 @@
     {{ <member_search id="plan-members" name="found" text={text} placeholder={text.planning_search_member_ph} /> }}
 </div>
 {% endcomponent plan_members %}
-{% component plan_edited(edited, lang: string, text) %}
+{% component plan_edited(edited, lang: string, text, @csrf_token: string) %}
 {% set footer -%}
     <button class="btn btn-ghost" type="button" data-closes>{{ text.common_cancel }}</button>
     <button class="btn btn-primary" type="submit" form="plan-edit-form">{{ text.common_save }}</button>
@@ -455,13 +465,15 @@
 > %}
 <form class="stack"
       id="plan-edit-form"
+      method="post"
+      action="{{ edited.sends }}"
+      hx-post="{{ edited.sends }}"
+      hx-disabled-elt="[form=plan-edit-form]"
+      data-asks-bot
       data-plan-form
-      data-writes="{{ edited.writes }}"
-      data-instants="scheduledAt endedAt"
-      data-nulls="timezone"
-      data-zone="{{ edited.zone }}"
-      data-goes-to="{{ edited.after }}"
-      data-tells-why>
+      data-zone="{{ edited.zone }}">
+    <input type="hidden" name="runique_form" value="meeting">
+    {% csrf %}
     {{ <plan_title label={text.meetings_field_title_label} text={text} value={edited.title} /> }}
     {{ <plan_dates start_name="scheduledAt" end_name="endedAt" start={edited.start} end={edited.end} past="" text={text} /> }}
     {{ <plan_zone value={edited.timezone} zone={edited.zone} text={text} /> }}
@@ -478,7 +490,7 @@
 {% </modal> %}
 {% endcomponent plan_edited %}
 {# Who may plan calls. #}
-{% component plan_calls(calls, here: string, text) %}
+{% component plan_calls(calls, here: string, text, @csrf_token: string) %}
 {% set footer -%}
     <button class="btn btn-ghost" type="button" data-closes>{{ text.common_cancel }}</button>
     <button class="btn btn-primary" type="submit" form="plan-calls-form">{{ text.common_save }}</button>
@@ -486,10 +498,12 @@
 {% <modal id="plan-calls" title={text.planning_call_perms_tooltip} close_label={text.planning_close_aria} footer={footer} closes_to={here}> %}
 <form class="stack"
       id="plan-calls-form"
-      data-writes="{{ calls.writes }}"
-      data-lists="allowedRoleIds allowedUserIds"
-      data-goes-to="{{ here }}"
-      data-tells-why>
+      method="post"
+      action="{{ calls.sends }}"
+      hx-post="{{ calls.sends }}"
+      hx-disabled-elt="[form=plan-calls-form]">
+    <input type="hidden" name="runique_form" value="call_rights">
+    {% csrf %}
     <select class="input"
             name="mode"
             aria-label="{{ text.planning_call_perms_tooltip }}">

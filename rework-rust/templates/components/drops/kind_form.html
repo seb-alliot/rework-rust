@@ -1,19 +1,23 @@
-{# One kind of drop, written at its own address once it was edited. `form`: a
-   `KindForm` of `pages/dashboard/leveling/drops/kind_form.rs`; `api`: where the
-   drops are saved; `is_rpg_on`: the game of the economy is on. #}
-{% component drop_kind_form(form, api: string, is_rpg_on: bool, may_manage: bool, text) %}
+{# One kind of drop, a part of the form of them all: its fields come after its name,
+   `data-setting` being what `form_state.js` calls them. `form`: a `KindForm` of
+   `pages/dashboard/leveling/drops/kind_form.rs`; `address`: the page; `is_rpg_on`: the
+   game of the economy is on. #}
+{% component drop_kind_form(form, address: string, is_rpg_on: bool, may_manage: bool, text) %}
 {% set kind = form.kind %}
 {% set wait = form.activity %}
 {% set pool = form.pool %}
 <fieldset class="stack settings-form"
           data-kind="{{ kind }}"
           data-state="{{ form.state | json_encode }}"
-          data-also-writes="PUT {{ api }}/{{ kind }}"
-          data-nulls="channelId"
-          {% if pool %}data-body='{"items": []}'{% endif %}
           {% if not may_manage %}disabled{% endif %}>
     {% set switch -%}
-        {{ <toggle name="enabled" label={form.label} checked={form.is_on} /> }}
+        <input class="toggle"
+               type="checkbox"
+               role="switch"
+               name="{{ kind }}-on"
+               aria-label="{{ form.label }}"
+               data-setting="enabled"
+               {% if form.is_on %}checked{% endif %}>
     {%- endset %}
     {% <section_card title={form.label} description={form.description} icon={form.icon} actions={switch}> %}
     <div class="stack">
@@ -41,10 +45,13 @@
                 <div class="stack drops-tight"
                      id="drop-items-body"
                      data-most="{{ pool.most }}"
-                     data-least-weight="{{ pool.weight_range.min }}"
-                     data-most-weight="{{ pool.weight_range.max }}"
+                     data-least-weight="{{ pool.least_weight }}"
                      data-weights-total="{{ pool.weight_total }}"
-                     data-total-error="{{ text.drop_item_total_error }}">
+                     data-total-error="{{ text.drop_item_total_error }}"
+                     hx-target="#drop-shares-rows"
+                     hx-swap="beforeend"
+                     hx-include="#drop-shares-rows [name]"
+                     hx-sync="#drop-items-body:queue all">
                     {% if not is_rpg_on %}{{ <callout text={text.drop_item_pool_rpg_off} level="warning" /> }}{% endif %}
                     {% if pool.is_searched %}
                         <input class="input"
@@ -62,6 +69,9 @@
                                     <button class="drops-chip"
                                             type="button"
                                             aria-pressed="{{ item.is_picked }}"
+                                            hx-get="{{ address }}/items/{{ item.id }}"
+                                            hx-trigger="picked"
+                                            data-adds
                                             data-picks="{{ item.id }}"
                                             data-name="{{ item.name }}"
                                             data-emoji="{{ item.emoji }}">
@@ -74,21 +84,9 @@
                     <p class="field__hint drops-empty-search" data-no-item hidden>{{ text.drop_item_search_empty }}</p>
                     <div class="drops-shares"{% if not pool.picked %} hidden{% endif %}>
                         <div class="drops-shares__bar" aria-hidden="true"></div>
-                        <div class="drops-shares__rows">
+                        <div class="drops-shares__rows" id="drop-shares-rows">
                             {% for item in pool.picked %}
-                                <div class="drops-share" data-item="items" data-share-of="{{ item.id }}">
-                                    <span class="drops-share__tint" aria-hidden="true"></span><span class="drops-share__name">{{ item.emoji }} {{ item.name }}</span>
-                                    <input type="hidden" name="itemId" value="{{ item.id }}">
-                                    <input class="input"
-                                           type="number"
-                                           name="weight"
-                                           min="{{ pool.weight_range.min }}"
-                                           max="{{ pool.weight_range.max }}"
-                                           value="{{ item.weight }}"
-                                           aria-label="{{ item.weight_label }}"
-                                           data-number>
-                                    <span aria-hidden="true">%</span>
-                                </div>
+                                {{ <drop_share share={item} /> }}
                             {% endfor %}
                         </div>
                         <div class="drops-shares__foot">
@@ -98,20 +96,6 @@
                             {% endif %}
                         </div>
                     </div>
-                    <template data-share>
-                        <div class="drops-share" data-item="items">
-                            <span class="drops-share__tint" aria-hidden="true"></span><span class="drops-share__name"></span>
-                            <input type="hidden" name="itemId">
-                            <input class="input"
-                                   type="number"
-                                   name="weight"
-                                   min="{{ pool.weight_range.min }}"
-                                   max="{{ pool.weight_range.max }}"
-                                   data-label="{{ text.drop_item_weight_label }}"
-                                   data-number>
-                            <span aria-hidden="true">%</span>
-                        </div>
-                    </template>
                     <p class="field__hint"
                        data-pool-said
                        data-empty="{{ text.drop_item_pool_empty }}"
@@ -122,6 +106,7 @@
         {% endif %}
         <div class="field-pair">
             {% set channel_id = "drop-channel-" ~ kind %}
+            {% set channel_name = kind ~ "-channel" %}
             {% set channel_help = channel_id ~ "-help" %}
             {% <field
                 id={channel_id}
@@ -129,7 +114,7 @@
                 hint={text.drop_channel_desc}
             > %}{{ <searchable_select
                 id={channel_id}
-                name="channelId"
+                name={channel_name}
                 options={form.channels}
                 value={form.channel_id}
                 placeholder={text.drop_option_default_channel}
@@ -145,7 +130,7 @@
                        id="{{ interval_id }}"
                        type="number"
                        name="{{ interval_name }}"
-                       data-field="intervalMinutes"
+                       data-setting="intervalMinutes"
                        min="{{ form.interval_range.min }}"
                        max="{{ form.interval_range.max }}"
                        value="{{ form.interval }}"
@@ -215,7 +200,7 @@
                                id="{{ messages_id }}"
                                type="number"
                                name="{{ messages_name }}"
-                               data-field="activity.minMessages"
+                               data-setting="activity.minMessages"
                                min="{{ wait.messages_range.min }}"
                                max="{{ wait.messages_range.max }}"
                                value="{{ wait.messages }}"
@@ -226,7 +211,7 @@
                                id="{{ window_id }}"
                                type="number"
                                name="{{ window_name }}"
-                               data-field="activity.windowMinutes"
+                               data-setting="activity.windowMinutes"
                                min="{{ wait.window_range.min }}"
                                max="{{ wait.window_range.max }}"
                                value="{{ wait.window }}"
@@ -258,7 +243,8 @@
                     <input class="toggle"
                            type="checkbox"
                            role="switch"
-                           name="{{ mode.key }}.enabled"
+                           name="{{ kind }}-{{ mode.key }}-on"
+                           data-setting="{{ mode.key }}.enabled"
                            aria-label="{{ mode.title }}"
                            {% if mode.is_on %}checked{% endif %}>
                 </div>
@@ -284,7 +270,7 @@
                                id="{{ extra_id }}"
                                type="number"
                                name="{{ extra_name }}"
-                               data-field="{{ extra.field }}"
+                               data-setting="{{ extra.field }}"
                                min="{{ extra.range.min }}"
                                max="{{ extra.range.max }}"
                                value="{{ extra.value }}"
@@ -300,7 +286,7 @@
                            id="{{ least_id }}"
                            type="number"
                            name="{{ least_name }}"
-                           data-field="{{ mode.key }}.minAmount"
+                           data-setting="{{ mode.key }}.minAmount"
                            min="{{ form.amounts.min }}"
                            max="{{ form.amounts.max }}"
                            value="{{ mode.least }}"
@@ -311,7 +297,7 @@
                            id="{{ most_id }}"
                            type="number"
                            name="{{ most_name }}"
-                           data-field="{{ mode.key }}.maxAmount"
+                           data-setting="{{ mode.key }}.maxAmount"
                            min="{{ form.amounts.min }}"
                            max="{{ form.amounts.max }}"
                            value="{{ mode.most }}"
@@ -324,3 +310,24 @@
     {% </section_card> %}
 </fieldset>
 {% endcomponent drop_kind_form %}
+{# An item that may fall, and its share of the draw. `share`: a `Picked` of
+   `pages/dashboard/leveling/drops/kind_form.rs`. #}
+{% component drop_share(share) %}
+<div class="drops-share" data-item="items" data-share-of="{{ share.id }}">
+    <span class="drops-share__tint" aria-hidden="true"></span><span class="drops-share__name">{{ share.emoji }} {{ share.name }}</span>
+    <input type="hidden"
+           name="{{ share.id_field }}"
+           data-field="itemId"
+           value="{{ share.id }}">
+    <input class="input"
+           type="number"
+           name="{{ share.weight_field }}"
+           data-field="weight"
+           min="{{ share.weight_range.min }}"
+           max="{{ share.weight_range.max }}"
+           value="{{ share.weight }}"
+           aria-label="{{ share.weight_label }}"
+           data-number>
+    <span aria-hidden="true">%</span>
+</div>
+{% endcomponent drop_share %}

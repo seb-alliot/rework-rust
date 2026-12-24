@@ -93,15 +93,14 @@
         </div>
     </div>
     {% if card.note %}
-        <form class="chart-card__note"
-              hidden
-              data-writes="{{ card.note.writes }}"
-              data-tells-why>
+        {# Sent by the form `analytics-note` of the page. #}
+        <div class="chart-card__note" hidden>
             <label class="chart-card__note-field">
                 <span>{{ text.anx_note_date }}</span>
                 <input class="input"
                        type="date"
                        name="dateKey"
+                       form="analytics-note"
                        value="{{ card.note.date }}"
                        min="{{ card.note.min }}"
                        max="{{ card.note.max }}"
@@ -112,16 +111,17 @@
                 <input class="input"
                        type="text"
                        name="label"
+                       form="analytics-note"
                        maxlength="80"
                        placeholder="{{ text.anx_note_placeholder }}"
                        required>
             </label>
             <div class="chart-card__note-actions">
                 <button class="btn btn-ghost btn-sm" type="button" data-toggles-note>{{ text.anx_note_cancel }}</button>
-                <button class="btn btn-primary btn-sm" type="submit">{{ text.anx_note_save }}</button>
+                <button class="btn btn-primary btn-sm" type="submit" form="analytics-note">{{ text.anx_note_save }}</button>
             </div>
             <p class="chart-card__note-hint">{{ text.anx_note_hint }}</p>
-        </form>
+        </div>
     {% endif %}
     {% if card.hour_fallback %}{{ <callout text={text.anx_hourly_unavailable} /> }}{% endif %}
     <div class="chart-card__plot">
@@ -191,9 +191,9 @@
                         </span>
                         {% if marker.deletes %}
                             <button class="btn btn-ghost btn-sm btn-icon"
-                                    type="button"
-                                    data-writes="{{ marker.deletes }}"
-                                    data-tells-why
+                                    type="submit"
+                                    form="analytics-change"
+                                    formaction="{{ marker.deletes }}"
                                     aria-label="{{ text.anx_note_delete }}"
                                     title="{{ text.anx_note_delete }}">
                                 {{ <icon name="x" size={14} /> }}

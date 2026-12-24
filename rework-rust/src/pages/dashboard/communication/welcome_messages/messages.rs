@@ -3,6 +3,7 @@
 use runique::prelude::*;
 
 use super::{EXAMPLE, answer::Messages};
+use crate::formulaires::welcome_messages::{ArrivalMessage, BoostMessage, DepartureMessage};
 use crate::pages::dashboard::shared::{
     form_choices::{Choice, keeping},
     translated_texts::{text, text_with},
@@ -11,6 +12,9 @@ use crate::pages::dashboard::shared::{
 /// What `components/welcome/message.html` shows.
 #[derive(Serialize)]
 pub struct MessageForm {
+    /// The name of the form, and the end of the address it is sent to.
+    name: &'static str,
+    saved_at: &'static str,
     icon: &'static str,
     title: String,
     /// The names of its fields, as the bot reads them.
@@ -65,6 +69,8 @@ fn preset(label: &str, icon: &'static str, written: &str) -> Preset {
 
 pub fn arrival(saved: &Messages, channels: Vec<Choice>) -> MessageForm {
     MessageForm {
+        name: ArrivalMessage::NAME,
+        saved_at: "arrival",
         icon: "door-open",
         title: text("announcements_welcome_title"),
         switch: "welcomeEnabled",
@@ -128,6 +134,8 @@ pub fn arrival(saved: &Messages, channels: Vec<Choice>) -> MessageForm {
 
 pub fn departure(saved: &Messages, channels: Vec<Choice>) -> MessageForm {
     MessageForm {
+        name: DepartureMessage::NAME,
+        saved_at: "leave",
         icon: "log-out",
         title: text("announcements_leave_title"),
         switch: "leaveEnabled",
@@ -170,6 +178,8 @@ pub fn departure(saved: &Messages, channels: Vec<Choice>) -> MessageForm {
 
 pub fn boost(saved: &Messages, channels: Vec<Choice>) -> MessageForm {
     MessageForm {
+        name: BoostMessage::NAME,
+        saved_at: "boost",
         icon: "zap",
         title: text("announcements_boost_title"),
         switch: "boostEnabled",

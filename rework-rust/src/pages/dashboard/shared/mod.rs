@@ -17,6 +17,7 @@ pub mod measures;
 pub mod member_visit;
 pub mod menu_items;
 pub mod number_limits;
+pub mod opened_page;
 pub mod page_links;
 pub mod refusal_codes;
 pub mod refusal_texts;

@@ -1,28 +1,19 @@
-// The ranking of another bot: `components/member_levels/import.html`. Read from a
-// file, from captures, or by the bot at the other bot's.
-import { send } from 'kotbo/send';
-
-const box = document.querySelector('.level-import');
-const form = document.getElementById('import');
-const { api } = box.dataset;
-const told = JSON.parse(box.dataset.told);
+// The ranking of another bot: `components/member_levels/import.html`. Shows the file
+// before it is sent, and says what is missing. The server answers the rest.
 const MOST_CAPTURES = 8;
 const LARGEST_CAPTURE = 5 * 1024 * 1024;
 const WAIT = 2000;
-const number = (value) => (value ?? 0).toLocaleString(document.documentElement.lang);
+const IS_LIST = 'json';
 
-const json = document.getElementById('ranking-json');
-const captures = document.getElementById('captures');
-const said = form.querySelector('[data-said]');
-const [reads, clears] = [form.querySelector('[data-reads]'), form.querySelector('[data-clears]')];
-const imports = [...form.querySelectorAll('[data-imports]')];
-const drop = form.querySelector('.drop-zone');
-const [report, refused] = [box.querySelector('[data-report]'), box.querySelector('[data-refused]')];
+const formShown = () => document.getElementById('import');
+const toldBy = (form) => JSON.parse(form.dataset.told);
+const deedsOf = (form) => [...form.querySelectorAll('button[name="deed"]')];
+const listOf = (form) => form.querySelector('#ranking-json');
+const fileOf = (form) => form.querySelector('.drop-zone input');
 let isBusy = false;
 
-const source = () => form.elements.source.value;
-
 function say(text, isError = false) {
+  const said = document.getElementById('import-said');
   said.textContent = text;
   said.hidden = !text;
   said.classList.toggle('is-bad', isError);
@@ -30,165 +21,144 @@ function say(text, isError = false) {
 
 function forget() {
   say('');
-  report.hidden = refused.hidden = true;
+  for (const id of ['import-report', 'import-refused']) document.getElementById(id).hidden = true;
 }
 
 function check() {
-  const picked = source();
-  const lacks = picked === 'file' ? !json.value.trim() : picked === 'tatsu' && !form.elements.apiKey.value.trim();
-  const reason = (isEmpty) => (isBusy ? told.busy : isEmpty ? told.fill : '');
-  for (const button of imports) button.disabled = Boolean(button.title = reason(lacks));
-  reads.disabled = Boolean(reads.title = reason(!captures.files.length && !form.elements.text.value.trim()));
-  form.querySelector('[data-runs]').hidden = picked === 'ai';
-  for (const radio of form.elements.source) radio.disabled = isBusy;
-}
-
-async function busy(work) {
-  isBusy = true;
-  check();
-  try {
-    await work();
-  } catch ({ explained, reason }) {
-    say(explained || reason || told.failed, true);
+  const form = formShown();
+  if (!form) return;
+  const told = toldBy(form);
+  const { source, apiKey, text } = form.elements;
+  const picked = source.value;
+  const captures = form.querySelector('#captures');
+  const lacks = {
+    read: !captures.files.length && !text.value.trim(),
+    other: picked === 'file' ? !listOf(form).value.trim() : picked === 'tatsu' && !apiKey.value.trim(),
+  };
+  for (const button of deedsOf(form)) {
+    const reason = isBusy ? told.busy : (lacks[button.value] ?? lacks.other) ? told.fill : '';
+    button.title = reason;
+    button.disabled = Boolean(reason);
   }
-  isBusy = false;
-  check();
+  form.querySelector('[data-runs]').hidden = picked === 'ai';
+  for (const radio of source) radio.disabled = isBusy;
 }
 
-form.addEventListener('submit', (event) => event.preventDefault());
-form.addEventListener('input', check);
-form.addEventListener('change', ({ target }) => {
-  if (target.name === 'source') forget();
-  check();
-});
-clears.addEventListener('click', () => {
-  json.value = '';
-  forget();
-  check();
-});
-
-// A file
-
-async function read(file) {
+// A file: shown in the list, but sent as it is while the list isn't edited.
+async function open(form, files) {
+  const told = toldBy(form);
+  const [file] = files;
   forget();
   if (!file) return;
-  if (!file.name.endsWith('.json')) return say(told.type, true);
+  if (!file.name.endsWith('.json')) {
+    fileOf(form).value = '';
+    say(told.type, true);
+    return;
+  }
   try {
-    json.value = await file.text();
+    const list = listOf(form);
+    list.value = await file.text();
+    fileOf(form).files = files;
+    list.removeAttribute('name');
   } catch {
     say(told.unreadable, true);
   }
   check();
 }
-drop.querySelector('input').addEventListener('change', ({ target }) => {
-  read(target.files[0]);
-  // The same file may be picked again.
-  target.value = '';
-});
-for (const type of ['dragover', 'dragleave', 'drop']) {
-  drop.addEventListener(type, (event) => {
-    event.preventDefault();
-    drop.classList.toggle('is-over', type === 'dragover');
-    if (type === 'drop') read(event.dataTransfer.files[0]);
-  });
+
+function writeList(form) {
+  listOf(form).name = IS_LIST;
+  fileOf(form).value = '';
 }
 
-// Captures
-
-captures.addEventListener('change', () => {
+function pickCaptures(form, captures) {
+  const told = toldBy(form);
   const files = [...captures.files];
-  const wrong = files.length > MOST_CAPTURES ? told.many.replace('{max}', MOST_CAPTURES) : files.some(({ size }) => size > LARGEST_CAPTURE) ? told.big : '';
+  const wrong = files.length > MOST_CAPTURES ? told.many.replace('{max}', MOST_CAPTURES)
+    : files.some(({ size }) => size > LARGEST_CAPTURE) ? told.big : '';
   if (wrong) captures.value = '';
   say(wrong, true);
   form.querySelector('[data-ready]').textContent = captures.files.length ? told.ready.replace('{count}', captures.files.length) : '';
-});
+}
 
-const encoded = (file) => new Promise((resolve, reject) => {
-  const reader = new FileReader();
-  reader.onload = () => resolve({ mediaType: file.type, data: reader.result.split(',')[1] ?? '' });
-  reader.onerror = () => reject(Object.assign(new Error('capture'), { explained: told.unreadable }));
-  reader.readAsDataURL(file);
+document.addEventListener('input', ({ target }) => {
+  const form = formShown();
+  if (!form || target.form !== form) return;
+  if (target === listOf(form)) writeList(form);
+  check();
 });
-
-reads.addEventListener('click', () => busy(async () => {
-  const label = reads.textContent;
+document.addEventListener('change', ({ target }) => {
+  const form = formShown();
+  if (!form || target.form !== form) return;
+  if (target.name === 'source') forget();
+  if (target === fileOf(form)) open(form, target.files);
+  if (target.id === 'captures') pickCaptures(form, target);
+  check();
+});
+document.addEventListener('click', ({ target }) => {
+  const form = target.closest('#import [data-clears]')?.form;
+  if (!form) return;
+  listOf(form).value = '';
+  writeList(form);
   forget();
-  reads.textContent = told.reading;
-  try {
-    const images = await Promise.all([...captures.files].map(encoded));
-    const answer = await send('POST', `${api}/import/extract`, { text: form.elements.text.value.trim() || undefined, images });
-    if (!answer?.rows?.length) return say(told.nobody, true);
-    // Read again by the member before anything is written.
-    json.value = JSON.stringify(answer.rows, null, 2);
-    const file = form.querySelector('[name="source"][value="file"]');
-    file.checked = true;
-    file.dispatchEvent(new Event('change', { bubbles: true }));
-    say(told.read);
-  } finally {
-    reads.textContent = label;
-  }
-}));
-
-// The import
-
-function rows() {
-  if (!json.value.trim()) return say(told.empty, true);
-  let list;
-  try {
-    list = JSON.parse(json.value);
-  } catch ({ message }) {
-    return say(told.json.replace('{message}', () => message), true);
-  }
-  return Array.isArray(list) ? list : say(told.list, true);
-}
-
-function show(result) {
-  const { dryRun, failedCount, failedMembers, levelChangeCount } = result;
-  report.hidden = false;
-  report.querySelector('h2').textContent = dryRun ? told.tried_title : told.done_title;
-  report.querySelector('[data-imported-label]').textContent = dryRun ? told.matched : told.success;
-  report.querySelector('[data-dry]').hidden = !dryRun;
-  report.querySelector('dl').hidden = levelChangeCount === undefined;
-  for (const place of report.querySelectorAll('[data-count]')) place.textContent = number(result[place.dataset.count]);
-  report.querySelector('[data-hides-none]').hidden = !result.leftCount;
-  refused.hidden = !failedCount;
-  refused.querySelector('h2').textContent = told.refused.replace('{count}', number(failedCount));
-  refused.querySelector('tbody').replaceChildren(...failedMembers.map(({ username, display_name: name, reason }) => {
-    const row = document.createElement('tr');
-    for (const text of [username || '-', name || '-', reason]) row.insertCell().textContent = text;
-    return row;
-  }));
-}
-
-/** The count of the tab of the ranking. */
-async function count() {
-  const answer = await fetch(api).then((response) => (response.ok ? response.json() : null)).catch(() => null);
-  const place = document.querySelector('.tabs__count');
-  if (place && answer?.stats) place.textContent = number(answer.stats.memberCount);
-}
-
-for (const button of imports) {
-  button.addEventListener('click', () => {
-    forget();
-    const isDry = button.dataset.imports === 'dry';
-    const other = source() === 'file' ? undefined : source();
-    const body = other ? { apiKey: other === 'tatsu' ? form.elements.apiKey.value.trim() : undefined } : rows();
-    if (!body) return;
-    const query = new URLSearchParams({ ...(isDry && { dry_run: '1' }), ...(other && { source: other }) }).toString();
-    busy(async () => {
-      let result;
-      // The bot answers `pending` while it reads the other bot's ranking.
-      for (;;) {
-        result = await send('POST', `${api}/import${query && `?${query}`}`, body);
-        if (!result?.pending) break;
-        say(told.fetching.replace('{count}', number(result.fetched)));
-        await new Promise((resolve) => { setTimeout(resolve, WAIT); });
-      }
-      if (!result) return say(told.failed, true);
-      show(result);
-      say(isDry ? told.tried : told.done);
-      if (!isDry) await count();
-    });
+  check();
+});
+for (const type of ['dragover', 'dragleave', 'drop']) {
+  document.addEventListener(type, (event) => {
+    const zone = event.target.closest?.('#import .drop-zone');
+    if (!zone) return;
+    event.preventDefault();
+    zone.classList.toggle('is-over', type === 'dragover');
+    if (type === 'drop') open(formShown(), event.dataTransfer.files);
   });
 }
+
+// Once htmx read the form: a field turned off isn't sent.
+document.addEventListener('htmx:beforeSend', ({ target, detail }) => {
+  if (target !== formShown()) return;
+  const isAgain = document.getElementById('import-said').dataset.asksAgain;
+  if (!isAgain) forget();
+  isBusy = true;
+  check();
+  const reads = target.querySelector('button[value="read"]');
+  if (detail.requestConfig.parameters.deed !== 'read') return;
+  reads.dataset.label = reads.textContent;
+  reads.textContent = toldBy(target).reading;
+});
+
+function free() {
+  isBusy = false;
+  const reads = formShown()?.querySelector('button[data-label]');
+  if (reads) {
+    reads.textContent = reads.dataset.label;
+    delete reads.dataset.label;
+  }
+  check();
+}
+for (const type of ['htmx:responseError', 'htmx:sendError']) {
+  document.addEventListener(type, ({ target }) => target === formShown() && free());
+}
+
+let timer;
+/** The bot still reads the ranking of the other one: asked again a little later. */
+function askAgain(form, deed) {
+  // Each part drawn again says so.
+  clearTimeout(timer);
+  timer = setTimeout(() => {
+    if (!form.isConnected) return;
+    free();
+    form.querySelector(`button[name="deed"][value="${deed}"]`).click();
+  }, WAIT);
+}
+
+document.addEventListener('kotbo:added', () => {
+  const form = formShown();
+  if (!form) {
+    isBusy = false;
+    return;
+  }
+  const { asksAgain } = document.getElementById('import-said').dataset;
+  if (asksAgain && isBusy) askAgain(form, asksAgain);
+  else if (!asksAgain) free();
+});
 check();

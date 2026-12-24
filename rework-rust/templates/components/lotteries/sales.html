@@ -1,17 +1,14 @@
-{# How a lottery sells, and what a member bought. `sales`: a `SalesPage` of
-   `pages/dashboard/economy/lotteries/sales.rs`; `address`: the page's. #}
-{% component lottery_sales(sales, address: string, text) %}
-{% set close -%}
-    {{ <button label={text.common_close} href={sales.close} variant="ghost" size="sm" icon="x" icon_only={true} /> }}
-{%- endset %}
+{# How a lottery sells, and what a member bought, in a window. `sales`: a `SalesPage` of
+   `pages/dashboard/economy/lotteries/sales.rs`; `lotteries`: the whole page. #}
+{% component lottery_sales(sales, lotteries, text) %}
 {% set figures = sales.figures %}
-{% <section_card title={text.lot_stats_title} description={sales.title} icon="bar-chart-3" actions={close}> %}
-{% if not figures %}
-    {{ <callout text={text.lot_stats_error} level="danger" /> }}
-{% elif not figures.over_time %}
-    <p class="lottery-quiet">{{ text.lot_stats_empty }}</p>
-{% else %}
-    <div class="stack">
+{% <modal id="shows-sales" title={text.lot_stats_title} description={sales.title} close_label={text.common_close} size="lg" closes_to={lotteries.closes_to}> %}
+<div class="stack lottery-sales">
+    {% if not figures %}
+        {{ <callout text={text.lot_stats_error} level="danger" /> }}
+    {% elif not figures.over_time %}
+        <p class="lottery-quiet">{{ text.lot_stats_empty }}</p>
+    {% else %}
         <div class="lottery-figures">
             {{ <stat label={text.lot_stat_tickets} value={figures.tickets} icon="ticket" tone="primary" /> }}
             {{ <stat label={text.lot_stats_purchases} value={figures.purchases} icon="shopping-cart" /> }}
@@ -44,42 +41,52 @@
                 </ul>
             </section>
         {% endif %}
-    </div>
-{% endif %}
-{% </section_card> %}
-{% set lookup = sales.lookup %}
-{% <section_card title={text.lot_member_heading} icon="search"> %}
-<div class="stack" id="member">
-    <form class="lottery-lookup" action="{{ address }}#member" role="search">
-        <input type="hidden" name="stats" value="{{ sales.id }}">
-        <input class="input"
-               name="member"
-               required
-               aria-label="{{ text.lot_member_label }}"
-               placeholder="{{ text.lot_member_placeholder }}"
-               value="{{ lookup.asked }}">
-        {{ <button label={text.common_search} kind="submit" icon="search" /> }}
-    </form>
-    {% if lookup.message %}<p class="lottery-quiet" role="status">{{ lookup.message }}</p>{% endif %}
-    {% if lookup.found %}{{ <lottery_members members={lookup.found} /> }}{% endif %}
-    {% if lookup.sheet %}
-        <section>
-            <h3>{{ lookup.sheet.title }}</h3>
-            <ul class="lottery-lines">
-                {% for purchase in lookup.sheet.purchases %}
-                    <li>
-                        <small>{{ purchase.date }}</small><span class="lottery-lines__wide">{{ purchase.offer }}</span>{{ <badge
-                            label={purchase.status}
-                            tone={purchase.tone}
-                        /> }}
+    {% endif %}
+    <section class="lottery-member">
+        <h3>
+            {{ <icon name="search" size={15} /> }}{{ text.lot_member_heading }}
+        </h3>
+        {# The member picked is asked for at once. #}
+        <form hx-get="{{ lotteries.address }}"
+              hx-trigger="change changed from:find input[name='member']"
+              hx-target="#lottery-member"
+              hx-select="#lottery-member"
+              hx-swap="outerHTML"
+              hx-sync="this:replace">
+            <input type="hidden" name="stats" value="{{ sales.id }}">
+            {% <field
+                id="lottery-buyer"
+                label={text.lot_member_label}
+            > %}{{ <member_search
+                id="lottery-buyer"
+                name="member"
+                text={text}
+                placeholder={text.lot_member_placeholder}
+            /> }}{% </field> %}
+        </form>
+        {% set lookup = sales.lookup %}
+        <div id="lottery-member">
+            {% if lookup.message %}<p class="lottery-quiet" role="status">{{ lookup.message }}</p>{% endif %}
+            {% if lookup.sheet %}
+                <p>
+                    <b>{{ lookup.sheet.title }}</b>
+                </p>
+                <ul class="lottery-lines">
+                    {% for purchase in lookup.sheet.purchases %}
+                        <li>
+                            <small>{{ purchase.date }}</small><span class="lottery-lines__wide">{{ purchase.offer }}</span>{{ <badge
+                                label={purchase.status}
+                                tone={purchase.tone}
+                            /> }}
                             {% if purchase.is_refunded %}{{ <badge label={text.lot_member_refunded} /> }}{% endif %}
                         </li>
                     {% endfor %}
                 </ul>
-            </section>
-        {% endif %}
-    </div>
-    {% </section_card> %}
+            {% endif %}
+        </div>
+    </section>
+</div>
+{% </modal> %}
 {% endcomponent lottery_sales %}
 {# `curve`: a `Curve` of the same file. #}
 {% component lottery_curve(curve, icon: string) %}

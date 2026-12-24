@@ -139,7 +139,7 @@ pub fn curve(
         member_id: "",
         may_delete_any: false,
         forecast_allowed: true,
-        api: String::new(),
+        here: String::new(),
     }
     .draw(None, None)
 }

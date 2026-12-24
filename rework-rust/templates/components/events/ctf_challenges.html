@@ -1,88 +1,97 @@
-{# The challenges of a CTF, in the editor of its event. `challenges`: a list of
-   `Challenge` of `pages/dashboard/moderation/event_editor/sections.rs`. Each
-   one is an item of `ctfChallenges`, in the order of the page. #}
-{% component ctf_challenge(challenge, key: string, roles, text) %}
-<fieldset class="event-item" data-row data-item="ctfChallenges">
-    <div class="event-item__head">
-        <span class="event-item__name event-item__name--success"
-              data-numbered="{{ text.eve_challenge_label | replace(from="{number}", to="{n}") }}"></span>
-        <button class="btn btn-ghost btn-sm btn-icon"
-                type="button"
-                aria-label="{{ text.eve_remove_challenge }}"
-                title="{{ text.eve_remove_challenge }}"
-                data-removes>{{ <icon name="trash-2" size={15} /> }}</button>
-    </div>
+{# The challenges of a CTF, in the editor of its event. `row`: a `ChallengeRow` of
+   `pages/dashboard/moderation/event_editor/rows.rs`, a form of its own. Its fields
+   are drawn here: there is one form for each challenge, and an `id` is unique. #}
+{% component ctf_challenge(row, text, number: string = "") %}
+{% set place = row.place %}
+{% set errors = row.form.errors %}
+<form class="event-item"
+      method="post"
+      action="{{ place.action }}"
+      hx-post="{{ place.action }}"
+      hx-target="this"
+      hx-swap="outerHTML show:none"
+      hx-disabled-elt="find button[type=submit]"
+      data-guards
+      data-saved="{{ text.eve_saved_toast }}"
+      {% if not place.delete %}data-is-new{% endif %}
+      data-row>
+    {% form.row.runique_form %}{% form.row.csrf_token %}
+    {{ <event_row_head
+        place={place}
+        name={text.eve_challenge_label}
+        number={number}
+        remove={text.eve_remove_challenge}
+        tone="success" /> }}
+    {% for error in row.form.form_errors %}{{ <callout text={error} level="danger" /> }}{% endfor %}
     <div class="event-item__fields">
-        {% set id = "ctf-title-" ~ key %}
-        {% <field id={id} label={text.eve_field_challenge_title}> %}
+        {% set id = "ctf-title-" ~ place.key %}
+        {% <field id={id} label={text.eve_field_challenge_title} error={errors.title or ""}> %}
         <input class="input"
                id="{{ id }}"
                name="title"
                placeholder="{{ text.eve_challenge_title_ph }}"
-               value="{{ challenge.title }}">
+               value="{{ row.title }}">
         {% </field> %}
-        {% set id = "ctf-flag-" ~ key %}
-        {% <field id={id} label={text.eve_field_flag}> %}
+        {% set id = "ctf-flag-" ~ place.key %}
+        {% <field id={id} label={text.eve_field_flag} error={errors.flag or ""}> %}
         <input class="input event-item__flag"
                id="{{ id }}"
                name="flag"
-               value="{{ challenge.flag }}">
+               value="{{ row.flag }}">
         {% </field> %}
         <div class="event-item__whole">
-            {% set id = "ctf-description-" ~ key %}
-            {% <field id={id} label={text.eve_field_challenge_desc}> %}
+            {% set id = "ctf-description-" ~ place.key %}
+            {% <field id={id} label={text.eve_field_challenge_desc} error={errors.description or ""}> %}
             <textarea class="input"
                       id="{{ id }}"
                       name="description"
                       rows="3"
-                      placeholder="{{ text.eve_challenge_desc_ph }}">{{ challenge.description }}</textarea>
+                      placeholder="{{ text.eve_challenge_desc_ph }}">{{ row.description }}</textarea>
             {% </field> %}
         </div>
-        {% set id = "ctf-points-" ~ key %}
-        {% <field id={id} label={text.eve_field_points}> %}
+        {% set id = "ctf-points-" ~ place.key %}
+        {% <field id={id} label={text.eve_field_points} error={errors.points or ""}> %}
         <input class="input"
                id="{{ id }}"
                type="number"
                name="points"
                min="0"
-               value="{{ challenge.points }}"
-               data-number>
+               value="{{ row.points }}">
         {% </field> %}
-        {% set id = "ctf-xp-" ~ key %}
-        {% <field id={id} label={text.eve_field_xp_reward}> %}
+        {% set id = "ctf-xp-" ~ place.key %}
+        {% <field id={id} label={text.eve_field_xp_reward} error={errors.xp_reward or ""}> %}
         <input class="input"
                id="{{ id }}"
                type="number"
-               name="xpReward"
+               name="xp_reward"
                min="0"
-               value="{{ challenge.xp_reward }}"
-               data-number>
+               value="{{ row.xp_reward }}">
         {% </field> %}
-        {% set id = "ctf-role-" ~ key %}
-        {% <field id={id} label={text.eve_field_role_reward}> %}
-        {{ <event_choice
-            id={id}
-            name="roleIdReward"
-            choices={roles}
-            value={challenge.role}
-            none={text.eve_role_none}
-            in_item={true} /> }}
+        {% set id = "ctf-role-" ~ place.key %}
+        {% <field id={id} label={text.eve_field_role_reward} error={errors.role_id_reward or ""}> %}
+        <select class="input event-editor__wide" id="{{ id }}" name="role_id_reward">
+            <option value="">{{ text.eve_role_none }}</option>
+            {% for role in row.roles %}
+                <option value="{{ role.id }}"{% if role.id == row.role %} selected{% endif %}>{{ role.name }}</option>
+            {% endfor %}
+        </select>
         {% </field> %}
-        {% set id = "ctf-image-" ~ key %}
-        {% <field id={id} label={text.eve_field_image_url}> %}
+        {% set id = "ctf-image-" ~ place.key %}
+        {% <field id={id} label={text.eve_field_image_url} error={errors.image_url or ""}> %}
         <input class="input"
                id="{{ id }}"
-               name="imageUrl"
+               name="image_url"
                placeholder="https://…"
-               value="{{ challenge.image }}">
+               value="{{ row.image_url }}">
         {% </field> %}
     </div>
-</fieldset>
+    {{ <event_row_foot save={text.eve_btn_save} /> }}
+</form>
 {% endcomponent ctf_challenge %}
-{% component ctf_challenges(challenges, roles, text) %}
+{% component ctf_challenges(challenges, event, text) %}
 {% set count = challenges | length %}
 {% set count_text = count ~ "" %}
-<section class="section-card" data-rows>
+<section class="section-card">
     <header class="section-card__header">
         <span class="section-card__icon">{{ <icon name="flag" /> }}</span>
         <div class="section-card__titles">
@@ -91,22 +100,23 @@
                 {{ text.eve_ctf_challenges_title | replace(from="{count}", to=count_text) }}
             </h2>
         </div>
-        <div class="section-card__actions">
-            <button class="btn btn-secondary btn-sm" type="button" data-adds>
-                {{ <icon name="plus" size={15} /> }}{{ text.eve_btn_add_challenge }}
-            </button>
-        </div>
+        {# Its players are on them: none is added meanwhile. #}
+        {% if not event.is_live %}
+            <div class="section-card__actions">
+                <button class="btn btn-secondary btn-sm"
+                        type="button"
+                        hx-get="{{ event.address }}/challenges/new"
+                        hx-target="#event-rows"
+                        hx-swap="beforeend">{{ <icon name="plus" size={15} /> }}{{ text.eve_btn_add_challenge }}</button>
+            </div>
+        {% endif %}
     </header>
-    <div class="section-card__body event-items">
-        {% for challenge in challenges %}
-            {% set key = loop.index ~ "" %}
-            {{ <ctf_challenge challenge={challenge} key={key} roles={roles} text={text} /> }}
-        {% endfor %}
-        <template>
-            {% set fresh = {"title": text.eve_new_challenge_default, "description": "", "flag": "FLAG{...}", "points": 100, "xp_reward": 0, "role": "", "image": ""} %}
-            {{ <ctf_challenge challenge={fresh} key="NEW" roles={roles} text={text} /> }}
-        </template>
+    <div class="section-card__body event-items" id="event-rows" data-list>
         <p class="event-items__none">{{ text.eve_no_challenges }}</p>
+        {% for row in challenges %}
+            {% set number = loop.index ~ "" %}
+            {{ <ctf_challenge row={row} number={number} text={text} /> }}
+        {% endfor %}
     </div>
 </section>
 {% endcomponent ctf_challenges %}

@@ -1,7 +1,8 @@
 {# The preferences tab. `prefs`: a `Preferences` of
    `pages/dashboard/general/user_settings/preferences.rs`. Nothing is picked
-   here but the language: `preferences.js` shows what the browser keeps. #}
-{% component user_preferences(prefs, text, api: string, lang: string) %}
+   here but the language and the families of notifications: `preferences.js` shows
+   what the browser keeps. `here`: the address of the page. #}
+{% component user_preferences(prefs, text, api: string, here: string, lang: string) %}
 <div class="us-layout"
      data-preferences
      data-api="{{ api }}"
@@ -198,32 +199,7 @@
                     <span role="columnheader" title="{{ text.ntf_prefs_digest_hint }}">{{ text.ntf_prefs_digest }}</span>
                 </div>
                 {% for family in prefs.families %}
-                    <div class="us-grid__row"
-                         role="row"
-                         aria-busy="false"
-                         data-family="{{ family.category }}">
-                        <span class="us-grid__label" role="rowheader">
-                            {{ <icon name={family.icon} size={14} /> }}
-                            <span>{{ family.label }}</span>
-                        </span>
-                        <span role="cell">
-                            {% set label = family.label ~ " · " ~ text.ntf_prefs_dashboard %}
-                            {{ <toggle name="dashboard" label={label} checked={family.dashboard} /> }}
-                        </span>
-                        <span role="cell">
-                            {% set label = family.label ~ " · " ~ text.ntf_prefs_dm %}
-                            {{ <toggle name="dm" label={label} checked={family.dm} /> }}
-                        </span>
-                        <span role="cell">
-                            {% set label = family.label ~ " · " ~ text.ntf_prefs_digest %}
-                            {% set no_dm = not family.dm %}
-                            {{ <toggle
-                                name="digest"
-                                label={label}
-                                checked={family.digest}
-                                disabled={no_dm} /> }}
-                        </span>
-                    </div>
+                    {{ <notification_family family={family} text={text} here={here} /> }}
                 {% endfor %}
             </div>
             <p class="us-note">{{ text.ntf_prefs_digest_hint }}</p>

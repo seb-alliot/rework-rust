@@ -1,0 +1,648 @@
+{# `identity`: an `IdentityPage` of `pages/dashboard/configuration/bot_identity/mod.rs`.
+   The whole page, or for htmx what the buttons change of it: all of it with
+   `cb-whole-changes`; with `cb-changes`, all but the profile, whose edits stay. #}
+    {% set text = identity.text %}
+    {% set address = identity.address %}
+    {% set profile = identity.profile %}
+<div id="custom-bot"
+     data-page-part
+     hx-target="this"
+     hx-swap="outerHTML show:none">
+{{ <action_form id="cb-whole-changes" address={address} disables="#custom-bot button:not([disabled])" asks_bot={true} hidden={true} /> }}
+    {% <page_header title={text.cbx_title} description={text.cbx_desc}> %}
+    <div id="cb-head"
+         class="cb-actions"
+         {% if identity.is_missing or not identity.allowed or not identity.own_on or not identity.has_token %}hidden{% endif %}>
+        {% if not identity.is_missing and identity.allowed and identity.own_on and identity.has_token %}
+            <span class="cb-running{% if identity.is_running %} cb-running--on{% endif %}"
+                  role="status"><span class="cb-running__dot"></span>
+                {% if identity.is_running %}
+                    {{ text.cbx_status_online }}
+                {% else %}
+                    {{ text.cbx_offline }}
+                {% endif %}
+            </span>
+            {% if identity.is_running %}
+                <button class="btn btn-secondary"
+                        type="submit"
+                        form="cb-changes"
+                        formaction="{{ address }}/start"
+                        {% if identity.next_read %}disabled{% endif %}>
+                    {{ <icon name="refresh-cw" size={15} /> }}{{ text.cbd_restart }}
+                </button>
+                {% if not identity.switched %}
+                    <button class="btn btn-danger"
+                            type="submit"
+                            form="cb-changes"
+                            formaction="{{ address }}/stop">{{ text.cbx_stop }}</button>
+                {% endif %}
+            {% else %}
+                <button class="btn btn-primary"
+                        type="submit"
+                        form="cb-changes"
+                        formaction="{{ address }}/start"
+                        {% if identity.next_read %}disabled{% endif %}>
+                    {{ <icon name="play" size={15} /> }}{{ text.cbx_start }}
+                </button>
+            {% endif %}
+        {% endif %}
+    </div>
+{% </page_header> %}
+<div class="cb-page">
+    {% if identity.is_missing %}
+        {% <section_card> %}{% <empty_state
+            title={text.common_read_failed}
+            icon="alert-triangle"
+        > %}<a class="btn btn-secondary btn-sm" href="{{ address }}" hx-get="{{ address }}">{{ <icon
+            name="refresh-cw"
+            size={15}
+        /> }}{{ text.common_retry }}</a>{% </empty_state> %}{% </section_card> %}
+    {% elif not identity.allowed %}
+        {% set said -%}
+            {% if identity.running_without_plan %}{{ text.cbx_running_without_plan }}{% endif %}
+        {%- endset %}
+        {% <callout text={said} level="info" title={text.cbx_plan_locked}> %}
+        <a class="btn btn-primary btn-sm" href="{{ identity.billing }}">{{ text.cbd_see_plans }}</a>
+        {% if identity.running_without_plan %}
+            <button class="btn btn-danger btn-sm"
+                    type="submit"
+                    form="cb-whole-changes"
+                    formaction="{{ address }}/stop">{{ text.cbx_stop }}</button>
+        {% endif %}
+        {% </callout> %}
+    {% else %}
+        <div id="cb-alerts"
+             class="cb-alerts"
+             {% if not identity.last_error and not identity.secrets_unreadable %}hidden{% endif %}>
+        {% if identity.last_error %}
+            <div class="cb-error">
+                {% <callout text={identity.last_error} level="danger" title={text.cbx_last_error}> %}
+                <a class="btn btn-ghost btn-sm"
+                   href="{{ identity.error_portal }}"
+                   target="_blank"
+                   rel="noopener noreferrer">{{ text.cbd_open_portal }}{{ <icon name="external-link" size={14} /> }}</a>
+                {% if identity.own_on and identity.has_token %}
+                    <button class="btn btn-secondary btn-sm"
+                            type="submit"
+                            form="cb-changes"
+                            formaction="{{ address }}/start"
+                            {% if identity.next_read %}disabled{% endif %}>
+                        {{ <icon name="refresh-cw" size={14} /> }}{{ text.common_retry }}
+                    </button>
+                {% endif %}
+                {% </callout> %}
+            </div>
+        {% endif %}
+        {% if identity.secrets_unreadable %}{{ <callout text={text.cbx_secrets_unreadable} level="warning" /> }}{% endif %}
+        </div>
+        {# 1. The profile: Kotbo's on this server, or that of the server's bot. #}
+        <form id="cb-profile"
+              class="section-card cb-card"
+              aria-labelledby="cb-profile-title"
+              method="post"
+              enctype="multipart/form-data"
+              action="{{ address }}/profile"
+              hx-post="{{ address }}/profile"
+              hx-encoding="multipart/form-data"
+              hx-disabled-elt="find button[type=submit]"
+              data-asks-bot
+              data-guards
+              data-unsaved="{{ identity.unsaved }}"
+              data-unsaved-leave="{{ text.banner_unsaved_leave }}">
+            {% set profile_form = identity.profile_form %}
+            {% form.profile_form.runique_form %}
+            {% form.profile_form.csrf_token %}
+            <h2 id="cb-profile-title" class="cb-card__title">
+                {{ <icon name="user" size={14} /> }}{{ text.cbx_profile }}
+            </h2>
+            <p class="cb-card__description">
+                {% if identity.own_on %}
+                    {{ text.cbd_profile_desc_own }}
+                {% else %}
+                    {{ text.cbd_profile_desc_kotbo }}
+                {% endif %}
+            </p>
+            <div class="cb-profile">
+                <div class="stack">
+                    {% set name_hint -%}
+                        {% if not identity.own_on %}{{ text.cbd_name_hint_kotbo }}{% endif %}
+                    {%- endset %}
+                    {% <field id="cb-name" label={text.cbx_name} hint={name_hint}> %}
+                    <input class="input"
+                           id="cb-name"
+                           name="botName"
+                           value="{{ profile.name }}"
+                           placeholder="{{ text.cbx_name_ph }}"
+                           maxlength="32"
+                           {% if name_hint %}aria-describedby="cb-name-help"{% endif %}
+                           data-previews="name">
+                    {% </field> %}
+                    <div class="cb-images">
+                        {{ <image_picker
+                            id="cb-avatar"
+                            name="botAvatarUrl"
+                            file="botAvatarFile"
+                            label={text.cbx_avatar}
+                            link_label={identity.avatar_link}
+                            text={text}
+                            value={profile.avatar}
+                            shape="avatar"
+                        /> }}
+                        {{ <image_picker
+                            id="cb-banner"
+                            name="botBannerUrl"
+                            file="botBannerFile"
+                            label={text.cbx_banner}
+                            link_label={identity.banner_link}
+                            text={text}
+                            value={profile.banner}
+                            shape="banner"
+                        /> }}
+                    </div>
+                    {% <field
+                        id="cb-bio"
+                        label={text.cbx_bio}
+                        hint={identity.bio_count}
+                    > %}<textarea class="input cb-bio" id="cb-bio" name="botBio" rows="3" maxlength="{{ identity.bio_max }}" placeholder="{{ text.cbx_bio_ph }}" aria-describedby="cb-bio-help" data-previews="bio" data-count="{{ identity.bio_count }}">{{ profile.bio }}</textarea>{% </field> %}
+                    {% if identity.own_on %}
+                        <fieldset class="cb-statuses">
+                            <legend class="cb-legend">{{ text.cbx_status }}</legend>
+                            <div class="cb-statuses__list">
+                                {% for status in identity.statuses %}
+                                    <label class="cb-status">
+                                        <input type="radio"
+                                               name="botStatus"
+                                               value="{{ status.value }}"
+                                               {% if status.picked %}checked{% endif %}
+                                               data-dot="{{ status.dot }}">
+                                        <span class="cb-dot cb-dot--{{ status.dot }}"></span>{{ status.label }}
+                                    </label>
+                                {% endfor %}
+                            </div>
+                        </fieldset>
+                        <div class="cb-activity">
+                            {% <field id="cb-activity-type" label={text.cbx_activity_type}> %}
+                            <select class="input"
+                                    id="cb-activity-type"
+                                    name="activityType"
+                                    data-previews="activity">
+                                {% for activity in identity.activities %}
+                                    <option value="{{ activity.value }}"
+                                            {% if activity.picked %}selected{% endif %}>{{ activity.label }}</option>
+                                {% endfor %}
+                            </select>
+                            {% </field> %}
+                            <div data-unless-activity="NONE">
+                                {% <field id="cb-activity-text" label={text.cbx_activity_text}> %}
+                                <input class="input"
+                                       id="cb-activity-text"
+                                       name="activityText"
+                                       value="{{ profile.activity_text }}"
+                                       placeholder="/help"
+                                       maxlength="128"
+                                       data-previews="activity">
+                                {% </field> %}
+                            </div>
+                        </div>
+                        <div data-if-activity="STREAMING">
+                            {% <field id="cb-stream" label={text.cbx_stream_url}> %}
+                            <input class="input"
+                                   id="cb-stream"
+                                   name="activityUrl"
+                                   type="url"
+                                   value="{{ profile.activity_url }}"
+                                   placeholder="https://twitch.tv/...">
+                            {% </field> %}
+                        </div>
+                    {% endif %}
+                </div>
+                {# The preview, as a Discord profile card. #}
+                <div class="cb-preview"
+                     aria-label="{{ text.cbd_preview }}"
+                     data-fallback-name="{{ profile.fallback_name }}"
+                     data-own-on="{{ identity.own_on }}">
+                    <p class="cb-legend">{{ text.cbd_preview }}</p>
+                    <div class="cb-card-preview">
+                        <div class="cb-card-preview__banner">
+                            <img alt=""
+                                 data-shows="banner"
+                                 {% if profile.banner %} src="{{ profile.banner }}"{% else %} hidden{% endif %}>
+                        </div>
+                        <div class="cb-card-preview__body">
+                            <div class="cb-card-preview__avatar">
+                                <div class="cb-card-preview__picture">
+                                    <img alt=""
+                                         data-shows="avatar"
+                                         {% if profile.avatar %} src="{{ profile.avatar }}"{% else %} hidden{% endif %}>
+                                    <span data-shows="no-avatar"{% if profile.avatar %} hidden{% endif %}>{{ <icon name="bot" size={28} /> }}</span>
+                                </div>
+                                <span class="cb-dot cb-dot--{{ profile.status_dot }} cb-card-preview__status"
+                                      data-shows="status"></span>
+                            </div>
+                            <div class="cb-card-preview__name">
+                                <span data-shows="name">
+                                    {% if profile.name %}
+                                        {{ profile.name }}
+                                    {% else %}
+                                        {{ profile.fallback_name }}
+                                    {% endif %}
+                                </span><span class="cb-app">APP</span>
+                            </div>
+                            <p class="cb-card-preview__activity"
+                               data-shows="activity"
+                               {% if not profile.activity_label %}hidden{% endif %}>{{ profile.activity_label }}</p>
+                            <p class="cb-card-preview__bio"
+                               data-shows="bio"
+                               {% if not profile.bio %}hidden{% endif %}>{{ profile.bio }}</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {{ <edits_bar may_save={true} text={text} /> }}
+        </form>
+        {# 2. The server's own bot: the option, then the way, step by step. #}
+        <section id="cb-own-bot"
+                 class="section-card cb-card"
+                 aria-labelledby="cb-own-title"
+                 data-page-part
+                 hx-target="#cb-own-bot"
+                 hx-select="#cb-own-bot"
+                 hx-select-oob="#cb-head,#cb-alerts,#cb-domain-link,#cb-domain-state,#cb-domain-dns"
+                 hx-swap="outerHTML show:none">
+            {{ <action_form id="cb-changes" address={address} disables="#custom-bot button:not([disabled])" asks_bot={true} hidden={true} /> }}
+            {% if identity.next_read %}
+                <div hx-get="{{ identity.next_read.address }}"
+                     hx-trigger="load delay:{{ identity.next_read.seconds }}s"
+                     hidden></div>
+            {% elif identity.own_on and not identity.switched %}
+                {# Back from Discord's invitation tab: is the bot there now? #}
+                <div hx-get="{{ address }}?seen={{ identity.seen }}"
+                     hx-trigger="focus from:window"
+                     hidden></div>
+            {% endif %}
+            <div class="cb-card__head">
+                <div>
+                    <h2 id="cb-own-title" class="cb-card__title">
+                        {{ <icon name="bot" size={14} /> }}{{ text.cbd_own_title }}
+                    </h2>
+                    <p class="cb-card__description cb-prose">{{ text.cbd_own_desc }}</p>
+                </div>
+                <button class="toggle toggle--large"
+                        type="submit"
+                        form="cb-whole-changes"
+                        formaction="{{ address }}/own-bot-{% if identity.own_on %}off{% else %}on{% endif %}"
+                        role="switch"
+                        aria-checked="{{ identity.own_on }}"
+                        aria-label="{{ text.cbd_own_title }}"
+                        {% if identity.own_on and identity.is_running %}data-confirms="{{ identity.own_off_confirm }}" data-confirms-label="{{ text.cbd_own_off_action }}" data-confirms-tone="warning"{% endif %}
+                        {% if identity.switched %}disabled{% endif %}></button>
+            </div>
+            {% if identity.own_on and identity.switched %}
+                {% <callout text={text.cbd_switched_desc} level="success" title={text.cbd_switched_title}> %}
+                <a class="btn btn-secondary btn-sm"
+                   href="{{ identity.kotbo_invite }}"
+                   target="_blank"
+                   rel="noopener noreferrer">{{ text.cbd_invite_kotbo }}{{ <icon name="external-link" size={14} /> }}</a>
+                <button class="btn btn-danger btn-sm"
+                        type="submit"
+                        form="cb-whole-changes"
+                        formaction="{{ address }}/revert"
+                        data-confirms-label="{{ text.cbd_revert_action }}"
+                        data-confirms-tone="warning"
+                        data-confirms="{{ identity.revert_confirm }}">{{ text.cbd_revert_action }}</button>
+                {% </callout> %}
+                {% if not identity.kotbo_in_guild %}<p class="cb-note">{{ text.cbd_revert_hint }}</p>{% endif %}
+            {% elif identity.own_on %}
+                <ol class="cb-steps">
+                    {% for step in identity.steps %}
+                        <li class="cb-step{% if step.is_current %} cb-step--current{% endif %}">
+                            <div class="cb-step__head">
+                                <span class="cb-step__number{% if step.is_done %} cb-step__number--done{% endif %}">
+                                    {% if step.is_done %}
+                                        {{ <icon name="check" size={12} /> }}
+                                    {% else %}
+                                        {{ step.number }}
+                                    {% endif %}
+                                </span>
+                                <span class="cb-step__title">{{ step.title }}</span>
+                                {% if step.is_done %}<span class="sr-only">{{ text.cbd_step_done }}</span>{% endif %}
+                            </div>
+                            {% if step.is_open %}
+                                <div class="cb-step__body">
+                                    {% if step.key == "token" %}
+                                        <p class="cb-note">{{ text.cbd_step_bot_desc }}</p>
+                                        {% if identity.has_token %}
+                                            <div class="cb-token" data-token-set>
+                                                <span class="cb-dot cb-dot--online"></span>
+                                                <span class="cb-token__label">{{ text.cbx_configured }}</span>
+                                                <span class="cb-mono cb-token__value">{{ identity.token }}</span>
+                                                <button class="btn btn-ghost btn-sm cb-token__replace"
+                                                        type="button"
+                                                        data-replaces-token>{{ text.cbd_replace_token }}</button>
+                                            </div>
+                                        {% endif %}
+                                        <div class="cb-token-entry"
+                                             data-token-entry
+                                             {% if identity.has_token %}hidden{% endif %}>
+                                            <form class="cb-token-form"
+                                                  method="post"
+                                                  action="{{ address }}/token"
+                                                  hx-post="{{ address }}/token"
+                                                  hx-target="#custom-bot"
+                                                  hx-select="#custom-bot"
+                                                  hx-select-oob="unset"
+                                                  hx-disabled-elt="find [type=submit]"
+                                                  data-asks-bot
+                                                  data-connects>
+                                                {% set token_form = identity.token_form %}
+                                                {% form.token_form.runique_form %}
+                                                {% form.token_form.csrf_token %}
+                                                <div class="cb-token-form__field">
+                                                    <input class="input cb-mono"
+                                                           type="password"
+                                                           name="token"
+                                                           required
+                                                           autocomplete="off"
+                                                           aria-label="{{ text.cbx_token_title }}"
+                                                           placeholder="{{ text.cbx_token_ph }}">
+                                                    <button class="cb-token-form__eye"
+                                                            type="button"
+                                                            aria-label="{{ text.cbx_show_token }}"
+                                                            data-shows-token
+                                                            data-show="{{ text.cbx_show_token }}"
+                                                            data-hide="{{ text.cbx_hide_token }}">
+                                                        {{ <icon name="eye" size={14} /> }}
+                                                    </button>
+                                                </div>
+                                                <button class="btn btn-primary"
+                                                        type="submit"
+                                                        data-needs-token="{{ text.common_reason_fill_field }}">
+                                                    {{ text.cbd_connect }}
+                                                </button>
+                                                {% if identity.has_token %}
+                                                    <button class="btn btn-ghost" type="button" data-cancels-token>{{ text.cbd_cancel }}</button>
+                                                {% endif %}
+                                            </form>
+                                            {% if not identity.has_token %}
+                                                <a class="btn btn-ghost btn-sm cb-self-start"
+                                                   href="{{ identity.portal }}"
+                                                   target="_blank"
+                                                   rel="noopener noreferrer">{{ text.cbd_open_portal }}{{ <icon name="external-link" size={14} /> }}</a>
+                                            {% endif %}
+                                        </div>
+                                    {% elif step.key == "start" %}
+                                        <p class="cb-note">{{ text.cbd_s_start_desc }}</p>
+                                        {% if not identity.is_running %}
+                                            <button class="btn btn-primary cb-self-start"
+                                                    type="submit"
+                                                    form="cb-changes"
+                                                    formaction="{{ address }}/start"
+                                                    {% if not identity.has_token %}disabled title="{{ text.cbd_start_needs_token }}"{% elif identity.next_read %}disabled{% endif %}>
+                                                {{ <icon name="play" size={15} /> }}{{ text.cbx_start }}
+                                            </button>
+                                        {% endif %}
+                                    {% elif step.key == "domain" %}
+                                        <p class="cb-note">{{ text.cbd_s_domain_desc }}</p>
+                                        <a class="btn btn-secondary btn-sm cb-self-start"
+                                           href="#cb-domain-title">{{ <icon name="arrow-down" size={14} /> }}{{ text.cbd_go_domain }}</a>
+                                    {% elif step.key == "invite" %}
+                                        <p class="cb-note">{{ text.cbd_s_invite_desc }}</p>
+                                        <div class="cb-row">
+                                            {% if identity.own_invite %}
+                                                <a class="btn btn-primary"
+                                                   href="{{ identity.own_invite }}"
+                                                   target="_blank"
+                                                   rel="noopener noreferrer">{{ text.cbd_invite_own }}{{ <icon name="external-link" size={15} /> }}</a>
+                                            {% else %}
+                                                <button class="btn btn-primary"
+                                                        type="button"
+                                                        disabled
+                                                        title="{{ text.cbd_start_needs_token }}">
+                                                    {{ text.cbd_invite_own }}{{ <icon name="external-link" size={15} /> }}
+                                                </button>
+                                            {% endif %}
+                                            <button class="btn btn-secondary"
+                                                    type="button"
+                                                    hx-get="{{ address }}?invited=1"
+                                                    hx-disabled-elt="this">
+                                                {{ <icon name="refresh-cw" size={15} /> }}{{ text.cbd_invite_check }}
+                                            </button>
+                                        </div>
+                                    {% elif step.key == "switch" %}
+                                        <p class="cb-note">{{ text.cbd_s_switch_desc }}</p>
+                                        <button class="btn btn-danger cb-self-start"
+                                                type="submit"
+                                                form="cb-whole-changes"
+                                                formaction="{{ address }}/switch"
+                                                data-confirms-label="{{ text.cbd_switch_action }}"
+                                                data-confirms-tone="danger"
+                                                {% if identity.may_switch %} data-confirms="{{ identity.switch_confirm }}"{% else %} disabled title="{{ text.cbd_switch_needs_steps }}"{% endif %}>
+                                            {{ text.cbd_switch_action }}
+                                        </button>
+                                    {% endif %}
+                                </div>
+                            {% endif %}
+                        </li>
+                    {% endfor %}
+                </ol>
+            {% endif %}
+            {% if identity.domain_state == "active" %}
+                <div class="cb-domain-only">
+                    <div>
+                        <p class="cb-strong">{{ text.cbd_domain_only }}</p>
+                        <p class="cb-small">{{ text.cbd_domain_only_desc }}</p>
+                    </div>
+                    <button class="toggle"
+                            type="submit"
+                            form="cb-changes"
+                            formaction="{{ address }}/domain-only-{% if identity.domain_only %}off{% else %}on{% endif %}"
+                            role="switch"
+                            aria-checked="{{ identity.domain_only }}"
+                            aria-label="{{ text.cbd_domain_only }}"></button>
+                </div>
+            {% endif %}
+        </section>
+        {# 3. The dashboard on the server's domain. #}
+        <section class="section-card cb-card" aria-labelledby="cb-domain-title">
+            <div class="cb-card__head">
+                <div>
+                    <h2 id="cb-domain-title" class="cb-card__title">
+                        {{ <icon name="globe" size={14} /> }}{{ text.cbx_custom_dashboard }}
+                    </h2>
+                    <p class="cb-card__description">{{ text.cbx_custom_dashboard_desc }}</p>
+                </div>
+                <div id="cb-domain-link"
+                     {% if identity.domain_state != "active" %}hidden{% endif %}>
+                {% if identity.domain_state == "active" %}
+                    <a class="btn btn-primary btn-sm"
+                       href="{{ identity.open_dashboard }}"
+                       target="_blank"
+                       rel="noopener noreferrer">{{ text.cbd_open_dashboard }}{{ <icon name="external-link" size={14} /> }}</a>
+                {% endif %}
+                </div>
+            </div>
+            {% if not identity.domain.target %}
+                {{ <callout text={text.cbd_domain_unavailable} level="info" /> }}
+            {% else %}
+                <div id="cb-domain-state"
+                     {% if identity.domain_state != "active" and identity.domain_state != "syncing" %}hidden{% endif %}>
+                {% if identity.domain_state == "active" %}
+                    {{ <callout text={text.cbd_state_active_desc} level="success" title={identity.active_title} /> }}
+                {% elif identity.domain_state == "syncing" %}
+                    {{ <callout text={text.cbd_state_syncing} level="info" /> }}
+                {% endif %}
+                </div>
+                <ol class="cb-domain" data-host="{{ identity.saved_host }}">
+                    <li>
+                        <p class="cb-strong">{{ text.cbd_domain_step_host }}</p>
+                        <div class="field">
+                            <label class="field__label" for="cb-host">{{ text.cbd_domain_label }}</label>
+                            <input class="input cb-mono"
+                                   id="cb-host"
+                                   name="customDashboardUrl"
+                                   form="cb-profile"
+                                   value="{{ profile.host }}"
+                                   placeholder="{{ text.cbx_custom_dashboard_ph }}"
+                                   autocomplete="off"
+                                   spellcheck="false"
+                                   data-host-field>
+                            {% if identity.saved_host %}
+                                <p class="field__hint" data-when-host="changed" hidden>{{ text.cbd_domain_change_hint }}</p>
+                            {% endif %}
+                        </div>
+                    </li>
+                    <li id="cb-domain-dns">
+                        <p class="cb-strong">{{ text.cbd_domain_step_dns }}</p>
+                        <p class="cb-note"
+                           data-when-host="changed"
+                           {% if identity.saved_host %}hidden{% endif %}>{{ text.cbd_domain_save_first }}</p>
+                        {% if identity.saved_host %}
+                            <div class="stack" data-when-host="saved">
+                                <p class="cb-note">{{ text.cbd_dns_desc }}</p>
+                                <div class="table-scroll">
+                                    <table class="cb-dns">
+                                        <thead>
+                                            <tr>
+                                                <th>{{ text.cbd_dns_type }}</th>
+                                                <th>{{ text.cbd_dns_name }}</th>
+                                                <th>{{ text.cbd_dns_value }}</th>
+                                                <th></th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            {% set verification = identity.domain.verification %}
+                                            <tr>
+                                                <td>CNAME</td>
+                                                <td>
+                                                    <span class="cb-copy">{{ identity.saved_host }}
+                                                        <button class="btn btn-ghost btn-sm btn-icon"
+                                                                type="button"
+                                                                aria-label="{{ text.common_copy }}"
+                                                                data-copied="{{ text.pf_copied }}"
+                                                                data-copies="{{ identity.saved_host }}">
+                                                            {{ <icon name="copy" size={14} /> }}
+                                                        </button>
+                                                    </span>
+                                                </td>
+                                                <td>
+                                                    <span class="cb-copy">{{ identity.domain.target }}
+                                                        <button class="btn btn-ghost btn-sm btn-icon"
+                                                                type="button"
+                                                                aria-label="{{ text.common_copy }}"
+                                                                data-copied="{{ text.pf_copied }}"
+                                                                data-copies="{{ identity.domain.target }}">
+                                                            {{ <icon name="copy" size={14} /> }}
+                                                        </button>
+                                                    </span>
+                                                </td>
+                                                <td class="cb-dns__check{% if identity.is_pointing is not none %}{% if identity.is_pointing %} cb-ok{% else %} cb-missing{% endif %}{% endif %}">{% if identity.is_pointing is not none %}{% if identity.is_pointing %}{{ text.cbd_dns_ok }}{% else %}{{ text.cbd_dns_missing }}{% endif %}{% endif %}</td>
+                                            </tr>
+                                            <tr>
+                                                <td>TXT</td>
+                                                <td>
+                                                    <span class="cb-copy">
+                                                        {% if verification %}{{ verification.name }}{% endif %}
+                                                        <button class="btn btn-ghost btn-sm btn-icon"
+                                                                type="button"
+                                                                aria-label="{{ text.common_copy }}"
+                                                                data-copied="{{ text.pf_copied }}"
+                                                                data-copies="{% if verification %}{{ verification.name }}{% endif %}">
+                                                            {{ <icon name="copy" size={14} /> }}
+                                                        </button>
+                                                    </span>
+                                                </td>
+                                                <td>
+                                                    <span class="cb-copy">
+                                                        {% if verification %}{{ verification.value }}{% endif %}
+                                                        <button class="btn btn-ghost btn-sm btn-icon"
+                                                                type="button"
+                                                                aria-label="{{ text.common_copy }}"
+                                                                data-copied="{{ text.pf_copied }}"
+                                                                data-copies="{% if verification %}{{ verification.value }}{% endif %}">
+                                                            {{ <icon name="copy" size={14} /> }}
+                                                        </button>
+                                                    </span>
+                                                </td>
+                                                <td class="cb-dns__check{% if identity.has_record is not none %}{% if identity.has_record %} cb-ok{% else %} cb-missing{% endif %}{% endif %}">{% if identity.has_record is not none %}{% if identity.has_record %}{{ text.cbd_dns_ok }}{% else %}{{ text.cbd_dns_missing }}{% endif %}{% endif %}</td>
+                                            </tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+                                <p class="cb-small">{{ text.cbd_dns_cloudflare }}</p>
+                                <div class="cb-row">
+                                    <button class="btn btn-secondary"
+                                            type="submit"
+                                            form="cb-changes"
+                                            formaction="{{ address }}/verify-domain">
+                                        {{ <icon name="search" size={15} /> }}{{ text.cbd_dns_check }}
+                                    </button>
+                                    {% if identity.domain_verified %}
+                                        <span class="cb-verified">{{ <icon name="check" size={12} /> }}{{ text.cbd_domain_verified_short }}</span>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        {% endif %}
+                    </li>
+                    <li>
+                        <p class="cb-strong">{{ text.cbd_domain_step_oauth }}</p>
+                        <p class="cb-note">{{ text.cbx_oauth_desc }}</p>
+                        {% if identity.domain.redirect_uri %}
+                            <div class="cb-redirect" data-when-host="saved">
+                                <span class="cb-small">{{ text.cbd_redirect_uri }}</span>
+                                <code class="cb-mono">{{ identity.domain.redirect_uri }}</code>
+                                <button class="btn btn-ghost btn-sm btn-icon"
+                                        type="button"
+                                        aria-label="{{ text.common_copy }}"
+                                        data-copied="{{ text.pf_copied }}"
+                                                                data-copies="{{ identity.domain.redirect_uri }}">
+                                    {{ <icon name="copy" size={14} /> }}
+                                </button>
+                            </div>
+                        {% endif %}
+                        <div class="cb-oauth">
+                            {% <field id="cb-client-id" label="Client ID"> %}
+                            <input class="input cb-mono"
+                                   id="cb-client-id"
+                                   name="botClientId"
+                                   form="cb-profile"
+                                   value="{{ profile.client_id }}"
+                                   placeholder="{{ text.cbx_client_id_ph }}"
+                                   autocomplete="off">
+                            {% </field> %}
+                            {% <field id="cb-client-secret" label="Client Secret"> %}
+                            <input class="input cb-mono"
+                                   id="cb-client-secret"
+                                   name="botClientSecret"
+                                   form="cb-profile"
+                                   type="password"
+                                   placeholder="{{ identity.secret_placeholder }}"
+                                   autocomplete="off">
+                            {% </field> %}
+                        </div>
+                    </li>
+                </ol>
+            {% endif %}
+        </section>
+    {% endif %}
+</div>
+</div>

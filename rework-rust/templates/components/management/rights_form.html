@@ -1,13 +1,22 @@
-{# The rules `access_rights.js` edits and saves. `form`: a `RightsForm`; `rights`:
-   its columns. A row without a rule (`data-has-rule`) sends none, which isn't
-   the same as a rule that grants nothing. #}
+{# The rules `AccessRules` writes. `form`: a `RightsForm`; `rights`: its columns. A
+   row without a rule (`ruled`, that `access_rights.js` ticks) isn't the same as one
+   whose rule grants nothing. #}
 {% component management_rights_form(page, rights, form) %}
 {% set text = page.text %}
 {% if form.hint %}<p>{{ form.hint }}</p>{% endif %}
-<form data-rights="{{ form.address }}"
-      data-list="{{ form.list }}"
-      data-holder="{{ form.holder }}"
-      data-rules="{{ form.rules }}">
+{% set rights_form = page.forms.rights %}
+<form id="rights-{{ form.holders }}"
+      method="post"
+      action="{{ page.forms.rights_address }}"
+      hx-post="{{ page.forms.rights_address }}"
+      hx-disabled-elt="#management-center button[type=submit]:not([disabled])"
+      data-rights
+      data-saved="{{ text.nset_saved }}"
+      data-guards>
+    {% form.rights_form.runique_form %}{% form.rights_form.csrf_token %}
+    {# What the Enter key sends: the browser takes the first button. #}
+    <button type="submit" hidden></button>
+    <input type="hidden" name="holders" value="{{ form.holders }}">
     <div class="management-scroll">
         <table class="management-table">
             <thead>
@@ -29,10 +38,15 @@
                         </tr>
                     {% endif %}
                     {% for row in group.items %}
-                        <tr data-feature="{{ row.feature }}"
-                            data-who="{{ row.holder.id }}"
-                            {% if row.has_rule %}data-has-rule{% endif %}>
+                        <tr data-rule>
                             <th scope="row">
+                                <input type="hidden" name="seen" value="{{ row.key }}">
+                                <input type="checkbox"
+                                       name="ruled"
+                                       value="{{ row.key }}"
+                                       data-listed
+                                       hidden
+                                       {% if row.has_rule %}checked{% endif %}>
                                 {% if row.label == row.holder.name %}
                                     {{ <management_holder holder={row.holder} name={row.label} key_badge={text.ma_key_badge} /> }}
                                 {% else %}
@@ -43,15 +57,18 @@
                             {% for value in row.values %}
                                 <td>
                                     <input type="checkbox"
-                                           data-right="{{ rights[loop.index0].name }}"
+                                           name="granted"
+                                           value="{{ row.key }}:{{ rights[loop.index0].name }}"
+                                           data-listed
                                            aria-label="{{ row.label }} - {{ rights[loop.index0].label }}"
                                            {% if value %}checked{% endif %}>
                                 </td>
                             {% endfor %}
                             <td>
                                 <button class="management-remove"
-                                        type="button"
-                                        data-removes-rule
+                                        type="submit"
+                                        name="removed"
+                                        value="{{ row.key }}"
                                         aria-label="{{ text.ma_remove_rule }} - {{ row.label }}">
                                     {{ text.ma_remove_rule }}
                                 </button>

@@ -11,6 +11,7 @@ use super::{
 use crate::guild::analytics::activity_breakdown;
 use crate::guild::analytics::activity_by_hour;
 use crate::guild::analytics::annotations;
+use crate::guild::analytics::period_summary;
 use crate::pages::dashboard::shared::route_answers::{query_in, read_answer};
 use crate::pages::dashboard::shared::{
     member_visit::Visit,
@@ -65,6 +66,8 @@ pub struct Ask<'a> {
     pub settings: &'a Settings,
     pub zone: &'a Tz,
     pub api: String,
+    /// The address of the page, under which it writes.
+    pub here: String,
     pub may_delete_any: bool,
 }
 
@@ -113,13 +116,32 @@ pub async fn read_on_demand(ask: &Ask<'_>, needs: Needs) -> (Option<Hourly>, Opt
     tokio::join!(hourly, breakdown)
 }
 
-/// The old `/analytics`, by the period alone: a day is read by half hours.
+/// The figures of the period alone: a day is read by half hours.
 pub async fn read_legacy(ask: &Ask<'_>) -> Option<Legacy> {
     read_legacy_as(ask).await
 }
 
 /// The same answer, read as far as a view needs it.
 pub async fn read_legacy_as<T: for<'de> Deserialize<'de>>(ask: &Ask<'_>) -> Option<T> {
+    let path = legacy_path(ask);
+    read_answer(async {
+        period_summary::read(
+            ask.visit.engine(),
+            ask.visit.member.clone(),
+            query_in(&path)?,
+        )
+        .await
+    })
+    .await
+}
+
+/// The bot's own answer, for what it alone knows: who holds the server's tag,
+/// and the members of each role.
+pub async fn read_legacy_of_bot(ask: &Ask<'_>) -> Option<Legacy> {
+    ask.visit.ask_bot(&legacy_path(ask)).await
+}
+
+fn legacy_path(ask: &Ask<'_>) -> String {
     let mut path = format!(
         "/analytics?{}&tz={}",
         ask.settings.period_query(),
@@ -128,7 +150,7 @@ pub async fn read_legacy_as<T: for<'de> Deserialize<'de>>(ask: &Ask<'_>) -> Opti
     if !ask.settings.is_custom() && ask.settings.days() == 1 {
         path.push_str("&granularity=30");
     }
-    ask.visit.ask_bot(&path).await
+    path
 }
 
 pub async fn read_annotations(ask: &Ask<'_>) -> Vec<Annotation> {
@@ -173,7 +195,7 @@ pub fn activity_card<'a>(
         member_id: &ask.visit.member.session.user_id,
         may_delete_any: ask.may_delete_any,
         forecast_allowed: !settings.is_custom(),
-        api: ask.api.clone(),
+        here: ask.here.clone(),
     }
 }
 

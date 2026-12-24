@@ -1,20 +1,34 @@
 //! `/dashboard/{guild_id}/modules`: what the bot runs on the server, by
 //! category. The search, the filter and the module being read are in the address.
-use runique::{axum::extract::rejection::QueryRejection, prelude::*};
+use runique::{
+    axum::extract::rejection::QueryRejection,
+    http::request::Request as Page,
+    prelude::{
+        serde_json::{Value, json},
+        *,
+    },
+    success,
+};
 
 use crate::common::{format::without_accents, response::Failure};
+use crate::formulaires::server_modules::{AppliedModules, MODULE_PRESETS, ModuleSwitch};
+use crate::guild::modules::{presets as sets, switch};
 use crate::pages::dashboard::{
     layout::page_frame::{self, ModuleState, Overview},
     shared::{
+        htmx_forms::{is_from_htmx, refused, saying, why_refused},
         icon_names::icon_of,
         measures::PageTab,
-        member_visit::Visit,
-        page_links::link_to,
-        translated_texts::{Texts, text, text_with, texts},
+        member_visit::{OwnVisit, Visit, render_page},
+        page_links::{home_of, link_to},
+        refusal_texts,
+        translated_texts::{Texts, date_and_time, text, text_with, texts},
     },
 };
 
 const TEMPLATE: &str = "pages/dashboard/configuration/modules.html";
+/// What the filters and the switches change, for htmx.
+const PART: &str = "pages/dashboard/configuration/_modules_content.html";
 const PATH: &str = "/modules";
 const CORE: &str = "core";
 
@@ -71,11 +85,11 @@ const CATEGORIES: [(&str, &str, &str); 7] = [
     ),
 ];
 
-/// The sets of modules the bot can turn on at once.
-const PRESETS: [(&str, &str, &str); 3] = [
-    ("general", "mgmt_preset_general", "mc_preset_general_desc"),
-    ("gaming", "mgmt_preset_gaming", "mc_preset_gaming_desc"),
-    ("dev", "mgmt_preset_dev", "mc_preset_dev_desc"),
+/// The texts of the sets of modules, in the order of `MODULE_PRESETS`.
+const PRESETS: [(&str, &str); 3] = [
+    ("mgmt_preset_general", "mc_preset_general_desc"),
+    ("mgmt_preset_gaming", "mc_preset_gaming_desc"),
+    ("mgmt_preset_dev", "mc_preset_dev_desc"),
 ];
 
 #[derive(Default, Deserialize)]
@@ -127,7 +141,10 @@ struct ModulesPage {
     opened: Option<Opened>,
     presets: Vec<PresetButton>,
     may_apply: bool,
-    api: String,
+    switches: ModuleSwitch,
+    applies: AppliedModules,
+    /// Where a set of modules is applied.
+    apply: String,
     address: String,
     plans: String,
     structure: String,
@@ -169,15 +186,14 @@ struct Row {
 /// The switch of a module that can be turned off.
 #[derive(Serialize)]
 struct Switch {
-    writes: String,
-    body: &'static str,
+    /// Where it is sent, and what it asks.
+    address: String,
+    status: &'static str,
     label: String,
     is_on: bool,
     may_use: bool,
     /// Asked before turning off the modules that need this one.
     question: Option<String>,
-    /// Said when the bot puts it off until later.
-    deferred: String,
 }
 
 /// The module whose name was clicked.
@@ -215,9 +231,134 @@ pub async fn modules(
     Extension(engine): Extension<AEngine>,
     asked: Result<Query<Asked>, QueryRejection>,
     visit: Visit,
+    request: Page,
 ) -> Result<Response, Failure> {
     let Query(asked) = asked.unwrap_or_default();
-    let Some((shell, state)) = page_frame::load(&engine, &visit.member, PATH).await? else {
+    show(&engine, &visit, request, &asked).await
+}
+
+/// `POST /modules/{module_id}`: the bot turns the module on or off, with those it
+/// needs or that need it. Its access is the bot's to check: whoever may configure
+/// the module may.
+pub async fn switch_module(
+    Extension(engine): Extension<AEngine>,
+    asked: Result<Query<Asked>, QueryRejection>,
+    OwnVisit(visit): OwnVisit,
+    request: Page,
+) -> Result<Response, Failure> {
+    let Query(asked) = asked.unwrap_or_default();
+    let module = request
+        .get_path("module_id")
+        .unwrap_or_default()
+        .to_string();
+    let sent = request.form::<ModuleSwitch>(ModuleSwitch::NAME);
+    let answer = match ValidationForm::try_form(sent, &request).await {
+        Ok(switch) => {
+            let path = format!("{PATH}/{}", urlencoding::encode(&module));
+            let body = json!({ "status": switch.status() });
+            sent_to_bot(&visit, Method::PUT, &path, &body).await
+        }
+        Err(form) => Err(why_refused(form.forms())),
+    };
+    let answer = match answer {
+        Ok(answer) => answer,
+        Err(failure) => {
+            let page = asked.address(visit.guild_id());
+            return Ok(refused(&request, failure, &page).await);
+        }
+    };
+    // Put off until later: the members are told when.
+    let at = answer["dissolutionAt"]
+        .as_str()
+        .filter(|_| answer["pending"] == true)
+        .and_then(|at| at.parse::<DateTime<Utc>>().ok());
+    let deferred = match at {
+        Some(at) => {
+            let zone = visit.timezone(&engine).await?;
+            let date = date_and_time(&at, &zone);
+            let told = [("name", &*name_of(&module)), ("date", &*date)];
+            Some(text_with("mc_toast_disable_deferred", &told))
+        }
+        None => None,
+    };
+    switch::record_answer(&engine, &visit.member, answer).await?;
+    done(&engine, &visit, request, &asked, deferred).await
+}
+
+/// `POST /module-presets`: the bot turns a set of modules on.
+pub async fn apply_modules(
+    Extension(engine): Extension<AEngine>,
+    asked: Result<Query<Asked>, QueryRejection>,
+    OwnVisit(visit): OwnVisit,
+    request: Page,
+) -> Result<Response, Failure> {
+    let Query(asked) = asked.unwrap_or_default();
+    if let Err(failure) = apply_sent_preset(&engine, &visit, &request).await {
+        let page = asked.address(visit.guild_id());
+        return Ok(refused(&request, failure, &page).await);
+    }
+    done(&engine, &visit, request, &asked, None).await
+}
+
+/// Has the bot turn on the set of modules `request` names, and writes here those it
+/// then runs. The management center sends it too.
+pub async fn apply_sent_preset(
+    engine: &AEngine,
+    visit: &Visit,
+    request: &Page,
+) -> Result<(), Failure> {
+    let sent = request.form::<AppliedModules>(AppliedModules::NAME);
+    let body = match ValidationForm::try_form(sent, request).await {
+        Ok(applied) => json!({ "presetKey": applied.preset() }),
+        Err(form) => return Err(why_refused(form.forms())),
+    };
+    sent_to_bot(visit, Method::POST, "/presets", &body).await?;
+    match visit.ask_bot_to_work::<sets::Applied>("/state").await {
+        Some(applied) => sets::record(engine, &visit.member, applied).await?,
+        None => tracing::error!("modules illisibles après un préréglage"),
+    }
+    Ok(())
+}
+
+async fn sent_to_bot(
+    visit: &Visit,
+    method: Method,
+    path: &str,
+    body: &Value,
+) -> Result<Value, Failure> {
+    let answer = visit.send_to_bot(method, path, body).await;
+    answer.map_err(|refusal| Failure::refused(refusal.status, &refusal_texts::why(refusal)))
+}
+
+/// The modules as they are then, with what there is to say.
+async fn done(
+    engine: &AEngine,
+    visit: &Visit,
+    request: Page,
+    asked: &Asked,
+    said: Option<String>,
+) -> Result<Response, Failure> {
+    if !is_from_htmx(&request.headers) {
+        if let Some(said) = said {
+            success!(request.notices => said);
+        }
+        return Ok(Redirect::to(&asked.address(visit.guild_id())).into_response());
+    }
+    let part = show(engine, visit, request, asked).await?;
+    Ok(match said {
+        Some(said) => saying(part, &said),
+        None => part,
+    })
+}
+
+/// The page, or its part for htmx.
+async fn show(
+    engine: &AEngine,
+    visit: &Visit,
+    request: Page,
+    asked: &Asked,
+) -> Result<Response, Failure> {
+    let Some((shell, state)) = page_frame::load(engine, &visit.member, PATH).await? else {
         return Ok(StatusCode::NOT_FOUND.into_response());
     };
     let id = visit.guild_id();
@@ -225,7 +366,7 @@ pub async fn modules(
     let catalog = Catalog {
         guild_id: id,
         state: &state,
-        asked: &asked,
+        asked,
         is_admin,
     };
     let page = ModulesPage {
@@ -236,13 +377,55 @@ pub async fn modules(
         opened: asked.module.as_deref().and_then(|key| catalog.open(key)),
         presets: presets("mc_preset_confirm_title", "mc_preset_confirm_desc"),
         may_apply: is_admin || state.may_configure("modules") && state.may_configure("commands"),
-        api: format!("/api/dashboard/guilds/{id}/presets"),
+        switches: request.form(ModuleSwitch::NAME),
+        applies: request.form(AppliedModules::NAME),
+        apply: asked.address_of(id, "/module-presets"),
         address: link_to(id, PATH),
         plans: link_to(id, "/billing"),
         structure: link_to(id, "/setup#structure"),
         text: texts(TEXTS),
     };
-    Ok(visit.show(TEMPLATE, &shell, "modules", &page).await)
+    if is_from_htmx(&request.headers) {
+        return Ok(render_page(request, PART, None, "modules", &page));
+    }
+    Ok(render_page(
+        request,
+        TEMPLATE,
+        Some(&shell),
+        "modules",
+        &page,
+    ))
+}
+
+impl Asked {
+    /// The page as it was asked.
+    fn address(&self, guild_id: &str) -> String {
+        self.address_of(guild_id, PATH)
+    }
+
+    /// `path` of the server, which answers the page as it was asked.
+    fn address_of(&self, guild_id: &str, path: &str) -> String {
+        let module = self.module.as_deref().unwrap_or_default();
+        with_query(
+            format!("{}{path}", home_of(guild_id)),
+            &self.q,
+            &self.status,
+            module,
+        )
+    }
+}
+
+fn with_query(address: String, search: &str, status: &str, module: &str) -> String {
+    let asked: Vec<_> = [("q", search), ("status", status), ("module", module)]
+        .into_iter()
+        .filter(|(_, value)| !value.is_empty())
+        .map(|(name, value)| format!("{name}={}", urlencoding::encode(value)))
+        .collect();
+    if asked.is_empty() {
+        address
+    } else {
+        format!("{address}?{}", asked.join("&"))
+    }
 }
 
 struct Catalog<'a> {
@@ -255,21 +438,7 @@ struct Catalog<'a> {
 impl Catalog<'_> {
     /// The page's address, for a filter and a module.
     fn address(&self, status: &str, module: &str) -> String {
-        let asked: Vec<_> = [
-            ("q", self.asked.q.as_str()),
-            ("status", status),
-            ("module", module),
-        ]
-        .into_iter()
-        .filter(|(_, value)| !value.is_empty())
-        .map(|(name, value)| format!("{name}={}", urlencoding::encode(value)))
-        .collect();
-        let address = link_to(self.guild_id, PATH);
-        if asked.is_empty() {
-            address
-        } else {
-            format!("{address}?{}", asked.join("&"))
-        }
+        with_query(link_to(self.guild_id, PATH), &self.asked.q, status, module)
     }
 
     fn filters(&self) -> Vec<Counted> {
@@ -388,14 +557,13 @@ impl Catalog<'_> {
             .map(|key| name_of(key))
             .collect();
         Switch {
-            writes: format!(
-                "PUT /api/dashboard/guilds/{}/modules/{}",
-                self.guild_id, module.id
-            ),
-            body: if module.is_on() {
-                r#"{"status": "inactive"}"#
+            address: self
+                .asked
+                .address_of(self.guild_id, &format!("{PATH}/{}", module.id)),
+            status: if module.is_on() {
+                ModuleSwitch::OFF
             } else {
-                r#"{"status": "active"}"#
+                ModuleSwitch::ON
             },
             label: text_with("mc_toggle_aria", &[("name", &name)]),
             is_on: module.is_on(),
@@ -407,10 +575,6 @@ impl Catalog<'_> {
                     text_with("mc_confirm_disable_desc", &[("list", &stopped.join(", "))]),
                 )
             }),
-            deferred: text_with(
-                "mc_toast_disable_deferred",
-                &[("name", &name), ("date", "{dissolutionAt}")],
-            ),
         }
     }
 
@@ -462,9 +626,10 @@ impl Catalog<'_> {
 
 /// `title`, with its `{preset}`, and `detail`: the texts of the question.
 pub fn presets(title: &str, detail: &str) -> Vec<PresetButton> {
-    PRESETS
-        .iter()
-        .map(|(key, name, description)| {
+    MODULE_PRESETS
+        .into_iter()
+        .zip(PRESETS)
+        .map(|(key, (name, description))| {
             let name = text(name);
             PresetButton {
                 key,

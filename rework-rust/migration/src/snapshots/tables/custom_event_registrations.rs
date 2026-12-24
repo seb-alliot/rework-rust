@@ -22,6 +22,7 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
                     .col(ColumnDef::new(Alias::new("seed")).integer().null())
                     .col(ColumnDef::new(Alias::new("teamName")).string().null())
                     .col(ColumnDef::new(Alias::new("teamMemberIds")).array(ColumnType::Text).null().default("{}"))
+                    .col(ColumnDef::new(Alias::new("pendingMemberIds")).array(ColumnType::Text).null().default("{}"))
                     .col(ColumnDef::new(Alias::new("createdAt")).date_time().not_null().default(Expr::current_timestamp()))
                     .to_owned()
             )

@@ -2,6 +2,7 @@
 use runique::prelude::serde_json::{self, json};
 use runique::prelude::*;
 
+use crate::formulaires::channels_management::{PINNED_LIMITS, PinnedLimits};
 use crate::guild::access::Own;
 use crate::guild::channels::sticky_messages;
 use crate::pages::dashboard::shared::route_answers::read_answer;
@@ -9,24 +10,6 @@ use crate::pages::dashboard::shared::{
     form_choices::{self, Choice, keeping},
     member_visit::Visit,
     translated_texts::{text, text_with},
-};
-
-/// The limits of the bot (`stickyMessageService.ts`).
-#[derive(Serialize)]
-struct Limits {
-    content: u32,
-    json: u32,
-    messages: u32,
-    cooldown: u32,
-    idle: u32,
-}
-
-const LIMITS: Limits = Limits {
-    content: 2000,
-    json: 65_536,
-    messages: 200,
-    cooldown: 3600,
-    idle: 10_080,
 };
 
 /// `/channels-management/sticky`, as the bot answers it.
@@ -85,12 +68,10 @@ pub struct PinnedMessages {
     /// What one the member adds starts with.
     new: Pinned,
     channels: Vec<Choice>,
-    limits: Limits,
+    limits: PinnedLimits,
     example: String,
     marks: String,
     json_hint: String,
-    /// What to say when Discord refuses what was saved.
-    rejected: String,
 }
 
 pub async fn load(visit: &Visit) -> Option<PinnedMessages> {
@@ -126,14 +107,10 @@ pub async fn load(visit: &Visit) -> Option<PinnedMessages> {
     Some(PinnedMessages {
         channels: keeping(channels.unwrap_or_default(), &saved, ""),
         new: Pinned::default(),
-        limits: LIMITS,
+        limits: PINNED_LIMITS,
         example: serde_json::to_string_pretty(&example).unwrap_or_default(),
         json_hint: format!("{} {marks}", text("cm_sticky_json_hint")),
         marks,
-        rejected: text_with(
-            "api_err_tv_sticky_json_invalid",
-            &[("detail", "{rejection}")],
-        ),
         messages,
     })
 }

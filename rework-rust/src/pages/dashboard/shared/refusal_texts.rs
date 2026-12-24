@@ -3,7 +3,7 @@
 use runique::{prelude::*, translation::current_lang};
 
 use super::{refusal_codes, translated_texts::text};
-use crate::bot::relay::Refusal;
+use crate::bot::{presence, relay::Refusal};
 
 /// A failure whose message, in French, only repeats that something failed.
 const UNSORTED: &str = "internal_error";
@@ -14,6 +14,14 @@ pub fn why(refusal: Refusal) -> String {
     if let Some(said) = code.and_then(|code| refusal_codes::text_of(code, refusal.params.as_ref()))
     {
         return said;
+    }
+    // One of ours, for what the bot didn't give it.
+    if matches!(refusal.status.as_u16(), 502..=504)
+        && code.is_none()
+        && refusal.message.is_none()
+        && presence::is_silent()
+    {
+        return presence::why_refused();
     }
     // Its answer isn't what the page reads: nothing was said of a refusal.
     if refusal.status == StatusCode::BAD_GATEWAY && code.is_none() && refusal.message.is_none() {

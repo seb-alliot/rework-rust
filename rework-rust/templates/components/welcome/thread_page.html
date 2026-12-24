@@ -1,10 +1,12 @@
 {# A choice of the menu, a row of `components/forms/repeated_rows.js`. `page`:
    a `PageRow` of `pages/dashboard/communication/welcome_messages/thread.rs`,
-   whose `key` tells its radios from those of the other rows. What its kind
-   doesn't show is sent all the same: the bot keeps it for when it comes back.
-   `thread_forms.js` writes its link and tells which roles replace one another. #}
-{% component welcome_thread_page(page, thread, text) %}
+   whose `at` tells its fields from those of the other rows; `emojis`: those its field
+   picks from. What its kind doesn't show is sent all the same: the bot keeps it for
+   when it comes back. `data-item` and `data-field` are for `dependent_fields.js`.
+   `thread_forms.js` tells which roles replace one another. #}
+{% component welcome_thread_page(page, thread, emojis, text) %}
 <div class="welcome-row stack" data-row data-item="pages">
+    <input type="hidden" name="page" value="{{ page.at }}">
     <div class="welcome-row__head">
         <b data-numbered="{{ text.announcements_thread_page_num }}"></b>
         {{ <welcome_row_buttons text={text} /> }}
@@ -14,20 +16,20 @@
             <span class="field__label">{{ text.announcements_thread_page_label }}</span>
             <input class="input"
                    type="text"
-                   name="label"
+                   name="page_{{ page.at }}_label"
                    maxlength="80"
                    value="{{ page.label }}"
                    placeholder="{{ text.announcements_thread_page_label_placeholder }}">
         </label>
         <div class="field">
             <span class="field__label">{{ text.announcements_thread_page_emoji }}</span>
-            {{ <emoji_field name="emoji" emojis={thread.emojis} value={page.emoji} /> }}
+            {{ <emoji_field name={"page_" ~ page.at ~ "_emoji"} emojis={emojis} value={page.emoji} /> }}
         </div>
         <label class="field">
             <span class="field__label">{{ text.announcements_thread_page_summary }}</span>
             <input class="input"
                    type="text"
-                   name="summary"
+                   name="page_{{ page.at }}_summary"
                    maxlength="100"
                    value="{{ page.summary }}"
                    placeholder="{{ text.announcements_thread_page_summary_placeholder }}">
@@ -41,7 +43,7 @@
                 <label class="segmented__option">
                     <input class="segmented__input"
                            type="radio"
-                           name="actionType-{{ page.key }}"
+                           name="page_{{ page.at }}_actionType"
                            data-field="actionType"
                            value="{{ kind }}"
                            {% if kind == page.kind %}checked{% endif %}>
@@ -67,13 +69,13 @@
             <span class="field__label">{{ text.announcements_thread_embed_title_label }}</span>
             <input class="input"
                    type="text"
-                   name="embedTitle"
+                   name="page_{{ page.at }}_embedTitle"
                    value="{{ page.embed_title }}"
                    placeholder="{{ text.announcements_thread_page_embed_title_ph }}">
         </label>
         <label class="field">
             <span class="field__label">{{ text.announcements_thread_page_embed_desc }}</span>
-            <textarea class="input welcome-message welcome-message--short" name="embedDescription">{{ page.embed_description }}</textarea>
+            <textarea class="input welcome-message welcome-message--short" name="page_{{ page.at }}_embedDescription">{{ page.embed_description }}</textarea>
         </label>
         <div class="welcome-row__fields">
             <div class="field">
@@ -86,7 +88,7 @@
                            data-unsent>
                     <input class="input"
                            type="text"
-                           name="embedColor"
+                           name="page_{{ page.at }}_embedColor"
                            value="{{ page.embed_color }}"
                            placeholder="{{ thread.usual_color }}"
                            aria-label="{{ text.announcements_thread_embed_color_label }}">
@@ -96,7 +98,7 @@
                 <span class="field__label">{{ text.announcements_thread_embed_image_label }}</span>
                 <input class="input"
                        type="url"
-                       name="embedImageUrl"
+                       name="page_{{ page.at }}_embedImageUrl"
                        value="{{ page.embed_image_url }}"
                        placeholder="https://...">
             </label>
@@ -104,7 +106,7 @@
                 <span class="field__label">{{ text.announcements_thread_embed_thumb_label }}</span>
                 <input class="input"
                        type="url"
-                       name="embedThumbnailUrl"
+                       name="page_{{ page.at }}_embedThumbnailUrl"
                        value="{{ page.embed_thumbnail_url }}"
                        placeholder="https://...">
             </label>
@@ -118,7 +120,7 @@
         <div class="field-pair">
             <div class="field">
                 <span class="field__label">{{ text.announcements_thread_page_role_label }}</span>
-                {{ <native_choice name="roleId" label={text.announcements_autorole_select_role_placeholder} options={thread.roles} value={page.role_id} /> }}
+                {{ <native_choice name={"page_" ~ page.at ~ "_roleId"} label={text.announcements_autorole_select_role_placeholder} options={thread.roles} value={page.role_id} /> }}
             </div>
             <div class="field">
                 <span class="field__label">{{ text.announcements_thread_page_role_behavior }}</span>
@@ -128,7 +130,7 @@
                         <label class="segmented__option{% if action == "EXCLUSIVE" %} welcome-role-actions__exclusive{% endif %}">
                             <input class="segmented__input"
                                    type="radio"
-                                   name="roleAction-{{ page.key }}"
+                                   name="page_{{ page.at }}_roleAction"
                                    data-field="roleAction"
                                    value="{{ action }}"
                                    {% if action == page.role_action %}checked{% endif %}>
@@ -157,12 +159,12 @@
                 <span class="field__label">{{ text.announcements_role_exclusive_group_label }}</span>
                 <input class="input"
                        type="text"
-                       name="roleGroup"
-                       list="welcome-groups-{{ page.key }}"
+                       name="page_{{ page.at }}_roleGroup"
+                       list="welcome-groups-{{ page.at }}"
                        maxlength="64"
                        value="{{ page.role_group }}"
                        placeholder="{{ text.announcements_role_exclusive_group_ph }}">
-                <datalist id="welcome-groups-{{ page.key }}" data-part="groups">
+                <datalist id="welcome-groups-{{ page.at }}" data-part="groups">
                 </datalist>
             </label>
             <p class="welcome-group__members">
@@ -181,15 +183,13 @@
               data-is="LINK"
               data-stays-sent
               {% if page.kind != "LINK" %}hidden{% endif %}>
-        <input type="hidden" name="linkUrl" value="{{ page.link_url }}">
         <fieldset class="segmented segmented--stretch">
             <legend class="segmented__legend">{{ text.announcements_thread_action_link }}</legend>
             <label class="segmented__option">
                 <input class="segmented__input"
                        type="radio"
-                       name="linkMode-{{ page.key }}"
+                       name="page_{{ page.at }}_linkMode"
                        data-field="linkMode"
-                       data-unsent
                        value="channel"
                        {% if page.link_mode == "channel" %}checked{% endif %}>
                 <span>{{ text.announcements_link_server_channel }}</span>
@@ -197,9 +197,8 @@
             <label class="segmented__option">
                 <input class="segmented__input"
                        type="radio"
-                       name="linkMode-{{ page.key }}"
+                       name="page_{{ page.at }}_linkMode"
                        data-field="linkMode"
-                       data-unsent
                        value="url"
                        {% if page.link_mode == "url" %}checked{% endif %}>
                 <span>{{ text.announcements_link_external_url }}</span>
@@ -211,8 +210,7 @@
                {% if page.link_mode != "channel" %}hidden{% endif %}>
             <span class="field__label">{{ text.announcements_channel_label }}</span>
             <select class="input"
-                    name="linkChannelId"
-                    data-unsent>
+                    name="page_{{ page.at }}_linkChannelId">
                 <option value="">{{ text.announcements_select_channel_placeholder }}</option>
                 {% for channel in thread.channels %}
                     <option value="{{ channel.id }}"
@@ -227,10 +225,9 @@
             <span class="field__label">{{ text.announcements_link_external_url }}</span>
             <input class="input"
                    type="url"
-                   name="linkAddress"
+                   name="page_{{ page.at }}_linkAddress"
                    value="{% if page.link_mode == "url" %}{{ page.link_url }}{% endif %}"
-                   placeholder="https://example.com"
-                   data-unsent>
+                   placeholder="https://example.com">
         </label>
         <p class="welcome-hint">{{ text.announcements_link_note }}</p>
     </fieldset>

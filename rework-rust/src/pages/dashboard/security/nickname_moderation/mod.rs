@@ -1,11 +1,18 @@
 //! `/dashboard/{guild_id}/security/filters/nicknames`: the nicknames the bot
 //! replaces, the banned words, and who escapes them.
 mod texts;
+mod writes;
 
-use runique::{axum::extract::rejection::PathRejection, prelude::*};
+use runique::{
+    axum::extract::rejection::PathRejection, http::request::Request as Page, prelude::*,
+};
 
+pub use writes::{add_word, change_settings, change_word};
+
+use super::answers::blank;
 use super::filter_tabs::{FILTERS, filter_page, filter_tabs};
 use crate::common::response::Failure;
+use crate::formulaires::nicknames::{AllowedNickname, BannedWord, BannedWordSwitch, ExemptMember};
 use crate::guild::access::Own;
 use crate::guild::automod::banned_words;
 use crate::guild::automod::nickname_moderation;
@@ -14,9 +21,10 @@ use crate::pages::dashboard::shared::route_answers::read_answer;
 use crate::pages::dashboard::{
     layout::page_frame,
     shared::{
-        form_choices::{self, SelectOption},
+        form_choices,
+        htmx_forms::is_from_htmx,
         measures::{CountedTab, PageTab},
-        member_visit::Visit,
+        member_visit::{Visit, render_page},
         page_links::link_to,
         shown_members::{MemberFiles, ShownMember},
         translated_texts::{Texts, number, text, text_with, texts},
@@ -24,6 +32,8 @@ use crate::pages::dashboard::{
 };
 
 const TEMPLATE: &str = "pages/dashboard/security/nickname_moderation.html";
+/// The parts of the page its buttons change.
+const PARTS: &str = "pages/dashboard/security/_nickname_parts.html";
 const TAB: &str = "nicknames";
 const MODULE: &str = "nickname_moderation";
 /// The most the bot names at once.
@@ -88,6 +98,10 @@ struct NicknamesPage {
     modules: String,
     tabs: Vec<PageTab>,
     may_manage: bool,
+    /// Where the page writes, after what follows it.
+    here: String,
+    /// What is said after the address of a setting: the words shown.
+    from: &'static str,
     /// `None` when the bot doesn't answer.
     content: Option<Content>,
     text: Texts,
@@ -133,7 +147,6 @@ struct WordList {
     off_text: String,
     words: Vec<ShownWord>,
     count: String,
-    categories: Vec<SelectOption>,
 }
 
 #[derive(Serialize)]
@@ -158,6 +171,7 @@ pub async fn nickname_moderation(
     Extension(engine): Extension<AEngine>,
     in_path: Result<Path<InPath>, PathRejection>,
     visit: Visit,
+    request: Page,
 ) -> Result<Response, Failure> {
     let list = in_path.ok().and_then(|Path(InPath { list })| list);
     let is_own = match list.as_deref() {
@@ -165,8 +179,31 @@ pub async fn nickname_moderation(
         Some("global") => false,
         Some(_) => return Ok(StatusCode::NOT_FOUND.into_response()),
     };
+    show(&engine, &visit, request, is_own, Sent::default()).await
+}
+
+/// A form refused, with its errors.
+#[derive(Default)]
+struct Sent {
+    word: Option<BannedWord>,
+}
+
+impl Sent {
+    fn word(form: BannedWord) -> Self {
+        Self { word: Some(form) }
+    }
+}
+
+/// The page, or its parts for htmx. `is_own`: it shows the words of the server.
+async fn show(
+    engine: &AEngine,
+    visit: &Visit,
+    mut request: Page,
+    is_own: bool,
+    sent: Sent,
+) -> Result<Response, Failure> {
     let (shell, config, words, language) = tokio::join!(
-        page_frame::load(&engine, &visit.member, FILTERS),
+        page_frame::load(engine, &visit.member, FILTERS),
         read_answer::<Config>(nickname_moderation::read(
             visit.engine(),
             visit.member.clone()
@@ -184,9 +221,9 @@ pub async fn nickname_moderation(
     let is_off = state.is_off(MODULE);
     let content = match config.zip(words).filter(|_| !is_off) {
         Some((config, words)) => {
-            let files = MemberFiles::of(&visit, &state);
+            let files = MemberFiles::of(visit, &state);
             Some(Content {
-                exempt: exempt(&visit, &config.bypass, &files).await,
+                exempt: exempt(visit, &config.bypass, &files).await,
                 ..Content::of(config, words, language, id, is_own)
             })
         }
@@ -197,10 +234,27 @@ pub async fn nickname_moderation(
         modules: link_to(id, "/modules"),
         tabs: filter_tabs(id, TAB),
         may_manage: visit.member.access.can_manage_settings() || state.may_configure(MODULE),
+        here: filter_page(id, TAB),
+        from: if is_own { "" } else { "?from=global" },
         content,
         text: texts(texts::TEXTS),
     };
-    Ok(visit.show(TEMPLATE, &shell, "nicknames", &page).await)
+    let word = sent
+        .word
+        .unwrap_or_else(|| blank(&request, BannedWord::NAME));
+    let switch: BannedWordSwitch = blank(&request, BannedWordSwitch::NAME);
+    let nickname: AllowedNickname = blank(&request, AllowedNickname::NAME);
+    let member: ExemptMember = blank(&request, ExemptMember::NAME);
+    request.context.insert("new_word", &word);
+    request.context.insert("word_switch", &switch);
+    request.context.insert("new_nickname", &nickname);
+    request.context.insert("new_member", &member);
+    let (template, shell) = if is_from_htmx(&request.headers) {
+        (PARTS, None)
+    } else {
+        (TEMPLATE, Some(&shell))
+    };
+    Ok(render_page(request, template, shell, "nicknames", &page))
 }
 
 /// The members the bot leaves alone; those it can't name keep their id.
@@ -344,10 +398,6 @@ impl WordList {
             off_text: text(off_text),
             count: text_with(count, &[("count", &number(shown.len() as i64))]),
             words: shown.into_iter().map(ShownWord::of).collect(),
-            categories: CATEGORIES
-                .into_iter()
-                .map(|(value, label, _)| SelectOption::of(value, label, value == "custom"))
-                .collect(),
         }
     }
 }

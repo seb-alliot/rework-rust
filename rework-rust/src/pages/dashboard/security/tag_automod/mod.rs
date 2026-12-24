@@ -1,29 +1,47 @@
 //! `/dashboard/{guild_id}/security/filters/tags`: the automod of the servers'
 //! tags (`/tag-automod`), as `TagAutomod.svelte`. Each part saves as it changes.
+//! `settings.rs` says what each holds, `writes.rs` writes them and the rules.
 //! `?templates=1` shows the templates; `?rule=new` or `?rule={id}` opens the
 //! assistant (`wizard.rs`), `&template=` filling it and `&server=` aiming it;
 //! `?events=` shows more of the journal.
 pub mod labels;
+mod scan;
+mod settings;
 mod texts;
 mod wizard;
+mod writes;
 
 use std::collections::HashMap;
 
 use chrono::{DateTime, Utc};
-use runique::prelude::serde_json::{Map, Value, json};
-use runique::prelude::*;
+use runique::{
+    axum::extract::rejection::QueryRejection,
+    http::request::Request as Page,
+    prelude::{
+        serde_json::{Map, Value},
+        *,
+    },
+};
+
+pub use self::{
+    scan::{apply_to_server, preview_rule, scan_server, search_servers},
+    writes::{add_rule, apply_template, change_rule, pick_wave_preset, save_settings},
+};
 
 use self::{
     labels::{
         Action, action_label, action_text, actions, minutes_written, status_of, trigger_label,
     },
+    settings::{BLOCK_HOURS, WAVE_PRESETS, is_for_detections},
     wizard::{Target, Wizard},
 };
 use super::{
+    answers::blank,
     filter_tabs::{FILTERS, filter_page, filter_tabs},
     settings_cards::{Config, is_on, listed},
 };
 use crate::common::{format::is_discord_id, response::Failure};
+use crate::formulaires::security::CardSettings;
 use crate::guild::access::Own;
 use crate::guild::automod::tag_automod;
 use crate::guild::automod::tag_automod::events;
@@ -32,14 +50,17 @@ use crate::pages::dashboard::{
     layout::page_frame,
     shared::{
         form_choices::{self, Choice, keeping},
+        htmx_forms::is_from_htmx,
         measures::PageTab,
-        member_visit::Visit,
+        member_visit::{Visit, render_page},
         page_links::link_to,
         translated_texts::{Texts, day_and_time, text, text_with, texts},
     },
 };
 
 const TEMPLATE: &str = "pages/dashboard/security/tag_automod.html";
+/// What is under the tabs of the page, which its links and its forms bring back.
+const PARTS: &str = "pages/dashboard/security/_tag_automod.html";
 const TAB: &str = "tags";
 const MODULE: &str = "raid_protection";
 /// The journal, by pages of this many; the bot gives 100 at most.
@@ -196,6 +217,8 @@ struct TagsPage {
     is_off: bool,
     modules: String,
     tabs: Vec<PageTab>,
+    /// The page, under which its forms are sent.
+    here: String,
     content: Option<Content>,
     text: Texts,
 }
@@ -237,7 +260,7 @@ struct Content {
     more_events: String,
     waves: Vec<ShownWave>,
     wizard: Option<Wizard>,
-    scan_texts: String,
+    script_texts: String,
 }
 
 /// A text and what it says beneath.
@@ -254,14 +277,15 @@ struct Templates {
     list: Vec<Template>,
 }
 
-/// One opens the assistant filled (`href`); the others save at once (`body`).
+/// One opens the assistant filled (`href`); the others save at once (`applies`, their
+/// name).
 #[derive(Serialize)]
 struct Template {
     icon: &'static str,
     title: String,
     description: String,
     href: String,
-    body: String,
+    applies: &'static str,
 }
 
 #[derive(Serialize)]
@@ -292,7 +316,7 @@ struct WaveBlock {
 struct WavePreset {
     label: String,
     detail: &'static str,
-    body: String,
+    value: &'static str,
     active: bool,
 }
 
@@ -336,8 +360,20 @@ struct ShownWave {
 
 pub async fn tag_automod(
     Extension(engine): Extension<AEngine>,
-    Query(asked): Query<Asked>,
+    asked: Result<Query<Asked>, QueryRejection>,
     visit: Visit,
+    request: Page,
+) -> Result<Response, Failure> {
+    let Query(asked) = asked.unwrap_or_default();
+    show(&engine, &visit, request, asked).await
+}
+
+/// The page, or its parts for htmx.
+async fn show(
+    engine: &AEngine,
+    visit: &Visit,
+    mut request: Page,
+    asked: Asked,
 ) -> Result<Response, Failure> {
     let shown_events = asked
         .events
@@ -345,7 +381,7 @@ pub async fn tag_automod(
         .clamp(EVENTS_PAGE, MOST_EVENTS);
     let events_path = format!("/tag-automod/events?limit={shown_events}");
     let (shell, answer, events, channels, roles, zone, target) = tokio::join!(
-        page_frame::load(&engine, &visit.member, FILTERS),
+        page_frame::load(engine, &visit.member, FILTERS),
         read_answer::<Answer>(tag_automod::overview::read(
             visit.engine(),
             Own(visit.member.clone())
@@ -358,10 +394,10 @@ pub async fn tag_automod(
             )
             .await
         }),
-        form_choices::text_channels(&visit),
-        form_choices::roles(&visit),
-        visit.timezone(&engine),
-        aimed_at(&visit, asked.server.as_deref()),
+        form_choices::text_channels(visit),
+        form_choices::roles(visit),
+        visit.timezone(engine),
+        aimed_at(visit, asked.server.as_deref()),
     );
     let Some((shell, state)) = shell? else {
         return Ok(StatusCode::NOT_FOUND.into_response());
@@ -449,7 +485,6 @@ pub async fn tag_automod(
                 answer.jail_configured,
                 &roles,
                 &here,
-                id,
             )
         });
         Content {
@@ -526,29 +561,23 @@ pub async fn tag_automod(
                 })
                 .collect(),
             rules: rules.iter().map(|rule| shown_rule(rule, &here)).collect(),
-            actions: actions(|action| action != "ROLE" && action != "TICKET"),
-            wave_presets: [
-                ("SOFT", "tam_preset_soft", "8 / 1 min", 8, 60),
-                ("NORMAL", "tam_preset_normal", "5 / 2 min", 5, 120),
-                ("STRICT", "tam_preset_strict", "3 / 5 min", 3, 300),
-            ]
-            .into_iter()
-            .map(|(value, label, detail, count, seconds)| WavePreset {
-                label: text(label),
-                detail,
-                body:
-                    json!({ "wavePreset": value, "waveThreshold": count, "waveWindowSec": seconds })
-                        .to_string(),
-                active: if mode == "ADAPTIVE" {
-                    text_of("wavePreset") == value
-                } else {
-                    threshold == Some(count) && window == Some(seconds)
-                },
-            })
-            .collect(),
-            block_hours: [0, 6, 24, 72, 168]
+            actions: actions(is_for_detections),
+            wave_presets: WAVE_PRESETS
                 .into_iter()
-                .map(|hours: i64| Pick {
+                .map(|(value, label, detail, count, seconds)| WavePreset {
+                    label: text(label),
+                    detail,
+                    value,
+                    active: if mode == "ADAPTIVE" {
+                        text_of("wavePreset") == value
+                    } else {
+                        threshold == Some(count) && window == Some(seconds)
+                    },
+                })
+                .collect(),
+            block_hours: BLOCK_HOURS
+                .into_iter()
+                .map(|hours| Pick {
                     value: hours.to_string(),
                     label: if hours == 0 {
                         text("tam_wave_block_none")
@@ -634,7 +663,7 @@ pub async fn tag_automod(
                 })
                 .collect(),
             wizard,
-            scan_texts: scan_texts(),
+            script_texts: script_texts(),
             config: Value::Object(config),
         }
     });
@@ -642,10 +671,18 @@ pub async fn tag_automod(
         is_off: state.is_off(MODULE),
         modules: link_to(id, "/modules"),
         tabs: filter_tabs(id, TAB),
+        here,
         content,
         text: texts(texts::TEXTS),
     };
-    Ok(visit.show(TEMPLATE, &shell, "tags", &page).await)
+    let form = blank::<CardSettings>(&request, CardSettings::NAME);
+    request.context.insert("cards_form", &form);
+    let (template, shell) = if is_from_htmx(&request.headers) {
+        (PARTS, None)
+    } else {
+        (TEMPLATE, Some(&shell))
+    };
+    Ok(render_page(request, template, shell, "tags", &page))
 }
 
 fn shown_rule(rule: &Rule, here: &str) -> ShownRule {
@@ -704,108 +741,73 @@ fn shown_rule(rule: &Rule, here: &str) -> ShownRule {
 /// The templates: the first four fill the assistant, the others save at once.
 fn templates(here: &str) -> Vec<Template> {
     let opens = |template: &str| format!("{here}?rule=new&template={template}");
-    let saves = |body: Value| body.to_string();
     vec![
         Template {
             icon: "ticket",
             title: text("tam_tpl_soft"),
             description: text("tam_tpl_soft_desc"),
             href: opens("soft"),
-            body: String::new(),
+            applies: "",
         },
         Template {
             icon: "ban",
             title: text("tam_tpl_ban"),
             description: text("tam_tpl_ban_desc"),
             href: opens("ban"),
-            body: String::new(),
+            applies: "",
         },
         Template {
             icon: "tag",
             title: text("tam_tpl_text"),
             description: text("tam_tpl_text_desc"),
             href: opens("text"),
-            body: String::new(),
+            applies: "",
         },
         Template {
             icon: "shield-check",
             title: text("tam_tpl_friends"),
             description: text("tam_tpl_friends_desc"),
             href: opens("friends"),
-            body: String::new(),
+            applies: "",
         },
         Template {
             icon: "zap",
             title: text("tam_tpl_wave"),
             description: text("tam_tpl_wave_desc"),
             href: String::new(),
-            body: saves(
-                json!({ "enabled": true, "waveEnabled": true, "waveMode": "ADAPTIVE", "wavePreset": "NORMAL", "waveAction": "JAIL", "waveBlockHours": 24, "waveReportFleet": true }),
-            ),
+            applies: "wave",
         },
         Template {
             icon: "globe",
             title: text("tam_tpl_shared"),
             description: text("tam_tpl_shared_desc"),
             href: String::new(),
-            body: saves(
-                json!({ "enabled": true, "sharedListEnabled": true, "sharedListAction": "JAIL" }),
-            ),
+            applies: "shared",
         },
         Template {
             icon: "shield",
             title: text("tam_tpl_mine"),
             description: text("tam_tpl_mine_desc"),
             href: String::new(),
-            body: saves(
-                json!({ "enabled": true, "impersonationEnabled": true, "impersonationAction": "JAIL" }),
-            ),
+            applies: "mine",
         },
         Template {
             icon: "hourglass",
             title: text("tam_tpl_young"),
             description: text("tam_tpl_young_desc"),
             href: String::new(),
-            body: saves(
-                json!({ "enabled": true, "newAccountEnabled": true, "newAccountDays": 7, "newAccountAction": "ALERT" }),
-            ),
+            applies: "young",
         },
     ]
 }
 
-/// What the scripts say: the scan of the server and the assistant.
-fn scan_texts() -> String {
+/// What the script of the assistant says.
+fn script_texts() -> String {
     let names = [
-        "tam_wiz_prev_scanned",
-        "tam_wiz_prev_with_tag",
-        "tam_wiz_prev_matching",
-        "tam_wiz_prev_none",
-        "tam_wiz_prev_failed",
-        "tam_wiz_prev_more",
-        "tam_wiz_prev_allow_note",
-        "tam_wiz_prev_block_note",
-        "tam_wiz_previewing",
-        "tam_scan_none",
-        "tam_scan_test_note",
-        "tam_scan_confirm_title",
-        "tam_scan_confirm_desc",
-        "tam_scan_started",
-        "tam_wiz_searching",
-        "tam_wiz_search_empty",
-        "tam_wiz_search_none_here",
-        "tam_wiz_search_results",
-        "tam_wiz_search_default",
-        "tam_wiz_unlisted_name",
-        "tam_wiz_unlisted_hint",
-        "tam_wiz_holders",
-        "tam_wiz_no_holders",
-        "tam_fleet_blocks",
-        "cns_bc_ok_quote",
         "tam_wiz_bulk_hint",
         "tam_wiz_bulk_too_long",
         "tam_wiz_bulk_too_many",
-        "tam_wiz_bulk_created",
-        "tam_wiz_bulk_partial",
+        "cns_bc_ok_quote",
         "tam_wiz_name_allow",
         "tam_wiz_name_block",
         "tam_wiz_summary_allow",
@@ -814,8 +816,6 @@ fn scan_texts() -> String {
         "tam_wiz_pattern_too_long",
         "tam_wiz_need_target",
         "tam_wiz_need_role",
-        "tam_wiz_created",
-        "tam_wiz_updated",
     ];
     let mut said: Map<String, Value> = names
         .iter()
@@ -823,24 +823,6 @@ fn scan_texts() -> String {
         .collect();
     for (value, label, _) in labels::ACTIONS {
         said.insert(format!("action_{value}"), Value::String(text(label)));
-    }
-    for trigger in [
-        "JOIN",
-        "TAG_CHANGE",
-        "RESCAN",
-        "WAVE",
-        "NEW_ACCOUNT",
-        "MASS_ADOPT",
-        "IMPERSONATION",
-        "SHARED_LIST",
-        "PRESET_LIST",
-        "ALLOWLIST",
-        "ESCALATION",
-    ] {
-        said.insert(
-            format!("trigger_{trigger}"),
-            Value::String(trigger_label(trigger)),
-        );
     }
     Value::Object(said).to_string()
 }

@@ -265,8 +265,8 @@ pub struct Card<'a> {
     pub may_delete_any: bool,
     /// The period ends today: a forecast means something.
     pub forecast_allowed: bool,
-    /// Where the notes are written.
-    pub api: String,
+    /// The address of the page, under which the notes are written.
+    pub here: String,
 }
 
 /// What the card reads only when asked for it.
@@ -354,7 +354,6 @@ struct ViewButton {
 
 #[derive(Serialize)]
 struct NoteForm {
-    writes: String,
     min: String,
     max: String,
     date: String,
@@ -396,7 +395,7 @@ struct Marker {
     date: String,
     text: String,
     author: Option<String>,
-    /// How to take the note away, when the member may.
+    /// Where to take the note away, when the member may.
     deletes: Option<String>,
 }
 
@@ -597,7 +596,6 @@ impl Card<'_> {
                 },
             }),
             note: self.may_annotate.then(|| NoteForm {
-                writes: format!("POST {}/analytics/annotations", self.api),
                 min: self.dates.first().cloned().unwrap_or_default(),
                 max: self.dates.last().cloned().unwrap_or_default(),
                 date: self.dates.last().cloned().unwrap_or_default(),
@@ -830,8 +828,8 @@ impl Card<'_> {
                 .map(|name| text_with("anx_note_by", &[("name", name)])),
             deletes: (self.may_delete_any || note.author_id == self.member_id).then(|| {
                 format!(
-                    "DELETE {}/analytics/annotations/{}",
-                    self.api,
+                    "{}/notes/{}/delete",
+                    self.here,
                     urlencoding::encode(&note.id)
                 )
             }),

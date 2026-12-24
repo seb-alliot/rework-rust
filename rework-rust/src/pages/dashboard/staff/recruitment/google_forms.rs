@@ -41,8 +41,38 @@ const FIRST_QUESTIONS: [(&str, &str, &str, &str); 4] = [
 #[derive(Serialize)]
 pub struct GoogleForms {
     cards: Vec<Card>,
-    /// `fields` of the structure a new form is created with, as JSON.
-    first_questions: String,
+}
+
+/// A key just made: the server keeps nothing it could be read again from.
+#[derive(Serialize)]
+pub struct MadeKey {
+    form: String,
+    key: String,
+}
+
+impl MadeKey {
+    /// `made`: what the route that made it answers.
+    pub fn of(form: &str, made: &Json) -> Option<Self> {
+        let key = made.get("apiKey")?.as_str()?;
+        Some(Self {
+            form: form.to_string(),
+            key: key.to_string(),
+        })
+    }
+}
+
+/// `fields` of the structure a new form is created with.
+pub fn first_questions() -> Json {
+    let question = |(id, kind, label, description): &(&str, &str, &str, &str)| {
+        json!({
+            "id": id,
+            "type": kind,
+            "label": text(label),
+            "description": text(description),
+            "required": true,
+        })
+    };
+    FIRST_QUESTIONS.iter().map(question).collect()
 }
 
 #[derive(Serialize)]
@@ -61,36 +91,27 @@ struct Card {
 }
 
 impl GoogleForms {
-    /// `api`: where the forms are written.
-    pub fn of(answer: &FormsAnswer, api: &str) -> Self {
-        let questions: Vec<Json> = FIRST_QUESTIONS
-            .iter()
-            .map(|(id, kind, label, description)| {
-                json!({
-                    "id": id,
-                    "type": kind,
-                    "label": text(label),
-                    "description": text(description),
-                    "required": true,
-                })
-            })
-            .collect();
+    /// Of the server `guild_id`. `here`: the address of the page.
+    pub fn of(answer: &FormsAnswer, guild_id: &str, here: &str) -> Self {
         let card = |form: GoogleForm| {
-            let address = format!("{api}/{}", form.id);
+            let address = format!("{here}/google-forms/{}", form.id);
             Card {
                 received: text_with(
                     "recruit_applications_received",
                     &[("count", &number(form.received()))],
                 ),
                 link: format!("{}/form/{}", SETTINGS.dashboard_url, form.id),
-                id: form.id,
                 name: form.name,
                 description: form.description.filter(|written| !written.is_empty()),
                 is_active: form.is_active == Some(true),
                 key: form.api_key.map(|key| key.display_key),
-                new_key: format!("POST {address}/regenerate-key"),
-                script: format!("{address}/script"),
-                delete: format!("DELETE {address}"),
+                new_key: format!("{address}/key"),
+                script: format!(
+                    "/api/dashboard/guilds/{guild_id}/recruitment/forms/{}/script",
+                    form.id
+                ),
+                delete: format!("{address}/delete"),
+                id: form.id,
             }
         };
         Self {
@@ -100,7 +121,6 @@ impl GoogleForms {
                 .filter_map(GoogleForm::read)
                 .map(card)
                 .collect(),
-            first_questions: Json::Array(questions).to_string(),
         }
     }
 }

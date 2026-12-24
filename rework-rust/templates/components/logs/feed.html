@@ -1,0 +1,208 @@
+{# The logs of the server: the actions of the staff and what happened on Discord, filtered,
+   by day or by member. All of what is shown is in the address of the page: its links come
+   built, and the page answers htmx with `logs_feed` alone. #}
+{# What the page lists. `sources`: a list of `{value, label}`; `address`: the page, which
+   answers with what goes in the `target`, from the `src` picked alone. Stands in the
+   `page_header`, before `<div class="logs-tools" data-logs-tools-slot></div>`, where
+   `feed.js` puts the `logs_tools` on a wide screen. #}
+{% component logs_source_switch(address: string, sources, source: string, target: string, text) %}
+<form class="logs-sources"
+      method="get"
+      action="{{ address }}"
+      hx-get="{{ address }}"
+      hx-trigger="change"
+      hx-target="{{ target }}"
+      hx-swap="innerHTML show:none"
+      hx-push-url="true">
+    {{ <segmented name="src" label={text.lgj_source_label} options={sources} value={source} slides={true} /> }}
+    <noscript>{{ <button label={text.lgj_source_label} kind="submit" size="sm" /> }}</noscript>
+</form>
+{% endcomponent logs_source_switch %}
+{# The whole page under its header. `feed`: what `logs_feed` takes, with `address`, the
+   page, and `query`. The page holds an `asked_dialog` and a
+   `sheet_window`. `token`: what `set token` captured
+   of the csrf tag. #}
+{% component logs_page(feed, text, token = "") %}
+<div class="logs-page" data-logs>
+    <form class="logs-search"
+          id="logs-search"
+          method="get"
+          action="{{ feed.address }}"
+          role="search"
+          hx-get="{{ feed.address }}"
+          hx-trigger="input changed delay:250ms from:#logs-query, submit"
+          hx-target="#logs-feed"
+          hx-swap="outerHTML show:none"
+          hx-sync="this:replace"
+          hx-replace-url="true"
+          data-logs-search>
+        <label class="logs-search__box">
+            {{ <icon name="search" size={16} /> }}
+            <input id="logs-query"
+                   type="search"
+                   name="q"
+                   value="{{ feed.query }}"
+                   placeholder="{{ text.lgj_search_ph }}"
+                   aria-label="{{ text.lgj_search_label }}"
+                   autocomplete="off">
+        </label>
+    </form>
+    {{ <logs_feed feed={feed} text={text} token={token} /> }}
+</div>
+{% endcomponent logs_page %}
+{# Drawn again for each filter. `feed`: `query`, the search; `state`, `{name, value}`, the
+   rest of the address, sent with a search; `status`, `lgj_status_results` filled; `mode`,
+   `time` or `team`; `is_capture_off`, for the changes of the server; `chips`, `{label,
+   remove, address}`, `remove` being `lgj_chip_remove` filled, and `clear_address`; `news`,
+   see `logs_news`; `tools`, `filters`, `views` and `activity`, those of the components of
+   the same names; `days` with `more`, those of `logs_days`, or `team`, that of
+   `logs_team_grid`; `is_filtered`; `longer`, `{note, label, address}`, `lgj_end_note`
+   filled and a longer period once all of this one is shown, or none; `detail`, the
+   `log_detail` the address asks for, or none; `expand`, that of `logs_expand`. #}
+{% component logs_feed(feed, text, token = "") %}
+<div class="logs-feed"
+     id="logs-feed"
+     hx-target="this"
+     hx-swap="outerHTML show:none"
+     hx-replace-url="true"
+     data-page-part
+     data-query="{{ feed.query }}"
+     {% if feed.expand.is_on %}data-expands{% endif %}>
+    <p class="sr-only" role="status" aria-live="polite">{{ feed.status }}</p>
+    {% for field in feed.state %}<input type="hidden" form="logs-search" name="{{ field.name }}" value="{{ field.value }}">{% endfor %}
+    {{ <logs_tools tools={feed.tools} mode={feed.mode} text={text} /> }}
+    {{ <logs_filters filters={feed.filters} views={feed.views} clear_address={feed.clear_address} text={text} token={token} /> }}
+    {% if feed.is_capture_off %}
+        <div class="logs-feed__line">{{ <callout text={text.audit_disabled_notice} level="warning" /> }}</div>
+    {% endif %}
+    {% if feed.chips %}
+        <div class="logs-chips logs-feed__line">
+            {% for chip in feed.chips %}
+                <a class="logs-chips__chip{% if chip.is_preset %} logs-chips__chip--preset{% endif %}"
+                   href="{{ chip.address }}"
+                   hx-get="{{ chip.address }}"
+                   aria-label="{{ chip.remove }}"
+                   data-tip="{{ text.lgj_chip_remove_tip }}"
+                   data-tip-pos="b">{{ chip.label }}{{ <icon name="x" size={14} /> }}</a>
+            {% endfor %}
+            <a class="logs-chips__clear" href="{{ feed.clear_address }}" hx-get="{{ feed.clear_address }}">{{ text.lgj_clear_all }}</a>
+        </div>
+    {% endif %}
+    {{ <logs_activity activity={feed.activity} text={text} /> }}
+    <div class="logs-feed__columns logs-feed__line">
+        <div class="logs-feed__list" data-logs-list>
+            {% if feed.mode == "time" and feed.news %}{{ <logs_news news={feed.news} /> }}{% endif %}
+            {{ <logs_skeleton label={text.lgj_loading_sr} /> }}
+            <div class="logs-feed__content">
+                {% if feed.mode == "team" %}
+                    {% if feed.team.rows %}
+                        {{ <logs_team_grid team={feed.team} text={text} /> }}
+                    {% else %}
+                        <div class="logs-card">{{ <empty_state title={text.lgj_empty_title} description={text.lg_no_events_hint} icon="list" /> }}</div>
+                    {% endif %}
+                {% elif feed.days %}
+                    {{ <logs_days days={feed.days} more={feed.more} text={text} /> }}
+                {% else %}
+                    <div class="logs-card logs-empty">
+                        <b>{{ text.lgj_empty_title }}</b>
+                        {% if feed.is_filtered %}
+                            <a class="btn btn-secondary btn-md" href="{{ feed.clear_address }}" hx-get="{{ feed.clear_address }}">{{ text.lgj_clear_filters }}</a>
+                        {% else %}
+                            <p>{{ text.lgj_empty_period }}</p>
+                        {% endif %}
+                    </div>
+                {% endif %}
+                {% if feed.longer %}
+                    <div class="logs-longer" data-logs-longer>
+                        <span>{{ feed.longer.note }}</span>
+                        <a class="btn btn-secondary btn-md" href="{{ feed.longer.address }}" hx-get="{{ feed.longer.address }}">{{ <icon name="calendar" size={16} /> }}{{ feed.longer.label }}</a>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+        <div class="logs-feed__detail bottom-sheet" id="log-detail" data-page-part data-bottom-sheet="full">
+            {% if feed.detail %}{{ <log_detail entry={feed.detail} text={text} token={token} /> }}{% endif %}
+        </div>
+    </div>
+    <div class="logs-pull" data-logs-pull aria-hidden="true" hidden>
+        <span class="logs-pull__mark">{{ <icon name="chevron-down" size={18} /> }}</span>
+        <span class="logs-pull__text" data-pull="{{ text.lgj_pull_hint }}" data-release="{{ text.lgj_pull_release }}"></span>
+    </div>
+    {{ <logs_expand expand={feed.expand} text={text} token={token} /> }}
+</div>
+{% endcomponent logs_feed %}
+{# What came since the page was read: `label`, `lgj_new_one` or `lgj_new_many` filled, or
+   none; `address`, which answers with this component; `feed_address`, the page as it is.
+   `feed.js` asks again as the bot says something changed for one of the `reasons`,
+   separated by spaces. #}
+{% component logs_news(news) %}
+<div class="logs-news"
+     hx-get="{{ news.address }}"
+     hx-trigger="kotbo:news"
+     hx-target="this"
+     hx-swap="outerHTML show:none"
+     hx-replace-url="false"
+     data-logs-news="{{ news.reasons }}">
+    {% if news.label %}
+        <a class="logs-news__button"
+           href="{{ news.feed_address }}"
+           hx-get="{{ news.feed_address }}"
+           hx-target="#logs-feed">{{ <icon name="arrow-up" size={16} /> }}{{ news.label }}</a>
+    {% endif %}
+</div>
+{% endcomponent logs_news %}
+{# How it is shown, and what is taken out of it. `tools`: `time_address` and
+   `team_address`; `configure_address`, which answers with `log_export`; `quick_address`,
+   the file as `log_export` has it at first; `transcript_address`, that of a
+   `transcript_button`, or none; `link`, the whole address of the view; `refresh_address`;
+   `settings`, the address of the settings, or none. #}
+{% component logs_tools(tools, mode: string, text) %}
+<div class="logs-tools logs-tools--here"
+     hx-target="#logs-feed"
+     hx-swap="outerHTML show:none"
+     hx-replace-url="true"
+     data-logs-tools>
+    <div class="logs-modes" role="group" aria-label="{{ text.lgj_display_label }}">
+        <a href="{{ tools.time_address }}" hx-get="{{ tools.time_address }}" aria-label="{{ text.lgj_display_timeline }}" data-tip="{{ text.lgj_display_timeline }}" data-tip-pos="b" {% if mode == "time" %}aria-current="true"{% endif %}>{{ <icon name="list" size={18} /> }}</a>
+        <a href="{{ tools.team_address }}" hx-get="{{ tools.team_address }}" aria-label="{{ text.lgj_display_team }}" data-tip="{{ text.lgj_display_team }}" data-tip-pos="b" {% if mode == "team" %}aria-current="true"{% endif %}>{{ <icon name="users" size={18} /> }}</a>
+    </div>
+    <button class="logs-pill logs-tools__export" type="button" popovertarget="logs-export-menu" aria-haspopup="menu" data-tip="{{ text.lgj_export_tip }}" data-tip-pos="bend">{{ <icon name="download" size={16} /> }}<span>{{ text.lgj_export }}</span></button>
+    <div class="menu logs-menu bottom-sheet" id="logs-export-menu" popover role="menu" aria-label="{{ text.lgj_export_menu }}" data-bottom-sheet="half">
+        {{ <bottom_sheet_head sheet="logs-export-menu" title={text.lgj_export_menu} text={text} /> }}
+        <div class="bottom-sheet__body">
+        <button class="menu__item" type="button" role="menuitem" hx-get="{{ tools.configure_address }}" hx-target="#asked-dialog" hx-swap="innerHTML" hx-replace-url="false">{{ <icon name="sliders-horizontal" size={16} /> }}<span>{{ text.lgj_export_configure }}</span></button>
+        {% if tools.transcript_address %}
+            <button class="menu__item" type="button" role="menuitem" hx-get="{{ tools.transcript_address }}" hx-target="#asked-dialog" hx-swap="innerHTML" hx-replace-url="false">{{ <icon name="file-text" size={16} /> }}<span>{{ text.lgj_export_transcript }}</span></button>
+        {% endif %}
+        <a class="menu__item" role="menuitem" href="{{ tools.quick_address }}" download data-closes-menu>{{ <icon name="download" size={16} /> }}<span>{{ text.lgj_export_quick }}</span><small>{{ text.lgj_export_quick_hint }}</small></a>
+        <button class="menu__item" type="button" role="menuitem" data-copies-link="{{ tools.link }}" data-says="{{ text.lgj_link_copied }}" data-fails="{{ text.lgj_copy_failed }}">{{ <icon name="link" size={16} /> }}<span>{{ text.lgj_view_copy_link }}</span></button>
+        <a class="menu__item logs-tools__refresh" role="menuitem" href="{{ tools.refresh_address }}" hx-get="{{ tools.refresh_address }}">{{ <icon name="refresh-cw" size={16} /> }}<span>{{ text.common_refresh }}</span></a>
+        </div>
+    </div>
+    {% if tools.settings %}
+        <a class="logs-pill logs-tools__settings" href="{{ tools.settings }}" aria-label="{{ text.lgj_settings }}">{{ <icon name="settings" size={18} /> }}</a>
+    {% endif %}
+</div>
+{% endcomponent logs_tools %}
+{# Offered to who shows more and more: `feed.js` opens it. `expand`: `is_on`, always
+   showing everything, and `address`, which takes it. #}
+{% component logs_expand(expand, text, token = "") %}
+{% set footer -%}
+    <button class="btn btn-secondary btn-md" type="button" data-closes>{{ text.common_close }}</button>
+    <button class="btn btn-primary btn-md" type="button" data-expands-logs data-closes>{{ text.lgj_hurry_all }}</button>
+{%- endset %}
+{% <modal id="logs-expand" title={text.lgj_hurry_title} close_label={text.common_close} size="sm" footer={footer}> %}
+<p class="logs-expand__text">{{ text.lgj_hurry_text }}</p>
+<form class="logs-expand__always"
+      method="post"
+      action="{{ expand.address }}"
+      hx-post="{{ expand.address }}"
+      hx-swap="none"
+      hx-replace-url="false"
+      data-submits-on-change>
+    {{ token }}
+    <span>{{ text.lgj_expand_always }}</span>
+    {{ <toggle name="expand" label={text.lgj_expand_always} checked={expand.is_on} /> }}
+</form>
+{% </modal> %}
+{% endcomponent logs_expand %}

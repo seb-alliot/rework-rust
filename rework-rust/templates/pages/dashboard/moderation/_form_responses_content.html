@@ -1,0 +1,44 @@
+{# `responses`: a `ResponsesPage` of
+   `pages/dashboard/moderation/custom_forms/responses.rs`. Under the header of the
+   dashboard: alone when htmx asks. #}
+    {% set text = responses.text %}
+    {% set content = responses.content %}
+    <div id="form-responses" data-page-part hx-target="this" hx-swap="outerHTML show:none">
+    {{ <page_header title={responses.title} description={text.cfr_desc} /> }}
+    <div class="stack">
+        {% if responses.is_off %}
+            {{ <module_off title={text.mp_module_off_title} action={text.nav_modules} modules={responses.modules} /> }}
+        {% else %}
+            <div class="responses-bar">
+                <a class="btn btn-ghost btn-sm" href="{{ responses.forms }}">{{ <icon name="arrow-left" size={15} /> }}{{ text.cfr_back }}</a>
+                {% if content %}
+                    <span class="responses-bar__total">{{ content.total }}</span>
+                    {% if not content.is_empty %}
+                        <a class="btn btn-secondary btn-sm"
+                           id="responses-export"
+                           href="{{ content.export }}"
+                           download>{{ <icon name="download" size={15} /> }}{{ text.cfr_export }}</a>
+                    {% endif %}
+                {% endif %}
+            </div>
+            {% if not content %}
+                {% <section_card flush={true}> %}{% <empty_state
+                    title={text.cfr_load_failed}
+                    icon="inbox"
+                > %}<a class="btn btn-secondary btn-sm" href="{{ responses.here }}" hx-boost="true">{{ <icon
+                    name="refresh-cw"
+                    size={15}
+                /> }}{{ text.sea_retry }}</a>{% </empty_state> %}{% </section_card> %}
+            {% elif content.is_empty %}
+                {% <section_card flush={true}> %}{{ <empty_state title={text.cfr_none} icon="inbox" /> }}{% </section_card> %}
+            {% else %}
+                <div hx-boost="true">{{ <page_tabs label={responses.title} tabs={content.tabs} /> }}</div>
+                {% if content.list %}
+                    {{ <form_response_list list={content.list} text={text} /> }}
+                {% else %}
+                    {{ <form_statistics statistics={content.statistics} text={text} /> }}
+                {% endif %}
+            {% endif %}
+        {% endif %}
+    </div>
+</div>

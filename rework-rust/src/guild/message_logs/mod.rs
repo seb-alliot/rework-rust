@@ -7,7 +7,7 @@ use runique::prelude::serde_json::json;
 use runique::{prelude::*, translation::t, utils::aliases::ADb};
 
 pub use self::{
-    recording::{state, write as configure},
+    recording::{state, turn_off, write as configure},
     search::{Search, channels, found},
 };
 use super::{
@@ -122,20 +122,31 @@ pub async fn remove(
     Own(member): Own,
     Path(MessageInPath { message_log_id }): Path<MessageInPath>,
 ) -> Result<Response, Failure> {
-    check_write(&engine.db, &member, "api.messages_delete_admins_only").await?;
+    delete(&engine, &member, &message_log_id).await?;
+    Ok(Json(json!({ "ok": true })).into_response())
+}
+
+/// Deletes the recorded message `id`.
+pub async fn delete(engine: &AEngine, member: &InGuild, id: &str) -> Result<(), Failure> {
+    check_write(&engine.db, member, "api.messages_delete_admins_only").await?;
     let removed = Entity::delete_many()
-        .filter(Column::Id.eq(message_log_id))
+        .filter(Column::Id.eq(id))
         .filter(Column::GuildId.eq(member.guild_id.as_str()))
         .exec(&engine.db)
         .await;
-    forget_server_at_once(&engine, &member.guild_id).await;
+    forget_server_at_once(engine, &member.guild_id).await;
     if removed?.rows_affected == 0 {
         return Err(Failure::refused(
             StatusCode::NOT_FOUND,
             &t("api.message_not_found"),
         ));
     }
-    Ok(Json(json!({ "ok": true })).into_response())
+    Ok(())
+}
+
+/// Refuses a member who can't change what is recorded.
+pub async fn check_settings(db: &ADb, member: &InGuild) -> Result<(), Failure> {
+    check_write(db, member, "api.messages_config_admins_only").await
 }
 
 /// Only an administrator writes here, whatever the section's rules: the others

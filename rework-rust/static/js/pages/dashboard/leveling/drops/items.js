@@ -1,42 +1,32 @@
 // The items of the game that may fall: picked among the catalogue, each with its
-// share of the draw. The shares must make a hundred to be saved.
+// share of the draw. The server gives the line of a new one. The shares must make a
+// hundred to be saved.
 import { notices } from 'kotbo/notices';
-import { ITEMS, fill, follow, form, partOf, settingsOf } from './form_state.js';
+import { ITEMS, fill, follow, form, partOf, settingsOf, whenDrawn } from './form_state.js';
 
 const TINTS = 4;
-const pool = document.getElementById('drop-items-body');
-const part = partOf(ITEMS);
-const fold = pool.closest('details');
-const rows = pool.querySelector('.drops-shares__rows');
-const { most, leastWeight, mostWeight, totalError } = pool.dataset;
-const TOTAL = Number(pool.dataset.weightsTotal);
-const chips = [...pool.querySelectorAll('[data-picks]')];
+let pool;
+let part;
+let fold;
+let rows;
+let chips;
+let most;
+let leastWeight;
+let sharesTotal;
 
 const shares = () => settingsOf(ITEMS).items;
 const totalOf = (items) => items.reduce((total, item) => total + (item.weight ?? 0), 0);
-const rowOf = (id) => [...rows.children].find((row) => row.querySelector('[name="itemId"]').value === id);
-
-function add(chip) {
-  const row = pool.querySelector('template[data-share]').content.firstElementChild.cloneNode(true);
-  const weight = row.querySelector('[name="weight"]');
-  // What is left to reach a hundred: one figure to correct, not one to find.
-  const left = TOTAL - totalOf(shares());
-  row.querySelector('[name="itemId"]').value = chip.dataset.picks;
-  row.querySelector('.drops-share__name').textContent = `${chip.dataset.emoji} ${chip.dataset.name}`;
-  weight.value = Math.min(Number(mostWeight), Math.max(Number(leastWeight), left));
-  weight.setAttribute('aria-label', fill(weight.dataset.label, { item: chip.dataset.name }));
-  rows.append(row);
-}
+const rowOf = (id) => [...rows.children].find((row) => row.querySelector('[data-field="itemId"]').value === id);
 
 /** A hundred shared out evenly, what is left going to the first ones. */
 function balance() {
-  const fields = [...rows.querySelectorAll('[name="weight"]')];
-  const share = Math.floor(TOTAL / fields.length);
-  let left = TOTAL - share * fields.length;
+  const fields = [...rows.querySelectorAll('[data-field="weight"]')];
+  const share = Math.floor(sharesTotal / fields.length);
+  let left = sharesTotal - share * fields.length;
   for (const field of fields) {
     const more = left > 0 ? 1 : 0;
     left -= more;
-    field.value = Math.max(Number(leastWeight), share + more);
+    field.value = Math.max(leastWeight, share + more);
   }
 }
 
@@ -52,7 +42,7 @@ function search(asked) {
 function draw() {
   const items = shares();
   const total = totalOf(items);
-  const isFull = items.length >= Number(most);
+  const isFull = items.length >= most;
   for (const chip of chips) {
     const isPicked = items.some((item) => item.itemId === chip.dataset.picks);
     chip.setAttribute('aria-pressed', isPicked);
@@ -64,12 +54,12 @@ function draw() {
   bar.replaceChildren(...items.map((item, index) => {
     const piece = document.createElement('span');
     piece.dataset.tint = index % TINTS;
-    piece.style.width = `${Math.max(0, item.weight ?? 0) / Math.max(total, TOTAL) * 100}%`;
+    piece.style.width = `${Math.max(0, item.weight ?? 0) / Math.max(total, sharesTotal) * 100}%`;
     return piece;
   }));
   [...rows.children].forEach((row, index) => { row.querySelector('.drops-share__tint').dataset.tint = index % TINTS; });
 
-  const isBalanced = !items.length || total === TOTAL;
+  const isBalanced = !items.length || total === sharesTotal;
   for (const said of fold.querySelectorAll('[data-total]')) {
     said.textContent = fill(said.dataset.text, { total });
     said.classList.toggle('drops-warning', !isBalanced);
@@ -82,31 +72,53 @@ function draw() {
   said.textContent = items.length ? said.dataset.full : said.dataset.empty;
 }
 
-pool.addEventListener('click', ({ target }) => {
+/** The form has edits to save, or no longer has. */
+const edited = () => part.dispatchEvent(new Event('change', { bubbles: true }));
+
+function pick({ target }) {
   const chip = target.closest('[data-picks]');
   if (chip) {
     const row = rowOf(chip.dataset.picks);
-    if (row) row.remove();
-    else if (shares().length < Number(most)) add(chip);
+    if (!row) {
+      // `hx-get` of the chip: its line comes with what is left to reach a hundred.
+      if (shares().length < most) window.htmx?.trigger(chip, 'picked');
+      return;
+    }
+    row.remove();
   } else if (target.closest('[data-balances]')) balance();
   else return;
-  // The form has edits to save, or no longer has.
-  part.dispatchEvent(new Event('change', { bubbles: true }));
-});
-pool.querySelector('[data-item-search]')?.addEventListener('input', (event) => {
-  // Not a setting: the form has nothing to hear of it.
-  event.stopPropagation();
-  search(event.target.value);
-});
+  edited();
+}
 
 // Before the form is sent: a share only reads as a percentage out of a hundred.
-form.addEventListener('submit', (event) => {
+function check(event) {
   const items = shares();
   const total = totalOf(items);
-  if (!items.length || total === TOTAL) return;
+  if (event.target !== form || !items.length || total === sharesTotal) return;
   event.preventDefault();
-  event.stopPropagation();
-  notices.error(fill(totalError, { total }));
-}, true);
+  event.stopImmediatePropagation();
+  notices.error(fill(pool.dataset.totalError, { total }));
+}
 
-follow(draw);
+document.addEventListener('kotbo:added', ({ target }) => {
+  if (rows?.contains(target) && target.matches('[data-share-of]')) edited();
+});
+
+whenDrawn(() => {
+  pool = document.getElementById('drop-items-body');
+  part = partOf(ITEMS);
+  fold = pool.closest('details');
+  rows = document.getElementById('drop-shares-rows');
+  chips = [...pool.querySelectorAll('[data-picks]')];
+  most = Number(pool.dataset.most);
+  leastWeight = Number(pool.dataset.leastWeight);
+  sharesTotal = Number(pool.dataset.weightsTotal);
+  pool.addEventListener('click', pick);
+  pool.querySelector('[data-item-search]')?.addEventListener('input', (event) => {
+    // Not a setting: the form has nothing to hear of it.
+    event.stopPropagation();
+    search(event.target.value);
+  });
+  form.addEventListener('submit', check, true);
+  follow(draw);
+});

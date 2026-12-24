@@ -1,16 +1,44 @@
 {# The cases of the network entrusted to the member. `entrusted`: the
-   `Entrusted` of `pages/dashboard/staff/wellbeing/network_cases.rs`. `api`: the
-   address of the cell on the server. `network_cases.js` reads the one opened
-   and writes its notes. #}
-{% component wb_network_cases(entrusted, api: string, text) %}
+   `Entrusted` of `pages/dashboard/staff/wellbeing/network_cases.rs`. `here`: the
+   address of the page. The server gives the one opened, `wb_entrusted_file`;
+   `network_cases.js` keeps one open at a time. #}
+{% component wb_entrusted_note(note) %}
+<li><small>{{ note.by }}</small><p class="wb-entrusted__text">{{ note.content }}</p></li>
+{% endcomponent wb_entrusted_note %}
+{# A case opened. `case`: an `EntrustedFile` of the same file. #}
+{% component wb_entrusted_file(case, here: string, text, @csrf_token: string) %}
+{% set address = here ~ "/network/" ~ case.id ~ "/notes" %}
+<div class="wb-entrusted__held">
+    <p class="wb-entrusted__discreet" data-when-hidden hidden>{{ text.wb_discreet_hidden }}</p>
+    <div class="stack" data-when-shown>
+        <p class="wb-note">{{ case.about }}</p>
+        <p class="wb-entrusted__text">{{ case.summary }}</p>
+        <ul class="wb-entrusted__notes" id="wb-entrusted-notes" {% if not case.notes %}hidden{% endif %}>
+            {% for note in case.notes %}{{ <wb_entrusted_note note={note} /> }}{% endfor %}
+        </ul>
+        <form class="wb-entrusted__note"
+              method="post"
+              action="{{ address }}"
+              hx-post="{{ address }}"
+              hx-target="#wb-entrusted-notes"
+              hx-swap="beforeend"
+              hx-sync="this:drop"
+              data-asks-bot>
+            <input type="hidden" name="runique_form" value="note_text">
+            {% csrf %}
+            <label class="wb-label" for="wb-network-note">{{ text.wb_network_cases_note }}</label>
+            <textarea class="input" id="wb-network-note" name="content" maxlength="4000"></textarea>
+            <button class="btn btn-primary btn-sm" type="submit" disabled>
+                {{ <icon name="send" size={15} /> }}{{ text.wb_network_cases_note_add }}
+            </button>
+        </form>
+    </div>
+</div>
+{% endcomponent wb_entrusted_file %}
+{% component wb_network_cases(entrusted, here: string, text) %}
 <section class="wb-waiting"
          id="wb-network-cases"
-         aria-labelledby="wb-network-cases-title"
-         data-api="{{ api }}/network/cases"
-         data-about="{{ entrusted.about }}"
-         data-hidden="{{ text.wb_discreet_hidden }}"
-         data-failed="{{ text.toast_wb_update_failed }}"
-         data-note-saved="{{ text.toast_wb_note_saved }}">
+         aria-labelledby="wb-network-cases-title">
     <div>
         <h2 id="wb-network-cases-title">
             {{ <icon name="globe" size={15} /> }}<span>{{ entrusted.title }}</span>
@@ -23,6 +51,10 @@
                 <button class="wb-entrusted__head"
                         type="button"
                         data-entrusted="{{ case.id }}"
+                        hx-get="{{ here }}/network/{{ case.id }}"
+                        hx-target="closest li"
+                        hx-swap="beforeend"
+                        hx-sync="#wb-network-cases:drop"
                         aria-expanded="false">
                     <span><strong>{{ case.title }}</strong><small>· {{ case.server }} · {{ case.category }}</small></span>
                     <span class="wb-entrusted__marks">{{ <badge
@@ -36,23 +68,5 @@
             </li>
         {% endfor %}
     </ul>
-    <template>
-        <div class="wb-entrusted__held">
-            <p class="wb-entrusted__discreet" data-when-hidden hidden>{{ text.wb_discreet_hidden }}</p>
-            <div class="stack" data-when-shown>
-                <p class="wb-note" data-about></p>
-                <p class="wb-entrusted__text" data-summary></p>
-                <ul class="wb-entrusted__notes" data-notes hidden>
-                </ul>
-                <form class="wb-entrusted__note">
-                    <label class="wb-label" for="wb-network-note">{{ text.wb_network_cases_note }}</label>
-                    <textarea class="input" id="wb-network-note" name="content" maxlength="4000"></textarea>
-                    <button class="btn btn-primary btn-sm" type="submit" disabled>
-                        {{ <icon name="send" size={15} /> }}{{ text.wb_network_cases_note_add }}
-                    </button>
-                </form>
-            </div>
-        </div>
-    </template>
 </section>
 {% endcomponent wb_network_cases %}

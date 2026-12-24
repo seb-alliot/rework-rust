@@ -1,0 +1,6 @@
+{# `clans`: a `ClansPage` of `pages/dashboard/leveling/clans/mod.rs`, on its first tab.
+   The clans take the place of the same part; htmx puts the others in theirs. #}
+{{ <clan_rows list={clans.list} address={clans.address} may_manage={clans.may_manage} text={clans.text} /> }}
+{{ <clan_season list={clans.list} address={clans.address} may_manage={clans.may_manage} text={clans.text} beside={true} /> }}
+{{ <clan_task list={clans.list} text={clans.text} beside={true} /> }}
+{{ <clan_rebalancing list={clans.list} address={clans.address} may_manage={clans.may_manage} text={clans.text} beside={true} /> }}

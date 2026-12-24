@@ -1,8 +1,6 @@
-//! The webhooks a server sends to: `/dashboard/{guild_id}/webhooks`. The
-//! handler judges `events` and `url` (`guild::outgoing_webhooks`), and gives
-//! them with `add_value`.
-mod new_webhook;
-mod webhook_changes;
+//! The webhooks a server sends to: `/dashboard/{guild_id}/webhooks`.
+mod webhook_details;
+mod webhook_switch;
 
-pub use new_webhook::NewWebhook;
-pub use webhook_changes::WebhookChanges;
+pub use webhook_details::WebhookDetails;
+pub use webhook_switch::WebhookSwitch;

@@ -4,7 +4,7 @@
 //! These are settings of the server itself, even inside a network. Saving
 //! them stays with the bot: it mirrors the banned words in Discord's AutoMod.
 use runique::prelude::serde_json::json;
-use runique::{prelude::*, translation::t};
+use runique::{prelude::*, translation::t, utils::aliases::ADb};
 
 use crate::{
     common::response::Failure,
@@ -17,6 +17,32 @@ use crate::{
 
 /// The module, and its section.
 const NICKNAME_MODERATION: &str = "nickname_moderation";
+
+/// Refuses a member who may not change these settings. The bot checks it again.
+pub async fn check_write(db: &ADb, member: &InGuild) -> Result<(), Failure> {
+    let rights = Sections::of(db, member, NICKNAME_MODERATION)
+        .await?
+        .rights(NICKNAME_MODERATION);
+    if member.access.can_manage_settings() || rights.can_configure {
+        Ok(())
+    } else {
+        Err(sections::admins_only())
+    }
+}
+
+/// The nicknames always let through, and the members never checked.
+pub async fn exceptions(db: &ADb, guild_id: &str) -> Result<(Vec<String>, Vec<String>), DbErr> {
+    type Lists = (Option<Vec<String>>, Option<Vec<String>>);
+    let lists: Option<Lists> = guild::Entity::find_by_id(guild_id)
+        .select_only()
+        .column(guild::Column::NicknameModerationWhitelist)
+        .column(guild::Column::NicknameModerationBypass)
+        .into_tuple()
+        .one(db)
+        .await?;
+    let (nicknames, members) = lists.unwrap_or_default();
+    Ok((nicknames.unwrap_or_default(), members.unwrap_or_default()))
+}
 
 pub async fn read(
     Extension(engine): Extension<AEngine>,

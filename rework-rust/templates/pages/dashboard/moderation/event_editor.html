@@ -11,6 +11,8 @@
           href='{% static "components/feedback/empty_state.css" %}'>
     <link rel="stylesheet" href='{% static "components/forms/field.css" %}'>
     <link rel="stylesheet"
+          href='{% static "components/forms/bare_fields.css" %}'>
+    <link rel="stylesheet"
           href='{% static "components/forms/multi_select.css" %}'>
     <link rel="stylesheet"
           href='{% static "components/forms/settings_row.css" %}'>
@@ -21,91 +23,38 @@
 {% block content %}
     {% set text = editor.text %}
     {% set event = editor.event %}
-    {% set api = "/api/dashboard/guilds/" ~ shell.guild_id ~ "/events/" %}
     {% <page_header title={editor.title} description={editor.description}> %}
     {{ <button label={text.eve_btn_back} href={editor.back} icon="arrow-left" variant="ghost" /> }}
     {% if event %}
         <button class="btn btn-secondary btn-md" type="submit" form="event-form">{{ text.eve_btn_save }}</button>
         {# Saved first, then published. #}
         <button class="btn btn-primary btn-md"
-                type="button"
+                type="submit"
                 form="event-form"
-                data-sends-form
-                data-writes="PATCH {{ api }}{{ event.id }}"
-                data-then="POST {{ api }}{{ event.id }}/publish"
-                data-says="{{ text.eve_published_toast }}"
-                data-goes-to="{{ event.after_publishing }}"
-                data-tells-why>{{ <icon name="send" size={15} /> }}{{ event.publish }}</button>
+                formaction="{{ event.address }}/publish">{{ <icon name="send" size={15} /> }}{{ event.publish }}</button>
     {% endif %}
     {% </page_header> %}
     {% if not event %}
         {% <section_card flush={true}> %}{{ <empty_state title={text.eve_load_error} icon="zap" /> }}{% </section_card> %}
     {% else %}
-        <form class="stack event-editor"
-              id="event-form"
-              data-writes="PATCH {{ api }}{{ event.id }}"
-              data-body="{{ event.body }}"
-              data-says="{{ text.eve_saved_toast }}">
-            {% <section_card title={text.eve_section_info} icon="file-text"> %}
-            <div class="stack">
-                {{ <text_field
-                    name="title"
-                    label={text.eve_field_title}
-                    value={event.title}
-                    required={true}
-                    max_length={100} /> }}
-                {{ <text_field
-                    name="description"
-                    label={text.eve_field_description}
-                    value={event.description}
-                    rows={4}
-                    placeholder={text.eve_desc_placeholder}
-                    hint={text.eve_description_hint} /> }}
-            </div>
-            {% </section_card> %}
-            {% if event.tournament %}
-                {{ <tournament_settings tournament={event.tournament} text={text} tournaments={editor.tournaments} /> }}
-            {% endif %}
-            {% if event.advent %}
-                {{ <advent_settings
-                    advent={event.advent}
-                    channel={event.channel}
-                    channels={event.channels}
-                    roles={event.roles}
-                    text={text} /> }}
-            {% elif event.hunt %}
-                {{ <hunt_settings
-                    hunt={event.hunt}
-                    channel={event.channel}
-                    channels={event.channels}
-                    roles={event.roles}
-                    text={text} /> }}
-            {% elif event.announcement %}
-                {{ <event_announcement
-                    announcement={event.announcement}
-                    channels={event.channels}
-                    forms={event.forms}
-                    text={text} /> }}
-            {% elif event.launch %}
-                {{ <event_launch launch={event.launch} channels={event.channels} text={text} /> }}
-            {% endif %}
-            {% if event.is_ctf %}
-                {{ <ctf_challenges challenges={event.challenges} roles={event.roles} text={text} /> }}
-            {% elif event.is_quiz %}
-                {{ <quiz_questions questions={event.questions} text={text} /> }}
+        <div class="stack event-editor">
+            {% include "pages/dashboard/moderation/_event_editor_settings.html" %}
+            {% if editor.questions %}
+                {{ <quiz_questions questions={editor.questions} event={event} text={text} /> }}
+            {% elif event.is_ctf %}
+                {{ <ctf_challenges challenges={editor.challenges} event={event} text={text} /> }}
             {% endif %}
             {% if event.followed %}
                 {% <callout text={text.eve_already_published_desc} title={text.eve_already_published_title}> %}
                 {{ <button label={event.followed.label} href={event.followed.href} icon={event.followed.icon} size="sm" /> }}
                 {% </callout> %}
             {% endif %}
-        </form>
+        </div>
     {% endif %}
 {% endblock content %}
 {% block scripts %}
     {% if editor.event %}
         <script {% csp %} type="module" src='{% static "components/forms/dependent_fields.js" %}'></script>
-        <script {% csp %} type="module" src='{% static "components/forms/repeated_rows.js" %}'></script>
         <script {% csp %} type="module" src='{% static "components/forms/multi_select.js" %}'></script>
         <script {% csp %} type="module" src='{% static "js/pages/dashboard/moderation/events/event_editor.js" %}'></script>
     {% endif %}

@@ -1,10 +1,14 @@
 //! The form of a quest: a saved one, a template or a blank one.
-use runique::prelude::serde_json::{Value, json};
+use chrono_tz::Tz;
 use runique::prelude::*;
 
 use super::{
     Answer, Conditions, HOURS_PER_DAY, HOURS_PER_WEEK, Quest, Reward,
     objectives::{OBJECTIVES, Template},
+};
+use crate::formulaires::{
+    quests::{self, REWARDS},
+    shared::page_form::line_start,
 };
 use crate::pages::dashboard::shared::{
     form_choices::{Choice, Places, SelectOption, keeping},
@@ -12,13 +16,12 @@ use crate::pages::dashboard::shared::{
 };
 
 /// The limits of `guild::quests`.
-const LONGEST_NAME: u32 = 60;
-const LONGEST_DESCRIPTION: u32 = 300;
 const LONGEST_MESSAGE: u32 = 1500;
-/// Of the eight rewards it keeps, one is the experience, always in the form.
-const MOST_REWARDS: u32 = 7;
+/// Without the experience, always in the form.
+const MOST_REWARDS: usize = quests::MOST_REWARDS - 1;
+/// As a field `datetime-local` holds a time.
+pub(super) const FIELD_TIME: &str = "%Y-%m-%dT%H:%M";
 
-const USUAL_EMOJI: &str = "📜";
 const USUAL_TARGET: i64 = 10;
 const USUAL_COINS: i64 = 50;
 const USUAL_LEVEL_XP: i64 = 25;
@@ -47,18 +50,22 @@ pub(super) struct Known<'a> {
     pub answer: &'a Answer,
     pub places: Places,
     pub roles: Vec<Choice>,
+    /// Of the page.
+    pub address: &'a str,
+    /// Its dates are written on the clock of the server.
+    pub zone: Tz,
 }
 
 #[derive(Serialize)]
 pub(super) struct Form {
     title: String,
     save: String,
-    /// What the form doesn't show and the API must get back, in JSON.
-    kept: String,
+    /// Where it is sent.
+    saves: String,
+    /// Where one more reward is asked for.
+    adds: String,
     name: String,
-    longest_name: u32,
     description: String,
-    longest_description: u32,
     objectives: Vec<ObjectiveGroup>,
     target: i64,
     hours: i64,
@@ -78,14 +85,14 @@ pub(super) struct Form {
     weekdays: Vec<SelectOption>,
     hour_from: Option<u8>,
     hour_to: Option<u8>,
-    active_from: Option<DateTime<Utc>>,
-    active_until: Option<DateTime<Utc>>,
+    active_from: String,
+    active_until: String,
 
     coins: i64,
     level_xp: i64,
     rpg_xp: i64,
-    rewards: Vec<Reward>,
-    most_rewards: u32,
+    rewards: Vec<RewardRow>,
+    most_rewards: usize,
     /// The rewards to add, by their kind.
     added: Vec<Choice>,
     roles: Vec<Choice>,
@@ -93,6 +100,26 @@ pub(super) struct Form {
     giveaways: Vec<Choice>,
     channels: Vec<Choice>,
     longest_message: u32,
+}
+
+/// A reward added to the quest. The first line of the list is the experience.
+#[derive(Serialize)]
+pub(super) struct RewardRow {
+    at: usize,
+    /// What the names of its fields start with.
+    start: String,
+    #[serde(flatten)]
+    saved: Option<Reward>,
+}
+
+impl RewardRow {
+    pub fn of(at: usize, saved: Option<Reward>) -> Self {
+        Self {
+            at,
+            start: line_start("", REWARDS, at),
+            saved,
+        }
+    }
 }
 
 #[derive(Serialize)]
@@ -156,13 +183,14 @@ impl Known<'_> {
             } else {
                 "que_btn_create"
             }),
-            kept: edited
-                .map_or_else(|| json!({ "emoji": USUAL_EMOJI }), kept)
-                .to_string(),
+            saves: format!(
+                "{}/save/{}",
+                self.address,
+                edited.map_or("new", |quest| &quest.id)
+            ),
+            adds: format!("{}/rewards/line", self.address),
             name: written(|quest| &quest.name, |start| start.name),
-            longest_name: LONGEST_NAME,
             description: written(|quest| &quest.description, |start| start.description),
-            longest_description: LONGEST_DESCRIPTION,
             objectives: objectives(objective),
             target: edited.map_or_else(
                 || template.map_or(USUAL_TARGET, |start| start.target),
@@ -191,8 +219,8 @@ impl Known<'_> {
                 .collect(),
             hour_from: conditions.hour_from,
             hour_to: conditions.hour_to,
-            active_from: edited.and_then(|quest| quest.active_from),
-            active_until: edited.and_then(|quest| quest.active_until),
+            active_from: in_field(edited.and_then(|quest| quest.active_from), &self.zone),
+            active_until: in_field(edited.and_then(|quest| quest.active_until), &self.zone),
 
             coins: edited.map_or_else(
                 || template.map_or(USUAL_COINS, |start| start.coins),
@@ -230,7 +258,10 @@ impl Known<'_> {
                 self.places.channels,
                 rewards.iter().filter_map(Reward::channel),
             ),
-            rewards,
+            rewards: (1..)
+                .zip(rewards)
+                .map(|(at, reward)| RewardRow::of(at, Some(reward)))
+                .collect(),
             most_rewards: MOST_REWARDS,
             added: ADDED
                 .iter()
@@ -291,6 +322,13 @@ impl Known<'_> {
     }
 }
 
+impl Form {
+    /// The kind of reward `id`, with its name.
+    pub fn kind(&self, id: &str) -> Option<Choice> {
+        self.added.iter().find(|kind| kind.id == id).cloned()
+    }
+}
+
 impl Reward {
     fn role(&self) -> Option<&String> {
         match self {
@@ -321,16 +359,9 @@ impl Reward {
     }
 }
 
-/// Without `enabled`, the API would turn a quest back on when it is saved.
-fn kept(quest: &Quest) -> Value {
-    json!({
-        "id": quest.id,
-        "emoji": quest.emoji,
-        "enabled": quest.enabled,
-        "scope": quest.scope,
-        "teamMode": quest.team_mode,
-        "rewardClanPoints": quest.reward_clan_points,
-    })
+fn in_field(at: Option<DateTime<Utc>>, zone: &Tz) -> String {
+    let written = at.map(|at| at.with_timezone(zone).format(FIELD_TIME).to_string());
+    written.unwrap_or_default()
 }
 
 fn objectives(picked: &str) -> Vec<ObjectiveGroup> {

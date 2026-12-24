@@ -14,7 +14,6 @@ pub struct CategoryChannels {
     links_count: String,
     channels_count: String,
     channels: Vec<Choice>,
-    writes: String,
     rows: Vec<Row>,
     may_edit: bool,
 }
@@ -26,19 +25,13 @@ struct Row {
     /// `#annonces`.
     channel: String,
     feed: String,
-    delete: String,
+    id: String,
 }
 
 impl CategoryChannels {
     /// `channels`: the ones the bot may write in, as Discord gives them;
-    /// `feed`: the RSS feed of the server; `api`: where the articles are written.
-    pub fn of(
-        saved: &[CategoryChannel],
-        channels: &[Json],
-        may_edit: bool,
-        feed: &str,
-        api: &str,
-    ) -> Self {
+    /// `feed`: the RSS feed of the server.
+    pub fn of(saved: &[CategoryChannel], channels: &[Json], may_edit: bool, feed: &str) -> Self {
         let count = |count: usize| number(i64::try_from(count).unwrap_or(i64::MAX));
         let name_of = |id: &str| {
             let found = channels.iter().find(|channel| channel["id"] == id);
@@ -55,7 +48,7 @@ impl CategoryChannels {
                 category: saved.category.clone(),
                 channel: format!("#{}", name_of(&saved.channel_id)),
                 feed: format!("{feed}/{}{under}", urlencoding::encode(&saved.category)),
-                delete: format!("DELETE {api}/category-configs/{}", saved.id),
+                id: saved.id.clone(),
                 subcategory,
             }
         };
@@ -66,7 +59,6 @@ impl CategoryChannels {
                 &[("n", &count(channels.len()))],
             ),
             channels: channels.iter().map(form_choices::with_sign).collect(),
-            writes: format!("POST {api}/category-configs"),
             rows: saved.iter().map(row).collect(),
             may_edit,
         }

@@ -1,0 +1,29 @@
+.sticker { display: grid; gap: 1rem; }
+@media (min-width: 768px) { .sticker { grid-template-columns: minmax(0, 1fr) 16rem; } }
+.sticker__main { display: grid; align-content: start; gap: 0.75rem; min-width: 0; }
+.sticker__tools { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.sticker__tools > span { display: flex; gap: 0.25rem; margin-left: auto; }
+.sticker__redo .icon { transform: scaleX(-1); }
+.sticker__canvas { position: relative; width: 100%; max-width: 26rem; margin: 0 auto; aspect-ratio: 1; overflow: hidden; border-radius: 0.375rem; background: conic-gradient(#3a3d44 25%, transparent 0 50%, #3a3d44 0 75%, transparent 0) 0 0 / 20px 20px #313338; }
+.sticker__canvas > img, .sticker__canvas > svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.sticker__canvas > img { pointer-events: none; user-select: none; }
+.sticker__canvas > svg { touch-action: none; }
+.sticker__box { cursor: move; stroke: none; }
+.sticker__canvas .is-picked > * { stroke: #6366f1; }
+.sticker__canvas g:not(.is-picked) > :not(.sticker__box) { display: none; }
+.sticker__canvas circle { fill: #fff; cursor: grab; }
+.sticker__corner { fill: #fff; cursor: nwse-resize; }
+.sticker__fields { display: grid; gap: 0.75rem; padding: 0.75rem; border: 1px solid var(--outline-variant); border-radius: 0.375rem; }
+
+.sticker__side { display: grid; align-content: start; gap: 0.5rem; }
+.sticker__side h3 { margin: 0; font-size: 0.875rem; font-weight: 500; }
+.sticker__layers { display: grid; gap: 0.5rem; margin: 0; padding: 0; list-style: none; }
+.sticker__layers:empty { display: none; }
+.sticker__layers li { display: flex; align-items: center; gap: 0.25rem; padding: 0.25rem 0.5rem; border: 1px solid var(--outline-variant); border-radius: 0.375rem; }
+.sticker__layers li.is-picked { border-color: var(--primary-color); background: color-mix(in srgb, var(--primary-color) 10%, transparent); }
+.sticker__layers li > button:first-child { display: flex; flex: 1; align-items: center; gap: 0.5rem; min-width: 0; padding: 0; border: 0; background: none; color: inherit; font-family: inherit; font-size: 0.875rem; text-align: left; cursor: pointer; }
+.sticker__layers img { width: 1.5rem; height: 1.5rem; border-radius: 0.25rem; object-fit: cover; }
+.sticker__layers [data-name] { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sticker__layers li.is-hidden [data-name] { opacity: 0.5; }
+.sticker__layers [data-letter], .sticker__layers [data-seen], .sticker__layers [data-unseen] { display: inline-flex; }
+.sticker__selected { display: flex; gap: 0.5rem; }

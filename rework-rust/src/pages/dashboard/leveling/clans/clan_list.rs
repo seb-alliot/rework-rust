@@ -1,54 +1,26 @@
 //! The clans of the server, what they all share, and what the bot is doing to
 //! their members.
-use runique::prelude::serde_json::{Value, json};
-use runique::prelude::*;
+use runique::prelude::serde_json::json;
+use runique::{http::request::Request as Page, prelude::*};
 
 use super::{
     Asked, Places,
     answer::{Clan, Overview, Task},
     next_season, season_badge, version_of,
 };
+use crate::formulaires::clans::{ClanDetails, ClanSharing, Rebalancing};
 use crate::pages::dashboard::shared::{
     form_choices::{Choice, keeping},
     member_visit::Visit,
-    translated_texts::{Texts, number, text, text_with, texts},
+    translated_texts::{number, text, text_with},
 };
 use crate::settings::SETTINGS;
 
-/// What `rebalance.js` says as the plan is worked out.
-const REBALANCE_TEXTS: &[&str] = &[
-    "clan_rebalance_basis_current",
-    "clan_rebalance_basis_none",
-    "clan_rebalance_basis_previous",
-    "clan_rebalance_computing",
-    "clan_rebalance_confirm_desc",
-    "clan_rebalance_err_no_target",
-    "clan_rebalance_err_preview",
-    "clan_rebalance_err_run",
-    "clan_rebalance_excl_leader",
-    "clan_rebalance_excl_manual",
-    "clan_rebalance_excl_multi",
-    "clan_rebalance_excl_open_bet",
-    "clan_rebalance_excl_protected",
-    "clan_rebalance_excl_split",
-    "clan_rebalance_exclude_btn",
-    "clan_rebalance_exclude_title",
-    "clan_rebalance_include_title",
-    "clan_rebalance_launch_btn",
-    "clan_rebalance_launching",
-    "clan_rebalance_linked_accounts",
-    "clan_rebalance_moves_heading",
-    "clan_rebalance_points",
-    "clan_rebalance_preview_btn",
-    "clan_rebalance_reference_current",
-    "clan_rebalance_reference_previous",
-    "clan_rebalance_reference_random",
-    "clan_rebalance_size_auto",
-    "clan_rebalance_target_tag",
-];
-
 #[derive(Serialize)]
 pub struct ClanList {
+    form: ClanSharing,
+    /// That of the window of each clan: only its hidden fields are read.
+    details: ClanDetails,
     /// Of the settings its form holds.
     version: String,
     public_page: String,
@@ -106,19 +78,29 @@ struct Fields {
     leader_roles: Vec<Choice>,
 }
 
-/// What `rebalance.js` works with.
+/// What the window that moves members between the clans starts from.
 #[derive(Serialize)]
 struct Rebalance {
-    clans: Vec<Value>,
-    /// Those well under the average: the new ones, most often.
-    targets: Vec<String>,
-    word: String,
-    /// `Saisis ÉQUILIBRER pour confirmer`.
-    asks_word: String,
-    texts: Texts,
+    form: Rebalancing,
+    clans: Vec<ClanToFill>,
 }
 
-pub fn load(visit: &Visit, overview: &Overview, places: Places, roles: Vec<Choice>) -> ClanList {
+#[derive(Serialize)]
+struct ClanToFill {
+    id: String,
+    name: String,
+    members: String,
+    /// Well under the average: a new one, most often.
+    is_small: bool,
+}
+
+pub fn load(
+    visit: &Visit,
+    overview: &Overview,
+    places: Places,
+    roles: Vec<Choice>,
+    request: &Page,
+) -> ClanList {
     let clans = &overview.clans;
     let Places { all, written } = places;
     let lacking: Vec<&str> = clans
@@ -162,6 +144,8 @@ pub fn load(visit: &Visit, overview: &Overview, places: Places, roles: Vec<Choic
         "clanRewardLeaderRole": overview.clan_reward_leader_role,
     });
     ClanList {
+        form: request.form(ClanSharing::NAME),
+        details: request.form(ClanDetails::NAME),
         version: version_of(&settings),
         public_page: format!("{}/{}/clan-rpg", SETTINGS.dashboard_url, visit.guild_id()),
         assigns_on_join: overview.clan_auto_assign_on_join,
@@ -208,7 +192,7 @@ pub fn load(visit: &Visit, overview: &Overview, places: Places, roles: Vec<Choic
             })
             .collect(),
         blank: fields_of(None),
-        rebalance: (clans.len() > 1).then(|| rebalance(clans)),
+        rebalance: (clans.len() > 1).then(|| rebalance(clans, request)),
     }
 }
 
@@ -235,31 +219,22 @@ fn task_shown(task: &Task) -> TaskShown {
     }
 }
 
-fn rebalance(clans: &[Clan]) -> Rebalance {
+fn rebalance(clans: &[Clan], request: &Page) -> Rebalance {
     let members: i64 = clans.iter().map(|clan| clan.member_count).sum();
     let average = members as f64 / clans.len() as f64;
-    let word = text("clan_rebalance_confirm_word");
     Rebalance {
+        form: request.form(Rebalancing::NAME),
         clans: clans
             .iter()
-            .map(|clan| {
-                json!({
-                    "id": clan.id,
-                    "name": clan.name,
-                    "members": text_with(
-                        "clan_rebalance_members_count",
-                        &[("count", &clan.member_count.to_string())],
-                    ),
-                })
+            .map(|clan| ClanToFill {
+                id: clan.id.clone(),
+                name: clan.name.clone(),
+                members: text_with(
+                    "clan_rebalance_members_count",
+                    &[("count", &clan.member_count.to_string())],
+                ),
+                is_small: (clan.member_count as f64) < average / 2.0,
             })
             .collect(),
-        targets: clans
-            .iter()
-            .filter(|clan| (clan.member_count as f64) < average / 2.0)
-            .map(|clan| clan.id.clone())
-            .collect(),
-        asks_word: text_with("clan_type_to_confirm_label", &[("word", &word)]),
-        word,
-        texts: texts(REBALANCE_TEXTS),
     }
 }

@@ -12,29 +12,32 @@ const RECRUITMENT: &str = "recruitment:forms";
 #[derive(Serialize)]
 pub struct ApiKeys {
     rows: Vec<Row>,
-    creates: String,
+    /// The one just made, whole: only the answer that made it has it.
+    fresh: Option<String>,
+    /// The one holding the staff: the main one of a network.
+    server: String,
     /// The right the form proposes.
     right: &'static str,
 }
 
 #[derive(Serialize)]
 struct Row {
+    id: String,
     name: String,
     rights: Vec<String>,
     /// Its first characters: the whole key is shown once, when it is made.
     shown: String,
     used: String,
-    revokes: String,
 }
 
 impl ApiKeys {
-    /// `guild_id`: the server holding the staff.
-    pub fn of(keys: &[ApiKey], guild_id: &str, zone: &Tz) -> Self {
-        let api = format!("/api/dashboard/guilds/{guild_id}/api-keys");
+    /// `guild_id`: the server holding the staff; `fresh`: the key just made.
+    pub fn of(keys: &[ApiKey], guild_id: &str, fresh: Option<&str>, zone: &Tz) -> Self {
         Self {
             rows: keys
                 .iter()
                 .map(|key| Row {
+                    id: key.id.clone(),
                     name: key.name.clone(),
                     rights: key
                         .permissions
@@ -52,10 +55,10 @@ impl ApiKeys {
                         "pf_used_on",
                         &[("date", &written(key.last_used_at.as_ref(), zone))],
                     ),
-                    revokes: format!("DELETE {api}/{}", key.id),
                 })
                 .collect(),
-            creates: format!("POST {api}"),
+            fresh: fresh.map(str::to_string),
+            server: guild_id.to_string(),
             right: RECRUITMENT,
         }
     }

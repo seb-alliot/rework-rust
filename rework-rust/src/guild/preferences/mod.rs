@@ -25,6 +25,8 @@ use crate::{
 #[derive(Deserialize, Default)]
 #[serde(rename_all = "camelCase", default)]
 struct Changes {
+    /// `null` goes back to the usual one.
+    #[serde(deserialize_with = "keep_sent_null")]
     bento_layout: Option<Value>,
     theme_id: Option<String>,
     custom_theme: Option<Value>,
@@ -64,10 +66,12 @@ pub async fn write(
     let (guild_id, user_id) = (&member.guild_id, &member.session.user_id);
     let transaction = engine.db.begin().await?;
     start_line(&transaction, guild_id, user_id).await?;
+    let layout = changes.bento_layout;
+    let layout = layout.map(|layout| Some(layout).filter(|layout| !layout.is_null()));
     let home_todo = changes.home_todo_prefs.as_ref().map(todo::normalized);
     Entity::update_many()
         .set(ActiveModel {
-            bento_layout: set_if_present(changes.bento_layout.map(Some)),
+            bento_layout: set_if_present(layout),
             home_todo_prefs: set_if_present(home_todo.map(Some)),
             updated_at: Set(now()),
             ..Default::default()
@@ -102,6 +106,38 @@ pub async fn home_todo(db: &ADb, guild_id: &str, user_id: &str) -> Result<Value,
     let saved = on_server(db, guild_id, user_id).await?;
     let saved = saved.and_then(|settings| settings.home_todo_prefs);
     Ok(todo::normalized(&saved.unwrap_or_default()))
+}
+
+/// Changes what the member put aside there, starting from what is saved by then.
+pub async fn change_home_todo(
+    engine: &AEngine,
+    guild_id: &str,
+    user_id: &str,
+    change: impl FnOnce(Value) -> Value + Send,
+) -> Result<(), DbErr> {
+    let transaction = engine.db.begin().await?;
+    start_line(&transaction, guild_id, user_id).await?;
+    let saved = Entity::find()
+        .filter(Column::GuildId.eq(guild_id))
+        .filter(Column::UserId.eq(user_id))
+        .lock_exclusive()
+        .one(&transaction)
+        .await?;
+    let saved = saved.and_then(|settings| settings.home_todo_prefs);
+    let changed = todo::normalized(&change(todo::normalized(&saved.unwrap_or_default())));
+    Entity::update_many()
+        .set(ActiveModel {
+            home_todo_prefs: Set(Some(changed)),
+            updated_at: Set(now()),
+            ..Default::default()
+        })
+        .filter(Column::GuildId.eq(guild_id))
+        .filter(Column::UserId.eq(user_id))
+        .exec(&transaction)
+        .await?;
+    transaction.commit().await?;
+    forget_server_at_once(engine, guild_id).await;
+    Ok(())
 }
 
 /// Gives the member a line on the server when they have none.

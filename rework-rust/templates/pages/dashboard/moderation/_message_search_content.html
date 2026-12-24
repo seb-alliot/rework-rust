@@ -1,0 +1,230 @@
+{# `search`: a `SearchPage` of `pages/dashboard/moderation/message_search.rs`. What
+   the tabs, the filters and the buttons change: alone when htmx asks. #}
+{% set text = search.text %}
+    <div class="stack"
+         id="message-search"
+         data-page-part
+         hx-target="this"
+         hx-swap="outerHTML show:none">
+        {% if search.tabs %}<div hx-boost="true">{{ <page_tabs label={text.ms_page_title} tabs={search.tabs} /> }}</div>{% endif %}
+        {% if not search.is_answered %}
+            {% <section_card flush={true}> %}{{ <empty_state title={text.common_error_occurred} icon="search" /> }}{% </section_card> %}
+        {% else %}
+            {% if search.indexing %}
+                <div class="indexing"
+                     role="status"
+                     data-reloads-in="5"
+                     hx-get="{{ search.here }}"
+                     hx-trigger="kotbo:due">
+                    <p>
+                        <b>{{ text.ms_indexing_in_progress }}</b>
+                    </p>
+                    <p>{{ search.indexing.text }}</p>
+                    <p class="indexing__facts">
+                        {% for fact in search.indexing.facts %}<span>{{ fact }}</span>{% endfor %}
+                    </p>
+                </div>
+            {% elif search.failure %}
+                {{ <callout level="danger" title={text.ms_indexing_failed} text={search.failure} /> }}
+            {% elif search.is_on and search.is_empty %}
+                {{ <callout title={text.ms_collect_started_title} text={text.ms_collect_started_desc} /> }}
+            {% elif search.is_on and search.has_few %}
+                {{ <callout text={text.ms_logging_recent_notice} /> }}
+            {% endif %}
+            {% if search.may_manage %}
+                {# The buttons of the page send this one, each to its address. #}
+                {{ <action_form id="message-changes" address={search.address} disables="#message-search button:not([disabled])" asks_bot={true} hidden={true} /> }}
+            {% endif %}
+            {% if search.settings %}
+                {% set settings = search.settings %}
+                {% <section_card> %}
+                {% <settings_row label={settings.label} description={settings.recorded}> %}
+                <button class="toggle"
+                        type="submit"
+                        role="switch"
+                        aria-checked="{{ search.is_on }}"
+                        aria-label="{{ text.ms_logging_label }}"
+                        form="message-changes"
+                        formaction="{{ search.address }}/recording/{% if search.is_on %}off{% else %}on{% endif %}?in=settings"></button>
+                {% </settings_row> %}
+                {% </section_card> %}
+                {# Every field is written: the first brings the token, the last the trap for robots. #}
+                <form method="post"
+                      action="{{ settings.action }}"
+                      hx-post="{{ settings.action }}"
+                      hx-disabled-elt="find button[type=submit]"
+                      data-saved="{{ text.ms_ignored_channels_saved }}"
+                      data-guards>
+                    {% for error in settings.form.form_errors %}{{ <callout text={error} level="danger" /> }}{% endfor %}
+                    {% <section_card> %}
+                    <div class="stack">
+                        {% form.settings.message_logging_retention_days %}
+                        <div class="field">
+                            {% form.settings.ignored_channels %}
+                            <p class="field__hint" id="ignored-help">{{ text.ms_ignored_channels_help }}</p>
+                        </div>
+                    </div>
+                    {% </section_card> %}
+                    {{ <save_bar label={text.common_save} refused={text.common_reason_no_permission} may_save={search.may_manage} /> }}
+                </form>
+            {% else %}
+                {% set form = search.form %}
+                {% if search.may_manage and not search.is_on %}
+                    {% <callout level="warning" text={text.ms_empty_disabled}> %}
+                    <button class="btn btn-primary btn-sm"
+                            type="submit"
+                            form="message-changes"
+                            formaction="{{ search.address }}/recording/on?{{ search.query }}">{{ text.ms_enable_logging }}</button>
+                    {% </callout> %}
+                {% endif %}
+                <form class="stack"
+                      role="search"
+                      action="{{ search.address }}"
+                      hx-get="{{ search.address }}"
+                      hx-push-url="true"
+                      data-submits-on-change>
+                    {# An `id` keeps the focus once the results are there. #}
+                    <input class="input"
+                           id="message-query"
+                           type="search"
+                           name="q"
+                           value="{{ form.query }}"
+                           placeholder="{{ text.ms_search_placeholder }}"
+                           aria-label="{{ text.ms_search_placeholder }}">
+                    <details class="message-filters"{% if form.filters %} open{% endif %}>
+                        <summary class="btn btn-secondary btn-sm">
+                            {{ <icon name="filter" size={14} /> }}{{ text.ms_filters_btn }}
+                            {% if form.filters %}({{ form.filters }}){% endif %}
+                        </summary>
+                        <div>
+                            {{ <options id="channel" name="channelId" label={text.ms_filter_channel} options={form.channels} /> }}
+                            {% <field id="author" label={text.ms_author_id}> %}
+                            <input class="input"
+                                   id="author"
+                                   name="authorId"
+                                   inputmode="numeric"
+                                   pattern="[0-9]{17,20}"
+                                   value="{{ form.author_id }}"
+                                   placeholder="123456789012345678">
+                            {% </field> %}
+                            {{ <options id="author-type" name="isBot" label={text.ms_author_type} options={form.authors} /> }}
+                            {{ <options id="order" name="order" label={text.ms_sort_label} options={form.orders} /> }}
+                            <label>
+                                <input type="checkbox"
+                                       id="with-attachments"
+                                       name="hasAttachment"
+                                       value="true"
+                                       {% if form.has_attachment %}checked{% endif %}>
+                                {{ text.ms_with_attachments }}
+                            </label>
+                            <label>
+                                <input type="checkbox"
+                                       id="with-deleted"
+                                       name="includeDeleted"
+                                       value="true"
+                                       {% if form.include_deleted %}checked{% endif %}>
+                                {{ text.ms_include_deleted }}
+                            </label>
+                        </div>
+                    </details>
+                </form>
+                <p class="message-count">
+                    <span role="status">{{ form.found }}</span>
+                    {% if form.filters %}
+                        <span hx-boost="true">{{ <button label={text.ms_reset_filters} href={search.address} variant="ghost" size="sm" /> }}</span>
+                    {% endif %}
+                </p>
+                {% if form.messages %}
+                    <ul class="messages">
+                        {% for message in form.messages %}
+                            <li {% if message.is_deleted %}class="messages__deleted"{% endif %}>
+                                <header>
+                                    {% if message.href %}
+                                        <a href="{{ message.href }}" target="_blank" rel="noopener noreferrer">{{ message.channel }}</a>
+                                    {% else %}
+                                        <span>{{ message.channel }}</span>
+                                    {% endif %}
+                                    {% if message.is_deleted %}{{ <badge label={text.ms_deleted_badge} tone="danger" /> }}{% endif %}
+                                    {% if search.may_manage %}
+                                        <button class="btn btn-ghost btn-sm btn-icon"
+                                                type="submit"
+                                                form="message-changes"
+                                                formaction="{{ search.address }}/messages/{{ message.id }}/delete?{{ search.query }}"
+                                                data-confirms="{{ text.ms_delete_history_title }} ?"
+                                                data-confirms-tone="danger"
+                                                aria-label="{{ text.ms_delete_aria }}"
+                                                title="{{ text.ms_delete_history_title }}">
+                                            {{ <icon name="trash" size={14} /> }}
+                                        </button>
+                                    {% endif %}
+                                </header>
+                                {% if message.avatar_url %}
+                                    <img class="messages__avatar"
+                                         src="{{ message.avatar_url }}"
+                                         alt=""
+                                         width="36"
+                                         height="36"
+                                         loading="lazy"
+                                         crossorigin="anonymous">
+                                {% else %}
+                                    <span class="messages__avatar" aria-hidden="true">{{ message.author[:1] | upper }}</span>
+                                {% endif %}
+                                <div>
+                                    <p>
+                                        {% if message.author_href %}
+                                            <a href="{{ message.author_href }}">{{ message.author }}</a>
+                                        {% else %}
+                                            <b>{{ message.author }}</b>{{ <badge label="BOT" tone="primary" /> }}
+                                            {% endif %}
+                                            <time>{{ message.date }}</time>
+                                            {% if message.is_edited %}<small>{{ text.ms_edited }}</small>{% endif %}
+                                        </p>
+                                        {% if message.content %}
+                                            <div class="messages__text">
+                                                {{ <emoji_text segments={message.content} /> }}
+                                            </div>
+                                        {% endif %}
+                                        {% if message.images %}
+                                            <div class="messages__images">
+                                                {% for image in message.images %}
+                                                    <a href="{{ image.url }}" target="_blank" rel="noopener noreferrer">
+                                                        <img src="{{ image.url }}"
+                                                             alt="{{ image.name }}"
+                                                             loading="lazy"
+                                                             crossorigin="anonymous">
+                                                    </a>
+                                                {% endfor %}
+                                            </div>
+                                        {% endif %}
+                                        {% for file in message.files %}
+                                            <a class="messages__file"
+                                               href="{{ file.url }}"
+                                               target="_blank"
+                                               rel="noopener noreferrer">{{ <icon name="file" size={14} /> }}{{ file.name }}</a>
+                                        {% endfor %}
+                                    </div>
+                                </li>
+                            {% endfor %}
+                        </ul>
+                        {% if form.next %}
+                            <div class="message-more" hx-boost="true" hx-swap="outerHTML show:window:top">
+                                {{ <button label={text.ms_load_more} href={form.next} /> }}
+                            </div>
+                        {% endif %}
+                    {% else %}
+                        {% if not search.is_on %}
+                            {% set why = text.ms_empty_disabled %}
+                        {% elif search.is_empty %}
+                            {% set why = text.ms_empty_just_started %}
+                        {% else %}
+                            {% set why = text.ms_empty_no_match %}
+                        {% endif %}
+                        {% <section_card flush={true}> %}{{ <empty_state
+                            title={text.ms_no_message_title}
+                            description={why}
+                            icon="message-square"
+                        /> }}{% </section_card> %}
+                    {% endif %}
+                {% endif %}
+            {% endif %}
+        </div>

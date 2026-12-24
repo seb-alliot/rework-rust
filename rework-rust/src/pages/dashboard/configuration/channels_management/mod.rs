@@ -8,24 +8,34 @@ pub(crate) mod choice_cards;
 mod counters;
 mod honeypot;
 mod pinned_messages;
+mod rows;
 mod said_by_the_bot;
 mod temp_voice;
 mod texts;
+mod thread_drafts;
 mod thread_panels;
+mod writes;
 
 use runique::{
     axum::extract::rejection::{PathRejection, QueryRejection},
+    http::request::Request as Page,
     prelude::*,
 };
 
 use crate::common::response::Failure;
+use crate::formulaires::channels_management::{
+    AccessToTempChannels, ChannelFeature, NamingRule, OwnCounter, PanelButton, PanelQuestion,
+    PinnedMessage, RenamedChannel, RenamedOpenChannel, ReservedOpenChannel, SentSettings,
+    TrapChannel, VoiceGenerator,
+};
 use crate::pages::dashboard::{
     layout::page_frame,
     shared::{
+        htmx_forms::is_from_htmx,
         measures::PageTab,
-        member_visit::Visit,
+        member_visit::{Visit, render_page},
         page_links::link_to,
-        translated_texts::{Texts, text, texts},
+        translated_texts::{Texts, text, text_with, texts},
     },
 };
 use access_requests::AccessRequests;
@@ -34,10 +44,21 @@ use by_channel::ByChannel;
 use counters::Counters;
 use honeypot::Honeypot;
 use pinned_messages::PinnedMessages;
+pub use rows::{
+    change_button, change_counter, change_generator, change_naming_rule, change_question,
+    new_counter, new_generator, new_question, save_button, save_counter, save_generator,
+    save_naming_rule, save_question,
+};
 use temp_voice::TempVoice;
 use thread_panels::ThreadPanels;
+pub use writes::{
+    change_channel, change_open_channel, change_panel, change_pinned, change_rules, save_panel,
+    save_rules, save_settings, scan_history,
+};
 
 const TEMPLATE: &str = "pages/dashboard/configuration/channels_management.html";
+/// What the tabs, the buttons and the forms change, for htmx.
+const PART: &str = "pages/dashboard/configuration/_channels_management_content.html";
 const PATH: &str = "/channels-management";
 const MODULE: &str = "auto_thread";
 
@@ -104,15 +125,58 @@ pub struct InPath {
     tab: Option<String>,
 }
 
-#[derive(Default, Deserialize)]
+#[derive(Clone, Default, Deserialize)]
 pub struct Asked {
     /// The part of the temporary channels.
     sub: Option<String>,
-    /// The automatic threads and the panel being edited; `new` for a new one.
+    /// The automatic threads and the panel being edited, saved or not.
     config: Option<String>,
     panel: Option<String>,
-    /// The channel a new one starts with.
+    /// The channel a new one starts with, or the one that is opened in the list.
     channel: Option<String>,
+}
+
+impl Asked {
+    /// The address of `tab` as it is shown.
+    fn address(&self, guild_id: &str, tab: Tab) -> String {
+        let asked = [
+            ("sub", &self.sub),
+            ("config", &self.config),
+            ("panel", &self.panel),
+            ("channel", &self.channel),
+        ];
+        let asked: Vec<String> = asked
+            .into_iter()
+            .filter_map(|(name, value)| {
+                let value = urlencoding::encode(value.as_deref()?);
+                Some(format!("{name}={value}"))
+            })
+            .collect();
+        let page = link_to(guild_id, &tab.path());
+        if asked.is_empty() {
+            page
+        } else {
+            format!("{page}?{}", asked.join("&"))
+        }
+    }
+}
+
+/// What the parts of the page send. Each draws its own fields.
+#[derive(Serialize)]
+struct PageForms {
+    settings: SentSettings,
+    counter: OwnCounter,
+    generator: VoiceGenerator,
+    naming_rule: NamingRule,
+    button: PanelButton,
+    question: PanelQuestion,
+    pinned: PinnedMessage,
+    access: AccessToTempChannels,
+    trap: TrapChannel,
+    feature: ChannelFeature,
+    renamed: RenamedChannel,
+    renamed_open: RenamedOpenChannel,
+    reserved: ReservedOpenChannel,
 }
 
 /// What `pages/dashboard/configuration/channels_management.html` shows.
@@ -122,9 +186,14 @@ struct ChannelsPage {
     may_manage: bool,
     modules: String,
     tabs: Vec<PageTab>,
-    /// What the bot may refuse, by code, and what it may say once it saved.
+    /// The page, before the name of a tab, and the tab as it is shown.
+    home: String,
+    address: String,
+    forms: PageForms,
+    /// What `auto_threads.js` refuses, by code.
     reasons: Texts,
-    notices: Texts,
+    /// The question before edits are lost.
+    unsaved: String,
     /// One of them, the tab's; none when the bot doesn't answer.
     by_channel: Option<ByChannel>,
     auto_threads: Option<AutoThreads>,
@@ -142,13 +211,30 @@ pub async fn channels_management(
     in_path: Result<Path<InPath>, PathRejection>,
     asked: Result<Query<Asked>, QueryRejection>,
     visit: Visit,
+    request: Page,
 ) -> Result<Response, Failure> {
     let in_path = in_path.ok().and_then(|Path(InPath { tab })| tab);
     let Query(asked) = asked.unwrap_or_default();
     let Some(tab) = Tab::named(in_path.as_deref()) else {
         return Ok(StatusCode::NOT_FOUND.into_response());
     };
-    let Some((shell, state)) = page_frame::load(&engine, &visit.member, PATH).await? else {
+    show(&engine, &visit, request, tab, &asked).await
+}
+
+/// The question asked before edits are lost.
+fn unsaved() -> String {
+    text_with("banner_unsaved_desc", &[("page", &text("cm_page_label"))])
+}
+
+/// The page, or its part for htmx.
+async fn show(
+    engine: &AEngine,
+    visit: &Visit,
+    request: Page,
+    tab: Tab,
+    asked: &Asked,
+) -> Result<Response, Failure> {
+    let Some((shell, state)) = page_frame::load(engine, &visit.member, PATH).await? else {
         return Ok(StatusCode::NOT_FOUND.into_response());
     };
     let id = visit.guild_id();
@@ -165,8 +251,25 @@ pub async fn channels_management(
                 active: each == tab,
             })
             .collect(),
+        home: link_to(id, PATH),
+        address: asked.address(id, tab),
+        forms: PageForms {
+            settings: request.form(SentSettings::NAME),
+            counter: request.form(OwnCounter::NAME),
+            generator: request.form(VoiceGenerator::NAME),
+            naming_rule: request.form(NamingRule::NAME),
+            button: request.form(PanelButton::NAME),
+            question: request.form(PanelQuestion::NAME),
+            pinned: request.form(PinnedMessage::NAME),
+            access: request.form(AccessToTempChannels::NAME),
+            trap: request.form(TrapChannel::NAME),
+            feature: request.form(ChannelFeature::NAME),
+            renamed: request.form(RenamedChannel::NAME),
+            renamed_open: request.form(RenamedOpenChannel::NAME),
+            reserved: request.form(ReservedOpenChannel::NAME),
+        },
         reasons: said_by_the_bot::refusals(),
-        notices: said_by_the_bot::notices(),
+        unsaved: unsaved(),
         by_channel: None,
         auto_threads: None,
         thread_panels: None,
@@ -179,23 +282,30 @@ pub async fn channels_management(
     };
     if !page.is_off {
         match tab {
-            Tab::ByChannel => page.by_channel = by_channel::load(&visit).await,
+            Tab::ByChannel => {
+                page.by_channel = by_channel::load(visit, asked.channel.as_deref()).await;
+            }
             Tab::AutoThread => {
                 let here = link_to(id, &tab.path());
                 (page.auto_threads, page.thread_panels) = tokio::join!(
-                    auto_threads::load(&visit, &here, &asked),
-                    thread_panels::load(&visit, &here, &asked),
+                    auto_threads::load(visit, &here, asked),
+                    thread_panels::load(visit, &here, asked),
                 );
             }
-            Tab::Pinned => page.pinned = pinned_messages::load(&visit).await,
-            Tab::Counters => page.counters = counters::load(&visit).await,
+            Tab::Pinned => page.pinned = pinned_messages::load(visit).await,
+            Tab::Counters => page.counters = counters::load(visit).await,
             Tab::TempVoice => {
                 let here = link_to(id, &tab.path());
-                page.temp_voice = temp_voice::load(&visit, &here, asked.sub.as_deref()).await;
+                page.temp_voice = temp_voice::load(visit, &here, asked.sub.as_deref()).await;
             }
-            Tab::AccessRequests => page.access = access_requests::load(&visit).await,
-            Tab::Honeypot => page.honeypot = honeypot::load(&visit).await,
+            Tab::AccessRequests => page.access = access_requests::load(visit).await,
+            Tab::Honeypot => page.honeypot = honeypot::load(visit).await,
         }
     }
-    Ok(visit.show(TEMPLATE, &shell, "channels", &page).await)
+    let (template, shell) = if is_from_htmx(&request.headers) {
+        (PART, None)
+    } else {
+        (TEMPLATE, Some(&shell))
+    };
+    Ok(render_page(request, template, shell, "channels", &page))
 }

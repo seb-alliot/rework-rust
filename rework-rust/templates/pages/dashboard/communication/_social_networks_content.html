@@ -1,0 +1,113 @@
+{# `social`: a `SocialPage` of `pages/dashboard/communication/social_networks/mod.rs`.
+   What the tabs, the window and the buttons change: alone when htmx asks. #}
+<div id="social-networks"
+     data-page-part
+     hx-target="this"
+     hx-swap="outerHTML show:none">
+    {% set text = social.text %}
+    {{ <page_header title={text.social_page_title} description={text.social_page_desc} /> }}
+    <div class="stack">
+        <div hx-boost="true">{{ <page_tabs label={text.social_page_title} tabs={social.tabs} /> }}</div>
+        {% if social.is_off %}
+            {{ <module_off title={text.mp_module_off_title} action={text.nav_modules} modules={social.modules} /> }}
+        {% elif not social.list %}
+            {% <section_card flush={true}> %}{{ <empty_state title={text.common_error_occurred} icon="share-2" /> }}{% </section_card> %}
+        {% else %}
+            {% set list = social.list %}
+            {% if social.announcer_off %}
+                {% <callout
+                    title={social.announcer_off}
+                    text={text.social_announcer_off_desc}
+                    level="warning"
+                > %}{{ <button
+                    label={text.social_banner_link_text}
+                    href={social.modules}
+                    variant="primary"
+                    size="sm"
+                /> }}{% </callout> %}
+            {% endif %}
+            {% if social.may_manage %}
+                {{ <action_form id="follow-deeds" address={social.follows} only_htmx={true} hidden={true} /> }}
+            {% endif %}
+            <header class="follows-title">
+                <div>
+                    <h2>{{ list.title }}</h2>
+                    {% if list.note %}<p>{{ list.note }}</p>{% endif %}
+                </div>
+                {% if social.may_manage and list.follows %}
+                    <button class="btn btn-primary btn-md"
+                            type="button"
+                            hx-get="{{ social.address }}?new=1"
+                            hx-target="#asked-dialog"
+                            hx-swap="innerHTML">{{ <icon name="plus" size={15} /> }}{{ list.new }}</button>
+                {% endif %}
+            </header>
+            {% if list.follows %}
+                <ul class="follows">
+                    {% for follow in list.follows %}
+                        <li>
+                            <span class="follows__icon">
+                                {% if list.icon %}
+                                    {{ <icon name={list.icon} /> }}
+                                {% else %}
+                                    <span aria-hidden="true">🤗</span>
+                                {% endif %}
+                            </span>
+                            <div>
+                                <p>
+                                    {% if social.may_manage %}
+                                        <button type="button"
+                                                hx-get="{{ social.address }}?edit={{ follow.id }}"
+                                                hx-target="#asked-dialog"
+                                                hx-swap="innerHTML"
+                                                aria-label="{{ text.common_edit }} {{ follow.name }}">{{ follow.name }}</button>
+                                    {% else %}
+                                        <b>{{ follow.name }}</b>
+                                    {% endif %}
+                                    {% if follow.live %}
+                                        {% if follow.live.is_on %}
+                                            {{ <badge label={follow.live.label} tone="danger" /> }}
+                                        {% else %}
+                                            {{ <badge label={follow.live.label} /> }}
+                                        {% endif %}
+                                    {% endif %}
+                                </p>
+                                <small>{{ follow.details }}</small>
+                            </div>
+                            <a class="btn btn-ghost btn-sm btn-icon"
+                               href="{{ follow.href }}"
+                               target="_blank"
+                               rel="noopener noreferrer"
+                               aria-label="{{ follow.name }}">{{ <icon name="external-link" size={15} /> }}</a>
+                            {% if social.may_manage %}
+                                <button class="btn btn-ghost btn-sm btn-icon"
+                                        type="submit"
+                                        form="follow-deeds"
+                                        formaction="{{ social.follows }}/{{ follow.id }}/remove"
+                                        data-undo="{{ list.unfollowed }}"
+                                        aria-label="{{ text.social_unfollow_tooltip }}"
+                                        title="{{ text.social_unfollow_tooltip }}">
+                                    {{ <icon name="trash-2" size={15} /> }}
+                                </button>
+                            {% endif %}
+                        </li>
+                    {% endfor %}
+                </ul>
+            {% else %}
+                {% <section_card flush={true}> %}
+                {% <empty_state title={list.empty} description={text.social_empty_hint} icon="share-2"> %}
+                {% if social.may_manage %}
+                    <button class="btn btn-primary btn-sm"
+                            type="button"
+                            hx-get="{{ social.address }}?new=1"
+                            hx-target="#asked-dialog"
+                            hx-swap="innerHTML">{{ <icon name="plus" size={15} /> }}{{ list.new }}</button>
+                {% else %}
+                    <p class="field__hint">{{ text.common_reason_no_permission }}</p>
+                {% endif %}
+                {% </empty_state> %}
+                {% </section_card> %}
+            {% endif %}
+        {% endif %}
+    </div>
+</div>

@@ -2,7 +2,13 @@
    `community/tournaments/sheet.rs`. #}
 {% component tournament_sheet(sheet, address: string, text) %}
 <div class="stack"
-     {% if not sheet.follows %}data-reloads-in="60"{% endif %}>
+     hx-boost="true"
+     hx-replace-url="true"
+     {% if not sheet.follows %}
+         hx-get="{{ sheet.here }}"
+         hx-trigger="kotbo:due"
+         data-reloads-in="60"
+     {% endif %}>
     <p>
         {{ <button label={text.trn_back} href={address} variant="ghost" size="sm" icon="arrow-left" /> }}
     </p>
@@ -75,8 +81,9 @@
         {% </section_card> %}
     </div>
 </div>
+{{ <action_form id="tournament-deeds" address={sheet.sends} only_htmx={true} asks_bot={true} hidden={true} /> }}
 {% if shown.kind == "entrants" and shown.content.is_editable %}
-    {{ <tournament_entrant_dialogs tab={shown.content} text={text} /> }}
+    {{ <tournament_entrant_forms tab={shown.content} text={text} /> }}
 {% endif %}
 {% if sheet.start %}{{ <tournament_start_form start={sheet.start} text={text} /> }}{% endif %}
 {% if sheet.match_form %}{{ <tournament_match_form form={sheet.match_form} text={text} /> }}{% endif %}

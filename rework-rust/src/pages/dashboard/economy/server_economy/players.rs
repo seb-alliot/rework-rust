@@ -152,7 +152,7 @@ struct Gauge {
 #[derive(Serialize)]
 struct Edited {
     title: String,
-    writes: String,
+    saves: String,
     figures: Vec<Figure>,
     closes_to: String,
 }
@@ -169,7 +169,8 @@ struct Figure {
 #[derive(Serialize)]
 struct Bag {
     title: String,
-    grants: String,
+    /// Where an item given is sent.
+    gives: String,
     items: Vec<Choice>,
     /// `None` when the bot doesn't answer.
     held: Option<Vec<HeldRow>>,
@@ -191,7 +192,7 @@ struct HeldRow {
 
 #[derive(Serialize)]
 struct Removal {
-    writes: String,
+    address: String,
     question: String,
 }
 
@@ -237,11 +238,11 @@ impl PlayersTab {
                 .and_then(|id| find(&id).map(|player| player.edited(known, place.clone()))),
             bag: bag.as_deref().and_then(find).map(|player| Bag {
                 title: text_with("eco_inventory_title", &[("name", player.name())]),
-                grants: format!("POST {}/players/{}/inventory", known.api, player.user_id),
+                gives: format!("{}/players/{}/items", known.home, player.user_id),
                 items: catalog.map_or_else(Vec::new, |catalog| game_items::choices(&catalog.items)),
                 held: held.map(|held| {
                     let rows = held.inventory.iter();
-                    rows.map(|held| held.row(known.api, &player.user_id))
+                    rows.map(|held| held.row(known.home, &player.user_id))
                         .collect()
                 }),
                 closes_to: place.clone(),
@@ -265,6 +266,16 @@ impl PlayersTab {
 
 /// The address of a page of the list, `search` kept.
 fn place_of(address: &str, search: &str, page: usize) -> String {
+    let asked = search_of(search, page);
+    if asked.is_empty() {
+        address.to_owned()
+    } else {
+        format!("{address}?{asked}")
+    }
+}
+
+/// What it asks after its `?`.
+pub fn search_of(search: &str, page: usize) -> String {
     let mut asked = Vec::new();
     if !search.is_empty() {
         asked.push(format!("q={}", urlencoding::encode(search)));
@@ -272,11 +283,7 @@ fn place_of(address: &str, search: &str, page: usize) -> String {
     if page > 1 {
         asked.push(format!("page={page}"));
     }
-    if asked.is_empty() {
-        address.to_owned()
-    } else {
-        format!("{address}?{}", asked.join("&"))
-    }
+    asked.join("&")
 }
 
 /// `place` with one more thing asked.
@@ -412,7 +419,7 @@ impl Player {
         };
         Edited {
             title: text_with("eco_modal_edit_player", &[("name", self.name())]),
-            writes: format!("PATCH {}/players/{}", known.api, self.user_id),
+            saves: format!("{}/players/{}/save", known.home, self.user_id),
             figures: vec![
                 figure(
                     "balance",
@@ -467,7 +474,7 @@ impl Gear {
 }
 
 impl Held {
-    fn row(&self, api: &str, user_id: &str) -> HeldRow {
+    fn row(&self, home: &str, user_id: &str) -> HeldRow {
         let removal = |quantity: i64| {
             let mut question = text_with(
                 "eco_inventory_remove_confirm",
@@ -480,8 +487,8 @@ impl Held {
                 );
             }
             Removal {
-                writes: format!(
-                    "DELETE {api}/players/{user_id}/inventory/{}?quantity={quantity}",
+                address: format!(
+                    "{home}/players/{user_id}/items/{}/take/{quantity}",
                     self.item_id
                 ),
                 question,

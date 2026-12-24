@@ -1,20 +1,25 @@
-{# The follow-up of a member by the cell, read by `member_wellbeing.js`: each case
-   and each file is only read on a click, which is traced. `wellbeing`: a `Wellbeing`
-   of `pages/dashboard/moderation/member_case/mod.rs`. #}
-{% component case_wellbeing(wellbeing, page, text) %}
-{% set said = {"failed": text.toast_wb_load_failed, "saved": text.toast_wb_note_saved, "refused": text.toast_save_error, "sensitive": text.wb_profiles_sensitive_badge, "shows": text.wb_profiles_sensitive_reveal, "none": text.wb_profiles_no_note, "reads": text.wb_discreet_reveal} %}
+{# The follow-up of a member by the cell: each case and each file is only read on a
+   click, which is traced. `wellbeing`: a `Wellbeing` of
+   `pages/dashboard/moderation/member_case/wellbeing.rs`; `page`: a `CasePage`. #}
+{% component case_wellbeing(wellbeing, page, text, @csrf_token: string) %}
+{% set notes = wellbeing.here ~ "/notes" %}
 {% <section_card> %}
-<div class="stack"
-     data-wellbeing="{{ page.api }}/wellbeing"
-     data-member="{{ page.id }}"
-     data-name="{{ page.name }}"
-     data-statuses="{{ wellbeing.statuses | json_encode }}"
-     data-said="{{ said | json_encode }}">
+<div class="stack">
     <p class="case-quiet">{{ text.wb_panel_intro }}</p>
     {% if not wellbeing.may_write %}
         <p class="case-quiet">{{ text.wb_read_only_emergency }}</p>
     {% elif not wellbeing.is_own %}
-        <form class="stack" data-part="note">
+        <form class="stack"
+              id="wellbeing-note-form"
+              method="post"
+              action="{{ notes }}"
+              hx-post="{{ notes }}"
+              hx-target="#wellbeing-notes"
+              hx-swap="beforeend"
+              hx-disabled-elt="find button[type=submit]"
+              data-resets>
+            {% csrf %}
+            <input type="hidden" name="subjectName" value="{{ page.name }}">
             <label class="sr-only" for="wellbeing-note">{{ text.wb_panel_note_label }}</label>
             <textarea class="input case-note"
                       id="wellbeing-note"
@@ -22,35 +27,83 @@
                       required
                       placeholder="{{ text.wb_panel_note_ph }}"></textarea>
             <label class="case-check">
-                <input type="checkbox" name="sensitive">
+                <input type="checkbox" name="sensitive" value="1">
                 <span>{{ text.wb_profiles_sensitive_label }}<small>{{ text.wb_profiles_sensitive_hint }}</small></span>
             </label>
             <div class="form-buttons">{{ <button label={text.wb_panel_save} kind="submit" variant="primary" /> }}</div>
         </form>
-        <section class="case-followed" data-part="profile">
+        <section class="case-followed">
             <header>
                 <b>{{ text.wb_panel_profile_title }}</b>
                 <div>
-                    <button class="btn btn-secondary btn-sm"
+                    <button class="btn btn-secondary btn-sm case-reveals"
                             type="button"
-                            data-part="reveals">
+                            hx-get="{{ notes }}"
+                            hx-target="#wellbeing-notes"
+                            hx-swap="innerHTML"
+                            hx-disabled-elt="this">
                         {{ <icon name="eye" size={15} /> }}{{ text.wb_panel_profile_reveal }}
                     </button>
                     {{ <button label={text.wb_panel_profile_open} href={wellbeing.cell} icon="external-link" variant="ghost" size="sm" /> }}
                 </div>
             </header>
-            <div data-part="notes"></div>
+            <div class="case-followed__notes" id="wellbeing-notes"></div>
         </section>
     {% endif %}
-    <section class="case-followed" data-part="reauth" hidden>
-        <p>{{ text.wb_reauth_desc }}</p>
-        <button class="btn btn-primary btn-sm" type="button" data-signs-out>
-            {{ <icon name="log-in" size={15} /> }}{{ text.wb_reauth_action }}
-        </button>
-    </section>
-    <p class="member-none" data-part="empty" hidden>{{ text.wb_panel_empty }}</p>
-    <ul class="case-followed__cases" data-part="cases">
-    </ul>
+    {# Hidden while it is empty: no space in it. #}
+    <div class="case-sign-in" id="wellbeing-sign-in">{% if wellbeing.must_sign_in %}{{ <wellbeing_sign_in text={text} /> }}{% endif %}</div>
+    {% if wellbeing.cases %}
+        <ul class="case-followed__cases">
+            {% for case in wellbeing.cases %}{{ <followed_case case={case} here={wellbeing.here} text={text} /> }}{% endfor %}
+        </ul>
+    {% elif not wellbeing.must_sign_in %}
+        <p class="member-none case-followed__empty">{{ text.wb_panel_empty }}</p>
+    {% endif %}
 </div>
 {% </section_card> %}
 {% endcomponent case_wellbeing %}
+{# The cell only opens to a recent sign-in. #}
+{% component wellbeing_sign_in(text) %}
+<section class="case-followed">
+    <p>{{ text.wb_reauth_desc }}</p>
+    <button class="btn btn-primary btn-sm" type="button" data-signs-out>
+        {{ <icon name="log-in" size={15} /> }}{{ text.wb_reauth_action }}
+    </button>
+</section>
+{% endcomponent wellbeing_sign_in %}
+{# `case`: a `Followed`, with its `content` once it was opened. #}
+{% component followed_case(case, here: string, text) %}
+<li>
+    <b>{{ case.title }}</b>
+    <small>
+        {% if case.content and case.content.author %}{{ case.content.author }} ·{% endif %}
+        {{ <local_date date={case.date} /> }} · {{ case.status }}
+    </small>
+    {% if case.content %}
+        <p>{{ case.content.summary }}</p>
+        {% for note in case.content.notes %}{{ <followed_note note={note} text={text} /> }}{% endfor %}
+    {% else %}
+        <button class="btn btn-secondary btn-sm"
+                type="button"
+                hx-get="{{ here }}/cases/{{ case.id }}"
+                hx-target="closest li"
+                hx-swap="outerHTML"
+                hx-disabled-elt="this">{{ text.wb_discreet_reveal }}</button>
+    {% endif %}
+</li>
+{% endcomponent followed_case %}
+{# `note`: a `ShownNote`; `member_case.js` shows a sensitive one on a click. #}
+{% component followed_note(note, text) %}
+<blockquote>
+    <small>
+        {% if note.is_sensitive %}{{ text.wb_profiles_sensitive_badge }} ·{% endif %}
+        {{ note.author }} · {{ <local_date date={note.date} /> }}
+    </small>
+    {% if note.is_sensitive %}
+        <button class="btn btn-ghost btn-sm" type="button" data-shows-note>{{ text.wb_profiles_sensitive_reveal }}</button>
+        <template><p>{{ note.content }}</p></template>
+    {% else %}
+        <p>{{ note.content }}</p>
+    {% endif %}
+</blockquote>
+{% endcomponent followed_note %}

@@ -6,6 +6,7 @@
     {{ shell.guild.name }} · Kotbo
 {% endblock title %}
 {% block styles %}
+    <meta name="htmx-config" content='{"allowEval":false,"includeIndicatorStyles":false}'>
     <link rel="stylesheet" href='{% static "components/data/icon.css" %}'>
     <link rel="stylesheet" href='{% static "components/data/emoji_text.css" %}'>
     <link rel="stylesheet" href='{% static "components/data/list_row.css" %}'>
@@ -162,10 +163,21 @@
             </div>
         </main>
     </div>
+    {# Sent by `shell.js`. #}
+    {{ <action_form
+        id="onboarding-defer"
+        address={onboarding.address ~ "/defer"}
+        swap="none"
+        hidden={true}
+    /> }}
     {{ <onboarding_resume_prompt text={text} /> }}
     {{ <notices text={shell.text} /> }}
 {% endblock content %}
 {% block scripts %}
+    <script {% csp %} src='{% runique_static "js/htmx.min.js" %}' defer></script>
+    <script {% csp %}
+            type="module"
+            src='{% static "js/shared/swapped_forms.js" %}'></script>
     <script {% csp %}
             type="module"
             src='{% static "components/layout/modal.js" %}'></script>

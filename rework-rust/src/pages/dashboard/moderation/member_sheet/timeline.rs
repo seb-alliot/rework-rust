@@ -1,6 +1,6 @@
 //! Everything that happened to the member, the latest first, by month:
-//! `/members/{id}/timeline`. The page after is added under it by
-//! `member_sheet.js`.
+//! `/members/{id}/timeline`. htmx adds the page after under it, and
+//! `member_sheet.js` groups its months.
 use chrono_tz::Tz;
 use runique::prelude::*;
 
@@ -56,7 +56,7 @@ pub struct Timeline {
     filters: Vec<PageTab>,
     has_failed: bool,
     months: Vec<Month>,
-    /// The address of the events before these.
+    /// The address of the events before these; this one when they can't be read.
     next: Option<String>,
 }
 
@@ -126,10 +126,11 @@ impl Timeline {
                 })
                 .collect(),
             has_failed: answer.is_none(),
-            next: answer
-                .as_ref()
-                .and_then(|answer| answer.next_before.as_deref())
-                .map(|before| address(category, before)),
+            next: match &answer {
+                Some(answer) => answer.next_before.as_deref(),
+                None => Some(before),
+            }
+            .map(|before| address(category, before)),
             months: answer
                 .map(|answer| by_month(answer.items, visit.guild_id(), zone))
                 .unwrap_or_default(),

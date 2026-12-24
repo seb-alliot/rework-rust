@@ -1,19 +1,26 @@
 {# The menu of a community site. `menu`: a `Menu` of
-   `pages/dashboard/community/site/appearance.rs`; `api`: the site's API.
-`site/menu.js` adds, moves and removes its entries, and shapes what is sent. #}
+   `pages/dashboard/community/site/appearance.rs`; `address`: where the forms go.
+   The bot keeps the menu as a whole, so its entries are saved together, their fields
+   named after their key; the server draws those that are added
+   (`_site_menu_entry.html`), `site/menu.js` moves and removes them. #}
 {# The fields of one entry. `nested`: it sits under another. #}
-{% component site_menu_row(entry, nested: bool, menu, text) %}
+{% component site_menu_row(entry, nested: bool, menu, address: string, text) %}
+{% set key = entry.key %}
 <div class="st-menu__row">
-    <input type="hidden" name="id" value="{{ entry.id }}">
+    <input type="hidden"
+           name="{% if nested %}under-{{ entry.parent }}{% else %}entries{% endif %}"
+           value="{{ key }}">
+    <input type="hidden" name="id-{{ key }}" value="{{ entry.id }}">
     <input class="input st-menu__label"
-           name="label"
+           name="label-{{ key }}"
            maxlength="{{ menu.longest_label }}"
            value="{{ entry.label }}"
            placeholder="{{ text.ste_nav_label }}"
            aria-label="{{ text.ste_nav_label }}">
     <select class="input st-menu__kind"
-            name="kind"
-            aria-label="{{ text.ste_nav_target }}">
+            name="kind-{{ key }}"
+            aria-label="{{ text.ste_nav_target }}"
+            data-kind>
         <option value="page"{% if entry.kind == "page" %} selected{% endif %}>{{ text.ste_nav_target_page }}</option>
         <option value="section"{% if entry.kind == "section" %} selected{% endif %}>{{ text.ste_nav_target_section }}</option>
         <option value="url"{% if entry.kind == "url" %} selected{% endif %}>{{ text.ste_nav_target_url }}</option>
@@ -22,18 +29,18 @@
         {% endif %}
     </select>
     <select class="input st-menu__target"
-            name="pageId"
+            name="pageId-{{ key }}"
             aria-label="{{ text.ste_nav_target_page }}"
             data-for="page"
             {% if entry.kind != "page" %}hidden disabled{% endif %}>
-        {% if entry.page_is_gone %}<option value="{{ entry.page_id }}" selected>—</option>{% endif %}
+        {% if entry.page_is_gone %}<option value="{{ entry.page_id }}" selected data-gone>—</option>{% endif %}
         {% for page in menu.pages %}
             <option value="{{ page.id }}"
                     {% if page.id == entry.page_id %}selected{% endif %}>{{ page.title }}</option>
         {% endfor %}
     </select>
     <select class="input st-menu__target"
-            name="section"
+            name="section-{{ key }}"
             aria-label="{{ text.ste_nav_target_section }}"
             data-for="section"
             {% if entry.kind != "section" %}hidden disabled{% endif %}>
@@ -44,7 +51,7 @@
     </select>
     <input class="input st-menu__target"
            type="url"
-           name="href"
+           name="href-{{ key }}"
            value="{{ entry.href }}"
            aria-label="{{ text.ste_nav_target_url }}"
            data-for="url"
@@ -70,6 +77,12 @@
                     type="button"
                     aria-label="{{ text.ste_nav_add_child }}"
                     title="{{ text.ste_nav_add_child }}"
+                    hx-get="{{ address }}/menu/entry?under={{ key }}"
+                    hx-target="next .st-menu__under"
+                    hx-select="unset"
+                    hx-swap="beforeend"
+                    hx-disabled-elt="unset"
+                    data-adds
                     data-adds-under>
                 {{ <icon name="plus" size={15} /> }}
             </button>
@@ -83,56 +96,79 @@
     </div>
 </div>
 {% endcomponent site_menu_row %}
-{% component site_menu(menu, api: string, text) %}
-{% <section_card title={text.ste_nav_title} description={text.ste_nav_desc} icon="menu"> %}
-<form class="st-menu"
-      novalidate
-      data-menu
-      data-writes="PATCH {{ api }}"
-      data-says="{{ text.ste_nav_saved }}"
-      data-tells-why
-      data-guards
-      data-most="{{ menu.most_entries }}"
-      data-most-under="{{ menu.most_under_one }}"
-      data-full="{{ menu.full }}">
-    <div data-menu-empty{% if menu.entries %} hidden{% endif %}>
-        {% <empty_state title={text.ste_nav_empty} description={text.ste_nav_empty_desc} icon="menu"> %}
-        <button class="btn btn-secondary btn-sm" type="button" data-adds>{{ text.ste_nav_add }}</button>
-        {% </empty_state> %}
-    </div>
-    <div class="st-menu__entries" data-entries>
-        {% for entry in menu.entries %}
-            <fieldset class="st-menu__entry" data-item="navigation">
-                {{ <site_menu_row entry={entry} nested={false} menu={menu} text={text} /> }}
-                <div class="st-menu__under" data-under>
-                    {% for under in entry.under %}
-                        <fieldset class="st-menu__entry st-menu__entry--under" data-item="children">
-                            {{ <site_menu_row entry={under} nested={true} menu={menu} text={text} /> }}
-                        </fieldset>
-                    {% endfor %}
-                </div>
-            </fieldset>
-        {% endfor %}
-    </div>
-    <div class="st-menu__end">
-        <button class="btn btn-secondary btn-sm" type="button" data-adds>
-            {{ <icon name="plus" size={15} /> }}{{ text.ste_nav_add }}
-        </button>
-        <button class="btn btn-primary" type="submit" data-needs-edits>
-            {{ <icon name="check" size={15} /> }}{{ text.common_save }}
-        </button>
-    </div>
-    <template data-entry-template>
-        <fieldset class="st-menu__entry" data-item="navigation">
-            {{ <site_menu_row entry={menu.blank} nested={false} menu={menu} text={text} /> }}
-            <div class="st-menu__under" data-under></div>
-        </fieldset>
-    </template>
-    <template data-under-template>
-        <fieldset class="st-menu__entry st-menu__entry--under" data-item="children">
-            {{ <site_menu_row entry={menu.blank} nested={true} menu={menu} text={text} /> }}
-        </fieldset>
-    </template>
-</form>
-{% </section_card> %}
+{# An entry, with those under it when it is at the top. #}
+{% component site_menu_entry(entry, menu, address: string, text) %}
+{% if entry.parent %}
+    <fieldset class="st-menu__entry st-menu__entry--under" data-entry>
+        {{ <site_menu_row entry={entry} nested={true} menu={menu} address={address} text={text} /> }}
+    </fieldset>
+{% else %}
+    <fieldset class="st-menu__entry" data-entry>
+        {{ <site_menu_row entry={entry} nested={false} menu={menu} address={address} text={text} /> }}
+        <div class="st-menu__under">
+            {%- for under in entry.under %}
+                <fieldset class="st-menu__entry st-menu__entry--under" data-entry>
+                    {{ <site_menu_row entry={under} nested={true} menu={menu} address={address} text={text} /> }}
+                </fieldset>
+            {% endfor -%}
+        </div>
+    </fieldset>
+{% endif %}
+{% endcomponent site_menu_entry %}
+{% component site_menu(menu, address: string, text, @csrf_token: string) %}
+<div id="st-menu">
+    {% <section_card title={text.ste_nav_title} description={text.ste_nav_desc} icon="menu"> %}
+    <form class="st-menu"
+          novalidate
+          method="post"
+          action="{{ address }}/menu/save"
+          hx-post="{{ address }}/menu/save"
+          hx-target="#st-menu"
+          hx-select="#st-menu"
+          hx-disabled-elt="find button[type=submit]"
+          data-asks-bot
+          data-guards
+          data-menu
+          data-most="{{ menu.most_entries }}"
+          data-most-under="{{ menu.most_under_one }}"
+          data-full="{{ menu.full }}">
+        <input type="hidden" name="runique_form" value="site_menu">
+        {% csrf %}
+        <div data-menu-empty{% if menu.entries %} hidden{% endif %}>
+            {% <empty_state title={text.ste_nav_empty} description={text.ste_nav_empty_desc} icon="menu"> %}
+            <button class="btn btn-secondary btn-sm"
+                    type="button"
+                    hx-get="{{ address }}/menu/entry"
+                    hx-target="#st-menu-entries"
+                    hx-select="unset"
+                    hx-swap="beforeend"
+                    hx-disabled-elt="unset"
+                    data-adds
+                    data-adds-entry>{{ text.ste_nav_add }}</button>
+            {% </empty_state> %}
+        </div>
+        <div class="st-menu__entries" id="st-menu-entries">
+            {% for entry in menu.entries %}
+                {{ <site_menu_entry entry={entry} menu={menu} address={address} text={text} /> }}
+            {% endfor %}
+        </div>
+        <div class="st-menu__end">
+            <button class="btn btn-secondary btn-sm"
+                    type="button"
+                    hx-get="{{ address }}/menu/entry"
+                    hx-target="#st-menu-entries"
+                    hx-select="unset"
+                    hx-swap="beforeend"
+                    hx-disabled-elt="unset"
+                    data-adds
+                    data-adds-entry>
+                {{ <icon name="plus" size={15} /> }}{{ text.ste_nav_add }}
+            </button>
+            <button class="btn btn-primary" type="submit" data-needs-edits>
+                {{ <icon name="check" size={15} /> }}{{ text.common_save }}
+            </button>
+        </div>
+    </form>
+    {% </section_card> %}
+</div>
 {% endcomponent site_menu %}

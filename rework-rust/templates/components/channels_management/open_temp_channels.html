@@ -1,7 +1,7 @@
 {# `open`: an `OpenChannels`, the temporary channels there are now. #}
-{% component open_channels(open, api: string, may_manage: bool, text) %}
+{% component open_channels(open, home: string, address: string, forms, may_manage: bool, text) %}
 {% set actions -%}
-    {{ <button label={text.common_refresh} href="?sub=active" size="sm" icon="refresh-cw" /> }}
+    {{ <button label={text.common_refresh} href={address} size="sm" icon="refresh-cw" /> }}
 {%- endset %}
 {% <section_card title={text.cm_active_temp_channels_title} description={text.cm_active_temp_channels_desc} icon="volume-2" actions={actions} flush={true}> %}
 {% if open.channels %}
@@ -10,12 +10,14 @@
             <option value="{{ role.id }}" data-search-id="{{ role.id }}">{{ role.name }}</option>
         {% endfor %}
     </template>
+    {# Of the buttons of every channel. #}
+    {{ <action_form id="open-channel-close" address={address} disables="button[form=open-channel-close]:not([disabled])" asks_bot={true} hidden={true} /> }}
     <div class="open-channels">
         <div class="open-channels__head" aria-hidden="true">
             <span>{{ text.cm_col_channel_name }}</span><span>{{ text.cm_col_creator }}</span><span>{{ text.cm_col_members }}</span><span>{{ text.cm_col_reservation }}</span><span>{{ text.cm_col_actions }}</span>
         </div>
         {% for channel in open.channels %}
-            {% set address = api ~ "/temp-voice/channels/" ~ channel.id %}
+            {% set writes = home ~ "/temp-voice/" ~ channel.id %}
             <article class="open-channel" aria-label="{{ channel.name }}">
                 <div>
                     <div class="open-channel__name" data-shown-name>
@@ -32,9 +34,13 @@
                     </div>
                     {% if may_manage %}
                         <form class="open-channel__name"
-                              data-writes="PATCH {{ address }}"
-                              data-tells-why
+                              method="post"
+                              action="{{ writes }}/rename"
+                              hx-post="{{ writes }}/rename"
+                              hx-disabled-elt="find button[type=submit]"
+                              data-asks-bot
                               hidden>
+                            {% set rename_form = forms.renamed_open %}{% form.rename_form.runique_form %}{% form.rename_form.csrf_token %}
                             <input class="input"
                                    type="text"
                                    name="name"
@@ -49,15 +55,17 @@
                 </div>
                 {{ <user name={channel.creator} avatar_url={channel.avatar or ""} size="sm" /> }}
                 <span class="open-channel__members">{{ <icon name="user" size={13} /> }}{{ channel.members }}</span>
-                <form data-writes="PATCH {{ address }}"
-                      data-nulls="roleId"
-                      data-submits-on-change
-                      data-tells-why>
+                <form method="post"
+                      action="{{ writes }}/reserve"
+                      hx-post="{{ writes }}/reserve"
+                      data-asks-bot
+                      data-submits-on-change>
+                    {% set reserved_form = forms.reserved %}{% form.reserved_form.runique_form %}{% form.reserved_form.csrf_token %}
                     <fieldset class="settings-form"{% if not may_manage %} disabled{% endif %}>
                         <label class="visually-hidden" for="role-{{ channel.id }}">{{ text.cm_reservation_label }}</label>
                         {{ <searchable_select
                             id={"role-" ~ channel.id}
-                            name="roleId"
+                            name="role_id"
                             options={open.roles}
                             options_from="roles"
                             value={channel.role_id or ""}
@@ -69,10 +77,9 @@
                 <div>
                     {% if may_manage %}
                         <button class="btn btn-danger btn-sm"
-                                type="button"
-                                data-writes="PATCH {{ address }}"
-                                data-body='{"action": "DELETE"}'
-                                data-tells-why
+                                type="submit"
+                                form="open-channel-close"
+                                formaction="{{ writes }}/close"
                                 data-confirms-label="{{ text.cm_close_channel }}"
                                 data-confirms-tone="danger"
                                 data-confirms="{{ text.cm_confirm_close_temp_title }}&#10;{{ text.cm_confirm_close_temp_desc }}">

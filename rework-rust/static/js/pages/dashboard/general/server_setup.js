@@ -2,7 +2,6 @@
 // everything it may hold (`?part=structure`); what is checked is kept here, and what
 // is shown follows it.
 import { confirms, notices } from 'kotbo/notices';
-import { send } from 'kotbo/send';
 import { writeDates } from 'kotbo/dates';
 import { show } from 'kotbo/live-parts';
 
@@ -132,7 +131,7 @@ const ACTIONS = {
   'picks-usual': () => pick(new Set(read('usual'))),
   'picks-full': () => pick(new Set(read('full'))),
   'lays-out': layOut,
-  'speaks-as-discord': () => speak({ mode: 'auto' }),
+  'speaks-as-discord': () => speak(''),
   'folds-structure': () => openPanel(fold.getAttribute('aria-expanded') !== 'true'),
 };
 
@@ -242,15 +241,27 @@ const warn = (warnings) => {
   for (const warning of warnings ?? []) notices.error(`${texts.st_warnings_title} · ${warning}`);
 };
 
-/** Its own request: a setup that stopped says what it had made in its refusal, which
-    `kotbo/send` leaves out. */
-async function askToLayOut() {
-  const response = await fetch(`${panel.dataset.api}/server-template/apply`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': document.querySelector('input[name="csrf_token"]')?.value ?? '' },
-    body: JSON.stringify({ selection: [...selection], adopt: existing }),
+/** What the bot answers to the form `id`, filled with `values`. Its refusal too: a setup
+    that stopped says in it what it had made. */
+function ask(id, values) {
+  const form = document.getElementById(id);
+  for (const [name, value] of Object.entries(values)) form.elements[name].value = value;
+  return new Promise((settle) => {
+    form.addEventListener('htmx:afterRequest', ({ detail: { successful, xhr } }) => {
+      let answer;
+      try {
+        answer = JSON.parse(xhr.responseText);
+      } catch {
+        answer = {};
+      }
+      settle({ ...answer, isDone: Boolean(successful) });
+    }, { once: true });
+    form.requestSubmit();
   });
-  return { ...await response.json().catch(() => ({})), isDone: response.ok };
+}
+// Said here, with the rest of the answer.
+for (const type of ['htmx:responseError', 'htmx:sendError']) {
+  for (const id of ['setup-language', 'setup-apply']) document.getElementById(id).addEventListener(type, (event) => event.stopPropagation());
 }
 
 function tellDone({ items, modules, preparedModules, panelSent, warnings }, moduleNames) {
@@ -282,12 +293,7 @@ async function layOut() {
   const label = panel.querySelector('[data-does="lays-out"] [data-label]');
   const usualLabel = label.textContent;
   label.textContent = label.parentElement.dataset.busyLabel;
-  let answer;
-  try {
-    answer = await askToLayOut();
-  } catch {
-    answer = {};
-  }
+  const answer = await ask('setup-apply', { selection: JSON.stringify([...selection]), adopt: JSON.stringify(existing) });
   isBusy = false;
   label.textContent = usualLabel;
   if (answer.isDone && answer.success) {
@@ -306,16 +312,13 @@ async function layOut() {
   }
 }
 
-/** The names of the plan come in the language of the server. */
-async function speak(choice) {
+/** The names of the plan come in the language of the server. Empty: that of Discord. */
+async function speak(language) {
   for (const field of panel.querySelectorAll('.plan-language :is(fieldset, button)')) field.disabled = true;
-  try {
-    const { rerender } = await send('PATCH', `${panel.dataset.api}/language`, choice);
-    if (rerender?.failed) notices.error(filled(texts.home_botlanguage_panels_failed, { n: rerender.failed }));
-    else if (rerender?.updated) notices.success(filled(texts.home_botlanguage_panels_updated, { n: rerender.updated }));
-  } catch ({ reason }) {
-    notices.error(typeof reason === 'string' ? reason : document.body.dataset.saveFailed);
-  }
+  const { isDone, rerender, error } = await ask('setup-language', { language });
+  if (!isDone) notices.error(typeof error === 'string' ? error : document.body.dataset.saveFailed);
+  else if (rerender?.failed) notices.error(filled(texts.home_botlanguage_panels_failed, { n: rerender.failed }));
+  else if (rerender?.updated) notices.success(filled(texts.home_botlanguage_panels_updated, { n: rerender.updated }));
   await load({ keepsPicks: true });
 }
 
@@ -325,7 +328,7 @@ const CHANGES = {
   'structure-section': (section) => toggleAll(inSection(section).map(({ key }) => key)),
   'structure-category': toggleCategory,
   'structure-verification': verifyBy,
-  'structure-language': (language) => speak({ language }),
+  'structure-language': speak,
 };
 card.addEventListener('change', ({ target }) => {
   const { existingFor: key } = target.closest('[data-existing-for]')?.dataset ?? {};

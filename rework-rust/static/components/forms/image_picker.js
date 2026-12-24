@@ -1,7 +1,8 @@
 // `forms/image_picker.html`, as `ImagePicker.svelte` and `imageImport.ts`: the
 // image dropped or picked is made smaller and encoded again in the browser (PNG
 // keeps transparency, which Discord loses on WebP; JPEG stays JPEG; WebP when
-// the PNG is over 8 MB); a GIF is kept as it is, its animation with it.
+// the PNG is over 8 MB); a GIF is kept as it is, its animation with it. The image
+// made is the file its form sends.
 import { notices } from 'kotbo/notices';
 
 const LARGEST = 8 * 1024 * 1024;
@@ -15,9 +16,9 @@ const contentOf = (blob) => new Promise((resolve, reject) => {
 });
 const blobOf = (canvas, type, quality) => new Promise((resolve) => canvas.toBlob(resolve, type, quality));
 
-async function imported(file, largestSide) {
+export async function imported(file, largestSide) {
   if (!ACCEPTED.includes(file.type)) return { error: 'unsupported' };
-  if (file.type === 'image/gif') return file.size > LARGEST ? { error: 'tooLarge' } : { address: await contentOf(file) };
+  if (file.type === 'image/gif') return file.size > LARGEST ? { error: 'tooLarge' } : { address: await contentOf(file), blob: file };
   try {
     const bitmap = await createImageBitmap(file);
     const scale = Math.min(1, largestSide / Math.max(bitmap.width, bitmap.height));
@@ -30,13 +31,13 @@ async function imported(file, largestSide) {
     if (blob && blob.size > LARGEST && file.type !== 'image/jpeg') blob = await blobOf(canvas, 'image/webp', 0.9);
     if (!blob) return { error: 'unreadable' };
     if (blob.size > LARGEST) return { error: 'tooLarge' };
-    return { address: await contentOf(blob) };
+    return { address: await contentOf(blob), blob };
   } catch {
     return { error: 'unreadable' };
   }
 }
 
-for (const part of document.querySelectorAll('[data-image-picker]')) {
+function dress(part) {
   const field = part.querySelector('[data-picked]');
   const file = part.querySelector('[type="file"]');
   const link = part.querySelector('[data-link]');
@@ -49,16 +50,23 @@ for (const part of document.querySelectorAll('[data-image-picker]')) {
   // A banner is shown wide: it keeps more pixels than an avatar.
   const largestSide = part.dataset.shape === 'banner' ? 1920 : 1024;
 
+  let address = image.getAttribute('src') ?? '';
+  // What the form sends: the image made here, not the one that was picked.
+  let sent = new DataTransfer();
+
   const show = () => {
-    const value = field.value;
-    image.hidden = !value;
-    empty.hidden = Boolean(value);
-    if (value) image.src = value;
+    image.hidden = !address;
+    empty.hidden = Boolean(address);
+    if (address) image.src = address;
     else image.removeAttribute('src');
-    remove.hidden = !value;
+    remove.hidden = !address;
   };
-  const set = (value, { keepsLink = false } = {}) => {
+  const set = (value, { blob, shown = value, keepsLink = false } = {}) => {
     field.value = value;
+    address = shown;
+    sent = new DataTransfer();
+    if (blob) sent.items.add(new File([blob], `image.${blob.type.split('/')[1]}`, { type: blob.type }));
+    file.files = sent.files;
     if (!keepsLink) {
       link.hidden = !value.startsWith('http');
       link.value = value.startsWith('http') ? value : '';
@@ -73,14 +81,15 @@ for (const part of document.querySelectorAll('[data-image-picker]')) {
     const result = await imported(picked, largestSide);
     pick.disabled = false;
     if (result.error) return notices.error(part.dataset[result.error]);
-    set(result.address);
+    set('file', { blob: result.blob, shown: result.address });
   };
 
   pick.addEventListener('click', () => file.click());
   file.addEventListener('change', () => {
-    void take(file.files?.[0]);
-    // The same file can then be picked again.
-    file.value = '';
+    const picked = file.files?.[0];
+    // The one made before is sent until this one is ready.
+    file.files = sent.files;
+    void take(picked);
   });
   showsLink.addEventListener('click', () => {
     link.hidden = !link.hidden;
@@ -103,3 +112,10 @@ for (const part of document.querySelectorAll('[data-image-picker]')) {
     showsLink.setAttribute('aria-expanded', 'true');
   }
 }
+
+function dressThoseOf(within) {
+  for (const part of within.querySelectorAll('[data-image-picker]')) dress(part);
+}
+dressThoseOf(document);
+// A part drawn by htmx or by `live_parts.js`.
+document.addEventListener('kotbo:added', ({ target }) => dressThoseOf(target));

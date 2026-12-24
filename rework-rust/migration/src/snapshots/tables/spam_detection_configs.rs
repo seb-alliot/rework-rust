@@ -20,6 +20,8 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
                     .col(ColumnDef::new(Alias::new("timeoutThreshold")).integer().not_null().default(75))
                     .col(ColumnDef::new(Alias::new("banThreshold")).integer().not_null().default(95))
                     .col(ColumnDef::new(Alias::new("timeoutMinutes")).integer().not_null().default(60))
+                    .col(ColumnDef::new(Alias::new("publicMessageEnabled")).boolean().not_null().default(false))
+                    .col(ColumnDef::new(Alias::new("publicMessage")).string().null())
                     .col(ColumnDef::new(Alias::new("alertChannelId")).string().null())
                     .col(ColumnDef::new(Alias::new("bypassRoleIds")).array(ColumnType::Text).null().default("{}"))
                     .col(ColumnDef::new(Alias::new("bypassChannelIds")).array(ColumnType::Text).null().default("{}"))

@@ -1,0 +1,52 @@
+{# `prestige`: a `PrestigePage` of `pages/dashboard/leveling/prestige/mod.rs`. What
+   the tabs and the forms change: alone when htmx asks. #}
+<div id="prestige"
+     data-page-part
+     hx-target="this"
+     hx-swap="outerHTML show:none">
+{% set text = prestige.text %}
+{% set address = prestige.address %}
+{% set may_manage = prestige.may_manage %}
+{% <page_header title={text.prg_page_title} description={text.prg_page_desc}> %}
+{% if not prestige.is_off %}
+    <div hx-boost="true">
+        {% if prestige.is_home %}
+            {{ <button label={text.prg_presets_open_advanced} href={prestige.other_side} variant="primary" icon="settings" /> }}
+        {% else %}
+            {{ <button label={text.prg_presets_back} href={prestige.other_side} variant="primary" icon="arrow-left" /> }}
+        {% endif %}
+    </div>
+{% endif %}
+{% </page_header> %}
+{% if prestige.is_off %}
+    {{ <module_off title={text.mp_module_off_title} action={text.nav_modules} modules={prestige.modules} /> }}
+{% else %}
+    <div class="stack levels prestige">
+        {% if not prestige.is_home %}<div hx-boost="true">{{ <page_tabs label={text.prg_page_title} tabs={prestige.tabs} /> }}</div>{% endif %}
+        {% if prestige.home %}
+            {{ <prestige_presets home={prestige.home} address={address} may_manage={may_manage} text={text} /> }}
+        {% elif prestige.gains %}
+            {{ <prestige_gains gains={prestige.gains} address={address} may_manage={may_manage} text={text} /> }}
+        {% elif prestige.ladder %}
+            {{ <prestige_ladder ladder={prestige.ladder} address={address} api={prestige.api} may_manage={may_manage} text={text} /> }}
+        {% elif prestige.announcements %}
+            {{ <prestige_announcements announced={prestige.announcements} address={address} may_manage={may_manage} text={text} /> }}
+        {% elif prestige.events %}
+            {{ <prestige_events events={prestige.events} address={address} may_manage={may_manage} text={text} /> }}
+        {% elif prestige.board %}
+            {{ <prestige_board board={prestige.board} may_manage={may_manage} text={text} /> }}
+        {% else %}
+            {% <section_card flush={true}> %}{% <empty_state
+                title={text.prg_load_error}
+                description={text.prg_load_error_hint}
+                icon="alert-triangle"
+            > %}{{ <button
+                label={text.prg_load_retry}
+                href="?"
+                variant="primary"
+                icon="refresh-cw"
+            /> }}{% </empty_state> %}{% </section_card> %}
+        {% endif %}
+    </div>
+{% endif %}
+</div>

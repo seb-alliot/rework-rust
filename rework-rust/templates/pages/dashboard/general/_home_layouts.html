@@ -1,0 +1,52 @@
+{# The layouts the member keeps, in the dialog of `components/home/studio.html`. `kept`: a
+   `LayoutsPart` of `pages/dashboard/general/home/kept_layouts.rs`. `home.js` reads
+   `data-layout` and `data-share-token`. #}
+<div id="home-kept" hx-get="{{ kept.here }}" hx-trigger="kotbo:opened" hx-swap="outerHTML">
+    {% if kept.layouts %}
+        <ul class="home-presets">
+            {% for layout in kept.layouts %}
+                {% set address = kept.here ~ "/" ~ layout.id %}
+                <li class="home-preset"
+                    data-id="{{ layout.id }}"
+                    data-name="{{ layout.name }}"
+                    data-description="{{ layout.description }}"
+                    data-layout="{{ layout.layout }}"
+                    {% if layout.share_token %}data-share-token="{{ layout.share_token }}"{% endif %}>
+                    <div>
+                        <p class="home-line__title">{{ layout.name }}</p>
+                        <p class="home-block__note">{{ layout.description }}</p>
+                        <p class="home-block__note">{{ layout.detail }}</p>
+                    </div>
+                    <button class="btn btn-ghost btn-sm btn-icon"
+                            type="submit"
+                            form="home-presets-change"
+                            formaction="{{ address }}/apply"
+                            data-preset-does="apply"
+                            title="{{ kept.text.us_apply }}"
+                            aria-label="{{ kept.text.us_apply }}">{{ <icon name="check" size={12} /> }}</button>
+                    <button class="btn btn-ghost btn-sm btn-icon"
+                            type="submit"
+                            form="home-presets-change"
+                            formaction="{{ address }}/share"
+                            data-preset-does="share"
+                            title="{{ kept.text.home_share_link }}"
+                            aria-label="{{ kept.text.home_share_link }}">{{ <icon name="share-2" size={12} /> }}</button>
+                    <button class="btn btn-ghost btn-sm btn-icon"
+                            type="button"
+                            data-preset-does="export"
+                            title="{{ kept.text.home_export_json }}"
+                            aria-label="{{ kept.text.home_export_json }}">{{ <icon name="download" size={12} /> }}</button>
+                    <button class="btn btn-ghost btn-sm btn-icon home-tone--danger"
+                            type="submit"
+                            form="home-presets-change"
+                            formaction="{{ address }}/delete"
+                            data-preset-does="remove"
+                            title="{{ kept.text.common_delete }}"
+                            aria-label="{{ kept.text.common_delete }}">{{ <icon name="trash-2" size={12} /> }}</button>
+                </li>
+            {% endfor %}
+        </ul>
+    {% else %}
+        {{ <no_layout text={kept.text} /> }}
+    {% endif %}
+</div>

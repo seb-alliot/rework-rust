@@ -123,7 +123,7 @@ fn starts_as(bytes: &[u8], kind: &str) -> Option<bool> {
 }
 
 /// Refuses those who don't moderate sanctions.
-async fn moderating(db: &ADb, member: &InGuild) -> Result<(), Failure> {
+pub(super) async fn moderating(db: &ADb, member: &InGuild) -> Result<(), Failure> {
     let rights = Sections::of(db, member, SANCTIONS).await?.rights(SANCTIONS);
     if member.access.can_manage_settings() || rights.can_moderate {
         return Ok(());

@@ -37,158 +37,52 @@
           href='{% static "css/pages/dashboard/leveling/drops.css" %}'>
 {% endblock styles %}
 {% block content %}
-    {% set text = drops.text %}
-    {% set settings = drops.settings %}
-    {% set may_manage = drops.may_manage %}
-    {% set server = "/api/dashboard/guilds/" ~ shell.guild_id %}
-    {{ <page_header title={text.drop_page_title} description={text.drop_page_desc} /> }}
-    {% if drops.is_off %}
-        {{ <module_off title={text.mp_module_off_title} action={text.nav_modules} modules={drops.modules} /> }}
-    {% elif not settings %}
-        {{ <callout text={text.common_error_occurred} level="danger" /> }}
-    {% else %}
-        {% if settings.abandoned %}
-            {{ <callout text={text.drop_abandoned_claims_desc} level="warning" title={settings.abandoned} /> }}
-        {% endif %}
-        {% if settings.is_paused %}
-            {% <callout text={text.drop_paused_desc} level="warning" title={text.drop_paused_title}> %}
-            {% if may_manage %}
-                <button class="btn btn-primary btn-sm"
-                        type="button"
-                        data-writes="PUT {{ server }}/modules/drops"
-                        data-body='{"status": "active"}'
-                        data-tells-why>
-                    {{ <icon name="power" size={14} /> }}{{ text.drop_paused_action }}
-                </button>
-            {% endif %}
-            {% </callout> %}
-        {% endif %}
-        <div class="drops"
-             id="drops"
-             data-state="{{ settings.state | json_encode }}">
-            <button class="btn btn-secondary btn-sm drops__status-opener"
-                    type="button"
-                    data-opens="drops-status-modal">
-                {{ <icon name="list" size={15} /> }}{{ text.drop_status_title }}
-            </button>
-            <div class="drops__main">
-                {{ <tabs label={text.drop_tabs_label} tabs={drops.tabs} active="global" /> }}
-                <form class="stack"
-                      id="drops-form"
-                      novalidate
-                      data-writes="PUT {{ drops.api }}"
-                      data-nulls="dropChannelId dropMentionRoleId dropClaimRules.requiredRoleId"
-                      data-tells-why
-                      data-guards
-                      data-version="{{ settings.version | json_encode }}">
-                    <div class="stack"
-                         id="panel-global"
-                         role="tabpanel"
-                         aria-labelledby="tab-global">
-                        {{ <drop_global_form form={settings.global} may_manage={may_manage} text={text} /> }}
-                        {% <section_card title={text.drop_history_heading} description={text.drop_history_desc} icon="clock"> %}
-                        <div id="drops-history" data-live-part="drops_updated">
-                            {{ <drop_history history={settings.history} text={text} /> }}
-                        </div>
-                        {% </section_card> %}
-                    </div>
-                    {% for kind in settings.kinds %}
-                        <div class="stack"
-                             id="panel-{{ kind.kind }}"
-                             role="tabpanel"
-                             aria-labelledby="tab-{{ kind.kind }}"
-                             hidden>
-                            {{ <drop_kind_form form={kind} api={drops.api} is_rpg_on={settings.state.isRpgOn} may_manage={may_manage} text={text} /> }}
-                            <div data-preview-place></div>
-                        </div>
-                    {% endfor %}
-                    {{ <edits_bar may_save={may_manage} text={text} /> }}
-                </form>
-            </div>
-            <aside class="drops__side" aria-label="{{ text.drop_status_title }}">
-                <details class="drops-side" data-fold="status" open>
-                    <summary>
-                        <span class="drops-fold__title">{{ <icon
-                            name="list"
-                            size={15}
-                        /> }}{{ text.drop_status_title }}</span>{{ <icon
-                            name="chevron-down"
-                            size={13}
-                        /> }}
-                        </summary>
-                        <div data-status-place>
-                            {{ <drop_status kinds={settings.kinds} is_on={settings.state.isOn} may_manage={may_manage} text={text} /> }}
-                        </div>
-                    </details>
-                    <div data-preview-place>
-                        <details class="drops-side"
-                                 id="drops-preview-fold"
-                                 data-fold="preview"
-                                 open
-                                 hidden>
-                            <summary>
-                                <span class="drops-fold__text"><span class="drops-fold__title">{{ <icon
-                                    name="eye"
-                                    size={15}
-                                /> }}{{ text.drop_preview_heading }}</span><span class="drops-fold__hint">{{ text.drop_preview_desc }}</span></span>{{ <icon
-                                    name="chevron-down"
-                                    size={13}
-                                /> }}
-                                </summary>
-                                {{ <drop_preview text={text} /> }}
-                            </details>
-                        </div>
-                    </aside>
-                </div>
-                {% <modal id="drops-status-modal" title={text.drop_status_title} close_label={text.common_close}> %}
-                <div data-status-place></div>
-                {% </modal> %}
-            {% endif %}
-        {% endblock content %}
-        {% block scripts %}
-            {% if drops.settings and not drops.is_off %}
-                <script {% csp %}
-                        type="module"
-                        src='{% static "components/actions/tabs.js" %}'></script>
-                <script {% csp %}
-                        type="module"
-                        src='{% static "components/layout/modal.js" %}'></script>
-                <script {% csp %}
-                        type="module"
-                        src='{% static "components/forms/shared_options.js" %}'></script>
-                <script {% csp %}
-                        type="module"
-                        src='{% static "components/forms/search_select.js" %}'></script>
-                <script {% csp %}
-                        type="module"
-                        src='{% static "components/forms/simple_mode.js" %}'></script>
-                <script {% csp %}
-                        type="module"
-                        src='{% static "components/forms/dependent_fields.js" %}'></script>
-                <script {% csp %}
-                        type="module"
-                        src='{% static "components/forms/duration_presets.js" %}'></script>
-                <script {% csp %}
-                        type="module"
-                        src='{% static "components/forms/amount_range.js" %}'></script>
-                <script {% csp %} type="module" src='{% static "js/shared/live_parts.js" %}'></script>
-                <script {% csp %}
-                        type="module"
-                        src='{% static "js/pages/dashboard/leveling/drops/settings.js" %}'></script>
-                <script {% csp %}
-                        type="module"
-                        src='{% static "js/pages/dashboard/leveling/drops/items.js" %}'></script>
-                <script {% csp %}
-                        type="module"
-                        src='{% static "js/pages/dashboard/leveling/drops/status.js" %}'></script>
-                <script {% csp %}
-                        type="module"
-                        src='{% static "js/pages/dashboard/leveling/drops/preview.js" %}'></script>
-                <script {% csp %}
-                        type="module"
-                        src='{% static "js/pages/dashboard/leveling/drops/history.js" %}'></script>
-                <script {% csp %}
-                        type="module"
-                        src='{% static "js/pages/dashboard/leveling/drops/places.js" %}'></script>
-            {% endif %}
-        {% endblock scripts %}
+    {% include "pages/dashboard/leveling/_drops_content.html" %}
+{% endblock content %}
+{% block scripts %}
+    {% if drops.settings and not drops.is_off %}
+        <script {% csp %}
+                type="module"
+                src='{% static "components/actions/tabs.js" %}'></script>
+        <script {% csp %}
+                type="module"
+                src='{% static "components/layout/modal.js" %}'></script>
+        <script {% csp %}
+                type="module"
+                src='{% static "components/forms/shared_options.js" %}'></script>
+        <script {% csp %}
+                type="module"
+                src='{% static "components/forms/search_select.js" %}'></script>
+        <script {% csp %}
+                type="module"
+                src='{% static "components/forms/simple_mode.js" %}'></script>
+        <script {% csp %}
+                type="module"
+                src='{% static "components/forms/dependent_fields.js" %}'></script>
+        <script {% csp %}
+                type="module"
+                src='{% static "components/forms/duration_presets.js" %}'></script>
+        <script {% csp %}
+                type="module"
+                src='{% static "components/forms/amount_range.js" %}'></script>
+        <script {% csp %} type="module" src='{% static "js/shared/live_parts.js" %}'></script>
+        <script {% csp %}
+                type="module"
+                src='{% static "js/pages/dashboard/leveling/drops/settings.js" %}'></script>
+        <script {% csp %}
+                type="module"
+                src='{% static "js/pages/dashboard/leveling/drops/items.js" %}'></script>
+        <script {% csp %}
+                type="module"
+                src='{% static "js/pages/dashboard/leveling/drops/status.js" %}'></script>
+        <script {% csp %}
+                type="module"
+                src='{% static "js/pages/dashboard/leveling/drops/preview.js" %}'></script>
+        <script {% csp %}
+                type="module"
+                src='{% static "js/pages/dashboard/leveling/drops/history.js" %}'></script>
+        <script {% csp %}
+                type="module"
+                src='{% static "js/pages/dashboard/leveling/drops/places.js" %}'></script>
+    {% endif %}
+{% endblock scripts %}

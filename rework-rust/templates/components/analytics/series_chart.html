@@ -1,7 +1,7 @@
 {# Curves or bars over time. `chart`: a `Chart` of `pages/dashboard/shared/charts.rs`,
    its points worked out. Pointing at a value says what it is; the slots with an
-   `href` lead to their detail. #}
-{% component series_chart(chart) %}
+   `href` lead to their detail; `by_htmx`: in the part of the page they are in. #}
+{% component series_chart(chart, by_htmx: bool = false) %}
 <figure class="chart" data-style="--chart-color: {{ chart.color }};">
     <div class="chart__plot">
         <span class="chart__top" aria-hidden="true">{{ chart.highest }}</span>
@@ -36,6 +36,7 @@
                 {% if slot.href %}
                     <a href="{{ slot.href }}"
                        aria-label="{{ slot.title }}"
+                       {% if by_htmx %}hx-get="{{ slot.href }}" hx-push-url="true"{% endif %}
                        {% if slot.is_picked %}aria-current="true"{% endif %}>
                     {% endif %}
                     <rect class="chart__slot" x="{{ slot.x }}" y="0" width="{{ slot.width }}" height="100"><title>{{ slot.title }}</title></rect>

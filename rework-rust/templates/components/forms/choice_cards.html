@@ -1,7 +1,8 @@
 {# One choice among a few that need explaining. `options`: `Card`s of
    `pages/dashboard/configuration/channels_management/choice_cards.rs`. `field`: the
-   name it is sent as, when `name` must be the only one of its kind in the page. #}
-{% component choice_cards(name: string, label: string, options, value: string = "", field: string = "", hint: string = "", description: string = "", stacked: bool = false) %}
+   name it is sent as, when `name` must be the only one of its kind in the page. `form`:
+   the id of its form, when it isn't in it. #}
+{% component choice_cards(name: string, label: string, options, value: string = "", field: string = "", hint: string = "", description: string = "", stacked: bool = false, form: string = "") %}
 <fieldset class="choice-cards{% if stacked %} choice-cards--stacked{% endif %}">
     <legend class="field__label">{{ label }}</legend>
     {% if description %}<p class="field__hint">{{ description }}</p>{% endif %}
@@ -11,6 +12,7 @@
                 <input type="radio"
                        name="{{ name }}"
                        value="{{ option.value }}"
+                       {% if form %}form="{{ form }}"{% endif %}
                        {% if field %}data-field="{{ field }}"{% endif %}
                        {% if option.value == value %}checked{% endif %}>
                 <span><span class="choice-card__label">{{ option.label }}</span>

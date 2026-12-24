@@ -1,0 +1,44 @@
+{# The drawing of a creature. `artwork`: `value`, the one picked, or empty for the one its
+   name suggests; `drawings`: a list of `{value, label, image}`. `name_field`: the id of
+   the field that holds the name of the creature, followed as it is written.
+   Sent under `name`, empty for the automatic choice. #}
+{% component creature_artwork(artwork, name: string, name_field: string, text) %}
+<div class="creature-artwork"
+     data-creature-artwork="{{ name_field }}"
+     data-suggested="{{ text.eco_artwork_auto }}">
+    <p class="creature-artwork__label" id="{{ name }}-label">{{ text.eco_artwork_label }}</p>
+    <details>
+        <summary>
+            <img alt="" width="64" height="64" data-shown-drawing>
+            <span class="creature-artwork__text"><b data-shown-name></b><small>{{ text.eco_artwork_hint }}</small></span>
+            <span class="creature-artwork__opens">{{ text.eco_artwork_change }}</span>
+            <span class="creature-artwork__closes">{{ text.eco_artwork_close }}</span>
+        </summary>
+        <div class="creature-artwork__gallery"
+             role="radiogroup"
+             aria-labelledby="{{ name }}-label">
+            <label>
+                <input class="sr-only"
+                       type="radio"
+                       name="{{ name }}"
+                       value=""
+                       data-or-null
+                       {% if not artwork.value %}checked{% endif %}>
+                <img alt="" width="56" height="56" data-suggested-drawing>
+                <span>{{ text.eco_artwork_auto_option }}</span>
+            </label>
+            {% for drawing in artwork.drawings %}
+                <label>
+                    <input class="sr-only"
+                           type="radio"
+                           name="{{ name }}"
+                           value="{{ drawing.value }}"
+                           {% if drawing.value == artwork.value %}checked{% endif %}>
+                    <img src="{{ drawing.image }}" alt="" width="56" height="56" loading="lazy">
+                    <span>{{ drawing.label }}</span>
+                </label>
+            {% endfor %}
+        </div>
+    </details>
+</div>
+{% endcomponent creature_artwork %}

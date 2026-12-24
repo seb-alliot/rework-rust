@@ -74,7 +74,7 @@ struct Card {
     description: String,
     choices: Vec<Row>,
     is_on: bool,
-    /// Turns it on or off; `None` when deleting it does.
+    /// Turns it on or off, once `/on` or `/off` follows; `None` when deleting it does.
     switches: Option<String>,
     edit: String,
     edit_label: String,
@@ -84,7 +84,7 @@ struct Card {
 
 #[derive(Serialize)]
 struct Delete {
-    writes: String,
+    address: String,
     label: String,
     icon: &'static str,
     question: String,
@@ -108,7 +108,9 @@ struct Given {
 #[derive(Serialize)]
 struct Form {
     heading: String,
-    writes: String,
+    saves: String,
+    /// Gives one more line.
+    adds: String,
     kept: String,
     title: String,
     /// It is what replaces the original.
@@ -167,7 +169,7 @@ impl Event {
 
 impl Card {
     fn of(event: &Event, titles: &[Title], known: &Known) -> Self {
-        let address = format!("{}/events/{}", known.api, event.id);
+        let address = format!("{}/events/{}", known.home, event.id);
         let is_off = event.overrides_global && !event.enabled;
         Self {
             emoji: pieces(&event.emoji),
@@ -180,7 +182,7 @@ impl Card {
                 .map(|choice| Row::of(choice, titles))
                 .collect(),
             is_on: event.enabled,
-            switches: (event.is_shipped() || is_off).then(|| format!("PATCH {address}")),
+            switches: (event.is_shipped() || is_off).then(|| address.clone()),
             edit: format!("{}?edit={}", known.address, event.id),
             edit_label: text(if event.is_shipped() {
                 "eco_events_customize_btn"
@@ -194,10 +196,10 @@ impl Card {
 
 impl Delete {
     fn of(event: &Event, address: &str) -> Self {
-        let writes = format!("DELETE {address}");
+        let address = format!("{address}/delete");
         if event.overrides_global {
             Self {
-                writes,
+                address,
                 label: text("eco_events_restore_btn"),
                 icon: "rotate-ccw",
                 question: format!(
@@ -210,7 +212,7 @@ impl Delete {
             }
         } else {
             Self {
-                writes,
+                address,
                 label: text("eco_events_delete_btn"),
                 icon: "trash-2",
                 question: text_with("eco_events_delete_confirm", &[("title", &event.title)]),
@@ -256,7 +258,7 @@ impl Row {
 
 impl Form {
     fn of(edited: Option<&Event>, titles: &[Title], limits: Limits, known: &Known) -> Self {
-        let mut kept = json!({ "choices": [] });
+        let mut kept = json!({});
         if let Some(event) = edited {
             kept["id"] = json!(event.id);
             // The field is off when it is locked, and isn't sent.
@@ -268,7 +270,8 @@ impl Form {
             } else {
                 "eco_events_modal_new"
             }),
-            writes: format!("POST {}/events", known.api),
+            saves: format!("{}/events/save", known.home),
+            adds: known.adds("events", edited.map(|event| event.id.as_str())),
             kept: kept.to_string(),
             title: edited.map(|event| event.title.clone()).unwrap_or_default(),
             is_title_locked: edited

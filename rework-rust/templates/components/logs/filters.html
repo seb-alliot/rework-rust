@@ -1,0 +1,74 @@
+{# What narrows the logs. On a phone it is a sheet the button opens. `filters`: `count`, how
+   many are on; `see_results`, `lgj_see_results` filled; `menus`, those of `log_filter_menu`,
+   the channels last; `presets`, a list of `{label, address, is_on}`. `views`: that of
+   `logs_views_menu`. The links are those of the page (`feed.html`). #}
+{% component logs_filters(filters, views, clear_address: string, text, token = "") %}
+<button class="logs-pill logs-filters__open"
+        type="button"
+        popovertarget="logs-filters"
+        aria-haspopup="dialog"
+        aria-label="{{ text.lgj_filters }}">
+    {{ <icon name="sliders-horizontal" size={18} /> }}
+    {% if filters.count %}<span class="logs-filters__count">{{ filters.count }}</span>{% endif %}
+</button>
+<div class="logs-filters bottom-sheet" id="logs-filters" popover data-stays-open data-bottom-sheet="full">
+    {{ <bottom_sheet_head sheet="logs-filters" title={text.lgj_filters} text={text} /> }}
+    <div class="bottom-sheet__body">
+    <div class="logs-filters__presets" role="group" aria-label="{{ text.lgj_presets_label }}">
+        <span class="logs-menu__title logs-filters__title">{{ text.lgj_presets_label }}</span>
+        {% set picked = 0 %}
+        {% for preset in filters.presets %}{% if preset.is_on %}{% set_global picked = loop.index0 %}{% endif %}{% endfor %}
+        {# Its `id` lets the mark slide as htmx draws it again. #}
+        <div class="segmented segmented--sliding logs-presets" id="logs-presets" data-style="--n: {{ filters.presets | length }}; --i: {{ picked }};">
+            <span class="segmented__thumb" aria-hidden="true"></span>
+            {% for preset in filters.presets %}
+                <a class="segmented__option" href="{{ preset.address }}" hx-get="{{ preset.address }}" {% if preset.is_on %}aria-current="true"{% endif %}>{{ preset.label }}</a>
+            {% endfor %}
+        </div>
+    </div>
+    <div class="logs-filters__views">
+        <span class="logs-menu__title logs-filters__title">{{ text.lgj_views_menu }}</span>
+        {{ <logs_views_menu views={views} clear_address={clear_address} text={text} token={token} /> }}
+    </div>
+    <div class="logs-filters__menus">
+        {% for menu in filters.menus %}{{ <log_filter_menu menu={menu} /> }}{% endfor %}
+    </div>
+    </div>
+    <div class="bottom-sheet__foot">
+        <a class="btn btn-secondary btn-md" href="{{ clear_address }}" hx-get="{{ clear_address }}">{{ text.lgj_clear_all }}</a>
+        <button class="btn btn-primary btn-md" type="button" popovertarget="logs-filters" popovertargetaction="hide">{{ filters.see_results }}</button>
+    </div>
+</div>
+{% endcomponent logs_filters %}
+{# Several choices, each with how many entries it has. `menu`: `id`, `label`, `tip`,
+   `picked`, how many are, and `options`, a list of `{label, count, address, is_on}`,
+   `address` turning it on or off. #}
+{% component log_filter_menu(menu) %}
+<div class="logs-filter">
+    <button class="logs-pill"
+            type="button"
+            popovertarget="logs-filter-{{ menu.id }}"
+            aria-haspopup="menu"
+            data-tip="{{ menu.tip }}"
+            data-tip-pos="b">
+        {{ menu.label }}
+        {% if menu.picked %}<span class="logs-filter__picked">{{ menu.picked }}</span>{% endif %}
+        {{ <icon name="chevron-down" size={16} /> }}
+    </button>
+    <div class="menu logs-menu" id="logs-filter-{{ menu.id }}" popover role="menu" aria-label="{{ menu.label }}" data-stays-open>
+        <span class="logs-menu__title logs-filters__title">{{ menu.label }}</span>
+        {% for option in menu.options %}
+            <a class="menu__item"
+               id="logs-filter-{{ menu.id }}-{{ loop.index }}"
+               role="menuitemcheckbox"
+               aria-checked="{{ option.is_on }}"
+               href="{{ option.address }}"
+               hx-get="{{ option.address }}">
+                <i class="logs-check" aria-hidden="true">{% if option.is_on %}✓{% endif %}</i>
+                <span>{{ option.label }}</span>
+                <small>{{ option.count }}</small>
+            </a>
+        {% endfor %}
+    </div>
+</div>
+{% endcomponent log_filter_menu %}

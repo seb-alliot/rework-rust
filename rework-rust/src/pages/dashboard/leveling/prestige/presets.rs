@@ -1,18 +1,21 @@
 //! The way in: a few settings ready to use, and whether the tiers have their
 //! roles.
-use runique::prelude::serde_json::Value;
-use runique::prelude::*;
+use runique::prelude::serde_json::{Map, Value, json};
+use runique::{http::request::Request as Page, prelude::*};
 
 use super::{
     answer::Overview,
     ladder_curve::{Curve, GAIN_STEPS, PACE_STEPS, STEEPNESS_STEPS, Values},
     tier_roles,
 };
-use crate::pages::dashboard::shared::{
-    form_choices::Choice,
-    member_visit::Visit,
-    page_links::link_to,
-    translated_texts::{number, text, text_with},
+use crate::{
+    formulaires::prestige::RankingPreset,
+    pages::dashboard::shared::{
+        form_choices::Choice,
+        member_visit::Visit,
+        page_links::link_to,
+        translated_texts::{number, text, text_with},
+    },
 };
 
 struct Preset {
@@ -79,6 +82,12 @@ const PRESETS: [Preset; 5] = [
         decays: true,
     },
 ];
+/// What the preset `id` sets.
+pub fn settings_of(id: &str) -> Option<Map<String, Value>> {
+    let preset = PRESETS.iter().find(|preset| preset.id == id)?;
+    Some(preset.values().settings())
+}
+
 /// The safe choice of a server that starts.
 const RECOMMENDED: &str = "classic";
 
@@ -110,7 +119,7 @@ pub struct Home {
     custom: Option<Shown>,
     /// The detailed settings.
     detail: String,
-    saved: Value,
+    form: RankingPreset,
     /// Whether each tier has its role, and where they are set.
     roles_said: String,
     ladder: String,
@@ -125,8 +134,6 @@ struct Card {
     is_recommended: bool,
     /// It is the one the server has.
     is_active: bool,
-    /// The fields it sets, each value written as JSON.
-    fields: Vec<(&'static str, String)>,
     shown: Shown,
 }
 
@@ -137,7 +144,7 @@ struct Shown {
     divisions: String,
 }
 
-pub fn load(visit: &Visit, overview: &Overview, roles: Option<&[Choice]>) -> Home {
+pub fn load(visit: &Visit, overview: &Overview, roles: Option<&[Choice]>, request: &Page) -> Home {
     let saved = Values::of(&overview.config);
     let cards: Vec<Card> = PRESETS
         .iter()
@@ -150,7 +157,6 @@ pub fn load(visit: &Visit, overview: &Overview, roles: Option<&[Choice]>) -> Hom
                 description: text(preset.description),
                 is_recommended: preset.id == RECOMMENDED,
                 is_active: values == saved,
-                fields: fields(&values),
                 shown: Shown::of(&values),
             }
         })
@@ -162,7 +168,7 @@ pub fn load(visit: &Visit, overview: &Overview, roles: Option<&[Choice]>) -> Hom
         custom: is_custom.then(|| Shown::of(&saved)),
         cards,
         detail: link_to(id, "/prestige/gains"),
-        saved: overview.config.saved(),
+        form: request.form(RankingPreset::NAME),
         roles_said: if bare == 0 {
             text_with(
                 "prg_setup_roles_done",
@@ -175,20 +181,25 @@ pub fn load(visit: &Visit, overview: &Overview, roles: Option<&[Choice]>) -> Hom
     }
 }
 
-fn fields(values: &Values) -> Vec<(&'static str, String)> {
-    let curve = &values.curve;
-    vec![
-        ("rpPerXp", values.rp_per_xp.to_string()),
-        ("reactionRp", values.reaction_rp.to_string()),
-        ("reactionDailyCap", values.reaction_daily_cap.to_string()),
-        ("dailyRpCap", values.daily_rp_cap.to_string()),
-        ("ladderTierCount", curve.tier_count.to_string()),
-        ("ladderBaseRp", curve.base_rp.to_string()),
-        ("ladderExponent", curve.exponent.to_string()),
-        ("ladderDivisions", curve.divisions.to_string()),
-        ("decayEnabled", values.decay_enabled.to_string()),
-        ("streakEnabled", values.streak_enabled.to_string()),
-    ]
+impl Values {
+    fn settings(&self) -> Map<String, Value> {
+        let curve = &self.curve;
+        [
+            ("rpPerXp", json!(self.rp_per_xp)),
+            ("reactionRp", json!(self.reaction_rp)),
+            ("reactionDailyCap", json!(self.reaction_daily_cap)),
+            ("dailyRpCap", json!(self.daily_rp_cap)),
+            ("ladderTierCount", json!(curve.tier_count)),
+            ("ladderBaseRp", json!(curve.base_rp)),
+            ("ladderExponent", json!(curve.exponent)),
+            ("ladderDivisions", json!(curve.divisions)),
+            ("decayEnabled", json!(self.decay_enabled)),
+            ("streakEnabled", json!(self.streak_enabled)),
+        ]
+        .into_iter()
+        .map(|(name, value)| (name.to_string(), value))
+        .collect()
+    }
 }
 
 impl Shown {

@@ -1,20 +1,32 @@
 //! `/dashboard/{guild_id}/command-access`: who may use each of the bot's
 //! commands. `?q=` and `?filter=` choose those shown, `?command=` opens one.
-use runique::{axum::extract::rejection::QueryRejection, prelude::*};
+use runique::{
+    axum::extract::rejection::QueryRejection, http::request::Request as Page, prelude::*, success,
+};
 
+use crate::cache::shared_with_bot::forget_server_at_once;
 use crate::common::response::Failure;
+use crate::formulaires::command_access::{CommandRule, CommandSwitches};
+use crate::guild::{
+    economy::command_rules::Rule,
+    features::sections::{self, Sections},
+    journal,
+};
 use crate::pages::dashboard::shared::route_answers::read_state;
 use crate::pages::dashboard::{
     layout::page_frame,
     shared::{
         form_choices::{self, Choice, keeping},
-        member_visit::Visit,
+        htmx_forms::{is_from_htmx, refused, saved, why_refused},
+        member_visit::{OwnVisit, Visit, render_page},
         page_links::link_to,
         translated_texts::{Texts, number, text, text_with, texts},
     },
 };
 
 const TEMPLATE: &str = "pages/dashboard/configuration/command_access.html";
+/// What the filters, the switches and the rules change, for htmx.
+const PART: &str = "pages/dashboard/configuration/_command_access_content.html";
 const PATH: &str = "/command-access";
 const MODULE: &str = "commands";
 
@@ -35,6 +47,7 @@ const TEXTS: &[&str] = &[
     "commands_roles_allowed",
     "commands_roles_blocked",
     "commands_roles_hint",
+    "commands_saved_toast",
     "commands_search_ph",
     "commands_sec_members",
     "commands_tab_structure",
@@ -107,26 +120,13 @@ struct CommandOption {
     options: Vec<CommandOption>,
 }
 
-/// Who may use a command, as the bot keeps it. They are saved all at once.
-#[derive(Clone, Deserialize, Serialize)]
-#[serde(rename_all = "camelCase")]
-struct Rule {
-    command_name: String,
-    enabled: bool,
-    allowed_channel_ids: Vec<String>,
-    blocked_channel_ids: Vec<String>,
-    allowed_role_ids: Vec<String>,
-    blocked_role_ids: Vec<String>,
-    allowed_user_ids: Vec<String>,
-    blocked_user_ids: Vec<String>,
-}
-
 /// What `pages/dashboard/configuration/command_access.html` shows.
 #[derive(Serialize)]
 struct CommandAccessPage {
     may_configure: bool,
     address: String,
-    api: String,
+    /// Where the forms are sent: the page as it is shown.
+    action: String,
     /// `None` when the bot doesn't answer.
     commands: Option<Commands>,
     opened: Option<Opened>,
@@ -142,8 +142,7 @@ struct Commands {
     cards: Vec<Card>,
     /// Said above the switch of every command shown, when they are filtered.
     shown: Option<String>,
-    /// The rules of the commands that aren't shown.
-    others: Vec<Rule>,
+    switches: CommandSwitches,
 }
 
 #[derive(Serialize)]
@@ -160,20 +159,13 @@ struct Card {
     switch_label: String,
     is_on: bool,
     restrictions: usize,
-    /// `None` for a command open to everyone.
-    rule: Option<Rule>,
 }
 
 /// The command `?command=` names.
 #[derive(Serialize)]
 struct Opened {
     card: Card,
-    rule: Rule,
-    others: Vec<Rule>,
-    roles: Vec<Choice>,
-    channels: Vec<Choice>,
-    allowed_users: String,
-    blocked_users: String,
+    rule: CommandRule,
     usages: Vec<Usage>,
 }
 
@@ -188,11 +180,88 @@ pub async fn command_access(
     Extension(engine): Extension<AEngine>,
     asked: Result<Query<Asked>, QueryRejection>,
     visit: Visit,
+    request: Page,
 ) -> Result<Response, Failure> {
     let Query(asked) = asked.unwrap_or_default();
+    show(&engine, &visit, request, &asked, None).await
+}
+
+/// `POST /command-access`: the rule of the command `?command=` names, else the
+/// switches of those shown.
+pub async fn save_access(
+    Extension(engine): Extension<AEngine>,
+    asked: Result<Query<Asked>, QueryRejection>,
+    OwnVisit(visit): OwnVisit,
+    request: Page,
+) -> Result<Response, Failure> {
+    let Query(asked) = asked.unwrap_or_default();
+    let (db, id) = (&engine.db, visit.guild_id());
+    let rights = Sections::of(db, &visit.member, MODULE)
+        .await?
+        .rights(MODULE);
+    if !visit.member.access.can_manage_settings() && !rights.can_configure {
+        return Err(sections::admins_only());
+    }
+    let count = if let Some(command) = &asked.command {
+        let Some(State {
+            command_catalog,
+            command_restrictions,
+        }) = read_state(&visit).await
+        else {
+            let failure = Failure::refused(StatusCode::BAD_GATEWAY, &text("common_error_occurred"));
+            return Ok(refused(&request, failure, &asked.address(id)).await);
+        };
+        if !command_catalog.iter().any(|known| known.name == *command) {
+            return Ok(StatusCode::NOT_FOUND.into_response());
+        }
+        let rule = rule_of(command, command_restrictions);
+        let form = offered(&visit, &request, &rule).await;
+        match ValidationForm::try_form(form, &request).await {
+            Ok(rule) => rule.write(db, id, command).await?,
+            Err(form) => return show(&engine, &visit, request, &asked, Some(form)).await,
+        }
+    } else {
+        let sent = request.form::<CommandSwitches>(CommandSwitches::NAME);
+        match ValidationForm::try_form(sent, &request).await {
+            Ok(switches) => switches.write(db, id).await?,
+            Err(form) => {
+                let failure = why_refused(form.forms());
+                return Ok(refused(&request, failure, &asked.address(id)).await);
+            }
+        }
+    };
+    let details = format!("{count} règle(s) de commande enregistrée(s).");
+    journal::note(
+        db,
+        &visit.member,
+        journal::Entry {
+            module: "Dashboard",
+            action: "Sauvegarde restrictions commandes",
+            details: &details,
+            kind: "Manuel",
+            channel_id: None,
+        },
+    )
+    .await;
+    forget_server_at_once(&engine, id).await;
+    if !is_from_htmx(&request.headers) {
+        success!(request.notices => text("commands_saved_toast"));
+        return Ok(Redirect::to(&asked.address(id)).into_response());
+    }
+    Ok(saved(show(&engine, &visit, request, &asked, None).await?))
+}
+
+/// The page, or its part for htmx. `sent`: the rule that was refused.
+async fn show(
+    engine: &AEngine,
+    visit: &Visit,
+    request: Page,
+    asked: &Asked,
+    sent: Option<CommandRule>,
+) -> Result<Response, Failure> {
     let (shell, answer) = tokio::join!(
-        page_frame::load(&engine, &visit.member, PATH),
-        read_state::<State>(&visit),
+        page_frame::load(engine, &visit.member, PATH),
+        read_state::<State>(visit),
     );
     let Some((shell, state)) = shell? else {
         return Ok(StatusCode::NOT_FOUND.into_response());
@@ -201,7 +270,7 @@ pub async fn command_access(
     let mut page = CommandAccessPage {
         may_configure: state.may_configure(MODULE),
         address: link_to(id, PATH),
-        api: format!("/api/dashboard/guilds/{id}{PATH}"),
+        action: asked.address(id),
         commands: None,
         opened: None,
         text: texts(TEXTS),
@@ -211,61 +280,115 @@ pub async fn command_access(
         mut command_restrictions,
     }) = answer
     {
-        command_restrictions.retain(|rule| !rule.enabled || rule.restrictions() > 0);
+        command_restrictions.retain(|rule| !rule.is_blank());
         let opened = asked.command.as_ref().and_then(|name| {
             command_catalog
                 .iter()
                 .position(|command| command.name == *name)
         });
-        match opened {
-            Some(at) => {
-                let command = command_catalog.swap_remove(at);
-                page.opened = Some(Opened::of(&visit, command, command_restrictions).await);
-            }
-            None => {
-                page.commands = Some(Commands::of(
-                    command_catalog,
-                    command_restrictions,
-                    &asked,
-                    &page.address,
-                ));
-            }
+        if let Some(at) = opened {
+            let command = command_catalog.swap_remove(at);
+            let rule = rule_of(&command.name, command_restrictions);
+            let form = match sent {
+                Some(refused) => refused,
+                None => {
+                    let mut form = offered(visit, &request, &rule).await;
+                    form.show(&rule);
+                    form
+                }
+            };
+            page.opened = Some(Opened {
+                usages: command.usages(),
+                card: command.card(Some(&rule)),
+                rule: form,
+            });
+        } else {
+            page.commands = Some(Commands::of(
+                command_catalog,
+                command_restrictions,
+                asked,
+                &page.address,
+                request.form(CommandSwitches::NAME),
+            ));
         }
     }
-    Ok(visit.show(TEMPLATE, &shell, "command_access", &page).await)
+    let (template, shell) = if is_from_htmx(&request.headers) {
+        (PART, None)
+    } else {
+        (TEMPLATE, Some(&shell))
+    };
+    Ok(render_page(
+        request,
+        template,
+        shell,
+        "command_access",
+        &page,
+    ))
 }
 
-impl Rule {
-    fn open_to_all(command: &str) -> Self {
-        Self {
-            command_name: command.to_owned(),
-            enabled: true,
-            allowed_channel_ids: Vec::new(),
-            blocked_channel_ids: Vec::new(),
-            allowed_role_ids: Vec::new(),
-            blocked_role_ids: Vec::new(),
-            allowed_user_ids: Vec::new(),
-            blocked_user_ids: Vec::new(),
-        }
-    }
+/// The rule of `command` among `rules`: open to all when it has none.
+fn rule_of(command: &str, rules: Vec<Rule>) -> Rule {
+    rules
+        .into_iter()
+        .find(|rule| rule.command_name == command)
+        .unwrap_or_else(|| Rule::open(command))
+}
 
-    fn restrictions(&self) -> usize {
-        [
-            &self.allowed_channel_ids,
-            &self.blocked_channel_ids,
-            &self.allowed_role_ids,
-            &self.blocked_role_ids,
-            &self.allowed_user_ids,
-            &self.blocked_user_ids,
+/// The form of a command, with the roles and the channels of the server and
+/// those `rule` names.
+async fn offered(visit: &Visit, request: &Page, rule: &Rule) -> CommandRule {
+    let (roles, channels) = tokio::join!(
+        form_choices::roles(visit),
+        form_choices::writable_channels(visit)
+    );
+    let choices = |offered: Option<Vec<Choice>>, saved: &[&Vec<String>], gone: &str| {
+        let saved: Vec<_> = saved.iter().copied().flatten().cloned().map(Some).collect();
+        keeping(
+            offered.unwrap_or_default(),
+            &saved.iter().collect::<Vec<_>>(),
+            gone,
+        )
+        .into_iter()
+        .map(|choice| (choice.id, choice.name))
+        .collect()
+    };
+    let mut form = request.form::<CommandRule>(CommandRule::NAME);
+    form.offer(
+        choices(
+            roles,
+            &[&rule.allowed_role_ids, &rule.blocked_role_ids],
+            "@",
+        ),
+        choices(channels, &[&rule.allowed_channel_ids], "#"),
+    );
+    form
+}
+
+impl Asked {
+    /// The page as it is shown.
+    fn address(&self, guild_id: &str) -> String {
+        let page = link_to(guild_id, PATH);
+        let asked: Vec<_> = [
+            ("command", &self.command),
+            ("filter", &self.filter),
+            ("q", &self.q),
         ]
         .into_iter()
-        .map(Vec::len)
-        .sum()
+        .filter_map(|(name, value)| {
+            let value = value.as_deref().filter(|value| !value.is_empty())?;
+            Some(format!("{name}={}", urlencoding::encode(value)))
+        })
+        .collect();
+        if asked.is_empty() {
+            page
+        } else {
+            format!("{page}?{}", asked.join("&"))
+        }
     }
 }
 
 impl Command {
-    fn card(&self, rule: Option<Rule>) -> Card {
+    fn card(&self, rule: Option<&Rule>) -> Card {
         let description = [&self.description, &self.label]
             .into_iter()
             .find(|said| !said.is_empty());
@@ -274,9 +397,8 @@ impl Command {
                 .cloned()
                 .unwrap_or_else(|| text("commands_no_desc")),
             switch_label: text_with("commands_toggle_aria", &[("name", &self.name)]),
-            is_on: rule.as_ref().is_none_or(|rule| rule.enabled),
-            restrictions: rule.as_ref().map_or(0, Rule::restrictions),
-            rule,
+            is_on: rule.is_none_or(|rule| rule.enabled),
+            restrictions: rule.map_or(0, Rule::restrictions),
             name: self.name.clone(),
         }
     }
@@ -325,7 +447,13 @@ fn typed(name: &str, options: &[CommandOption]) -> String {
 }
 
 impl Commands {
-    fn of(catalog: Vec<Command>, rules: Vec<Rule>, asked: &Asked, address: &str) -> Self {
+    fn of(
+        catalog: Vec<Command>,
+        rules: Vec<Rule>,
+        asked: &Asked,
+        address: &str,
+        switches: CommandSwitches,
+    ) -> Self {
         let query = asked.q.as_deref().unwrap_or_default().trim().to_owned();
         let filter = FILTERS
             .iter()
@@ -341,7 +469,7 @@ impl Commands {
             figure("commands_kpi_disabled", off),
         ];
 
-        let mut by_command: HashMap<String, Rule> = rules
+        let by_command: HashMap<String, Rule> = rules
             .into_iter()
             .map(|rule| (rule.command_name.clone(), rule))
             .collect();
@@ -362,13 +490,11 @@ impl Commands {
         shown.sort_by(|a, b| a.name.cmp(&b.name));
         let cards: Vec<_> = shown
             .iter()
-            .map(|command| command.card(by_command.remove(&command.name)))
+            .map(|command| command.card(by_command.get(&command.name)))
             .collect();
 
         // Without a filter, one click would turn the whole bot off.
         let is_filtered = !query.is_empty() || ![ALL, RESTRICTED].contains(&filter);
-        let mut others: Vec<_> = by_command.into_values().collect();
-        others.sort_by(|a, b| a.command_name.cmp(&b.command_name));
         Self {
             figures,
             shown: (is_filtered && !cards.is_empty()).then(|| {
@@ -396,45 +522,7 @@ impl Commands {
             filter: filter.to_owned(),
             query,
             cards,
-            others,
-        }
-    }
-}
-
-impl Opened {
-    async fn of(visit: &Visit, command: Command, mut rules: Vec<Rule>) -> Self {
-        let rule = rules
-            .iter()
-            .position(|rule| rule.command_name == command.name)
-            .map(|at| rules.remove(at));
-        let (roles, channels) = tokio::join!(
-            form_choices::roles(visit),
-            form_choices::writable_channels(visit)
-        );
-        let card = command.card(rule.clone());
-        let rule = rule.unwrap_or_else(|| Rule::open_to_all(&command.name));
-        let saved = |ids: &[&Vec<String>]| -> Vec<Option<String>> {
-            ids.iter().copied().flatten().cloned().map(Some).collect()
-        };
-        let saved_roles = saved(&[&rule.allowed_role_ids, &rule.blocked_role_ids]);
-        let saved_channels = saved(&[&rule.allowed_channel_ids]);
-        Self {
-            roles: keeping(
-                roles.unwrap_or_default(),
-                &saved_roles.iter().collect::<Vec<_>>(),
-                "@",
-            ),
-            channels: keeping(
-                channels.unwrap_or_default(),
-                &saved_channels.iter().collect::<Vec<_>>(),
-                "#",
-            ),
-            allowed_users: rule.allowed_user_ids.join("\n"),
-            blocked_users: rule.blocked_user_ids.join("\n"),
-            usages: command.usages(),
-            card,
-            rule,
-            others: rules,
+            switches,
         }
     }
 }

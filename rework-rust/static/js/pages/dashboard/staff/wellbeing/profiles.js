@@ -1,9 +1,8 @@
 // The people the cell follows, one page each: their notes, then their cases,
 // which open in place. The bot writes down who opens a file of notes, so it is
 // asked one person at a time. A note says when it is erased, and is kept longer
-// for a reason.
-import { asks, notices } from 'kotbo/notices';
-import { send } from 'kotbo/send';
+// for a reason. The forms of the file go out by htmx; it is read again after each.
+import { notices } from 'kotbo/notices';
 import { cases } from './case_list.js';
 import { askToSignIn, keepsHidden, leave, open as openCase, openedCase, pane } from './open_case.js';
 import { shownTab } from './shown_tab.js';
@@ -16,10 +15,8 @@ const both = document.getElementById('wb-cases');
 const search = document.getElementById('wb-profile-search');
 const tagKept = people.querySelector('[data-people-tag]');
 const text = people.dataset;
-const api = `${document.getElementById('wb-list').dataset.api}/profiles`;
 
 let subject = null;
-let isBusy = false;
 /** The sensitive notes the member asked to see, while the file stays open. */
 const revealed = new Set();
 
@@ -29,7 +26,6 @@ const profile = () => shown.querySelector('[data-profile]');
 const show = (state) => {
   for (const part of file.querySelectorAll(':scope > [data-when]')) part.hidden = part.dataset.when !== state;
 };
-const tellWhy = (error) => notices.error((typeof error.reason === 'string' && error.reason) || text.updateFailed);
 
 /** The people the search and the tag keep. */
 function keep() {
@@ -91,6 +87,8 @@ function hold() {
   for (const note of content.querySelectorAll('[data-profile-note]')) {
     if (revealed.has(note.dataset.profileNote)) reveal(note);
   }
+  // The forms are written as text until htmx knows them.
+  content.dispatchEvent(new Event('kotbo:added', { bubbles: true }));
 }
 
 function reveal(note) {
@@ -153,6 +151,7 @@ async function read(id) {
   sendFileBack();
   shown.replaceChildren(read);
   show('open');
+  read.dispatchEvent(new Event('kotbo:added', { bubbles: true }));
   hold();
   drawCases();
   tell();
@@ -168,20 +167,23 @@ function open(id) {
   read(id);
 }
 
-/** One write at a time in the file, read again after it; a refusal is said with the bot's words. */
-async function write(work) {
-  if (isBusy || !profile()) return;
-  const id = subject;
-  isBusy = true;
-  try {
-    await work(`${api}/${encodeURIComponent(id)}`);
-  } catch (error) {
-    isBusy = false;
-    return void tellWhy(error);
+// What was written of someone. Who just wrote a sensitive note still reads it.
+document.addEventListener('wb:person-changed', ({ detail }) => {
+  if (detail.revealed) revealed.add(detail.revealed);
+  if (detail.id === subject) read(subject);
+});
+
+// The lines were read again, with those of the cases.
+document.getElementById('wb-list').addEventListener('wb:list-read', ({ detail }) => {
+  if (detail.people) {
+    list.replaceChildren(...detail.people.children);
+    people.querySelector('[data-people-tools]').hidden = !persons().length;
+    people.querySelector('[data-people-title]').textContent = text.title.replace('{count}', persons().length);
+    mark();
+    keep();
   }
-  isBusy = false;
-  await read(id);
-}
+  drawCases();
+});
 
 /** The form to find a member of the server, to start their file. */
 function pickSomeone(isPicking) {
@@ -195,8 +197,8 @@ function pickSomeone(isPicking) {
 function extend(note, isExtended) {
   note.querySelector('[data-note-extended]').hidden = !isExtended;
   note.querySelector('[data-note-tools]').hidden = isExtended;
-  if (isExtended) note.querySelector('[data-note-extended] input').focus();
-  else note.querySelector('[data-note-extended]').reset();
+  if (isExtended) note.querySelector('[data-note-extended] input:not([type="hidden"])').focus();
+  else note.querySelector('[data-note-extended] form').reset();
 }
 
 const noteOf = (within) => within.closest('[data-profile-note]');
@@ -206,11 +208,6 @@ const STEPS = {
   'note-reveal': (button) => reveal(noteOf(button)),
   'note-extend': (button) => extend(noteOf(button), true),
   'note-extend-leave': (button) => extend(noteOf(button), false),
-  async 'note-delete'(button) {
-    const note = noteOf(button).dataset.profileNote;
-    if (!await asks(text.deletes, { confirmLabel: text.deletesLabel, tone: 'danger' })) return;
-    write((address) => send('DELETE', `${address}/notes/${encodeURIComponent(note)}`));
-  },
 };
 
 people.addEventListener('click', ({ target }) => {
@@ -220,12 +217,6 @@ people.addEventListener('click', ({ target }) => {
   if (step) return void STEPS[step.dataset.does]?.(step);
   const person = target.closest('[data-person]');
   if (person) return void open(person.dataset.person);
-  const tag = target.closest('[data-profile-tag]');
-  if (tag) {
-    const put = [...shown.querySelectorAll('[data-profile-tag][aria-pressed="true"]')].map((each) => each.dataset.profileTag);
-    const tagIds = put.includes(tag.dataset.profileTag) ? put.filter((id) => id !== tag.dataset.profileTag) : [...put, tag.dataset.profileTag];
-    return void write((address) => send('PUT', `${address}/tags`, { tagIds }));
-  }
   const about = target.closest('[data-person-case]');
   if (!about) return;
   // Opening a case is written down; closing its line leaves it.
@@ -233,25 +224,12 @@ people.addEventListener('click', ({ target }) => {
   else openCase(about.dataset.personCase);
 });
 
+// A text of spaces isn't sent.
 people.addEventListener('submit', (event) => {
-  const form = event.target;
-  if (form.closest('#wb-file')) return;
+  if (![...event.target.elements].some((field) => field.required && !field.value.trim())) return;
   event.preventDefault();
-  if ('noteExtended' in form.dataset) {
-    const reason = form.elements.reason.value.trim();
-    const note = noteOf(form).dataset.profileNote;
-    if (reason) write((address) => send('POST', `${address}/notes/${encodeURIComponent(note)}/extend`, { reason }));
-  } else if ('profileNoteNew' in form.dataset) {
-    const content = form.elements.content.value.trim();
-    const sensitive = form.elements.sensitive.checked;
-    if (!content) return;
-    write(async (address) => {
-      const { note } = await send('POST', `${address}/notes`, { content, subjectName: profile().dataset.name, sensitive });
-      // Who just wrote a sensitive note still reads it.
-      if (sensitive && note?.id) revealed.add(note.id);
-    });
-  }
-});
+  event.stopPropagation();
+}, { capture: true });
 
 people.addEventListener('change', ({ target }) => {
   if (!target.matches('[data-note-template]')) return;

@@ -79,7 +79,7 @@ pub async fn read(
 
 /// A module that decides alone who reaches it, or one withdrawn from the
 /// product, has no line to show.
-pub(in crate::guild) fn is_listed(key: &str) -> bool {
+pub fn is_listed(key: &str) -> bool {
     if modules::is_restricted(key) {
         return false;
     }

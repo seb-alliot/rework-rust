@@ -1,0 +1,76 @@
+{# The form of `quick_setup.html`, sent back alone once it is saved.
+   `quick_setup`: a `QuickSetupPage` of `pages/dashboard/security/quick_setup.rs`. #}
+{% set text = quick_setup.text %}
+{% set setup = quick_setup.setup %}
+<form class="stack"
+      id="protection-levels"
+      method="post"
+      action="{{ quick_setup.here }}"
+      hx-post="{{ quick_setup.here }}"
+      hx-target="this"
+      hx-swap="outerHTML show:none"
+      hx-disabled-elt="find button[type=submit]"
+      data-saved="{{ text.am_toast_saved }}"
+      data-asks-bot
+      data-guards>
+    {% form.level_form.runique_form %}{% form.level_form.csrf_token %}
+    <fieldset class="settings-form preset-cards"
+              {% if not quick_setup.may_manage %}disabled{% endif %}>
+        <legend class="sr-only">{{ text.am_presets_title }}</legend>
+        {% for card in setup.cards %}
+            <label class="preset-card{% if card.is_active %} preset-card--active{% endif %}">
+                <input class="sr-only"
+                       type="radio"
+                       name="preset"
+                       value="{{ card.id }}"
+                       {% if card.is_active %}checked{% endif %}>
+                <span class="preset-card__head">
+                    <span class="preset-card__icon">{{ <icon name={card.icon} size={18} /> }}</span>
+                    <b>{{ card.name }}</b>
+                    {% if card.is_active %}
+                        <span class="preset-card__badge preset-card__badge--active">{{ text.am_presets_active }}</span>
+                    {% else %}
+                        <span class="preset-card__badge preset-card__badge--picked">{{ text.am_presets_selected }}</span>
+                        {% if card.is_recommended %}<span class="preset-card__badge">{{ text.am_presets_recommended }}</span>{% endif %}
+                    {% endif %}
+                </span>
+                <span class="preset-card__text">{{ card.description }}</span>
+                {{ <level_tiles tiles={card.tiles} text={text} /> }}
+            </label>
+        {% endfor %}
+        <a class="preset-card preset-card--custom{% if setup.custom %} preset-card--active{% endif %}"
+           href="{{ setup.detail }}">
+            <span class="preset-card__head">
+                <span class="preset-card__icon">{{ <icon name="settings" size={18} /> }}</span>
+                <b>{{ text.am_preset_custom_name }}</b>
+                {% if setup.custom %}
+                    <span class="preset-card__badge preset-card__badge--active">{{ text.am_presets_active }}</span>
+                {% endif %}
+            </span>
+            <span class="preset-card__text">{{ text.am_preset_custom_desc }}</span>
+            {% if setup.custom %}{{ <level_tiles tiles={setup.custom} text={text} /> }}{% endif %}
+            <span class="preset-card__more">{{ text.am_presets_open_advanced }}{{ <icon name="arrow-right" size={14} /> }}</span>
+        </a>
+    </fieldset>
+    <p class="levels__quiet levels__note">{{ text.am_presets_untouched }}</p>
+    <div class="save-bar">
+        {% if quick_setup.may_manage %}
+            <p data-shown-edited hidden>{{ text.am_presets_save_hint }}</p>
+            <p class="unless-edited">{{ text.am_presets_already_saved }}</p>
+            <button class="btn btn-ghost"
+                    type="button"
+                    data-reverts
+                    data-shown-edited
+                    hidden>{{ text.common_cancel }}</button>
+            <button class="btn btn-primary"
+                    type="submit"
+                    data-needs-edits
+                    disabled
+                    title="{{ text.common_reason_no_changes }}">
+                {{ <icon name="check" size={15} /> }}{{ text.am_presets_save }}
+            </button>
+        {% else %}
+            <p>{{ text.common_reason_no_permission }}</p>
+        {% endif %}
+    </div>
+</form>

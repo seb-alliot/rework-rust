@@ -1,10 +1,12 @@
 //! `/dashboard/{guild_id}`: the home page of a server. Under the greeting and what
 //! there is to do, the blocks the member chose, drawn from the layout they saved.
 //! `?layout=channels-1-2,…` answers these blocks alone: the script of the page asks
-//! for them while the member lays the page out.
+//! for them while the member lays the page out, and what is changed in one of them is
+//! answered the same way (`writes`).
 mod activity_card;
 mod blocks;
 mod cards;
+pub mod kept_layouts;
 mod key_figures;
 mod layout;
 mod server_life;
@@ -12,16 +14,19 @@ mod server_team;
 mod texts;
 mod todo_list;
 mod wellbeing_agenda;
+pub mod writes;
 
 use chrono::{Datelike, Timelike};
-use runique::prelude::serde_json::{self, Value};
+use chrono_tz::Tz;
+use runique::prelude::serde_json::{self, Value, json};
 use runique::{axum::extract::rejection::QueryRejection, prelude::*};
 
 use crate::pages::dashboard::{
-    layout::page_frame,
+    layout::page_frame::{self, Overview, Shell},
     shared::{
         member_visit::Visit,
         menu_items::MenuItem,
+        page_links::link_to,
         route_answers::read_answer,
         translated_texts::{Texts, counted, text, text_with, texts},
     },
@@ -43,31 +48,20 @@ const TEMPLATE: &str = "pages/dashboard/general/home.html";
 const BLOCKS: &str = "pages/dashboard/general/home_blocks.html";
 const VOTE: &str = "https://top.gg/bot/1481651387317354598/vote";
 
-/// What the script says once a layout is saved, shared, imported…
-const SAID: [&str; 23] = [
-    "home_layout_saved",
-    "home_layout_reset",
+/// What the script says by itself: the answer to a form says the rest.
+const SAID: [&str; 12] = [
     "home_module_added",
     "home_name_required",
-    "home_preset_saved",
-    "home_preset_save_error",
-    "home_preset_applied",
-    "home_preset_apply_error",
-    "home_delete_error",
     "home_link_copied",
     "home_share_error",
     "home_preset_exported",
     "home_invalid_format",
-    "home_preset_imported",
     "home_json_import_error",
     "home_layout_exported",
-    "home_preset_imported_applied",
     "home_imported_label",
-    "home_imported_via_link",
     "home_my_layout",
     "home_current_export",
     "home_template_applied",
-    "home_preset_blocks",
 ];
 
 /// Who took the picture of each day of the week, Sunday first, and where it is
@@ -113,6 +107,9 @@ pub struct Asked {
     all: Option<String>,
     /// Blocks asked for alone.
     layout: Option<String>,
+    /// Of the link that shares a layout.
+    #[serde(rename = "importPreset")]
+    shared: Option<String>,
 }
 
 impl Asked {
@@ -142,6 +139,8 @@ impl Asked {
 struct HomePage {
     greeting: String,
     summary: String,
+    /// Said of `TodoPart` and of `BlocksPart`.
+    is_part: bool,
     picture: Picture,
     vote: &'static str,
     todo: Option<Todo>,
@@ -156,15 +155,29 @@ struct HomePage {
 #[derive(Serialize)]
 struct BlocksPart {
     blocks: Vec<Block>,
-    api: String,
+    here: String,
+    /// Once what it counts has changed: it takes the place of the one shown, and the
+    /// bell of the top bar with it.
+    summary: Option<String>,
+    text: Texts,
+}
+
+/// What `_home_todo.html` shows.
+#[derive(Serialize)]
+struct TodoPart {
+    todo: Option<Todo>,
+    summary: String,
+    is_part: bool,
     text: Texts,
 }
 
 /// What it takes to lay the page out.
 #[derive(Serialize)]
 struct Studio {
-    /// `/api/dashboard/guilds/{guild_id}`
-    api: String,
+    /// `/dashboard/{guild_id}/home`, where the page sends its changes.
+    here: String,
+    /// The token of the link that opened the page, if it shares a layout.
+    shared: Option<String>,
     /// The whole layout, hidden blocks included, and the usual one: JSON.
     layout: String,
     usual: String,
@@ -193,38 +206,111 @@ struct Picture {
     href: &'static str,
 }
 
+/// What every answer of the page is made from.
+struct Opened {
+    shell: Shell,
+    state: Overview,
+    zone: Tz,
+}
+
+impl Opened {
+    /// `None` for a server the database doesn't know.
+    async fn read(engine: &AEngine, visit: &Visit) -> Result<Option<Self>, Failure> {
+        let (shell, zone) = tokio::join!(
+            page_frame::load(engine, &visit.member, "/"),
+            visit.timezone(engine),
+        );
+        let zone = zone?;
+        Ok(shell?.map(|(shell, state)| Self { shell, state, zone }))
+    }
+
+    /// The notifications left to read.
+    fn unread(&self) -> i64 {
+        self.shell.unread.values().sum()
+    }
+
+    fn is_open(&self, visit: &Visit, id: &str) -> bool {
+        let manages = visit.member.access.can_manage_settings();
+        layout::module_of(id).is_some_and(|module| module.is_open_to(manages, &self.state))
+    }
+
+    /// `items` with what they show, without those the member may not see.
+    async fn blocks(
+        &self,
+        engine: &AEngine,
+        visit: &Visit,
+        asked: &Asked,
+        mut items: Vec<Item>,
+    ) -> Result<Vec<Block>, Failure> {
+        items.retain(|item| self.is_open(visit, item.id));
+        let from = Sources {
+            engine,
+            visit,
+            state: &self.state,
+            zone: &self.zone,
+            asked,
+            unread: self.unread(),
+        };
+        // On the heap: with every block of the page in it, it is the largest.
+        Box::pin(blocks::load(&from, &items)).await
+    }
+
+    /// What there is to do, and the sentence that counts it.
+    async fn waiting(
+        &self,
+        engine: &AEngine,
+        visit: &Visit,
+        mut aside: PutAside,
+    ) -> (Option<Todo>, String) {
+        let tasks = read_answer::<HomeTasks>(waiting::read(visit.engine(), visit.member.clone()));
+        let todo = match tasks.await {
+            Some(tasks) => {
+                if aside.prune(&tasks) {
+                    forget_snoozes(engine, visit, &tasks).await;
+                }
+                Some(Todo::of(tasks, &aside, visit.guild_id()))
+            }
+            None => None,
+        };
+        let summary = summary(todo.as_ref(), self.unread(), &self.state.guild_name);
+        (todo, summary)
+    }
+}
+
+/// Nothing is said when it fails: the next visit does it again.
+async fn forget_snoozes(engine: &AEngine, visit: &Visit, tasks: &HomeTasks) {
+    let user_id = &visit.member.session.user_id;
+    let forget = |saved: Value| {
+        let mut aside: PutAside = serde_json::from_value(saved).unwrap_or_default();
+        aside.prune(tasks);
+        json!(aside)
+    };
+    let written = preferences::change_home_todo(engine, visit.guild_id(), user_id, forget).await;
+    if let Err(error) = written {
+        tracing::warn!(%error, "sujets de l'accueil non rétablis");
+    }
+}
+
+/// `/dashboard/{guild_id}/home`: what the page sends goes under it.
+fn here(guild_id: &str) -> String {
+    format!("{}/home", link_to(guild_id, "/"))
+}
+
 pub async fn home(
     Extension(engine): Extension<AEngine>,
     asked: Result<Query<Asked>, QueryRejection>,
     visit: Visit,
 ) -> Result<Response, Failure> {
     let Query(asked) = asked.unwrap_or_default();
-    let (shell, zone) = tokio::join!(
-        page_frame::load(&engine, &visit.member, "/"),
-        visit.timezone(&engine),
-    );
-    let Some((shell, state)) = shell? else {
+    let Some(opened) = Opened::read(&engine, &visit).await? else {
         return Ok(StatusCode::NOT_FOUND.into_response());
     };
-    let zone = zone?;
-    let api = format!("/api/dashboard/guilds/{}", visit.guild_id());
-    let manages = visit.member.access.can_manage_settings();
-    let is_open =
-        |id: &str| layout::module_of(id).is_some_and(|module| module.is_open_to(manages, &state));
-    let from = Sources {
-        engine: &engine,
-        visit: &visit,
-        state: &state,
-        zone: &zone,
-        asked: &asked,
-        unread: shell.unread.values().sum(),
-    };
     if let Some(written) = &asked.layout {
-        let mut items = layout::asked_for(written);
-        items.retain(|item| is_open(item.id));
+        let items = layout::asked_for(written);
         let part = BlocksPart {
-            blocks: blocks::load(&from, &items).await?,
-            api,
+            blocks: opened.blocks(&engine, &visit, &asked, items).await?,
+            here: here(visit.guild_id()),
+            summary: None,
             text: texts(texts::TEXTS),
         };
         return Ok(visit.show_part(BLOCKS, "home", &part).await);
@@ -233,20 +319,14 @@ pub async fn home(
     let saved = Saved::read(&engine, &visit).await?;
     let layout = layout::complete(saved.layout.as_ref());
     // A layout saved before a right was withdrawn keeps the block: it isn't shown.
-    let shown: Vec<Item> = layout
-        .iter()
-        .filter(|item| item.visible && is_open(item.id))
-        .cloned()
-        .collect();
-    let (tasks, agenda, blocks) = tokio::join!(
-        read_answer::<HomeTasks>(waiting::read(visit.engine(), visit.member.clone())),
-        Agenda::ask(&visit, &state, &zone),
-        // On the heap: with every block of the page in it, it is the largest.
-        Box::pin(blocks::load(&from, &shown)),
+    let shown = layout.iter().filter(|item| item.visible).cloned().collect();
+    let ((todo, summary), agenda, blocks) = tokio::join!(
+        opened.waiting(&engine, &visit, saved.aside),
+        Agenda::ask(&visit, &opened.state, &opened.zone),
+        opened.blocks(&engine, &visit, &asked, shown),
     );
     let blocks = blocks?;
-    let todo = tasks.map(|tasks| Todo::of(tasks, &saved.aside, visit.guild_id()));
-    let now = Utc::now().with_timezone(&zone);
+    let now = Utc::now().with_timezone(&opened.zone);
     let page = HomePage {
         greeting: text_with(
             match now.hour() {
@@ -256,17 +336,27 @@ pub async fn home(
             },
             &[("name", &visit.member.session.username)],
         ),
-        summary: summary(todo.as_ref(), from.unread, &state.guild_name),
+        summary,
+        is_part: false,
         picture: Picture::of_day(now.weekday().num_days_from_sunday() as usize),
         vote: VOTE,
         todo,
         agenda,
         blocks,
-        studio: Studio::of(api, &layout, is_open),
+        studio: Studio {
+            // As `layout_presets` draws them, so that it fits in an address.
+            shared: asked.shared.clone().filter(|token| {
+                let fits = |c: char| c.is_ascii_alphanumeric() || matches!(c, '-' | '_');
+                !token.is_empty() && token.chars().all(fits)
+            }),
+            ..Studio::of(here(visit.guild_id()), &layout, |id| {
+                opened.is_open(&visit, id)
+            })
+        },
         text: texts(texts::TEXTS),
     };
 
-    Ok(visit.show(TEMPLATE, &shell, "home", &page).await)
+    Ok(visit.show(TEMPLATE, &opened.shell, "home", &page).await)
 }
 
 /// What the member chose for their home page.
@@ -296,7 +386,7 @@ impl Saved {
 }
 
 impl Studio {
-    fn of(api: String, layout: &[Item], is_open: impl Fn(&str) -> bool) -> Self {
+    fn of(here: String, layout: &[Item], is_open: impl Fn(&str) -> bool) -> Self {
         let written = |items: &[Item]| serde_json::to_string(items).unwrap_or_default();
         let item = |name: &str, icon, opens, step| MenuItem {
             label: text(name),
@@ -307,7 +397,8 @@ impl Studio {
             ..MenuItem::default()
         };
         Self {
-            api,
+            here,
+            shared: None,
             layout: written(layout),
             usual: written(&layout::complete(None)),
             library: MODULES

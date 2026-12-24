@@ -143,7 +143,8 @@
 .dl-link__label { flex: none; width: 7rem; font-size: 0.6875rem; color: var(--on-surface-variant); }
 .dl-link .dl-ref { flex: 1; width: auto; }
 .dl-results { margin: 0; padding: 0.25rem; max-height: 14rem; overflow-y: auto; list-style: none; border: 1px solid var(--outline-variant); border-radius: 0.5rem; }
-.dl-results[hidden] { display: none; }
+/* Without a box of their own, they take no room while nothing is found. */
+.dl-link-form, .dl-link-form > div { display: contents; }
 
 .dl-file__thread-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem; }
 .dl-pills { display: inline-flex; gap: 0.25rem; }

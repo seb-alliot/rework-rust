@@ -8,7 +8,9 @@ pub mod channel_links;
 pub mod management_settings;
 pub mod sticky_messages;
 mod temp_voice_policy;
+pub mod thread_drafts;
 pub mod thread_panels;
+pub mod thread_rows;
 
 use runique::prelude::serde_json::{Value, json};
 use runique::prelude::*;

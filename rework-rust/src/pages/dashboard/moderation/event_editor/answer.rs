@@ -3,7 +3,7 @@
 use runique::prelude::serde_json::{self, Value, json};
 use runique::prelude::*;
 
-use crate::pages::dashboard::shared::form_choices::Choice;
+use crate::{formulaires::events::Edited, pages::dashboard::shared::form_choices::Choice};
 
 /// The most people a custom event takes, and the reminders it offers, in
 /// minutes before it starts: `customEvents/policy.ts` of the bot.
@@ -50,32 +50,49 @@ pub struct Event {
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Question {
+    pub id: String,
     #[serde(default)]
     pub text: String,
     pub image_url: Option<String>,
     #[serde(default)]
     pub options: Vec<String>,
     #[serde(default)]
-    pub correct_option_index: usize,
+    pub correct_option_index: i64,
 }
 
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Challenge {
+    pub id: String,
     #[serde(default)]
     pub title: String,
     pub description: Option<String>,
     #[serde(default)]
     pub flag: String,
     #[serde(default)]
-    pub points: i64,
+    pub points: i32,
     #[serde(default)]
-    pub xp_reward: i64,
+    pub xp_reward: i32,
     pub role_id_reward: Option<String>,
     pub image_url: Option<String>,
 }
 
 impl Event {
+    /// As its form reads it, with its complete `config`.
+    pub fn edited<'a>(&'a self, config: &'a Value) -> Edited<'a> {
+        Edited {
+            kind: &self.kind,
+            title: &self.title,
+            description: self.description.as_deref().unwrap_or_default(),
+            channel_id: self.channel_id.as_deref().unwrap_or_default(),
+            announcement_channel_id: self.announcement_channel_id.as_deref().unwrap_or_default(),
+            form_id: self.form_id.as_deref().unwrap_or_default(),
+            trigger_type: self.trigger_type.as_deref(),
+            trigger_value: self.trigger_value.as_deref(),
+            config,
+        }
+    }
+
     /// A button and a form to sign up, an announcement on Discord.
     pub fn has_registrations(&self) -> bool {
         matches!(self.kind.as_str(), "CUSTOM" | "TOURNAMENT")
@@ -143,30 +160,4 @@ fn custom_settings(config: &serde_json::Map<String, Value>) -> (i64, i64) {
         .filter(|minutes| REMINDERS.contains(minutes))
         .unwrap_or(0);
     (entries.clamp(0, MOST_ENTRIES), reminder)
-}
-
-/// A number of the settings, written as one or as a text.
-pub fn number(config: &Value, name: &str) -> Option<i64> {
-    let value = config.get(name)?;
-    value
-        .as_i64()
-        .or_else(|| value.as_f64().map(|number| number as i64))
-        .or_else(|| value.as_str()?.trim().parse().ok())
-}
-
-pub fn flag(config: &Value, name: &str) -> bool {
-    config.get(name).and_then(Value::as_bool).unwrap_or(false)
-}
-
-pub fn string(config: &Value, name: &str) -> String {
-    let value = config.get(name).and_then(Value::as_str);
-    value.unwrap_or_default().to_string()
-}
-
-/// An instant of the settings as the fields take it, empty when it isn't one.
-pub fn instant(written: Option<&str>) -> String {
-    written
-        .and_then(|written| written.parse::<DateTime<Utc>>().ok())
-        .map(|instant| instant.to_rfc3339_opts(chrono::SecondsFormat::Millis, true))
-        .unwrap_or_default()
 }

@@ -18,9 +18,15 @@
     /> }}{% </callout> %}
 {% endif %}
 {% <section_card title={text.server_locale_title} description={text.server_locale_desc} icon="globe" flush={true}> %}
-<form data-writes="PATCH {{ page.api }}/language"
-      data-nulls="language"
-      data-tells-why>
+{% set language_form = page.forms.language %}
+{% set timezone_form = page.forms.timezone %}
+<form method="post"
+      action="{{ page.forms.language_address }}"
+      hx-post="{{ page.forms.language_address }}"
+      hx-disabled-elt="find button[type=submit]"
+      data-saved="{{ text.nset_saved }}"
+      data-asks-bot>
+    {% form.language_form.runique_form %}{% form.language_form.csrf_token %}
     {% <settings_row label={text.home_botlanguage} description={content.language.description} label_for="bot-language"> %}
     <div class="management-pick">
         <select class="input" id="bot-language" name="language">
@@ -32,7 +38,12 @@
     </div>
     {% </settings_row> %}
 </form>
-<form data-writes="PATCH {{ page.api }}/timezone" data-tells-why>
+<form method="post"
+      action="{{ page.forms.timezone_address }}"
+      hx-post="{{ page.forms.timezone_address }}"
+      hx-disabled-elt="find button[type=submit]"
+      data-saved="{{ text.nset_saved }}">
+    {% form.timezone_form.runique_form %}{% form.timezone_form.csrf_token %}
     {% <settings_row label={text.home_timezone} description={content.timezone.description} label_for="bot-timezone"> %}
     <div class="management-pick">
         <select class="input" id="bot-timezone" name="timezone">

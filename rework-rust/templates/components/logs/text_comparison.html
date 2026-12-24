@@ -1,0 +1,31 @@
+{# `comparison`: a `Comparison` of `moderation/discord_logs/text_comparison.rs`. #}
+{% component text_comparison(comparison, text) %}
+<p class="comparison-count">
+    <ins>+{{ comparison.added }}</ins> <del>−{{ comparison.removed }}</del>
+</p>
+<div class="table-scroll"
+     tabindex="0"
+     role="region"
+     aria-label="{{ text.audit_view_diff }}">
+    <table class="comparison">
+        <thead>
+            <tr>
+                <th scope="col">{{ text.audit_before }}</th>
+                <th scope="col">{{ text.audit_after }}</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for row in comparison.rows %}
+                <tr>
+                    <td {% if row.before and row.before.is_changed %}class="comparison__removed"{% endif %}>
+                        {% if row.before %}<i>{{ row.before.number }}</i>{{ row.before.text }}{% endif %}
+                    </td>
+                    <td {% if row.after and row.after.is_changed %}class="comparison__added"{% endif %}>
+                        {% if row.after %}<i>{{ row.after.number }}</i>{{ row.after.text }}{% endif %}
+                    </td>
+                </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endcomponent text_comparison %}

@@ -86,11 +86,10 @@ impl Section {
 }
 
 impl Place {
-    /// The tower of the clans is only there while it is on.
+    /// The tower of the clans may be turned on and not saved yet.
     pub fn asked(known: &Known, clan: Option<&ClanTower>) -> Self {
         let asked = known.asked;
-        let is_clan =
-            asked.mode.as_deref() == Some(CLAN) && clan.is_some_and(|clan| clan.settings.enabled);
+        let is_clan = asked.mode.as_deref() == Some(CLAN) && clan.is_some();
         let view = asked.view.as_deref();
         let section = Section::ALL
             .into_iter()
@@ -101,9 +100,9 @@ impl Place {
     }
 }
 
-/// The two towers, or nothing while there is only one.
+/// The two towers, or nothing when that of the clans can't be read.
 pub fn towers(place: &Place, clan: Option<&ClanTower>, address: &str) -> Vec<PageTab> {
-    if !clan.is_some_and(|clan| clan.settings.enabled) {
+    if clan.is_none() {
         return Vec::new();
     }
     let tab = |label, icon, is_clan| PageTab {

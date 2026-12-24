@@ -2,7 +2,11 @@
 // box (`data-list-search`, read in each item's `data-name`) and by the group
 // picked (`data-list-group` on a select, or buttons `data-list-picks`, read in
 // `data-group`). `data-list-empty` shows when nothing is left.
-for (const list of document.querySelectorAll('[data-filtered-list]')) {
+const dressed = new WeakSet();
+
+function dress(list) {
+  if (dressed.has(list)) return;
+  dressed.add(list);
   const items = [...list.querySelectorAll('[data-group], [data-name]')];
   const search = list.querySelector('[data-list-search]');
   const select = list.querySelector('[data-list-group]');
@@ -33,3 +37,7 @@ for (const list of document.querySelectorAll('[data-filtered-list]')) {
     });
   }
 }
+
+const dressAll = (within) => within.querySelectorAll('[data-filtered-list]').forEach(dress);
+dressAll(document);
+document.addEventListener('kotbo:added', ({ target }) => dressAll(target));

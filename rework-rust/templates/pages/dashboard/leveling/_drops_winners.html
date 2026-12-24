@@ -1,0 +1,26 @@
+{# Who claimed a drop, under its row: a `WinnersPart` of
+   `pages/dashboard/leveling/drops/mod.rs`. #}
+<tr class="drops-table__winners" id="drop-winners-{{ part.drop_id }}">
+    <td colspan="5">
+        {% if part.has_failed %}
+            <p class="drops-warning">{{ part.text.drop_history_winners_error }}</p>
+        {% else %}
+            <ul class="drops-winners">
+                {% for winner in part.winners %}
+                    <li>
+                        {% if winner.avatar %}
+                            <img src="{{ winner.avatar }}"
+                                 alt=""
+                                 loading="lazy"
+                                 crossorigin="anonymous">
+                        {% else %}
+                            {{ <icon name="user" size={14} /> }}
+                        {% endif %}
+                        <b {% if winner.is_id %}class="drops-winners__id"{% endif %}>{{ winner.name }}</b>
+                        {% if winner.unpaid %}<span>{{ winner.unpaid }}</span>{% endif %}
+                    </li>
+                {% endfor %}
+            </ul>
+        {% endif %}
+    </td>
+</tr>

@@ -33,11 +33,9 @@
     {% elif cloud.disabled %}
         {% <empty_state icon="message-circle" title={text.an_adv_words_disabled} description={cloud.disabled.description}> %}
         <button class="btn btn-primary btn-sm"
-                type="button"
-                data-writes="{{ cloud.disabled.writes }}"
-                data-body='{"wordStatsEnabled": true}'
-                data-says="{{ text.an_adv_words_enabled_toast }}"
-                data-tells-why>{{ text.an_adv_words_enable }}</button>
+                type="submit"
+                form="analytics-ask"
+                formaction="{{ cloud.disabled.enables }}">{{ text.an_adv_words_enable }}</button>
         {% </empty_state> %}
     {% elif cloud.backfill %}
         <div class="words__backfill">

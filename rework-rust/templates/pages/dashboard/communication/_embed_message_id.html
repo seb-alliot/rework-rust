@@ -1,0 +1,4 @@
+{# The message the bot changes instead of sending a new one: alone once one is sent.
+   `builder`: an `EmbedBuilderPage` of `pages/dashboard/communication/embed_builder/mod.rs`
+   or a `SentMessage` of its `writes.rs`. #}
+<input class="input" id="msgId" type="text" name="messageId" value="{{ builder.message_id }}" placeholder="{{ builder.text.embed_builder_msg_id_ph }}"{% if not builder.may_manage %} disabled{% endif %}>

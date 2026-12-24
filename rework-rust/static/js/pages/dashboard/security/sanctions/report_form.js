@@ -1,17 +1,17 @@
 // The report of a sanction, written in its dossier: the articles it names,
 // its proofs (links, files sent, transcripts, messages taken from Discord), and
-// what the bot asks before it keeps it, as the form of `Sanctions.svelte`.
+// what the bot asks before it keeps it, as the form of `Sanctions.svelte`. Sent by
+// htmx in the sanctions page, by `data-writes` in the other ones.
 import { notices } from 'kotbo/notices';
 import { send } from 'kotbo/send';
 import { markdownOf } from 'kotbo/markdown';
 
-const form = document.getElementById('sc-report-form');
 const isWeb = (link) => /^https?:\/\//i.test(link.trim());
 const plural = (element, key, count, values = {}) =>
   Object.entries({ count, ...values }).reduce((text, [name, value]) => text.replaceAll(`{${name}}`, value), element.dataset[`${key}${count > 1 ? 'Other' : 'One'}`] ?? '');
 const when = (instant) => new Date(instant).toLocaleString(document.documentElement.lang, { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
 
-if (form) {
+function run(form) {
   // ── The articles ──
   const rules = () => [...form.querySelectorAll('input[data-rule]')];
   const picked = () => rules().filter((rule) => rule.checked);
@@ -122,6 +122,13 @@ if (form) {
       event.preventDefault();
       event.stopImmediatePropagation();
     }
+    // Before htmx, which listens to the form too.
+  }, { capture: true });
+  form.addEventListener('htmx:configRequest', ({ target, detail }) => {
+    if (target !== form) return;
+    // As the browser reads it: the field has no time zone.
+    detail.parameters.incidentAt = new Date(form.elements.incidentAt.value).toISOString();
+    detail.parameters.evidenceLinks = links().map((input) => input.value.trim()).filter(isWeb).join('\n');
   });
   form.addEventListener('kotbo:write', ({ detail }) => {
     const [body] = detail.bodies;
@@ -169,7 +176,7 @@ if (form) {
       waiting = setTimeout(load, 300);
     });
     // Each opening starts again from the last ones.
-    document.addEventListener('click', ({ target }) => {
+    form.addEventListener('click', ({ target }) => {
       if (!target.closest(`[data-opens="${transcripts.closest('dialog').id}"]`)) return;
       search.value = '';
       load();
@@ -321,7 +328,7 @@ if (form) {
       part('errors').replaceChildren(...errors.map((error) => Object.assign(document.createElement('p'), { className: 'sc-error-box', textContent: error })));
       show('done');
     });
-    document.addEventListener('click', ({ target }) => {
+    form.addEventListener('click', ({ target }) => {
       if (!target.closest(`[data-opens="${discord.closest('dialog').id}"]`)) return;
       part('search').querySelector('input[type="number"]').value = 50;
       part('error').hidden = true;
@@ -329,3 +336,7 @@ if (form) {
     });
   }
 }
+
+const runThoseOf = (part) => part.querySelectorAll('#sc-report-form').forEach(run);
+runThoseOf(document);
+document.addEventListener('kotbo:added', ({ target }) => runThoseOf(target));

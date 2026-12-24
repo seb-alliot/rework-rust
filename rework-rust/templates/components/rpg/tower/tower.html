@@ -1,33 +1,33 @@
 {# The tower, a section at a time. `tower`: a `TowerTab` of
    `pages/dashboard/economy/rpg/tower/mod.rs`. #}
-{% component rpg_tower(tower, may_manage: bool, lang: string) %}
+{% component rpg_tower(tower, may_manage: bool, @csrf_token: string) %}
 {% set text = tower.text %}
 {% set header = tower.header %}
 {% set shown = tower.shown.content %}
 {% set kind = tower.shown.kind %}
+{% set saves = tower.saves %}
 <div class="stack" data-tower-place="{{ tower.place }}">
-    <header class="tower-header">
+    <header class="tower-header"
+            data-tower-head="{% if header.is_clan %}clan{% else %}solo{% endif %}">
         <div>
             <h2>
-                {% if header.emoji %}
-                    {{ <emoji_text segments={header.emoji} /> }}
-                {% else %}
-                    {{ <icon name={header.icon} size={22} /> }}
-                {% endif %}
-                {{ header.name }}
-                {% if header.switch.is_on %}
-                    {{ <badge label={header.state} tone="success" /> }}
-                {% else %}
-                    {{ <badge label={header.state} /> }}
-                {% endif %}
+                <span data-tower-emoji {% if not header.emoji %}hidden{% endif %}>{{ <emoji_text segments={header.emoji} /> }}</span>
+                <span data-tower-icon {% if header.emoji %}hidden{% endif %}>{{ <icon name={header.icon} size={22} /> }}</span>
+                <span data-tower-name="{{ header.usual_name }}">{{ header.name }}</span>
+                <span data-while-on {% if not header.is_on %}hidden{% endif %}>{{ <badge label={header.states[0]} tone="success" /> }}</span>
+                <span data-while-off {% if header.is_on %}hidden{% endif %}>{{ <badge label={header.states[1]} /> }}</span>
             </h2>
             <p>{{ header.description }}</p>
         </div>
-        {% if header.towers %}{{ <page_tabs label={text.eco_tower_mode_label} tabs={header.towers} /> }}{% endif %}
-        {{ <rpg_tower_switch change={header.switch} label={header.switch_label} may_change={may_manage} /> }}
+        {% if header.towers %}
+            <div hx-boost="true"
+                 data-clan-tabs
+                 {% if not header.has_clan_tower and not header.is_clan %}hidden{% endif %}>{{ <page_tabs label={text.eco_tower_mode_label} tabs={header.towers} /> }}</div>
+        {% endif %}
+        {{ <rpg_tower_switch is_clan={header.is_clan} is_on={header.is_on} saves={saves} label={header.switch_label} may_change={may_manage} text={text} /> }}
     </header>
     <div class="tower-layout">
-        <div class="tower-sections">
+        <div class="tower-sections" hx-boost="true">
             {% for group in tower.navigation %}
                 <nav aria-label="{{ group.label }}">
                     <b>{{ group.label }}</b>
@@ -46,13 +46,13 @@
             {% elif kind == "board" %}
                 {{ <rpg_tower_board board={shown} text={text} /> }}
             {% elif kind == "rules" %}
-                {{ <rpg_tower_rules rules={shown} emojis={tower.emojis} may_manage={may_manage} text={text} /> }}
+                {{ <rpg_tower_rules rules={shown} saves={saves} emojis={tower.emojis} may_manage={may_manage} text={text} /> }}
             {% elif kind == "upgrades" %}
-                {{ <rpg_tower_upgrades upgrades={shown} emojis={tower.emojis} may_manage={may_manage} text={text} /> }}
+                {{ <rpg_tower_upgrades upgrades={shown} saves={saves} emojis={tower.emojis} may_manage={may_manage} text={text} /> }}
             {% elif kind == "rewards" %}
                 {{ <rpg_tower_rewards rewards={shown} emojis={tower.emojis} may_manage={may_manage} text={text} /> }}
             {% elif kind == "merchant" %}
-                {{ <rpg_tower_merchant form={shown} may_manage={may_manage} text={text} /> }}
+                {{ <rpg_tower_merchant form={shown} saves={saves} may_manage={may_manage} text={text} /> }}
             {% elif kind == "map" %}
                 {{ <rpg_tower_map editor={shown} may_manage={may_manage} text={text} /> }}
             {% elif kind == "simulator" %}
@@ -64,13 +64,23 @@
                 {% elif kind == "clan_board" %}
                     {{ <rpg_clan_tower_board board={shown} text={text} /> }}
                 {% elif kind == "clan_rules" %}
-                    {{ <rpg_clan_tower_rules rules={shown} may_manage={may_manage} text={text} /> }}
+                    {{ <rpg_clan_tower_rules rules={shown} saves={saves} may_manage={may_manage} text={text} /> }}
                 {% else %}
-                    {{ <rpg_clan_tower_rewards rewards={shown} may_manage={may_manage} text={text} /> }}
+                    {{ <rpg_clan_tower_rewards rewards={shown} saves={saves} may_manage={may_manage} text={text} /> }}
                 {% endif %}
             {% endif %}
         </div>
     </div>
+    {% if may_manage %}
+        {# Sends what was changed in either tower, whatever section it is in: the page's
+           script adds it, and shows the bar. #}
+        <div class="save-bar tower-changes" role="status" hidden data-tower-changes="{{ tower.unsaved }}">
+            <p></p>
+            {% <sent_form name="tower_settings" address={saves} id="tower-draft" class=""> %}
+                <button class="btn btn-ghost" type="button" data-discards>{{ text.eco_btn_cancel }}</button>
+                {{ <button label={text.eco_btn_save} kind="submit" variant="primary" icon="check" /> }}
+            {% </sent_form> %}
+        </div>
+    {% endif %}
 </div>
-{% if tower.emojis %}{{ <emojis emojis={tower.emojis} lang={lang} /> }}{% endif %}
 {% endcomponent rpg_tower %}

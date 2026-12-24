@@ -3,7 +3,6 @@
 mod card;
 mod form;
 
-use runique::prelude::serde_json::{Value, json};
 use runique::prelude::*;
 
 use self::{card::Card, form::Form};
@@ -14,7 +13,7 @@ use super::{
 use crate::guild::economy::bestiary;
 use crate::pages::dashboard::shared::route_answers::read_answer;
 use crate::pages::dashboard::{
-    economy::difficulties::{Difficulties, Effect, Level, Scale, level},
+    economy::difficulties::{Difficulties, Effect, Level, Preview, Scale, level},
     shared::translated_texts::{number, text, text_with},
 };
 
@@ -24,6 +23,17 @@ const LEAST_WEIGHT: i64 = 45;
 const FULL_WEIGHT_AT: i64 = 20;
 
 const SHIPPED: &str = "GLOBAL";
+
+/// What a level picked for the creatures would change.
+pub const DIFFICULTY: Preview = Preview {
+    apply: "eco_bestiary_difficulty_confirm_apply",
+    explains: "eco_bestiary_difficulty_confirm_desc",
+    count: "eco_difficulty_confirm_count",
+    row: "eco_difficulty_preview_row",
+    protected: "eco_difficulty_protected_drops",
+    applied: "api_ok_apply_rpg_bestiary_difficulty",
+    untouched: None,
+};
 
 /// `/economy/monsters`, as the bot answers it.
 #[derive(Deserialize)]
@@ -176,6 +186,7 @@ impl Kind {
 pub struct BestiaryTab {
     /// Whether the clans take the points of the fights; `None` without clans.
     clan_bridge: Option<bool>,
+    saves_bridge: String,
     scales: Vec<ScaleOf>,
     scale_hint: String,
     filters: Vec<Filter>,
@@ -206,7 +217,7 @@ struct Filter {
 /// For `js/pages/dashboard/economy/rpg.js`.
 #[derive(Serialize)]
 struct Import {
-    writes: String,
+    address: String,
     question: String,
 }
 
@@ -227,12 +238,12 @@ impl BestiaryTab {
         } else {
             None
         };
-        let monsters_api = format!("{}/monsters", known.api);
         Some(Self {
             clan_bridge: known
                 .config
                 .clans_enabled
                 .then_some(known.config.clan_points_from_rpg),
+            saves_bridge: format!("{}/clan-bridge/save", known.home),
             scales: scales(&answer, known),
             scale_hint: format!(
                 "{} {}",
@@ -260,10 +271,10 @@ impl BestiaryTab {
                 .collect(),
             new_boss: format!("{address}&new=boss"),
             new_monster: format!("{address}&new=monster"),
-            exports: format!("{monsters_api}/export"),
+            exports: format!("{}/monsters/export", known.api),
             export_name: format!("bestiaire-{}.json", Utc::now().format("%Y-%m-%d")),
             import: Import {
-                writes: format!("POST {monsters_api}/import"),
+                address: format!("{}/monsters/import", known.home),
                 question: format!(
                     "{}\n\n{}",
                     text("eco_bestiary_import_confirm_title"),
@@ -307,12 +318,10 @@ fn scales(answer: &Answer, known: &Known) -> Vec<ScaleOf> {
         let label = text(label);
         let is_boss = scope == "boss";
         let scale = Scale {
-            writes: format!("POST {}/monsters/difficulty", known.api),
-            sent: json!({ "scope": scope }),
+            address: format!("{}/monsters/difficulty/{scope}", known.home),
             saved,
             advised: advised.as_deref(),
             advice: advice(advised.as_deref(), saved, fights, days),
-            texts: preview_texts(),
         };
         let difficulty = Difficulties::of(scale, |level| Effect {
             effect: text(level.description),
@@ -328,16 +337,6 @@ fn scales(answer: &Answer, known: &Known) -> Vec<ScaleOf> {
         ScaleOf { label, difficulty }
     })
     .collect()
-}
-
-fn preview_texts() -> Value {
-    json!({
-        "apply": text("eco_bestiary_difficulty_confirm_apply"),
-        "explains": text("eco_bestiary_difficulty_confirm_desc"),
-        "count": text("eco_difficulty_confirm_count"),
-        "row": text("eco_difficulty_preview_row"),
-        "protected": text("eco_difficulty_protected_drops"),
-    })
 }
 
 /// What the fights say of the level; the bot has no advice after too few.

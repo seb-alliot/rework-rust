@@ -1,7 +1,7 @@
 {# The forms of Google. `forms`: a `GoogleForms` of
-   `pages/dashboard/staff/recruitment/google_forms.rs`. `recruitment.js` shows a
-   key once it is made, and the script of a form. #}
-{% component recruitment_google_forms(forms, may_configure: bool, text) %}
+   `pages/dashboard/staff/recruitment/google_forms.rs`. `here`: the address of the page.
+   `recruitment.js` shows the script of a form. #}
+{% component recruitment_google_forms(forms, may_configure: bool, here: string, text) %}
 {% if forms.cards %}
     <div class="rc-forms">
         {% for card in forms.cards %}
@@ -60,23 +60,23 @@
                                 {{ <icon name="code" size={15} /> }}{{ text.recruit_script_btn }}
                             </button>
                             <button class="btn btn-ghost btn-sm btn-icon"
-                                    type="button"
-                                    data-writes="{{ card.new_key }}"
+                                    type="submit"
+                                    form="rc-keys"
+                                    formaction="{{ card.new_key }}"
                                     data-confirms-label="{{ text.recruit_confirm_regen_btn }}"
                                     data-confirms-tone="warning"
                                     data-confirms="{{ text.recruit_confirm_regen_title }}&#10;{{ text.recruit_confirm_regen_desc }}"
-                                    data-key-of="{{ card.id }}"
-                                    data-tells-why
                                     aria-label="{{ text.recruit_regen_tooltip }}"
                                     title="{{ text.recruit_regen_tooltip }}">
                                 {{ <icon name="refresh-cw" size={14} /> }}
                             </button>
                         {% endif %}
                         <button class="btn btn-ghost btn-sm btn-icon"
-                                type="button"
-                                data-writes="{{ card.delete }}"
+                                type="submit"
+                                form="rc-form-removal"
+                                formaction="{{ card.delete }}"
                                 data-confirms="{{ text.recruit_confirm_delete_form_title }}&#10;{{ text.recruit_confirm_delete_form_desc }}"
-                                data-tells-why
+                                data-confirms-tone="danger"
                                 aria-label="{{ text.recruit_delete_form_tooltip }}"
                                 title="{{ text.recruit_delete_form_tooltip }}">
                             {{ <icon name="trash" size={14} /> }}
@@ -86,6 +86,10 @@
             </article>
         {% endfor %}
     </div>
+    {% if may_configure %}
+        {{ <action_form id="rc-keys" address={here} only_htmx={true} disables="[form=rc-keys]" saved={text.recruit_key_regenerated} hidden={true} /> }}
+        {{ <action_form id="rc-form-removal" address={here} only_htmx={true} disables="[form=rc-form-removal]" saved={text.recruit_form_deleted} hidden={true} /> }}
+    {% endif %}
 {% else %}
     <section class="section-card section-card--flush">
         {% if may_configure %}
@@ -106,9 +110,9 @@
 {% endif %}
 {% endcomponent recruitment_google_forms %}
 {# The dialogs of the forms: a new one, the key just made, and the script to
-   paste in Google. `first_questions`: the questions a new form starts with, as
-   JSON. `script_of` and `save_step`: texts `recruitment.js` fills. #}
-{% component recruitment_form_dialogs(writes: string, first_questions: string, script_of: string, save_step: string, text) %}
+   paste in Google. `here`: the address of the page. `made`: a `MadeKey`, whose dialog
+   opens by itself; closed, the key is gone. `script_of` and `save_step`: texts `recruitment.js` fills. #}
+{% component recruitment_form_dialogs(here: string, made, address: string, script_of: string, save_step: string, text, @csrf_token: string) %}
 {% set footer -%}
     <button class="btn btn-ghost" type="button" data-closes>{{ text.common_cancel }}</button>
     <button class="btn btn-primary" type="submit" form="rc-new-form-form">{{ text.recruit_create_form_submit }}</button>
@@ -120,14 +124,14 @@
     close_label={text.common_close}
     footer={footer}
 > %}
-<form class="stack"
-      id="rc-new-form-form"
-      data-writes="POST {{ writes }}"
-      data-body='{"template": "google"}'
-      data-omits="description"
-      data-first-questions="{{ first_questions }}"
-      data-changes-parts
-      data-tells-why>
+<form class="stack" id="rc-new-form-form"
+          method="post"
+          action="{{ here }}/google-forms"
+          hx-post="{{ here }}/google-forms"
+          hx-disabled-elt="[form=rc-new-form-form]"
+          data-saved="{{ text.recruit_form_created }}">
+        <input type="hidden" name="runique_form" value="new_recruitment_form">
+        {% csrf %}
     {% <field id="rc-form-name" label={text.recruit_form_name_label} required={true}> %}
     <input class="input"
            id="rc-form-name"
@@ -175,21 +179,23 @@
     <pre class="rc-script__code" id="rc-script-code"></pre>
 </div>
 {% </modal> %}
-{% set footer -%}
-    <button class="btn btn-primary" type="button" data-closes>{{ text.recruit_key_ack_btn }}</button>
-{%- endset %}
-{% <modal id="rc-key" title={text.recruit_key_modal_title} description={text.recruit_key_modal_subtitle} close_label={text.common_close} footer={footer}> %}
-<div class="stack">
-    {{ <callout text={text.recruit_key_warning_desc} level="warning" title={text.recruit_key_warning_title} /> }}
-    <div class="rc-key">
-        <code id="rc-key-code"></code>
-        <button class="btn btn-secondary"
-                type="button"
-                data-copies="rc-key-code"
-                data-copied="{{ text.recruit_copied_btn }}">
-            {{ <icon name="copy" size={15} /> }}{{ text.recruit_copy_btn }}
-        </button>
+{% if made %}
+    {% set footer -%}
+        <button class="btn btn-primary" type="button" data-closes>{{ text.recruit_key_ack_btn }}</button>
+    {%- endset %}
+    {% <modal id="rc-key" title={text.recruit_key_modal_title} description={text.recruit_key_modal_subtitle} close_label={text.common_close} footer={footer} closes_to={address}> %}
+    <div class="stack">
+        {{ <callout text={text.recruit_key_warning_desc} level="warning" title={text.recruit_key_warning_title} /> }}
+        <div class="rc-key" data-key-of="{{ made.form }}">
+            <code id="rc-key-code">{{ made.key }}</code>
+            <button class="btn btn-secondary"
+                    type="button"
+                    data-copies="rc-key-code"
+                    data-copied="{{ text.recruit_copied_btn }}">
+                {{ <icon name="copy" size={15} /> }}{{ text.recruit_copy_btn }}
+            </button>
+        </div>
     </div>
-</div>
-{% </modal> %}
+    {% </modal> %}
+{% endif %}
 {% endcomponent recruitment_form_dialogs %}

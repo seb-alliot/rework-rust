@@ -2,12 +2,21 @@
 //! `PATCH /api/dashboard/guilds/{guild_id}/doing-lists/{list_id}/columns/{column_id}`:
 //! a step of a list (`guild::doing_lists::steps::add`,
 //! `guild::doing_lists::steps::change`).
-use runique::{prelude::*, translation::t};
+use runique::{
+    prelude::{
+        serde_json::{Value, json},
+        *,
+    },
+    translation::t,
+};
 
 use crate::{
     common::sent_values::cut,
     entities::doing_list_column,
-    formulaires::shared::{leave_labels_to_page, sent_in_camel_case},
+    formulaires::shared::{
+        leave_labels_to_page, sent_in_camel_case,
+        settings_parts::{ON, toggle, written},
+    },
 };
 
 const LONGEST_NAME: usize = 80;
@@ -16,17 +25,27 @@ const LONGEST_NAME: usize = 80;
 pub struct ListStep;
 
 impl ListStep {
-    /// `save` changes the step of the address, `{column_id}`, when there is one.
     pub const NAME: &'static str = "column";
+
+    /// What the route reads.
+    pub fn body(&self) -> Value {
+        json!({
+            "name": written(&self.form, "name"),
+            "wipLimit": written(&self.form, "wip_limit").parse::<i64>().ok(),
+            "isDone": written(&self.form, "is_done") == ON,
+        })
+    }
 }
 
 #[async_trait]
 impl RuniqueForm for ListStep {
     fn customize(form: &mut Forms) {
+        form.field(&TextField::plaintext("name"));
         if let Some(name) = form.field_mut("name") {
             name.set_required(true, Some(&t("api.list_step_name_missing")));
         }
         form.field_attr("name", "maxlength", &LONGEST_NAME.to_string());
+        toggle(form, "is_done");
         let why = t("api.list_step_wip_invalid");
         form.field(
             &NumericField::integer("wip_limit")

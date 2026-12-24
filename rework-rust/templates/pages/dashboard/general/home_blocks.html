@@ -1,3 +1,4 @@
-{# Some blocks of the home page, asked for by its script. `home`: a `BlocksPart` of
+{# Some blocks of the home page, asked for by its script, or one that was changed. `home`: a `BlocksPart` of
    `pages/dashboard/general/home/mod.rs`. #}
-{% for block in home.blocks %}{{ <home_block block={block} api={home.api} text={home.text} /> }}{% endfor %}
+{% for block in home.blocks %}{{ <home_block block={block} here={home.here} text={home.text} /> }}{% endfor %}
+{% if home.summary %}<p id="home-summary" hx-swap-oob="true">{{ home.summary }}</p>{{ <topbar_inbox inbox={shell.inbox} is_beside={true} /> }}{% endif %}

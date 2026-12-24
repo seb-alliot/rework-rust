@@ -1,4 +1,4 @@
-//! `/tag-automod/rules`: the tags a server blocks or allows, by the server
+//! The rules: the tags a server blocks or allows, by the server
 //! they come from or by their text.
 use runique::prelude::serde_json::{Map, Value, json};
 use runique::{
@@ -8,19 +8,18 @@ use runique::{
 };
 
 use super::{
-    Doing, SANCTION_MINUTES, action, discord_id, enter, note, one_of, settings::LONGEST_TAG,
-    tell_changed, whole_or_none,
+    SANCTION_MINUTES, action, discord_id, note, one_of, settings::LONGEST_TAG, tell_changed,
+    whole_or_none,
 };
 use crate::{
     cache::shared_with_bot::forget_server_at_once,
     common::{
         format::{iso_date, merged},
-        request::JsonBody,
         response::Failure,
         sent_values::{cut, is_truthy, length, text},
     },
     entities::tag_automod_rule::{ActiveModel, Column, Entity, Model},
-    guild::{access::Own, network::data_server},
+    guild::{access::InGuild, network::data_server},
     routes::bot_rust::tag_automod::check_pattern,
 };
 
@@ -42,11 +41,6 @@ const AFTER_A_WAVE: &str = "WAVE";
 
 /// The only place a server icon is accepted from.
 const DISCORD_IMAGES: &str = "https://cdn.discordapp.com/";
-
-#[derive(Deserialize)]
-pub struct RuleInPath {
-    id: String,
-}
 
 fn refused(why: &str) -> Failure {
     Failure::refused(StatusCode::BAD_REQUEST, why)
@@ -221,23 +215,22 @@ async fn found(db: &ADb, data_id: &str, id: &str) -> Result<Model, Failure> {
     rule.ok_or_else(not_found)
 }
 
-/// `POST /tag-automod/rules`.
+/// Adds the rule `sent`. Whoever calls it has checked the rights of the member, as
+/// for the other two.
 pub async fn add(
-    Extension(engine): Extension<AEngine>,
-    Own(member): Own,
-    JsonBody(body): JsonBody,
-) -> Result<Response, Failure> {
+    engine: &AEngine,
+    member: &InGuild,
+    sent: &Map<String, Value>,
+) -> Result<(), Failure> {
     let db = &engine.db;
-    enter(db, &member, Doing::Writing).await?;
     let data_id = data_server(db, &member.guild_id).await;
     let rules = Entity::find()
         .filter(Column::GuildId.eq(data_id.as_str()))
         .count(db)
         .await?;
 
-    let nothing = Map::new();
     let sent = Sent {
-        fields: body.as_object().unwrap_or(&nothing),
+        fields: sent,
         is_new: true,
     };
     let mut row = ActiveModel {
@@ -262,33 +255,25 @@ pub async fn add(
         "{} ({} {} → {})",
         rule.name, rule.effect, rule.target_type, rule.action
     );
-    note(
-        db,
-        &member,
-        "Nouvelle règle de l'automod des tags",
-        &details,
-    )
-    .await;
-    forget_server_at_once(&engine, &member.guild_id).await;
+    note(db, member, "Nouvelle règle de l'automod des tags", &details).await;
+    forget_server_at_once(engine, &member.guild_id).await;
     tell_changed(&member.guild_id);
-    Ok((StatusCode::CREATED, Json(json!({ "rule": shown(&rule) }))).into_response())
+    Ok(())
 }
 
-/// `PATCH /tag-automod/rules/{id}`.
+/// Changes what `sent` names of the rule `id`.
 pub async fn change(
-    Extension(engine): Extension<AEngine>,
-    Own(member): Own,
-    Path(RuleInPath { id }): Path<RuleInPath>,
-    JsonBody(body): JsonBody,
-) -> Result<Response, Failure> {
+    engine: &AEngine,
+    member: &InGuild,
+    id: &str,
+    sent: &Map<String, Value>,
+) -> Result<(), Failure> {
     let db = &engine.db;
-    enter(db, &member, Doing::Writing).await?;
     let data_id = data_server(db, &member.guild_id).await;
-    let rule = found(db, &data_id, &id).await?;
+    let rule = found(db, &data_id, id).await?;
 
-    let nothing = Map::new();
     let sent = Sent {
-        fields: body.as_object().unwrap_or(&nothing),
+        fields: sent,
         is_new: false,
     };
     // A block the bot set after a wave ends by itself; kept by hand, it stays.
@@ -306,39 +291,33 @@ pub async fn change(
 
     note(
         db,
-        &member,
+        member,
         "Règle de l'automod des tags modifiée",
         &rule.name,
     )
     .await;
-    forget_server_at_once(&engine, &member.guild_id).await;
+    forget_server_at_once(engine, &member.guild_id).await;
     tell_changed(&member.guild_id);
-    Ok(Json(json!({ "rule": shown(&rule) })).into_response())
+    Ok(())
 }
 
-/// `DELETE /tag-automod/rules/{id}`.
-pub async fn remove(
-    Extension(engine): Extension<AEngine>,
-    Own(member): Own,
-    Path(RuleInPath { id }): Path<RuleInPath>,
-) -> Result<Response, Failure> {
+pub async fn remove(engine: &AEngine, member: &InGuild, id: &str) -> Result<(), Failure> {
     let db = &engine.db;
-    enter(db, &member, Doing::Removing).await?;
     let data_id = data_server(db, &member.guild_id).await;
-    let rule = found(db, &data_id, &id).await?;
+    let rule = found(db, &data_id, id).await?;
 
     Entity::delete_by_id(id).exec(db).await?;
 
     note(
         db,
-        &member,
+        member,
         "Règle de l'automod des tags supprimée",
         &rule.name,
     )
     .await;
-    forget_server_at_once(&engine, &member.guild_id).await;
+    forget_server_at_once(engine, &member.guild_id).await;
     tell_changed(&member.guild_id);
-    Ok(Json(json!({ "ok": true })).into_response())
+    Ok(())
 }
 
 pub(super) fn shown(rule: &Model) -> Value {

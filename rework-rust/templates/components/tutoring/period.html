@@ -1,10 +1,12 @@
 {# One tutoring. `shown`: a `Shown` of `pages/dashboard/staff/tutoring/period.rs`.
-   `api`: the tutoring's address at the bot. #}
-{% component tutoring_period(shown, api: string, server: string, text) %}
+   What is noted on it redraws its card and the figures, not the texts being written in
+   the others: `hx-select-oob`. #}
+{% component tutoring_period(shown, text, @csrf_token: string) %}
 {% set head = shown.head %}
+{% set address = shown.address %}
 <div class="stack">
     {% <section_card> %}
-    <div class="tu-head">
+    <div class="tu-head" id="tu-head">
         {{ <tutoring_avatar card={head} large={true} /> }}
         <div class="tu-head__text">
             <p class="tu-head__line">
@@ -39,6 +41,7 @@
     {% </section_card> %}
     <div class="tu-layout">
         <div class="stack">
+            <div id="tu-objectives">
             {% <section_card> %}
             <div class="tu-step__head">
                 <h2>{{ text.tu_objectives_title }}</h2>
@@ -55,9 +58,16 @@
                                     {% if objective.description %}<small>{{ objective.description }}</small>{% endif %}
                                 </div>
                                 {% if shown.coaches %}
-                                    <form data-writes="PUT {{ api }}/objectives/{{ objective.id }}"
+                                    <form method="post"
+                                          action="{{ address }}/objectives/{{ objective.id }}"
+                                          hx-post="{{ address }}/objectives/{{ objective.id }}"
+                                          hx-target="#tu-objectives"
+                                          hx-select="#tu-objectives"
+                                          hx-select-oob="#tu-head{% if shown.coaches %},#tu-readiness{% endif %}"
                                           data-submits-on-change
-                                          data-tells-why>
+                                          data-asks-bot>
+                                        <input type="hidden" name="runique_form" value="objective_progress">
+                                        {% csrf %}
                                         {{ <segmented name="state" label={objective.title} options={shown.objective_states} value={objective.state} /> }}
                                     </form>
                                 {% else %}
@@ -74,7 +84,9 @@
                 </p>
             {% endfor %}
             {% </section_card> %}
+            </div>
             {% set missions = shown.missions %}
+            <div id="tu-missions" hx-target="this" hx-select="#tu-missions">
             {% <section_card> %}
             <div class="tu-step__head">
                 <h2>{{ text.tu_missions_title }}</h2>
@@ -102,10 +114,12 @@
                 {% endif %}
                 {% if shown.coaches %}
                     <form class="tu-inline"
-                          data-writes="POST {{ server }}/doing-lists/{{ list.id }}/items"
-                          data-then="PATCH {{ server }}/doing-lists/{{ list.id }}/items/{item.id}"
-                          data-then-body="{{ list.assignee_body }}"
-                          data-tells-why>
+                          method="post"
+                          action="{{ address }}/missions"
+                          hx-post="{{ address }}/missions"
+                          hx-disabled-elt="find button[type=submit]">
+                        <input type="hidden" name="runique_form" value="new_mission">
+                        {% csrf %}
                         <input class="input"
                                name="title"
                                maxlength="200"
@@ -120,21 +134,29 @@
                 <p class="tu-quiet">{{ text.tu_missions_none }}</p>
                 <p>
                     <button class="btn btn-secondary btn-sm"
-                            type="button"
-                            data-writes="POST {{ api }}/missions-board"
-                            data-tells-why>
+                            type="submit"
+                            form="tu-missions-list">
                         {{ <icon name="list-checks" size={15} /> }}{{ text.tu_missions_create }}
                     </button>
                 </p>
+                {{ <action_form id="tu-missions-list" address={address ~ "/missions-list"} hidden={true} /> }}
             {% else %}
                 <p class="tu-quiet">{{ text.tu_missions_none_apprentice }}</p>
             {% endif %}
             {% </section_card> %}
+            </div>
             {% set logbook = shown.logbook %}
+            <div id="tu-logbook" hx-target="this" hx-select="#tu-logbook">
             {% <section_card title={text.tu_logbook_title}> %}
             <p class="tu-quiet">{{ logbook.hint }}</p>
             {% if logbook.may_write %}
-                <form class="stack tu-log" data-writes="POST {{ api }}/logs" data-tells-why>
+                <form class="stack tu-log"
+                      method="post"
+                      action="{{ address }}/logs"
+                      hx-post="{{ address }}/logs"
+                      hx-disabled-elt="find button[type=submit]">
+                    <input type="hidden" name="runique_form" value="log">
+                    {% csrf %}
                     <textarea class="input"
                               name="content"
                               rows="3"
@@ -160,11 +182,12 @@
                 <p class="tu-quiet">{{ text.tu_logbook_empty }}</p>
             {% endif %}
             {% </section_card> %}
+            </div>
         </div>
         <aside class="stack">
             {% if shown.coaches %}
                 {% <section_card title={text.tu_decision_title}> %}
-                <ul class="tu-ready">
+                <ul class="tu-ready" id="tu-readiness">
                     {% for check in shown.readiness %}
                         <li class="is-{{ check.tone }}">
                             {{ <icon name={check.icon} size={16} /> }}<span>{{ check.label }}</span>
@@ -232,9 +255,13 @@
 {% if shown.coaches %}
     {% <modal id="tu-report" title={text.tu_report_new} close_label={text.common_close}> %}
     <form class="stack"
-          data-writes="POST {{ api }}/reports"
-          data-says="{{ text.tu_report_saved }}"
-          data-tells-why>
+          method="post"
+          action="{{ address }}/reports"
+          hx-post="{{ address }}/reports"
+          hx-disabled-elt="find button[type=submit]"
+          data-asks-bot>
+        <input type="hidden" name="runique_form" value="tutor_report">
+        {% csrf %}
         {{ <segmented name="type" label={text.tu_report_feeling} options={shown.report_kinds} value="POSITIVE" stretch={true} /> }}
         {% <field
             id="tu-report-content"
@@ -250,15 +277,14 @@
     {% </modal> %}
     {% <modal id="tu-decision" title={text.tu_decision_title} close_label={text.common_close}> %}
     <form class="stack"
-          data-writes="POST {{ api }}/decision"
-          data-omits="notes"
-          data-says-if="period.status=PASSED"
-          data-says="{{ text.tu_decision_passed_done }}"
-          data-warns-if="period.status=FAILED"
-          data-warning="{{ text.tu_decision_failed_done }}"
-          data-warning-tone="success"
-          data-tells-why
+          method="post"
+          action="{{ address }}/decision"
+          hx-post="{{ address }}/decision"
+          hx-disabled-elt="find button[type=submit]"
+          data-asks-bot
           data-decision>
+        <input type="hidden" name="runique_form" value="tutoring_decision">
+        {% csrf %}
         {{ <segmented name="status" label={text.tu_decision_title} options={shown.statuses} value="PASSED" stretch={true} /> }}
         <p class="tu-quiet" data-when="status" data-is="PASSED">{{ text.tu_decision_pass_desc }}</p>
         <p class="tu-quiet" data-when="status" data-is="FAILED" hidden>{{ text.tu_decision_fail_desc }}</p>
@@ -270,12 +296,7 @@
         <div class="form-buttons">
             <button class="btn btn-ghost" type="button" data-closes>{{ text.common_cancel }}</button>
             {% if shown.may_force %}
-                <button class="btn btn-ghost"
-                        type="button"
-                        data-writes="POST {{ api }}/decision"
-                        data-sends-form
-                        data-body='{"force": true}'
-                        data-tells-why>{{ text.tu_decision_force }}</button>
+                <button class="btn btn-ghost" type="submit" name="force" value="on">{{ text.tu_decision_force }}</button>
             {% endif %}
             {{ <button label={text.tu_decision_confirm} kind="submit" variant="primary" /> }}
         </div>
@@ -286,9 +307,12 @@
     {% set edit = shown.edit %}
     {% <modal id="tu-edit" title={text.tu_edit} close_label={text.common_close}> %}
     <form class="stack"
-          data-writes="PATCH {{ api }}"
-          data-nulls="mentorId hierarchyId targetGrade"
-          data-tells-why>
+          method="post"
+          action="{{ address }}/details"
+          hx-post="{{ address }}/details"
+          hx-disabled-elt="find button[type=submit]">
+        <input type="hidden" name="runique_form" value="period">
+        {% csrf %}
         {% <field id="tu-edit-mentor" label={text.tu_field_mentor}> %}
         <select class="input" id="tu-edit-mentor" name="mentorId">
             {% for each in edit.mentors %}
@@ -307,8 +331,7 @@
                max="365"
                step="1"
                value="{{ edit.duration }}"
-               required
-               data-number>
+               required>
         {% </field> %}
         <div class="form-buttons">
             <button class="btn btn-ghost" type="button" data-closes>{{ text.common_cancel }}</button>
@@ -317,4 +340,5 @@
     </form>
     {% </modal> %}
 {% endif %}
+{% if shown.menu %}{{ <action_form id="tu-changes" address={address ~ "/delete"} hidden={true} /> }}{% endif %}
 {% endcomponent tutoring_period %}

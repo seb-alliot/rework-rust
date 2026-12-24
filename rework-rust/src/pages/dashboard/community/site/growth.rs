@@ -2,11 +2,10 @@
 //! ranking sites where the members vote for the server and the best voters,
 //! the categories of the forum and its last messages to moderate.
 //!
-//! A vote site or a category is edited in a dialog that opens with the page:
+//! A vote site or a category is edited in a dialog that opens with its address:
 //! `?vote=new` or `?vote={id}`, `?forum=new` or `?forum={id}`.
 use chrono_tz::Tz;
 use runique::prelude::Serialize;
-use runique::prelude::serde_json::json;
 
 use super::saved::{CatalogRole, ForumAnswer, ForumCategory, ForumPost, VoteSite, VotesAnswer};
 use crate::common::format::without_accents;
@@ -110,7 +109,7 @@ struct VoteRow {
     webhook: Option<Webhook>,
     lacks_key: bool,
     edit_href: String,
-    /// The body that moves it up or down, if it can.
+    /// The ids in their order once it went up or down, if it can.
     up: Option<String>,
     down: Option<String>,
     delete_question: String,
@@ -135,8 +134,8 @@ struct VoterRow {
 #[derive(Serialize)]
 struct VoteForm {
     title: String,
-    /// What the form writes: `POST …/votes` or `PATCH …/votes/{id}`.
-    writes: String,
+    /// Where it is sent, after the address of the page.
+    path: String,
     is_new: bool,
     providers: Vec<Provider>,
     /// The provider the form starts on.
@@ -167,8 +166,6 @@ struct Forum {
     new_href: String,
     categories: Vec<CategoryRow>,
     posts: Vec<PostRow>,
-    /// `{imported}` is read in the answer.
-    imported: String,
     post_delete_question: String,
     form: Option<CategoryForm>,
 }
@@ -204,7 +201,7 @@ struct PostRow {
 #[derive(Serialize)]
 struct CategoryForm {
     title: String,
-    writes: String,
+    path: String,
     is_new: bool,
     name: String,
     description: String,
@@ -236,8 +233,6 @@ struct RoleChoice {
 /// What the address asks to edit: `new`, or the id of a vote site or of a
 /// category.
 pub struct Asked<'a> {
-    /// The site's API, which the forms write to.
-    pub api: &'a str,
     pub vote: Option<&'a str>,
     pub category: Option<&'a str>,
 }
@@ -294,7 +289,7 @@ fn provider(key: &str) -> Option<Provider> {
     )
 }
 
-/// The body that puts the ids in the order where `index` took the place of
+/// The ids in the order where `index` took the place of
 /// the one `delta` further.
 fn moved(ids: &[&str], index: usize, forward: bool) -> Option<String> {
     let other = if forward {
@@ -307,7 +302,7 @@ fn moved(ids: &[&str], index: usize, forward: bool) -> Option<String> {
     }
     let mut ordered = ids.to_vec();
     ordered.swap(index, other);
-    Some(json!({ "ids": ordered }).to_string())
+    Some(ordered.join(","))
 }
 
 fn votes(answer: Option<VotesAnswer>, asked: &Asked, here: &str) -> Votes {
@@ -320,10 +315,10 @@ fn votes(answer: Option<VotesAnswer>, asked: &Asked, here: &str) -> Votes {
         .collect();
     let form = asked.vote.and_then(|vote| {
         if vote == "new" {
-            return vote_form(None, asked.api);
+            return vote_form(None);
         }
         let edited = answer.vote_sites.iter().find(|site| site.id == vote)?;
-        vote_form(Some(edited), asked.api)
+        vote_form(Some(edited))
     });
     Votes {
         is_missing,
@@ -394,7 +389,7 @@ fn vote_row(site: &VoteSite, ids: &[&str], index: usize, here: &str) -> VoteRow 
 
 /// The form for `edited`, or for a new vote site, which starts on the first
 /// provider.
-fn vote_form(edited: Option<&VoteSite>, api: &str) -> Option<VoteForm> {
+fn vote_form(edited: Option<&VoteSite>) -> Option<VoteForm> {
     let first = provider(edited.map_or(PROVIDERS[0].0, |site| site.provider.as_str()))?;
     Some(VoteForm {
         title: text(if edited.is_some() {
@@ -402,9 +397,9 @@ fn vote_form(edited: Option<&VoteSite>, api: &str) -> Option<VoteForm> {
         } else {
             "ste_votes_add"
         }),
-        writes: match edited {
-            Some(site) => format!("PATCH {api}/votes/{}", urlencoding::encode(&site.id)),
-            None => format!("POST {api}/votes"),
+        path: match edited {
+            Some(site) => format!("/votes/{}/change", urlencoding::encode(&site.id)),
+            None => "/votes/add".to_string(),
         },
         is_new: edited.is_none(),
         providers: PROVIDERS
@@ -444,7 +439,7 @@ fn forum(
         if edited.is_none() && id != "new" {
             return None;
         }
-        Some(category_form(edited, &answer, roles, asked.api))
+        Some(category_form(edited, &answer, roles))
     });
     let channel_name = |id: Option<&String>| {
         let id = id.map(String::as_str).unwrap_or_default();
@@ -509,7 +504,6 @@ fn forum(
             .iter()
             .map(|post| post_row(post, site_url, zone))
             .collect(),
-        imported: text_with("ste_forum_imported", &[("count", "{imported}")]),
         post_delete_question: format!(
             "{}\n\n{}",
             text("ste_forum_post_delete_title"),
@@ -575,7 +569,6 @@ fn category_form(
     edited: Option<&ForumCategory>,
     answer: &ForumAnswer,
     roles: &[CatalogRole],
-    api: &str,
 ) -> CategoryForm {
     let no_permission = text("ste_forum_channel_no_perm");
     CategoryForm {
@@ -584,12 +577,12 @@ fn category_form(
         } else {
             "ste_forum_add"
         }),
-        writes: match edited {
+        path: match edited {
             Some(category) => format!(
-                "PATCH {api}/forum/categories/{}",
+                "/forum/categories/{}/change",
                 urlencoding::encode(&category.id)
             ),
-            None => format!("POST {api}/forum/categories"),
+            None => "/forum/categories/add".to_string(),
         },
         is_new: edited.is_none(),
         name: edited

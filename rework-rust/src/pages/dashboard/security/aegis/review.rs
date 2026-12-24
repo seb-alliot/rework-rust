@@ -71,6 +71,8 @@ pub struct Review {
     /// As `components/actions/filters.html` takes them.
     filters: Vec<Filter>,
     status: &'static str,
+    /// The pages of detections shown.
+    pages: u32,
     /// `None` when the bot doesn't answer.
     detections: Option<Vec<Shown>>,
     /// The address of one more page, when there is.
@@ -179,6 +181,7 @@ impl Review {
                 })
                 .collect(),
             status,
+            pages,
             detections: found.map(|found| {
                 found
                     .into_iter()

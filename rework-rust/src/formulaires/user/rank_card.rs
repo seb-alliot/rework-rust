@@ -23,6 +23,22 @@ pub struct RankCard;
 
 impl RankCard {
     pub const NAME: &'static str = "rank_card";
+
+    /// The card, as `user::rank_card::write` reads it.
+    pub fn sent(&self) -> Value {
+        let named = |name: &str| self.cleaned::<String>(name);
+        let listed = |name: &str| self.cleaned::<Value>(name).unwrap_or_default();
+        json!({
+            "backgroundId": named("background_id"),
+            "fontId": named("font_id"),
+            "emojis": listed("emojis"),
+            "frameId": named("frame_id"),
+            "patternId": named("pattern_id"),
+            "barStyleId": named("bar_style_id"),
+            "titleId": named("title_id"),
+            "badges": listed("badges"),
+        })
+    }
 }
 
 #[async_trait]

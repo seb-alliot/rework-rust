@@ -1,7 +1,8 @@
 {# The transcripts. `transcripts`: a `Transcripts` of
    `pages/dashboard/staff/tickets/transcripts.rs`. The search, the filter and
-   the reader are those of `transcripts.js`. #}
-{% component ticket_transcripts(transcripts, server: string, text) %}
+   the reader are those of `transcripts.js`. `here`: the page, whose `ticket-deeds`
+   sends what the buttons do. #}
+{% component ticket_transcripts(transcripts, here: string, text) %}
 <div class="stack" data-transcripts data-scope-min="3">
     <form class="tk-toolbar" method="get" role="search" data-transcript-search>
         <label class="tk-search">
@@ -35,7 +36,11 @@
             <option value="other" data-label="{{ text.tkr2_type_other }}">{{ text.tkr2_type_other }}</option>
         </select>
     </form>
-    <div id="ticket-transcripts" data-transcript-list>
+    <div id="ticket-transcripts"
+         data-transcript-list
+         hx-boost="true"
+         hx-target="#ticket-reader"
+         hx-select="#ticket-reader">
         {% if transcripts.is_content_search %}<p class="tk-hint">{{ text.tkr2_search_scope }}</p>{% endif %}
         <section class="tk-box">
             {% if transcripts.rows is none %}
@@ -77,9 +82,10 @@
                                     <a class="btn btn-secondary btn-sm" href="{{ row.opens }}">{{ text.e1_tickets_view_btn }}</a>
                                     {% if transcripts.deletes %}
                                         <button class="btn btn-danger btn-sm btn-icon"
-                                                type="button"
+                                                type="submit"
+                                                form="ticket-deeds"
+                                                formaction="{{ here }}/transcripts/{{ row.id }}/delete"
                                                 aria-label="{{ text.common_delete }}"
-                                                data-writes="DELETE {{ server }}/transcripts/{{ row.id }}"
                                                 data-confirms="{{ row.confirm }}">
                                             {{ <icon name="trash-2" size={14} /> }}
                                         </button>
@@ -112,6 +118,7 @@
                     <div class="tk-transcripts__more">
                         <a class="btn btn-secondary btn-sm"
                            href="{{ transcripts.more }}"
+                           hx-boost="false"
                            data-more>{{ text.tkr2_load_more }}</a>
                     </div>
                 {% endif %}
@@ -119,6 +126,7 @@
         </section>
     </div>
 </div>
+<div id="ticket-reader">
 {% if transcripts.reader %}
     {% set reader = transcripts.reader %}
     {% set footer -%}
@@ -138,10 +146,10 @@
             </div>
             {% if transcripts.deletes %}
                 <button class="btn btn-danger"
-                        type="button"
-                        data-writes="DELETE {{ server }}/transcripts/{{ reader.id }}"
-                        data-confirms="{{ reader.confirm }}"
-                        data-goes-to="{{ reader.closes_to }}">
+                        type="submit"
+                        form="ticket-deeds"
+                        formaction="{{ here }}/transcripts/{{ reader.id }}/delete"
+                        data-confirms="{{ reader.confirm }}">
                     {{ <icon name="trash-2" size={15} /> }}{{ text.common_delete }}
                 </button>
             {% endif %}
@@ -205,4 +213,5 @@
     </div>
     {% </modal> %}
 {% endif %}
+</div>
 {% endcomponent ticket_transcripts %}

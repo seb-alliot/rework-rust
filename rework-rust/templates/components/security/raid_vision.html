@@ -1,8 +1,9 @@
 {# Kotbo Vision: `Panel` of `pages/dashboard/security/anti_raid/vision.rs`. Its
-   lists and images are written at once; `anti_raid.js` sends the images
-   dropped, `upload_batch` at most. #}
-{% component raid_vision(panel, api: string, text, may_manage: bool, upload_batch: integer) %}
-{% set vision = api ~ "/vision" %}
+   lists and images are written at once: `raid-actions` sends the buttons to `page`,
+   and `anti_raid.js` the images dropped, `upload_batch` at most, to `upload`.
+   `cards_form`: a `CardSettings`. #}
+{% component raid_vision(panel, page: string, upload: string, text, may_manage: bool, upload_batch: integer, cards_form) %}
+{% set vision = page ~ "/vision" %}
 <div class="vision-stats">
     {% for stat in panel.stats %}
         <div>
@@ -38,22 +39,18 @@
                     </p>
                     <div class="vision-review__actions">
                         <button class="btn btn-danger btn-sm"
-                                type="button"
-                                data-writes="POST {{ vision }}/reviews/{{ review.id }}"
-                                data-body='{"decision": "confirm"}'
-                                data-says-if="sanction"
-                                data-says="{{ text.vis_image_banned_sanctioned }}"
-                                data-warns-if="!sanction"
-                                data-warning="{{ text.vis_image_banned }}"
-                                data-warning-tone="success"
-                                data-tells-why
+                                type="submit"
+                                form="raid-actions"
+                                formaction="{{ vision }}/reviews/{{ review.id }}"
+                                name="decision"
+                                value="confirm"
                                 {% if not may_manage %}disabled{% endif %}>{{ text.vis_confirm }}</button>
                         <button class="btn btn-secondary btn-sm"
-                                type="button"
-                                data-writes="POST {{ vision }}/reviews/{{ review.id }}"
-                                data-body='{"decision": "dismiss"}'
-                                data-says="{{ text.vis_image_dismissed }}"
-                                data-tells-why
+                                type="submit"
+                                form="raid-actions"
+                                formaction="{{ vision }}/reviews/{{ review.id }}"
+                                name="decision"
+                                value="dismiss"
                                 {% if not may_manage %}disabled{% endif %}>{{ text.vis_dismiss }}</button>
                     </div>
                 </div>
@@ -67,45 +64,68 @@
 {% <section_card title={text.vis_stat_lists} description={text.vis_lists_desc} icon="image-off"> %}
 <div class="vision-lists">
     <a class="vision-list vision-list--link{% if panel.catalog.is_open %} is-open{% endif %}"
-       href="{{ panel.catalog.href }}">
+       href="{{ panel.catalog.href }}"
+       hx-boost="true"
+       hx-target="#raid-vision"
+       hx-select="#raid-vision"
+       hx-swap="outerHTML show:none">
         <span><b>{{ text.vis_server_catalog }}</b><small>{{ text.vis_server_catalog_desc }}</small></span>
         <span class="vision-list__count">{{ panel.catalog.count }}</span>
     </a>
     {% for list in panel.lists %}
         <div class="vision-list{% if list.is_open %} is-open{% endif %}">
             <div class="vision-list__head">
-                <a class="vision-list__name" href="{{ list.href }}"><b>{{ list.name }}</b><small>{{ list.details }}</small></a>
+                <a class="vision-list__name"
+                   href="{{ list.href }}"
+                   hx-boost="true"
+                   hx-target="#raid-vision"
+                   hx-select="#raid-vision"
+                   hx-swap="outerHTML show:none"><b>{{ list.name }}</b><small>{{ list.details }}</small></a>
                 <form class="vision-list__tools"
-                      data-writes="PATCH {{ vision }}/lists/{{ list.id }}"
+                      method="post"
+                      action="{{ vision }}/lists/{{ list.id }}/switch"
+                      hx-post="{{ vision }}/lists/{{ list.id }}/switch"
+                      hx-target="#raid-vision"
+                      hx-select="#raid-vision"
+                      hx-swap="outerHTML show:none"
                       data-submits-on-change
-                      data-tells-why>
+                      data-asks-bot>
+                    {% form.cards_form.runique_form %}{% form.cards_form.csrf_token %}
+                    <input type="hidden" name="list" value="{% if panel.opened %}{{ panel.opened.id }}{% endif %}">
                     {{ <toggle name="enabled" label={text.vis_enable_list} checked={list.enabled} disabled={not may_manage} /> }}
                     <button class="btn btn-ghost btn-sm"
-                            type="button"
-                            data-writes="DELETE {{ vision }}/lists/{{ list.id }}"
+                            type="submit"
+                            form="raid-actions"
+                            formaction="{{ vision }}/lists/{{ list.id }}/remove"
                             data-confirms="{{ list.delete_confirm }}"
-                            data-says="{{ text.vis_list_deleted }}"
-                            data-tells-why
+                            data-confirms-tone="danger"
                             {% if not may_manage %}disabled{% endif %}>
                         {{ <icon name="trash-2" size={15} /> }}{{ text.common_delete }}
                     </button>
                 </form>
             </div>
             {% if list.is_open %}
-                <form data-writes="PATCH {{ vision }}/lists/{{ list.id }}"
+                <form method="post"
+                      action="{{ vision }}/lists/{{ list.id }}/settings"
+                      hx-post="{{ vision }}/lists/{{ list.id }}/settings"
+                      hx-target="#raid-vision"
+                      hx-select="#raid-vision"
+                      hx-swap="outerHTML show:none"
                       data-submits-on-change
-                      data-tells-why>
+                      data-asks-bot>
+                    {% form.cards_form.runique_form %}{% form.cards_form.csrf_token %}
+                    <input type="hidden" name="list" value="{{ list.id }}">
                     <fieldset class="sc-fields sc-fields--3 vision-list__settings"
                               {% if not may_manage %}disabled{% endif %}>
                         {% <field id="list-channel" label={text.arx_vision_review_channel}> %}
-                        <select class="input" id="list-channel" name="reviewChannelId" data-or-null>
+                        <select class="input" id="list-channel" name="reviewChannelId">
                             {% for option in list.channels %}
                                 <option value="{{ option.value }}"{% if option.picked %} selected{% endif %}>{{ option.label }}</option>
                             {% endfor %}
                         </select>
                         {% </field> %}
                         {% <field id="list-sanction" label={text.arx_vision_sanction}> %}
-                        <select class="input" id="list-sanction" name="sanction" data-or-null>
+                        <select class="input" id="list-sanction" name="sanction">
                             {% for option in list.sanctions %}
                                 <option value="{{ option.value }}"{% if option.picked %} selected{% endif %}>{{ option.label }}</option>
                             {% endfor %}
@@ -116,7 +136,7 @@
                                   data-is="TIMEOUT BAN JAIL"
                                   {% if not list.shows_duration %}hidden disabled{% endif %}>
                             {% <field id="list-duration" label={text.arx_vision_duration}> %}
-                            <select class="input" id="list-duration" name="durationMin" data-number>
+                            <select class="input" id="list-duration" name="durationMin">
                                 {% for option in list.durations %}
                                     <option value="{{ option.value }}"
                                             {% if option.picked %}selected{% endif %}
@@ -132,10 +152,15 @@
         </div>
     {% endfor %}
     <form class="vision-create"
-          data-writes="POST {{ vision }}/lists"
-          data-says="{{ panel.created }}"
-          data-goes-to="?list={list.id}"
-          data-tells-why>
+          method="post"
+          action="{{ vision }}/lists"
+          hx-post="{{ vision }}/lists"
+          hx-target="#raid-vision"
+          hx-select="#raid-vision"
+          hx-swap="outerHTML show:none"
+          data-asks-bot>
+        {% form.cards_form.runique_form %}{% form.cards_form.csrf_token %}
+        <input type="hidden" name="list" value="{% if panel.opened %}{{ panel.opened.id }}{% endif %}">
         <input class="input"
                name="name"
                maxlength="60"
@@ -155,7 +180,7 @@
     {% <section_card title={opened.title} description={text.vis_images_desc} icon="image"> %}
     <div class="stack">
         <label class="vision-drop"
-               data-vision-drop="{{ vision }}/images"
+               data-vision-drop="{{ upload }}"
                data-list="{{ opened.list_id }}"
                data-batch="{{ upload_batch }}"
                data-uploading="{{ text.vis_uploading }}"
@@ -183,17 +208,18 @@
                             <p class="raid-item__small">{{ image.origin }}</p>
                             <div class="vision-image__actions">
                                 <button class="btn btn-ghost btn-sm"
-                                        type="button"
-                                        data-writes="PATCH {{ vision }}/images/{{ image.id }}"
-                                        data-body="{{ image.flip }}"
-                                        data-tells-why
+                                        type="submit"
+                                        form="raid-actions"
+                                        formaction="{{ vision }}/images/{{ image.id }}/status"
+                                        name="status"
+                                        value="{{ image.flip }}"
                                         {% if not may_manage %}disabled{% endif %}>{{ image.flip_label }}</button>
                                 <button class="btn btn-ghost btn-sm btn-icon"
-                                        type="button"
-                                        data-writes="DELETE {{ vision }}/images/{{ image.id }}"
+                                        type="submit"
+                                        form="raid-actions"
+                                        formaction="{{ vision }}/images/{{ image.id }}/remove"
                                         aria-label="{{ text.vis_delete_image }}"
                                         title="{{ text.vis_delete_image }}"
-                                        data-tells-why
                                         {% if not may_manage %}disabled{% endif %}>
                                     {{ <icon name="trash-2" size={15} /> }}
                                 </button>

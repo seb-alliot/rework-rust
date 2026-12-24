@@ -1,0 +1,91 @@
+{# `planning`: a `PlanningPage` of `pages/dashboard/staff/planning/mod.rs`. Alone when
+   htmx asks: what is written draws `#plan` again, and what is open over it. #}
+<div id="planning"
+     hx-target="#plan"
+     hx-select="#plan"
+     hx-select-oob="#plan-over"
+     hx-swap="outerHTML show:none">
+    {% set text = planning.text %}
+    {% set content = planning.content %}
+    {{ <page_header title={text.planning_page_title} description={text.planning_page_desc} /> }}
+    {% if planning.is_off %}
+        {{ <module_off title={text.mp_module_off_title} action={text.nav_modules} modules={planning.modules} /> }}
+    {% elif not content %}
+        {% <section_card flush={true}> %}{% <empty_state
+            title={text.planning_load_error}
+            icon="calendar"
+        > %}{{ <button
+            label={text.planning_retry}
+            href={planning.here}
+            size="sm"
+            icon="refresh-cw"
+        /> }}{% </empty_state> %}{% </section_card> %}
+    {% else %}
+        {% set said = {"cancel": text.common_cancel, "back": text.planning_zone_back, "delete": text.planning_zone_delete, "drop": text.planning_zone_drop, "past": text.planning_err_meeting_in_past, "clash": text.pln_b_clash, "armed": text.pln_m_armed} %}
+        <div class="plan"
+             id="plan"
+             data-zone="{{ planning.zone }}"
+             data-texts="{{ said | json_encode }}">
+            {{ <plan_toolbar toolbar={content.toolbar} here={planning.here} text={text} /> }}
+            {{ <plan_display display={content.display} text={text} /> }}
+            {% if content.invite %}{{ <plan_invite invite={content.invite} text={text} /> }}{% endif %}
+            {% if content.found %}<p class="plan-found" role="status">{{ content.found }}</p>{% endif %}
+            {{ <plan_strip days={content.strip} label={text.pln_m_week_days} /> }}
+            <button class="btn btn-secondary btn-sm plan-inbox"
+                    type="button"
+                    popovertarget="plan-side">
+                {{ <icon
+                    name="inbox"
+                    size={14}
+                /> }}{{ text.pln_m_inbox | replace(from="{todo}", to=content.side.todos | length | str) | replace(from="{asks}", to=content.side.requests | length | str) }}
+            </button>
+            <p class="plan-armed" role="status" data-plan-armed hidden>
+                <span></span>
+                <button class="btn btn-secondary btn-sm" type="button" data-disarms>{{ text.common_cancel }}</button>
+            </p>
+            <div class="plan__body">
+                <div class="plan__view">
+                    {% if content.week %}
+                        {{ <plan_week week={content.week} text={text} is_day={content.is_day} /> }}
+                    {% elif content.team %}
+                        {{ <plan_team team={content.team} text={text} /> }}
+                    {% elif content.list %}
+                        {{ <plan_list list={content.list} text={text} /> }}
+                    {% else %}
+                        {{ <plan_month month={content.month} /> }}
+                    {% endif %}
+                </div>
+                {{ <plan_side side={content.side} text={text} /> }}
+            </div>
+        </div>
+        <div class="plan-bubble"
+             id="plan-bubble"
+             popover
+             role="dialog"
+             aria-label="{{ text.planning_page_title }}"></div>
+        <div id="plan-bubble-dialogs"></div>
+        {% if content.poster %}{{ <plan_poster poster={content.poster} zone={planning.zone} text={text} /> }}{% endif %}
+        <div id="plan-over">
+            {% if content.new %}
+                {{ <plan_new new={content.new} api={planning.api} text={text} /> }}
+            {% elif content.edited %}
+                {{ <plan_edited edited={content.edited} lang={lang} text={text} /> }}
+            {% elif content.open %}
+                {{ <plan_details open={content.open} here={planning.here} text={text} /> }}
+            {% elif content.calls %}
+                {{ <plan_calls calls={content.calls} here={planning.here} text={text} /> }}
+            {% elif content.share %}
+                {{ <plan_share share={content.share} here={planning.here} text={text} /> }}
+            {% endif %}
+        </div>
+        {{ <action_form id="plan-deeds" address={planning.writes} only_htmx={true} asks_bot={true} disables="[form=plan-deeds]" hidden={true} /> }}
+        {# Sent by `drag.js`, which copies it for each move. #}
+        <form id="plan-moves" hx-post="{{ planning.writes }}" data-asks-bot hidden>
+            <input type="hidden" name="runique_form" value="move">
+            {% csrf %}
+            <input type="hidden" name="start">
+            <input type="hidden" name="end">
+            <input type="hidden" name="assigneeId">
+        </form>
+    {% endif %}
+</div>

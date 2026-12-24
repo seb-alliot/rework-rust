@@ -1,0 +1,110 @@
+{# `window`: a `Window` of `pages/dashboard/communication/social_networks/mod.rs`, put by
+   htmx in the `asked_dialog` of the page: a follow, new or not. #}
+{% set text = window.text %}
+{% set form = window.form %}
+{% set footer -%}
+    <button class="btn btn-ghost btn-md" type="button" data-closes>{{ text.common_cancel }}</button>
+    <button class="btn btn-primary btn-md" type="submit" form="follow-form">{{ form.save }}</button>
+{%- endset %}
+{% <modal id="follow-dialog" title={form.title} close_label={text.common_close} size="lg" footer={footer}> %}
+<form class="stack"
+      id="follow-form"
+      method="post"
+      action="{{ form.address }}"
+      hx-post="{{ form.address }}"
+      hx-target="#social-networks"
+      hx-swap="outerHTML show:none"
+      hx-disabled-elt="#follow-dialog button[type=submit]"
+      data-saved="{{ form.saved }}"
+      data-closes-saved
+      data-asks-bot>
+    <input type="hidden" name="runique_form" value="follow">
+    {% csrf %}
+    {% if form.is_new %}
+        {% if form.kinds %}
+            <div class="field">
+                <p class="field__label" aria-hidden="true">{{ text.social_hf_kind_label }}</p>
+                <div>
+                    {{ <segmented name="kind" label={text.social_hf_kind_label} options={form.kinds} value={form.kind} /> }}
+                </div>
+            </div>
+        {% endif %}
+        {% <field id="follow" label={form.key_label} hint={form.key_hint}> %}
+        <input class="input"
+               id="follow"
+               name="{{ form.key }}"
+               placeholder="{{ form.key_example }}"
+               {% if form.kinds %}data-example="{{ form.key_example }}" data-example-author="{{ text.social_hf_target_ph_author }}"{% endif %}
+               {% if form.key_hint %}aria-describedby="follow-help"{% endif %}>
+        {% </field> %}
+    {% else %}
+        <input type="hidden" name="{{ form.key }}" value="{{ form.key_value }}">
+        {% if form.kinds %}<input type="hidden" name="kind" value="{{ form.kind }}">{% endif %}
+    {% endif %}
+    <div class="field-pair">
+        {% <field
+            id="channel"
+            label={text.social_channel_alerts_label}
+        > %}{{ <searchable_select
+            id="channel"
+            name="discordChannelId"
+            options={form.channels}
+            value={form.channel_id}
+            placeholder={text.social_default_channel_ph}
+            show_id={false}
+        /> }}{% </field> %}
+        {% <field
+            id="mention"
+            label={text.social_mention_label}
+        > %}{{ <searchable_select
+            id="mention"
+            name="mention"
+            options={form.mentions}
+            value={form.mention}
+            placeholder={text.social_mention_ph}
+            show_id={false}
+        /> }}{% </field> %}
+        {% if form.branch is defined and form.branch is not none %}
+            {% <field id="branch" label={text.social_gh_branch_label}> %}
+            <input class="input"
+                   id="branch"
+                   name="branch"
+                   value="{{ form.branch }}"
+                   placeholder="{{ text.social_gh_branch_ph }}">
+            {% </field> %}
+        {% endif %}
+    </div>
+    <div class="stack">
+        <h3 class="follow-messages__title">{{ form.messages_title }}</h3>
+        {% if form.has_switches %}
+            <div class="follow-news">
+                {% for message in form.messages %}
+                    <div>
+                        {% <settings_row label={message.label}> %}{{ <toggle
+                            name={message.switch.name}
+                            label={message.label}
+                            checked={message.switch.is_on}
+                        /> }}{% </settings_row> %}
+                        <input class="input"
+                               name="{{ message.name }}"
+                               value="{{ message.value }}"
+                               placeholder="{{ message.example }}"
+                               aria-label="{{ message.example }}">
+                    </div>
+                {% endfor %}
+            </div>
+        {% else %}
+            {% for message in form.messages %}
+                {% <field id={message.name} label={message.label}> %}
+                <input class="input"
+                       id="{{ message.name }}"
+                       name="{{ message.name }}"
+                       value="{{ message.value }}"
+                       placeholder="{{ message.example }}">
+                {% </field> %}
+            {% endfor %}
+        {% endif %}
+        <p class="field__hint">{{ form.messages_hint }}</p>
+    </div>
+</form>
+{% </modal> %}

@@ -1,0 +1,88 @@
+{# How the logs look on Discord, and where each family goes: a choice is saved as it is
+   made. `settings`: `address`, which takes it and answers with this component; `is_unread`,
+   when they couldn't be; `format` and `formats`, `{value, label}`; `preview`, the messages
+   of `log_discord_preview` in this format; `copies_files`; `hours`, as a text, and
+   `hours_choices`, `{value, label}`; `families_help`, `lg_category_channels_desc` filled, or
+   `lg_category_channels_desc_none`; `families`, a list of `{name, label, channel_label,
+   channel}`, `channel_label` being `lgs_family_channel_for` filled; `channels`, the groups
+   of `channel_select`; `default_channel`, its name, or none. `token`: what `set token`
+   captured of the csrf tag. #}
+{% component log_display_settings(settings, text, token = "") %}
+<div id="log-display-settings">
+    {% <section_card title={text.lg_display_title} icon="settings" flush={true}> %}
+    {% if settings.is_unread %}
+        <div class="logs-settings__part">{{ <callout text={text.lg_display_load_failed} level="warning" /> }}</div>
+    {% else %}
+        <form class="logs-settings"
+              method="post"
+              action="{{ settings.address }}"
+              hx-post="{{ settings.address }}"
+              hx-target="#log-display-settings"
+              hx-swap="outerHTML show:none"
+              hx-sync="this:queue last"
+              data-submits-on-change>
+            {{ token }}
+            {% <settings_row label={text.lg_format_label} description={text.lg_format_desc}> %}{{ <segmented name="format" label={text.lg_format_label} options={settings.formats} value={settings.format} /> }}{% </settings_row> %}
+            <div class="logs-settings__part" aria-live="polite">{{ <log_discord_preview messages={settings.preview} text={text} /> }}</div>
+            {% <settings_row label={text.lg_attachment_copy_label} description={text.lg_attachment_copy_desc}> %}{{ <toggle name="attachmentCopy" label={text.lg_attachment_copy_label} checked={settings.copies_files} /> }}{% </settings_row> %}
+            {% <settings_row label={text.lg_message_cache_label} description={text.lg_message_cache_desc}> %}{{ <segmented name="messageCacheHours" label={text.lg_message_cache_label} options={settings.hours_choices} value={settings.hours} /> }}{% </settings_row> %}
+            <div class="logs-settings__part">
+                <h3>{{ text.lg_category_channels_title }}</h3>
+                <p>{{ settings.families_help }}</p>
+            </div>
+            {% for family in settings.families %}
+                {% <settings_row label={family.label}> %}{{ <channel_select
+                    id={"log-family-" ~ family.name}
+                    name={"channel_" ~ family.name}
+                    label={family.channel_label}
+                    groups={settings.channels}
+                    text={text}
+                    value={family.channel or ""}
+                    empty_label={text.lgs_family_default}
+                    empty_hint={settings.default_channel or ""}
+                    placeholder={text.lgs_family_default}
+                /> }}{% </settings_row> %}
+            {% endfor %}
+        </form>
+    {% endif %}
+    {% </section_card> %}
+</div>
+{% endcomponent log_display_settings %}
+{# A log as the bot writes it. `messages`: one `ShownMessage`, what the bot writes for the
+   log given, or for the example of the `lgs_prev_…` texts, in the format chosen. #}
+{% component log_discord_preview(messages, text) %}
+<div class="logs-preview" role="img" aria-label="{{ text.lgs_prev_aria }}">{{ <discord_conversation messages={messages} text={text} /> }}</div>
+{% endcomponent log_discord_preview %}
+{# What is kept of the changes of the server. `capture`: `address`, which takes it and
+   answers with this component; `error`, `audit_error` or what the bot answered,
+   when it couldn't be read; `is_on`; `kinds`, a list of `{name, label, is_on}` (`captureMessages`…); `days`;
+   `channels` and `ignored_channels`; `roles` and `ignored_roles`, sent as `ignoredUserIds`. #}
+{% component audit_capture_settings(capture, text, token = "") %}
+<div id="audit-capture-settings">
+    {% if capture.error %}
+        <div class="logs-settings__part">{{ <callout text={capture.error} level="danger" /> }}</div>
+    {% else %}
+        <form class="logs-settings"
+              method="post"
+              action="{{ capture.address }}"
+              hx-post="{{ capture.address }}"
+              hx-target="#audit-capture-settings"
+              hx-swap="outerHTML show:none"
+              hx-disabled-elt="find button[type=submit]"
+              data-guards
+              data-saved="{{ text.audit_saved }}">
+            {{ token }}
+            {% <settings_row label={text.audit_config_enabled}> %}{{ <toggle name="enabled" label={text.audit_config_enabled} checked={capture.is_on} /> }}{% </settings_row> %}
+            {% for kind in capture.kinds %}
+                {% <settings_row label={kind.label}> %}{{ <toggle name={kind.name} label={kind.label} checked={kind.is_on} /> }}{% </settings_row> %}
+            {% endfor %}
+            <div class="logs-settings__fields">
+                {% <field id="audit-retention" label={text.audit_retention_days} hint={text.audit_retention_help}> %}<input class="input" id="audit-retention" type="number" name="retentionDays" min="0" max="3650" value="{{ capture.days }}" aria-describedby="audit-retention-help" required>{% </field> %}
+                {% <field id="audit-ignored-channels" label={text.audit_ignored_channels}> %}{{ <multi_select id="audit-ignored-channels" name="ignoredChannelIds" options={capture.channels} values={capture.ignored_channels} /> }}{% </field> %}
+                {% <field id="audit-ignored-roles" label={text.audit_ignored_users} hint={text.audit_ignored_help}> %}{{ <multi_select id="audit-ignored-roles" name="ignoredUserIds" options={capture.roles} values={capture.ignored_roles} described_by="audit-ignored-roles-help" /> }}{% </field> %}
+            </div>
+            <div class="logs-settings__save"><button class="btn btn-primary btn-md" type="submit">{{ <icon name="check" size={15} /> }}{{ text.audit_save }}</button></div>
+        </form>
+    {% endif %}
+</div>
+{% endcomponent audit_capture_settings %}

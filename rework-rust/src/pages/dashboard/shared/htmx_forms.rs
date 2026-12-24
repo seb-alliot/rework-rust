@@ -1,6 +1,9 @@
 //! The forms htmx sends: what the pages answer them. Their other half is
 //! `static/js/shared/swapped_forms.js`.
-use runique::prelude::*;
+use runique::{error, http::request::Request as Page, prelude::*};
+
+use super::translated_texts::text;
+use crate::{common::response::Failure, formulaires::shared::ActionForm};
 
 /// Whether htmx asks: it takes the form alone, where the browser takes a page.
 pub fn is_from_htmx(headers: &HeaderMap) -> bool {
@@ -14,6 +17,185 @@ pub fn saved(mut fragment: Response) -> Response {
         .headers_mut()
         .insert("hx-trigger", HeaderValue::from_static("kotbo:saved"));
     fragment
+}
+
+/// `fragment`, with something to say that the page couldn't hold beforehand.
+pub fn saying(fragment: Response, said: &str) -> Response {
+    says(fragment, said, "success")
+}
+
+/// The same for what was saved, but didn't go through as asked.
+pub fn saying_failed(fragment: Response, said: &str) -> Response {
+    says(fragment, said, "error")
+}
+
+/// The same for what is neither done nor refused.
+pub fn saying_for_information(fragment: Response, said: &str) -> Response {
+    says(fragment, said, "info")
+}
+
+/// The same for what went through in part.
+pub fn saying_partly(fragment: Response, said: &str) -> Response {
+    says(fragment, said, "warning")
+}
+
+/// `fragment`, with `said` written on the page, where its `[data-feedback]` is, and up
+/// to three `notifications` beside it: `static/components/feedback/page_feedback.js`.
+pub fn telling_in_page(mut fragment: Response, said: &str, notifications: &[String]) -> Response {
+    let mut told = serde_json::json!({ "kotbo:feedback": { "text": said, "tone": "success" } });
+    if let Some(text) = notifications.first() {
+        told["kotbo:says"] = serde_json::json!({ "text": text, "tone": "success" });
+    }
+    if let Some(header) = in_header(&told.to_string()) {
+        fragment.headers_mut().insert("hx-trigger", header);
+    }
+    // One header holds one event of a name: the next ones follow the swap.
+    let later = ["hx-trigger-after-swap", "hx-trigger-after-settle"];
+    let others = later.into_iter().zip(notifications.iter().skip(1));
+    others.fold(fragment, |fragment, (when, text)| {
+        says_in(when, fragment, text, "success")
+    })
+}
+
+/// The same for what was saved, but didn't go through as asked.
+pub fn telling_failure_in_page(mut fragment: Response, said: &str) -> Response {
+    let told = serde_json::json!({ "kotbo:feedback": { "text": said, "tone": "error" } });
+    if let Some(header) = in_header(&told.to_string()) {
+        fragment.headers_mut().insert("hx-trigger", header);
+    }
+    fragment
+}
+
+/// `fragment`, which already says something, with this for information beside it: the
+/// header of the first can't hold both.
+pub fn saying_also_for_information(fragment: Response, said: &str) -> Response {
+    says_in("hx-trigger-after-swap", fragment, said, "info")
+}
+
+/// The same for what went through in part.
+pub fn saying_also_partly(fragment: Response, said: &str) -> Response {
+    says_in("hx-trigger-after-swap", fragment, said, "warning")
+}
+
+/// `fragment`, with what to say if anything, and `event` for a script of the page, which
+/// reads `detail`.
+pub fn telling_script(
+    mut fragment: Response,
+    said: Option<&str>,
+    event: &str,
+    detail: &serde_json::Value,
+) -> Response {
+    let mut told = serde_json::json!({ event: detail });
+    if let Some(text) = said {
+        told["kotbo:says"] = serde_json::json!({ "text": text, "tone": "success" });
+    }
+    if let Some(header) = in_header(&told.to_string()) {
+        fragment.headers_mut().insert("hx-trigger", header);
+    }
+    fragment
+}
+
+fn says(fragment: Response, said: &str, tone: &str) -> Response {
+    says_in("hx-trigger", fragment, said, tone)
+}
+
+fn says_in(when: &'static str, mut fragment: Response, said: &str, tone: &str) -> Response {
+    let said = serde_json::json!({ "kotbo:says": { "text": said, "tone": tone } }).to_string();
+    if let Some(header) = in_header(&said) {
+        fragment.headers_mut().insert(when, header);
+    }
+    fragment
+}
+
+/// `json` as a header, which holds no accent: JSON has another way to write them.
+fn in_header(json: &str) -> Option<HeaderValue> {
+    let mut header = String::with_capacity(json.len());
+    for letter in json.encode_utf16() {
+        match u8::try_from(letter) {
+            Ok(letter) if letter.is_ascii() => header.push(char::from(letter)),
+            _ => header.push_str(&format!("\\u{letter:04x}")),
+        }
+    }
+    HeaderValue::from_str(&header).ok()
+}
+
+/// Nothing is changed yet: the button `picked` of the form that was sent has a
+/// question to ask first, whose end is `details`. `kotbo:asks` tells its script.
+pub fn asking(picked: &str, details: &str, confirms: &str) -> Response {
+    let asked = serde_json::json!({
+        "kotbo:asks": { "picked": picked, "details": details, "confirms": confirms },
+    });
+    let mut response = StatusCode::NO_CONTENT.into_response();
+    if let Some(header) = in_header(&asked.to_string()) {
+        response.headers_mut().insert("hx-trigger", header);
+    }
+    response
+}
+
+/// `fragment`, which shows the page as it is at `address`: the browser says so
+/// too, instead of the address that opened what is now written.
+pub fn moved_to(mut fragment: Response, address: &str) -> Response {
+    if let Ok(address) = HeaderValue::from_str(address) {
+        fragment.headers_mut().insert("hx-replace-url", address);
+    }
+    fragment
+}
+
+/// Opens the page at `address`, of the dashboard or not.
+pub fn leaving_for(request: &Page, address: &str) -> Response {
+    if !is_from_htmx(&request.headers) {
+        return Redirect::to(address).into_response();
+    }
+    let mut response = StatusCode::NO_CONTENT.into_response();
+    if let Ok(address) = HeaderValue::from_str(address) {
+        response.headers_mut().insert("hx-redirect", address);
+    }
+    response
+}
+
+/// What a button of a page answers when it is refused: the page stays as it is,
+/// and says why. Sent without htmx, it is opened again at `back`.
+pub async fn refused(request: &Page, failure: Failure, back: &str) -> Response {
+    let why = match &failure {
+        Failure::Refused(_, said) => said.get("error").and_then(|why| why.as_str()),
+        _ => None,
+    };
+    match why {
+        Some(why) if !is_from_htmx(&request.headers) => {
+            error!(request.notices => why);
+            Redirect::to(back).into_response()
+        }
+        _ => failure.into_response(),
+    }
+}
+
+/// Refuses what a button sent otherwise than with the form of its page: the
+/// component `action_form`, whose token Runique checks.
+pub async fn check_action(request: &Page) -> Result<(), Failure> {
+    let form = request.form::<ActionForm>(ActionForm::NAME);
+    match ValidationForm::try_form(form, request).await {
+        Ok(_) => Ok(()),
+        Err(_) => Err(without_token()),
+    }
+}
+
+/// The same for a form with fields that isn't a Runique one, or for a button that
+/// sends the form of something else. A Runique form checks its token by itself.
+pub fn check_token(request: &Page) -> Result<(), Failure> {
+    if request.prisme.csrf_valid {
+        return Ok(());
+    }
+    Err(without_token())
+}
+
+fn without_token() -> Failure {
+    Failure::refused(StatusCode::FORBIDDEN, &text("save_failed"))
+}
+
+/// Why `form` is refused, for a button: nothing shows the errors of its fields.
+pub fn why_refused(form: &Forms) -> Failure {
+    let why = form.errors().into_values().next().unwrap_or_default();
+    Failure::refused(StatusCode::BAD_REQUEST, &why)
 }
 
 /// Tells `forms` that the row its `save` changes is the one of the server

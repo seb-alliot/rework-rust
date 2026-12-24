@@ -3,12 +3,13 @@
 use runique::prelude::*;
 
 use super::saved::{PanelText, Resource};
-use crate::pages::dashboard::shared::{form_choices::Choice, translated_texts::text};
+use crate::{
+    formulaires::wellbeing::MOST_RESOURCES,
+    pages::dashboard::shared::{form_choices::Choice, translated_texts::text},
+};
 
-/// The most resources the bot keeps.
-const MOST_RESOURCES: usize = 10;
 /// The languages a resource may be for.
-const LANGUAGES: [&str; 6] = ["fr", "en", "de", "es", "it", "pt"];
+pub const LANGUAGES: [&str; 6] = ["fr", "en", "de", "es", "it", "pt"];
 /// The longest text the bot posts.
 const LONGEST_PANEL_TEXT: usize = 1500;
 
@@ -16,8 +17,6 @@ const LONGEST_PANEL_TEXT: usize = 1500;
 #[derive(Serialize)]
 pub struct Help {
     resources: Vec<Resource>,
-    /// The card of a resource to write.
-    blank: Resource,
     languages: [&'static str; 6],
     most: usize,
 }
@@ -26,7 +25,6 @@ impl Help {
     pub fn of(resources: Vec<Resource>) -> Self {
         Self {
             resources,
-            blank: Resource::default(),
             languages: LANGUAGES,
             most: MOST_RESOURCES,
         }

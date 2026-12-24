@@ -7,6 +7,7 @@ use super::{
     saved::{GameItem, Kind, Mode, Outcomes},
     steps::{self, Slider},
 };
+use crate::formulaires::drops::item_field;
 use crate::pages::dashboard::{
     configuration::modules::name_of,
     layout::page_frame::Overview,
@@ -115,7 +116,7 @@ struct ModeCard {
 /// The field a way to claim has of its own.
 #[derive(Serialize)]
 struct Extra {
-    /// As the bot names it.
+    /// As the bot names it: the script reads it.
     field: &'static str,
     label: String,
     hint: String,
@@ -132,7 +133,7 @@ struct Pool {
     picked: Vec<Picked>,
     is_searched: bool,
     total: i64,
-    weight_range: Range,
+    least_weight: i64,
     /// What the shares must add up to.
     weight_total: i64,
     most: usize,
@@ -149,18 +150,23 @@ struct Rarity {
 struct Chip {
     id: String,
     name: String,
-    /// As Discord writes it: the script shows it beside its share.
+    /// As Discord writes it: the script shows it in the preview.
     emoji: String,
     drawn: Vec<Piece>,
     is_picked: bool,
 }
 
+/// As `drop_share` of `components/drops/kind_form.html` takes it.
 #[derive(Serialize)]
-struct Picked {
+pub struct Picked {
+    /// The names of its two fields.
+    id_field: String,
+    weight_field: String,
     id: String,
     name: String,
     emoji: String,
     weight: i64,
+    weight_range: Range,
     /// What a screen reader says of its field.
     weight_label: String,
 }
@@ -340,29 +346,39 @@ impl Pool {
             }
         }
 
-        let picked = saved.items.iter().map(|chance| {
+        let picked = saved.items.iter().enumerate().map(|(at, chance)| {
             let item = catalogue.iter().find(|item| item.id == chance.item_id);
-            let name = item.map_or_else(|| text("drop_item_unknown"), |item| item.name.clone());
-            Picked {
-                id: chance.item_id.clone(),
-                emoji: item.map(|item| item.emoji.clone()).unwrap_or_default(),
-                weight: chance.weight,
-                weight_label: text_with("drop_item_weight_label", &[("item", &name)]),
-                name,
-            }
+            Picked::of(at, &chance.item_id, item, chance.weight)
         });
         Self {
             groups: groups.into_iter().map(|(_, group)| group).collect(),
             picked: picked.collect(),
             is_searched: catalogue.len() > rules::ITEM_SEARCH_FROM,
             total: saved.items.iter().map(|chance| chance.weight).sum(),
-            weight_range: rules::ITEM_WEIGHT,
+            least_weight: rules::ITEM_WEIGHT.min,
             weight_total: rules::ITEM_WEIGHT_TOTAL,
             most: rules::ITEM_POOL_MOST,
             full: text_with(
                 "drop_item_pool_full",
                 &[("max", &rules::ITEM_POOL_MOST.to_string())],
             ),
+        }
+    }
+}
+
+impl Picked {
+    /// The line `at`. `item`: `None` for one the catalogue no longer has.
+    pub fn of(at: usize, id: &str, item: Option<&GameItem>, weight: i64) -> Self {
+        let name = item.map_or_else(|| text("drop_item_unknown"), |item| item.name.clone());
+        Self {
+            id_field: item_field(at, "id"),
+            weight_field: item_field(at, "weight"),
+            id: id.to_owned(),
+            emoji: item.map(|item| item.emoji.clone()).unwrap_or_default(),
+            weight,
+            weight_range: rules::ITEM_WEIGHT,
+            weight_label: text_with("drop_item_weight_label", &[("item", &name)]),
+            name,
         }
     }
 }

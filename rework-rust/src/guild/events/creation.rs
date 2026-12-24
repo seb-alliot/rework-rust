@@ -20,7 +20,7 @@ use crate::{
     discord::channels,
     entities::{
         custom_form as form,
-        event::{ActiveModel, EventType},
+        event::{ActiveModel, EventType, Model},
     },
     guild::{access::InGuild, features::sections::Sections, network::data_server},
     routes::bot_rust::live_updates::{self, tell_pages},
@@ -69,12 +69,36 @@ pub async fn create(
     if is_announced && is_sent("createDiscordEvent") && is_sent("startTime") {
         return Ok(forward_to_bot(request).await);
     }
-    let event = row.insert(db).await.map_err(refused_by_rule)?;
-
-    forget_server_at_once(&engine, guild_id).await;
-    tell_pages(guild_id, live_updates::EVENTS);
+    let event = add(&engine, guild_id, row).await?;
     let answer = json!({ "event": whole_row(&event) });
     Ok((StatusCode::CREATED, Json(answer)).into_response())
+}
+
+/// Creates a draft of this kind, with its usual settings, and gives its
+/// identifier.
+pub async fn add_draft(
+    engine: &AEngine,
+    member: &InGuild,
+    kind: EventType,
+    title: &str,
+) -> Result<String, Failure> {
+    let (db, guild_id) = (&engine.db, member.guild_id.as_str());
+    Sections::of(db, member, EVENTS).await?;
+    let sent = json!({ "title": title, "description": "" });
+    let row = ActiveModel {
+        id: Set(short_id()),
+        guild_id: Set(data_server(db, guild_id).await),
+        kind: Set(kind.clone()),
+        ..described(&sent, &kind)?
+    };
+    Ok(add(engine, guild_id, row).await?.id)
+}
+
+async fn add(engine: &AEngine, guild_id: &str, row: ActiveModel) -> Result<Model, Failure> {
+    let event = row.insert(&engine.db).await.map_err(refused_by_rule)?;
+    forget_server_at_once(engine, guild_id).await;
+    tell_pages(guild_id, live_updates::EVENTS);
+    Ok(event)
 }
 
 /// Refuses a channel of another server.

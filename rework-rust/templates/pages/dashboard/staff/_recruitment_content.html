@@ -1,0 +1,83 @@
+{# `recruitment`: a `RecruitmentPage` of `pages/dashboard/staff/recruitment/mod.rs`. Alone
+   when htmx asks: what is written draws it again. #}
+<div id="recruitment" data-page-part hx-target="this" hx-swap="outerHTML show:none">
+    {% set text = recruitment.text %}
+    {% set board = recruitment.board %}
+    {% set forms = recruitment.google_forms %}
+    {% <page_header title={text.recruit_page_title} description={text.recruit_page_desc}> %}
+    {{ <page_tabs label={text.nav_recruitment} tabs={recruitment.tabs} /> }}
+    <a class="btn btn-secondary" href="">{{ <icon name="refresh-cw" size={15} /> }}{{ text.recruit_refresh }}</a>
+    {% if recruitment.shows_forms and forms and recruitment.may_configure and not recruitment.is_off %}
+        {{ <button label={text.recruit_new_google_form} variant="primary" icon="plus" opens="rc-new-form" /> }}
+    {% endif %}
+    {% if recruitment.settings and not recruitment.is_off %}
+        <button class="btn btn-secondary btn-icon"
+                type="button"
+                data-opens="rc-config"
+                aria-haspopup="dialog"
+                aria-label="{{ text.recruit_module_settings_tooltip }}"
+                title="{{ text.recruit_module_settings_tooltip }}">
+            {{ <icon name="settings" size={15} /> }}
+        </button>
+    {% endif %}
+    {% </page_header> %}
+    {% if recruitment.is_off %}
+        {{ <module_off title={text.mp_module_off_title} action={text.nav_modules} modules={recruitment.modules} /> }}
+    {% elif recruitment.shows_forms %}
+        {% if forms %}
+            <div id="rc-forms" data-live-part>
+                {{ <recruitment_google_forms forms={forms} may_configure={recruitment.may_configure} here={recruitment.here} text={text} /> }}
+            </div>
+            {% if recruitment.may_configure %}
+                {{ <recruitment_form_dialogs
+                    here={recruitment.here}
+                    made={recruitment.key}
+                    address={recruitment.here ~ "?tab=google-forms"}
+                    script_of={recruitment.script_of}
+                    save_step={recruitment.save_step}
+                    text={text}
+                /> }}
+            {% endif %}
+        {% else %}
+            {% <callout
+                text=""
+                level="danger"
+                title={text.recruit_err_load_forms}
+            > %}<a class="btn btn-secondary btn-sm" href="">{{ <icon
+                name="refresh-cw"
+                size={15}
+            /> }}{{ text.recruit_refresh }}</a>{% </callout> %}
+        {% endif %}
+    {% elif not board %}
+        {% <callout
+            text=""
+            level="danger"
+            title={text.recruit_err_load_applications}
+        > %}<a class="btn btn-secondary btn-sm" href="">{{ <icon
+            name="refresh-cw"
+            size={15}
+        /> }}{{ text.recruit_refresh }}</a>{% </callout> %}
+    {% elif board.is_empty %}
+        <section class="section-card section-card--flush">
+            {% if recruitment.may_configure %}
+                {% <empty_state
+                    title={text.recruit_empty_title}
+                    description={text.recruit_empty_desc}
+                    icon="user-x"
+                > %}{{ <button
+                    label={text.recruit_empty_action}
+                    href={recruitment.forms_page}
+                    variant="primary"
+                /> }}{% </empty_state> %}
+            {% else %}
+                {{ <empty_state title={text.recruit_empty_title} description={text.recruit_empty_desc} icon="user-x" /> }}
+            {% endif %}
+        </section>
+    {% else %}
+        {{ <recruitment_board board={board} text={text} /> }}
+        {{ <action_form id="rc-deeds" address={recruitment.here} only_htmx={true} asks_bot={true} disables="[form=rc-deeds]" hidden={true} /> }}
+    {% endif %}
+    {% if recruitment.settings and not recruitment.is_off %}
+        {{ <recruitment_settings settings={recruitment.settings} here={recruitment.here} text={text} /> }}
+    {% endif %}
+</div>

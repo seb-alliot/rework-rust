@@ -9,7 +9,6 @@
        aria-label="{{ text.cfr_search_ph }}">
 <div class="responses"
      id="responses"
-     data-live-part
      data-count-text="{{ text.cfr_results }}">
     <div class="responses__table table-scroll">
         <table class="table">
@@ -30,11 +29,18 @@
         {{ <empty_state title={text.cfr_no_match} icon="inbox" /> }}
     </div>
     <footer>
-        {% if list.more %}
-            <a class="btn btn-secondary btn-sm"
-               href="{{ list.more.href }}"
-               data-more>{{ <icon name="chevron-down" size={15} /> }}{{ list.more.label }}</a>
-        {% endif %}
+        {# Adds the next ones to those shown, and takes the place of this link. #}
+        <span id="responses-more">
+            {% if list.more %}
+                <a class="btn btn-secondary btn-sm"
+                   href="{{ list.more.href }}"
+                   hx-get="{{ list.more.href }}"
+                   hx-target="#responses [data-items]"
+                   hx-swap="beforeend"
+                   hx-select="#responses [data-items] > tr"
+                   hx-select-oob="#responses-more">{{ <icon name="chevron-down" size={15} /> }}{{ list.more.label }}</a>
+            {% endif %}
+        </span>
         <p id="responses-count" role="status">{{ list.count }}</p>
     </footer>
 </div>

@@ -114,29 +114,25 @@
 {% endcomponent plan_layer %}
 {# A meeting of today left without an answer: `planning.js` shows it unless the
    member asked to be told later. #}
-{% component plan_invite(invite, api: string, text) %}
+{% component plan_invite(invite, text, @csrf_token: string) %}
 <section class="plan-invite"
          data-plan-invite="{{ invite.id }}"
          data-starts="{{ invite.starts_at }}"
-         data-reminders="{{ api }}/reminders"
-         data-reminder="{{ invite.reminder }}"
          data-later-text="{{ text.planning_undo_remind }}"
          hidden>
     <a class="plan-invite__what" href="{{ invite.href }}"><b>{{ invite.title }}</b><span>{{ invite.when }}</span></a>
     <button class="btn btn-primary btn-sm"
-            type="button"
-            data-undo="{{ text.planning_undo_present | replace(from='{title}', to=invite.title) }}"
-            data-writes="{{ invite.answer.writes }}"
-            data-body='{"status": "PRESENT"}'
-            data-tells-why>
+            type="submit"
+            form="plan-deeds"
+            formaction="{{ invite.answer.sends }}/PRESENT"
+            data-undo="{{ text.planning_undo_present | replace(from='{title}', to=invite.title) }}">
         {{ <icon name="check" size={14} /> }}{{ text.planning_rsvp_present }}
     </button>
     <button class="btn btn-secondary btn-sm"
-            type="button"
-            data-undo="{{ text.planning_undo_absent | replace(from='{title}', to=invite.title) }}"
-            data-writes="{{ invite.answer.writes }}"
-            data-body='{"status": "ABSENT"}'
-            data-tells-why>{{ text.planning_rsvp_absent }}</button>
+            type="submit"
+            form="plan-deeds"
+            formaction="{{ invite.answer.sends }}/ABSENT"
+            data-undo="{{ text.planning_undo_absent | replace(from='{title}', to=invite.title) }}">{{ text.planning_rsvp_absent }}</button>
     <button class="btn btn-ghost btn-sm btn-icon"
             type="button"
             popovertarget="plan-later"
@@ -153,5 +149,12 @@
         <button class="menu__item" type="button" data-later="180">{{ text.pln_c_remind_3h }}</button>
         <button class="menu__item" type="button" data-later="before">{{ text.pln_c_remind_before }}</button>
     </nav>
+    <form id="plan-reminds" hx-post="{{ invite.reminds }}" hidden>
+        <input type="hidden" name="runique_form" value="reminder">
+        {% csrf %}
+        <input type="hidden" name="message" value="{{ invite.title }}">
+        <input type="hidden" name="meetingId" value="{{ invite.id }}">
+        <input type="hidden" name="targetTime">
+    </form>
 </section>
 {% endcomponent plan_invite %}

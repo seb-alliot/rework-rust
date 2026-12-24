@@ -15,6 +15,8 @@ export async function send(method, url, body) {
     // a large body.
     keepalive: new Blob([content]).size < LARGEST_KEPT,
   });
+  // Said by the banner of the dashboard: `bot_state.js`.
+  if (response.headers.has('X-Kotbo-Bot')) document.dispatchEvent(new Event('kotbo:bot-silent'));
   const answer = await response.json().catch(() => null);
   if (!response.ok) {
     throw Object.assign(new Error(`${method} ${url}: ${response.status}`), { reason: answer?.error, explained: answer?.message, code: answer?.code, params: answer?.params ?? (answer?.detail === undefined ? undefined : { detail: answer.detail }) });

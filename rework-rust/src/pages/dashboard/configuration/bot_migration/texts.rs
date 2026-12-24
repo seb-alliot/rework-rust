@@ -1,6 +1,5 @@
 //! The texts the templates read.
 pub const TEXTS: &[&str] = &[
-    "common_read_failed",
     "common_refresh",
     "mig_apply",
     "mig_apply_count",
@@ -14,23 +13,19 @@ pub const TEXTS: &[&str] = &[
     "mig_import_desc",
     "mig_import_title",
     "mig_info_only",
-    "mig_invalid_json",
     "mig_manual_desc",
     "mig_manual_title",
-    "mig_match_failed",
-    "mig_matched",
     "mig_no_bots",
-    "mig_no_server_ids",
     "mig_nothing_action",
     "mig_nothing_desc",
     "mig_nothing_title",
     "mig_retry",
-    "mig_save_assign",
-    "mig_target_for",
     "mig_title",
     "mig_unavailable",
     "mig_unavailable_desc",
-    "mig_unused",
     "obx_rcv_server",
     "obx_rcv_user",
 ];
+
+/// Those of what an export holds.
+pub const FOUND_TEXTS: &[&str] = &["mig_save_assign", "mig_unused"];

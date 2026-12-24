@@ -1,0 +1,36 @@
+{# What `nickname_moderation.html` shows under its tabs: each write brings back all
+   of it, and htmx takes the parts it names there. `nicknames`: a `NicknamesPage`
+   of `pages/dashboard/security/nickname_moderation/mod.rs`. #}
+{% set text = nicknames.text %}
+{% set content = nicknames.content %}
+{% set may_manage = nicknames.may_manage %}
+{% set settings = nicknames.here ~ "/settings" %}
+<div class="stack" id="nickname-parts" data-page-part>
+{% if may_manage %}
+    {# Of the buttons of the parts: `form` in each. #}
+    {{ <action_form id="nickname-settings" address={settings ~ "/switch" ~ nicknames.from} target="#nickname-checks" select="#nickname-checks" select_oob="#nickname-words" swap="outerHTML show:none" asks_bot={true} hidden={true} /> }}
+    {{ <action_form id="nickname-resume" address={settings ~ "/resume" ~ nicknames.from} target="#nickname-checks" select="#nickname-checks" swap="outerHTML show:none" asks_bot={true} hidden={true} /> }}
+    {{ <action_form id="nickname-disallow" address={settings ~ "/disallow" ~ nicknames.from} target="#allowed-nicknames" select="#allowed-nicknames" swap="outerHTML show:none" asks_bot={true} hidden={true} /> }}
+    {{ <action_form id="nickname-check" address={settings ~ "/check" ~ nicknames.from} target="#exempt-members" select="#exempt-members" swap="outerHTML show:none" asks_bot={true} hidden={true} /> }}
+    <form id="nickname-word-switch"
+          hidden
+          method="post"
+          action="{{ nicknames.here }}"
+          hx-post="{{ nicknames.here }}"
+          hx-target="#nickname-words"
+          hx-select="#nickname-words"
+          hx-swap="outerHTML show:none">{% form.word_switch.runique_form %}{% form.word_switch.csrf_token %}</form>
+{% endif %}
+<div class="stack"
+     id="nickname-checks"
+     data-live-part="nickname_moderation_updated"
+     data-page-part>
+    {{ <nickname_checks content={content} may_manage={may_manage} text={text} /> }}
+</div>
+<div id="nickname-words"
+     data-live-part="nickname_moderation_updated banned_words_updated"
+     data-page-part>
+    {{ <nickname_words list={content.words} here={nicknames.here} may_manage={may_manage} text={text} new_word={new_word} /> }}
+</div>
+{{ <nickname_exceptions content={content} settings={settings} from={nicknames.from} may_manage={may_manage} text={text} new_nickname={new_nickname} new_member={new_member} /> }}
+</div>

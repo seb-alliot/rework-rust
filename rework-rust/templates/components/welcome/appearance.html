@@ -1,0 +1,83 @@
+{# How the message of welcome looks: its layout, the background of the card, the texts it
+   is drawn from, the mention of the member and its buttons. A dialog inside the form of
+   the page, which keeps the saving: that form names `welcomeExtraMessages` in its
+   `data-lists`, and `welcomeButtons` is a list of `data-item`. `repeated_rows.js` and
+   `dependent_fields.js` do the rest. `look`: `layout`, `background`, `color`,
+   `pings_member`, `deletes_on_leave`, `texts` and `buttons`, a list of
+   `{emoji, label, url}`. A text is numbered from the second one. #}
+{% component welcome_appearance(look, id: string, text, may_manage: bool = true) %}
+{% set layouts = [{"value": "TEXT", "label": text.wa_layout_text}, {"value": "EMBED", "label": text.wa_layout_embed}, {"value": "V2", "label": text.wa_layout_v2}] %}
+{% set backgrounds = [{"value": "KOTBO", "label": text.wa_bg_kotbo}, {"value": "LIGHT", "label": text.wa_bg_light}, {"value": "DARK", "label": text.wa_bg_dark}, {"value": "CUSTOM", "label": text.wa_bg_custom}] %}
+{% <modal id={id} title={text.wa_title} description={text.wa_subtitle} close_label={text.common_close} size="lg"> %}
+<div class="welcome-look">
+    <div class="field">
+        <span class="field__label">{{ text.wa_layout_label }}</span>
+        {{ <segmented name="welcomeLayout" label={text.wa_layout_label} options={layouts} value={look.layout} disabled={not may_manage} /> }}
+        <p class="field__hint">{{ text.wa_layout_hint }}</p>
+    </div>
+    <div class="field">
+        <span class="field__label">{{ text.wa_bg_label }}</span>
+        <div class="welcome-look__background">
+            {{ <segmented name="welcomeCardBackground" label={text.wa_bg_label} options={backgrounds} value={look.background} disabled={not may_manage} /> }}
+            <fieldset class="settings-form"
+                      data-when="welcomeCardBackground"
+                      data-is="CUSTOM"
+                      {% if look.background != "CUSTOM" %}hidden disabled{% endif %}>
+                <input class="color-input"
+                       type="color"
+                       name="welcomeCardColor"
+                       value="{{ look.color or "#5865f2" }}"
+                       aria-label="{{ text.wa_bg_custom }}"
+                       {% if not may_manage %}disabled{% endif %}>
+            </fieldset>
+        </div>
+        <p class="field__hint">{{ text.wa_bg_hint }}</p>
+    </div>
+    {% <settings_row label={text.wa_ping_label} description={text.wa_ping_hint}> %}
+    {{ <toggle name="welcomePingMember" label={text.wa_ping_label} checked={look.pings_member} disabled={not may_manage} /> }}
+    {% </settings_row> %}
+    {% <settings_row label={text.wa_delete_on_leave} description={text.wa_delete_on_leave_hint}> %}
+    {{ <toggle name="welcomeDeleteOnLeave" label={text.wa_delete_on_leave} checked={look.deletes_on_leave} disabled={not may_manage} /> }}
+    {% </settings_row> %}
+    <fieldset class="settings-form field" {% if not may_manage %}disabled{% endif %}>
+        <legend class="field__label">{{ text.wa_texts_label }}</legend>
+        <div class="welcome-look__rows"
+             data-rows
+             data-most="9"
+             data-numbered-from="2">
+            {% for written in look.texts %}{{ <welcome_look_text written={written} text={text} /> }}{% endfor %}
+            <template>{{ <welcome_look_text written="" text={text} /> }}</template>
+            <button class="btn btn-secondary btn-sm" type="button" data-adds>{{ <icon name="plus" size={14} /> }}{{ text.wa_text_add }}</button>
+        </div>
+        <p class="field__hint">{{ text.wa_texts_hint }}</p>
+    </fieldset>
+    <fieldset class="settings-form field" {% if not may_manage %}disabled{% endif %}>
+        <legend class="field__label">{{ text.wa_buttons_label }}</legend>
+        <div class="welcome-look__rows" data-rows data-most="5">
+            {% for button in look.buttons %}{{ <welcome_look_button shown={button} text={text} /> }}{% endfor %}
+            {% set fresh = {"emoji": "", "label": "", "url": ""} %}
+            <template>{{ <welcome_look_button shown={fresh} text={text} /> }}</template>
+            <button class="btn btn-secondary btn-sm" type="button" data-adds>{{ <icon name="plus" size={14} /> }}{{ text.wa_button_add }}</button>
+        </div>
+        <p class="field__hint">{{ text.wa_buttons_hint }}</p>
+    </fieldset>
+</div>
+{% </modal> %}
+{% endcomponent welcome_appearance %}
+{% component welcome_look_text(written: string, text) %}
+<div class="welcome-look__text" data-row>
+    <textarea class="input"
+              name="welcomeExtraMessages"
+              aria-label="{{ text.wa_text_n }}"
+              data-numbered-label="{{ text.wa_text_n }}">{{ written }}</textarea>
+    <button class="btn btn-ghost btn-sm" type="button" data-removes>{{ <icon name="trash" size={14} /> }}{{ text.common_delete }}</button>
+</div>
+{% endcomponent welcome_look_text %}
+{% component welcome_look_button(shown, text) %}
+<fieldset class="settings-form welcome-look__button" data-row data-item="welcomeButtons">
+    <input class="input" name="emoji" maxlength="64" value="{{ shown.emoji }}" placeholder="🎉" aria-label="{{ text.wa_button_emoji }}">
+    <input class="input" name="label" maxlength="80" value="{{ shown.label }}" placeholder="{{ text.wa_button_label }}" aria-label="{{ text.wa_button_label }}">
+    <input class="input" type="url" name="url" value="{{ shown.url }}" placeholder="https://" aria-label="{{ text.wa_button_url }}">
+    <button class="btn btn-ghost btn-sm" type="button" data-removes>{{ <icon name="trash" size={14} /> }}{{ text.common_delete }}</button>
+</fieldset>
+{% endcomponent welcome_look_button %}

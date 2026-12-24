@@ -40,7 +40,6 @@ const LIST_LAYERS: [(Layer, &str); 4] = [
 pub struct Scene<'a> {
     pub clock: Clock,
     pub address: &'a Address,
-    pub api: &'a str,
     /// Without the absences left to decide.
     pub items: Vec<Item<'a>>,
     /// The absences the member may decide.
@@ -84,7 +83,8 @@ pub struct Block {
 #[derive(Serialize)]
 struct Moves {
     kind: &'static str,
-    writes: String,
+    /// Where its new hours go.
+    sends: String,
     /// `2026-12-21T18:30`, on the server's clock.
     start: String,
     minutes: i64,
@@ -93,6 +93,8 @@ struct Moves {
     /// Dropped beside the planning: a task goes `back` to those with no day, a
     /// call is `delete`d, a meeting has a dialog to `ask` what goes with it.
     removal: &'static str,
+    /// Where that is written, but for the meeting.
+    removes: String,
     /// What is said while it can be undone.
     removed: String,
 }
@@ -195,7 +197,8 @@ struct Line {
 /// The member's answer to a meeting they may still come to.
 #[derive(Serialize)]
 pub struct Answer {
-    pub writes: String,
+    /// `/PRESENT` or `/ABSENT` comes after it; alone, it takes a reason.
+    pub sends: String,
     pub is_present: bool,
     pub is_absent: bool,
 }
@@ -206,7 +209,8 @@ pub struct Request {
     face: Face,
     when: String,
     question: String,
-    writes: String,
+    /// `/APPROVED` or `/REJECTED` comes after it.
+    sends: String,
     /// To where it is on the planning.
     see: String,
     see_label: String,
@@ -244,7 +248,7 @@ impl Face {
 
 impl Answer {
     /// `None` when it is too late, or for who isn't in the staff.
-    pub fn to(meeting: &Meeting, me: Option<&str>, api: &str) -> Option<Self> {
+    pub fn to(meeting: &Meeting, me: Option<&str>, address: &Address) -> Option<Self> {
         let is_open = matches!(meeting.status.as_str(), "SCHEDULED" | "IN_PROGRESS");
         let me = me.filter(|_| is_open)?;
         let given = meeting
@@ -253,7 +257,7 @@ impl Answer {
             .find(|presence| presence.staff_user_id == me)
             .map(|presence| presence.status == "PRESENT");
         Some(Self {
-            writes: format!("POST {api}/meetings/{}/rsvp", meeting.id),
+            sends: address.to(&format!("/meetings/{}/answer", meeting.id)),
             is_present: given == Some(true),
             is_absent: given == Some(false),
         })
@@ -372,7 +376,7 @@ impl<'a> Scene<'a> {
 
     fn answer(&self, item: &Item) -> Option<Answer> {
         match &item.source {
-            Source::Meeting(meeting) => Answer::to(meeting, self.me, self.api),
+            Source::Meeting(meeting) => Answer::to(meeting, self.me, self.address),
             _ => None,
         }
     }
@@ -381,17 +385,17 @@ impl<'a> Scene<'a> {
     /// creator and for who has it.
     fn moves(&self, item: &Item) -> Option<Moves> {
         let is_mine = |id: Option<&str>| id.is_some() && id == self.me;
-        let api = self.api;
+        let to = |path: &str| self.address.to(path);
         let (may, path, removal, removed) = match &item.source {
             Source::Meeting(meeting) => (
                 self.rights.manages_meetings && meeting.status == "SCHEDULED",
-                format!("meetings/{}", meeting.id),
+                format!("/meetings/{}", meeting.id),
                 "ask",
                 "",
             ),
             Source::Call(call) => (
                 self.rights.settings || is_mine(Some(&call.creator_id)),
-                format!("calls/{}", call.id),
+                format!("/calls/{}", call.id),
                 "delete",
                 "planning_undo_removed",
             ),
@@ -399,7 +403,7 @@ impl<'a> Scene<'a> {
                 self.rights.settings
                     || is_mine(Some(&task.assignee_id))
                     || is_mine(task.creator_id.as_deref()),
-                format!("tasks/{}", task.id),
+                format!("/tasks/{}", task.id),
                 "back",
                 "planning_undo_task_back",
             ),
@@ -407,10 +411,14 @@ impl<'a> Scene<'a> {
         };
         may.then(|| Moves {
             kind: item.layer.about().key,
-            writes: format!("PATCH {api}/{path}"),
+            sends: to(&format!("{path}/move")),
             start: self.clock.field(&item.start),
             minutes: (item.end - item.start).num_minutes(),
             resizes: item.layer != Layer::Task,
+            removes: to(&match removal {
+                "back" => format!("{path}/undated"),
+                _ => format!("{path}/delete"),
+            }),
             removal,
             removed: if removed.is_empty() {
                 String::new()
@@ -811,7 +819,7 @@ impl<'a> Scene<'a> {
         let first = self.clock.date(&absence.start_date);
         let last = absence.end_date.as_ref().map(|end| self.clock.date(end));
         let when = period(first, last);
-        let (name, api) = (face.name.clone(), self.api);
+        let name = face.name.clone();
         let named = |text: &str| text_with(text, &[("name", &name)]);
         // The other views don't draw it, or not as something to decide.
         let view = match self.address.view {
@@ -820,7 +828,7 @@ impl<'a> Scene<'a> {
             _ => "week",
         };
         Some(Request {
-            writes: format!("PATCH {api}/absences/{}", absence.id),
+            sends: self.address.to(&format!("/absences/{}/status", absence.id)),
             see: self
                 .address
                 .with(&[("view", view), ("date", &first.to_string())]),

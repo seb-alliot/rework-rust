@@ -1,0 +1,114 @@
+{# The boosts of XP planned by the server. `boosts`: `items`, a list of `{id, multiplier
+   ("2,5"), label, period (`lv_boost_period` filled, its dates written), announced
+   (`lv_boost_announced_in` filled, or empty), status (`active`, `upcoming`, `ended`),
+   status_label}`; `channels`, a list of `{id, name}`; `draft`, what the form holds:
+   `{multiplier, label, starts_at, ends_at, channel_id}`; `limits`: `{min, max,
+   label}`; `error`: why the draft is refused. `address`: where it is sent, and
+   `/{id}/stop` under it; each answers with this component. `token`: what `set token`
+   captured of the csrf tag. The dates are local: `zone` tells the server of which clock,
+   `xp_boosts.js` writes it and the usual end. #}
+{% component xp_boosts(boosts, address: string, may_manage: bool, text, token = "") %}
+{% set draft = boosts.draft %}
+<section class="xp-boosts"
+         id="xp-boosts"
+         hx-target="this"
+         hx-swap="outerHTML show:none"
+         data-page-part>
+    <div class="xp-boosts__head">
+        <h3>
+            {{ <icon name="zap" size={20} /> }}{{ text.lv_boost_title }}
+        </h3>
+        <p>{{ text.lv_boost_desc }}</p>
+    </div>
+    {% if boosts.items %}
+        <ul class="xp-boosts__list">
+            {% for boost in boosts.items %}
+                <li>
+                    <b class="xp-boosts__by">x{{ boost.multiplier }}</b>
+                    <div>
+                        <p>{{ boost.label or text.lv_boost_default_label }}</p>
+                        <small>{{ boost.period }}{% if boost.announced %} · {{ boost.announced }}{% endif %}</small>
+                    </div>
+                    <span class="xp-boosts__status xp-boosts__status--{{ boost.status }}">{{ boost.status_label }}</span>
+                    {% if boost.status != "ended" %}
+                        <button class="btn btn-ghost btn-sm"
+                                type="submit"
+                                form="xp-boost-stop"
+                                formaction="{{ address }}/{{ boost.id }}/stop"
+                                hx-post="{{ address }}/{{ boost.id }}/stop"
+                                {% if not may_manage %}disabled{% endif %}>
+                            {{ text.lv_boost_stop if boost.status == "active" else text.lv_boost_cancel }}
+                        </button>
+                    {% endif %}
+                </li>
+            {% endfor %}
+        </ul>
+    {% else %}
+        <p class="xp-boosts__none">{{ text.lv_boost_empty }}</p>
+    {% endif %}
+    <form method="post"
+          action="{{ address }}"
+          hx-post="{{ address }}"
+          hx-disabled-elt="find button[type=submit]"
+          data-xp-boost>
+        {{ token }}
+        <input type="hidden" name="zone">
+        <fieldset class="xp-boosts__form"
+                  {% if not may_manage %}disabled{% endif %}>
+            <label>
+                <span>{{ text.lv_boost_multiplier }}</span>
+                <input class="xp-boosts__input"
+                       type="number"
+                       name="multiplier"
+                       min="{{ boosts.limits.min }}"
+                       max="{{ boosts.limits.max }}"
+                       step="0.1"
+                       value="{{ draft.multiplier }}">
+            </label>
+            <label>
+                <span>{{ text.lv_boost_label }}</span>
+                <input class="xp-boosts__input"
+                       type="text"
+                       name="label"
+                       maxlength="{{ boosts.limits.label }}"
+                       placeholder="{{ text.lv_boost_label_ph }}"
+                       value="{{ draft.label }}">
+            </label>
+            <label>
+                <span>{{ text.lv_boost_start }}</span>
+                <input class="xp-boosts__input"
+                       type="datetime-local"
+                       name="starts_at"
+                       value="{{ draft.starts_at }}">
+                <small>{{ text.lv_boost_start_hint }}</small>
+            </label>
+            <label>
+                <span>{{ text.lv_boost_end }}</span>
+                <input class="xp-boosts__input"
+                       type="datetime-local"
+                       name="ends_at"
+                       value="{{ draft.ends_at }}"
+                       required>
+            </label>
+            <div class="xp-boosts__wide">
+                <label for="xp-boost-channel">
+                    <span>{{ text.lv_boost_channel }}</span>
+                </label>
+                {{ <searchable_select
+                    id="xp-boost-channel"
+                    name="channel_id"
+                    options={boosts.channels}
+                    value={draft.channel_id or ""}
+                    placeholder={text.lv_boost_no_announce}
+                    show_id={false}
+                /> }}
+            </div>
+            {% if boosts.error %}<p class="xp-boosts__wide xp-boosts__error" role="alert">{{ boosts.error }}</p>{% endif %}
+            <div class="xp-boosts__wide xp-boosts__send">
+                {{ <button label={text.lv_boost_create} kind="submit" variant="primary" size="sm" disabled={not may_manage} /> }}
+            </div>
+        </fieldset>
+    </form>
+    <form id="xp-boost-stop" hidden method="post" action="{{ address }}">{{ token }}</form>
+</section>
+{% endcomponent xp_boosts %}

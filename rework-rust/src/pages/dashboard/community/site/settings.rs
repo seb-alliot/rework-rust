@@ -6,6 +6,9 @@ use runique::prelude::Serialize;
 use runique::prelude::serde_json::Value;
 
 use super::saved::{CatalogAnswer, CatalogChannel, CatalogRole, Site, SiteState};
+use crate::formulaires::community_site::{
+    MOST_ANNOUNCED_CHANNELS, USUAL_HOUR, USUAL_SHORTEST, USUAL_TAG, USUAL_WEEKDAY, tag_of,
+};
 use crate::pages::dashboard::shared::translated_texts::{number, text, text_with};
 
 /// The days of the weekly summary, Sunday first as the bot counts them.
@@ -18,14 +21,6 @@ const WEEKDAYS: [&str; 7] = [
     "ste_auto_day_5",
     "ste_auto_day_6",
 ];
-
-/// What the automatic site starts with, as the bot's `DEFAULT_SITE_AUTO`.
-const USUAL_TAG: &str = "annonce";
-const USUAL_SHORTEST: i64 = 80;
-const USUAL_WEEKDAY: i64 = 1;
-const USUAL_HOUR: i64 = 9;
-const LONGEST_TAG: usize = 30;
-const MOST_CHANNELS: usize = 10;
 
 /// What `components/site/settings.html` shows.
 #[derive(Serialize)]
@@ -46,8 +41,6 @@ struct Identity {
     /// The name of the server, taken when the site has none.
     usual_name: String,
     tagline: String,
-    /// The settings as saved: the form sends them back with its switches.
-    saved: String,
     shows_pulse: bool,
     redirects_old_links: bool,
     /// `{old}` and `{next}` are filled by the script.
@@ -62,8 +55,6 @@ struct Auto {
     tag: String,
     shortest: i64,
     module_pages: bool,
-    /// `{created}` is read in the answer.
-    module_pages_made: String,
     weekly: bool,
     weekdays: Vec<Number>,
     hours: Vec<Number>,
@@ -93,6 +84,8 @@ struct Writing {
     wiki: Option<Section>,
     blog: Option<Section>,
     opens_comments: bool,
+    /// `wiki blog`: those shown, the only ones the form changes.
+    sections: String,
 }
 
 /// The wiki or the blog.
@@ -107,18 +100,10 @@ struct Deletion {
     slug: String,
     hint: String,
     question: String,
-    /// The page of the site, which offers to make one again.
-    goes_to: String,
 }
 
-/// The settings tab of `site`, with the roles and channels of `catalog`;
-/// `page_address` is where deleting the site leads.
-pub fn settings(
-    state: &SiteState,
-    site: &Site,
-    catalog: Option<CatalogAnswer>,
-    page_address: &str,
-) -> Settings {
+/// The settings tab of `site`, with the roles and channels of `catalog`.
+pub fn settings(state: &SiteState, site: &Site, catalog: Option<CatalogAnswer>) -> Settings {
     let catalog = catalog.unwrap_or_default();
     let section = |is_on: bool, editors: &[String], channel: Option<&String>| {
         is_on.then(|| Section {
@@ -147,11 +132,6 @@ pub fn settings(
                 .map(|server| server.name.clone())
                 .unwrap_or_default(),
             tagline: site.tagline.clone().unwrap_or_default(),
-            saved: if site.settings.0.is_object() {
-                site.settings.0.to_string()
-            } else {
-                "{}".to_string()
-            },
             shows_pulse: site.settings.is_not_off("heroPulse"),
             redirects_old_links: site.settings.is_not_off("legacyRedirect"),
             slug_question: format!(
@@ -165,12 +145,17 @@ pub fn settings(
         },
         auto: auto(site.settings.auto(), &catalog.channels),
         writing: (wiki.is_some() || blog.is_some()).then(|| Writing {
+            sections: [("wiki", wiki.is_some()), ("blog", blog.is_some())]
+                .into_iter()
+                .filter_map(|(section, is_on)| is_on.then_some(section))
+                .collect::<Vec<_>>()
+                .join(" "),
             wiki,
             blog,
             opens_comments: site.settings.is_not_off("commentsByDefault"),
         }),
         rewards_are_on: site.rewards.get("enabled") != Some(&Value::Bool(false)),
-        deletion: deletion(state, site, page_address),
+        deletion: deletion(state, site),
     }
 }
 
@@ -253,7 +238,7 @@ fn auto(saved: &Value, channels: &[CatalogChannel]) -> Auto {
         .filter_map(Value::as_str)
     {
         let is_id = (17..=20).contains(&id.len()) && id.bytes().all(|byte| byte.is_ascii_digit());
-        if is_id && !picked.contains(&id) && picked.len() < MOST_CHANNELS {
+        if is_id && !picked.contains(&id) && picked.len() < MOST_ANNOUNCED_CHANNELS {
             picked.push(id);
         }
     }
@@ -293,7 +278,6 @@ fn auto(saved: &Value, channels: &[CatalogChannel]) -> Auto {
         tag,
         shortest: within(announcements.get("minLength"), 0, 2000, USUAL_SHORTEST),
         module_pages: is_on(part("modulePages")),
-        module_pages_made: text_with("ste_auto_modules_done", &[("count", "{created}")]),
         weekly: is_on(weekly),
         weekdays: WEEKDAYS
             .iter()
@@ -314,24 +298,7 @@ fn auto(saved: &Value, channels: &[CatalogChannel]) -> Auto {
     }
 }
 
-/// A tag as the bot keeps it: lower case, its other characters as dashes.
-fn tag_of(written: &str) -> String {
-    let mut tag = String::new();
-    for character in written.trim().to_lowercase().chars() {
-        let is_kept = character.is_ascii_lowercase()
-            || character.is_ascii_digit()
-            || character == '-'
-            || ('à'..='ÿ').contains(&character);
-        if is_kept {
-            tag.push(character);
-        } else if !tag.ends_with('-') {
-            tag.push('-');
-        }
-    }
-    tag.trim_matches('-').chars().take(LONGEST_TAG).collect()
-}
-
-fn deletion(state: &SiteState, site: &Site, page_address: &str) -> Deletion {
+fn deletion(state: &SiteState, site: &Site) -> Deletion {
     let published = state
         .pages
         .iter()
@@ -364,6 +331,5 @@ fn deletion(state: &SiteState, site: &Site, page_address: &str) -> Deletion {
         slug: site.slug.clone(),
         hint: text_with("ste_delete_site_type", &[("slug", &site.slug)]),
         question: question.join("\n"),
-        goes_to: page_address.to_string(),
     }
 }

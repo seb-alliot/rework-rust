@@ -10,6 +10,8 @@ model! {
         name: text [required],
         description: text [required],
         emoji: text [default: "🐲"],
+        // Drawing chosen in the dashboard (NULL = the one its name suggests).
+        artwork: text [nullable],
 
         level: int [default: 20],
         attack: int [default: 60],

@@ -8,7 +8,6 @@ use runique::prelude::*;
 use super::saved::Config;
 use crate::pages::dashboard::shared::{
     form_choices::{self, Choice, Identity},
-    page_links::link_to,
     translated_texts::{day, number, text, text_with},
 };
 
@@ -66,13 +65,9 @@ pub struct Settings {
     reviewed: String,
     review_hint: String,
     is_review_due: bool,
-    /// What a save says when it turns off a running cell, which waits a day.
-    off_later: String,
     alerted_label: String,
     most_named: usize,
     most_alerted: usize,
-    /// Where the page comes back after a save.
-    back: String,
 }
 
 #[derive(Serialize)]
@@ -118,7 +113,6 @@ pub struct Around<'a> {
     pub named: &'a HashMap<String, Identity>,
     pub zone: &'a Tz,
     pub is_review_due: bool,
-    pub guild_id: &'a str,
 }
 
 impl Settings {
@@ -247,15 +241,9 @@ impl Settings {
                 "wb_review_hint_ok"
             }),
             is_review_due: around.is_review_due,
-            // The page writes the date the bot answers in it.
-            off_later: text_with(
-                "toast_wb_dissolution_scheduled",
-                &[("date", "{config.dissolutionAt}")],
-            ),
             alerted_label: text_with("wb_alerts_users", &[("max", &number(MOST_ALERTED as i64))]),
             most_named: MOST_NAMED,
             most_alerted: MOST_ALERTED,
-            back: format!("{}?tab=settings", link_to(around.guild_id, "/wellbeing")),
         }
     }
 }

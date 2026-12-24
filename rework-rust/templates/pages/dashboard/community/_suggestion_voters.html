@@ -1,0 +1,24 @@
+{# `voters`: a `Voters` of `pages/dashboard/community/suggestions/voters.rs`. #}
+<div class="suggestion-voters">
+    {% for side in voters.sides %}
+        <section>
+            <h3 class="suggestion__score--{{ side.name }}">{{ side.label }} · <span>{{ side.members | length }}</span></h3>
+            <ul>
+                {% for member in side.members %}
+                    <li>
+                        {% if member.file %}<a href="{{ member.file }}">{% else %}<span>{% endif %}
+                        {%- if member.avatar_url -%}
+                            <img src="{{ member.avatar_url }}" alt="" crossorigin="anonymous">
+                        {%- else -%}
+                            <i>{{ member.name | truncate(length=1, end="") | upper }}</i>
+                        {%- endif -%}
+                        <b>{{ member.name }}</b>
+                        {%- if member.file %}</a>{% else %}</span>{% endif %}
+                    </li>
+                {% else %}
+                    <li class="field__hint">{{ voters.none }}</li>
+                {% endfor %}
+            </ul>
+        </section>
+    {% endfor %}
+</div>

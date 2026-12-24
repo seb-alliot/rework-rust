@@ -10,6 +10,6 @@
             {{ <icon name="calendar" size={13} /> }}{{ head.period }}
         </p>
     </div>
-    {% if body %}<div class="season-head__actions">{{ body }}</div>{% endif %}
+    {% if body %}<div class="season-head__actions" hx-boost="true">{{ body }}</div>{% endif %}
 </header>
 {% endcomponent season_head %}

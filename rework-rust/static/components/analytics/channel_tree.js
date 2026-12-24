@@ -1,5 +1,9 @@
 // Salons et catégories: a category folds with its button, or all at once.
-for (const table of document.querySelectorAll('[data-channel-tree]')) {
+const dressed = new WeakSet();
+
+function dress(table) {
+  if (dressed.has(table)) return;
+  dressed.add(table);
   const card = table.closest('.section-card') ?? document;
   const all = card.querySelector('[data-folds-all]');
   const folds = [...table.querySelectorAll('[data-folds]')];
@@ -29,3 +33,7 @@ for (const table of document.querySelectorAll('[data-channel-tree]')) {
     showAll();
   });
 }
+
+const dressAll = (within) => within.querySelectorAll('[data-channel-tree]').forEach(dress);
+dressAll(document);
+document.addEventListener('kotbo:added', ({ target }) => dressAll(target));

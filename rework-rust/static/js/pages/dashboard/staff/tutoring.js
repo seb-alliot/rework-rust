@@ -1,9 +1,10 @@
-// The tutoring: what its forms can't say in HTML.
+// The tutoring: what its forms can't say in HTML. Those the server draws again are
+// arranged as they come.
 
 // The whole list: those going on or those ended, and the search.
-const list = document.querySelector('[data-tutoring-list]');
-if (list) {
-  const section = list.closest('[data-tutorings]');
+function followList(section) {
+  const list = section.querySelector('[data-tutoring-list]');
+  if (!list) return;
   const search = section.querySelector('[data-tutoring-search]');
   const none = section.querySelector('[data-tutoring-none]');
   const show = () => {
@@ -22,26 +23,23 @@ if (list) {
   show();
 }
 
+const arrange = (part) => part.querySelectorAll('[data-tutorings]').forEach(followList);
+arrange(document);
+document.addEventListener('kotbo:added', ({ target }) => arrange(target));
+
 // No one tutors themself.
-const apprentice = document.querySelector('[data-apprentice]');
-apprentice?.addEventListener('change', () => {
-  const mentor = apprentice.form.querySelector('[data-mentor]');
-  for (const option of mentor.options) option.hidden = option.value !== '' && option.value === apprentice.value;
+document.addEventListener('change', ({ target }) => {
+  if (!target.matches('[data-apprentice]')) return;
+  const mentor = target.form.querySelector('[data-mentor]');
+  for (const option of mentor.options) option.hidden = option.value !== '' && option.value === target.value;
   if (mentor.selectedOptions[0]?.hidden) mentor.value = '';
 });
 
 // « Conclude », « Validate » and « Don't validate » open the same decision.
-for (const button of document.querySelectorAll('[data-picks]')) {
-  button.addEventListener('click', () => {
-    const radio = document.querySelector(`[data-decision] input[name="status"][value="${button.dataset.picks}"]`);
-    if (!radio) return;
-    radio.checked = true;
-    radio.dispatchEvent(new Event('change', { bubbles: true }));
-  });
-}
-
-// An objective without a step goes in the usual one.
-const item = document.querySelector('[data-tutoring-item]');
-item?.addEventListener('kotbo:write', ({ detail }) => {
-  for (const body of detail.bodies) body.category = String(body.category ?? '').trim() || item.dataset.stepDefault;
+document.addEventListener('click', ({ target }) => {
+  const button = target.closest('[data-picks]');
+  const radio = button && document.querySelector(`[data-decision] input[name="status"][value="${button.dataset.picks}"]`);
+  if (!radio) return;
+  radio.checked = true;
+  radio.dispatchEvent(new Event('change', { bubbles: true }));
 });

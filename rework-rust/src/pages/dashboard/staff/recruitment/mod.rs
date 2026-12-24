@@ -9,13 +9,18 @@ mod google_forms;
 mod saved;
 mod settings;
 mod texts;
+mod writes;
 
-use runique::{axum::extract::rejection::QueryRejection, prelude::*};
+pub use writes::*;
+
+use runique::{
+    axum::extract::rejection::QueryRejection, http::request::Request as Page, prelude::*,
+};
 
 use self::{
     candidate_file::Reviewing,
     candidates::{Board, FORMS_TAB, View},
-    google_forms::GoogleForms,
+    google_forms::{GoogleForms, MadeKey},
     saved::{
         Candidate, CandidaturesAnswer, Forms, FormsAnswer, HierarchiesAnswer, Hierarchy, Tutor,
         TutorsAnswer,
@@ -30,16 +35,21 @@ use crate::guild::recruitment_forms;
 use crate::guild::staff::poles;
 use crate::pages::dashboard::shared::route_answers::{query_in, read_answer};
 use crate::pages::dashboard::{
-    layout::page_frame,
+    layout::page_frame::{self, Shell},
     shared::{
+        htmx_forms::is_from_htmx,
         measures::PageTab,
-        member_visit::Visit,
+        member_visit::{Visit, render_page},
         page_links::{link_to, query_of},
         translated_texts::{Texts, text, text_with, texts},
     },
 };
 
 const TEMPLATE: &str = "pages/dashboard/staff/recruitment.html";
+/// The page without the frame around it.
+const CONTENT: &str = "pages/dashboard/staff/_recruitment_content.html";
+/// What the templates call the page.
+const NAME: &str = "recruitment";
 const PATH: &str = "/recruitment";
 const MODULE: &str = "recruitment";
 
@@ -54,7 +64,7 @@ pub struct Asked {
     then: Option<String>,
 }
 
-/// What `pages/dashboard/staff/recruitment.html` shows.
+/// What `pages/dashboard/staff/_recruitment_content.html` shows.
 #[derive(Serialize)]
 struct RecruitmentPage {
     is_off: bool,
@@ -66,8 +76,10 @@ struct RecruitmentPage {
     board: Option<Board>,
     /// On the other tab; `None` when the bot doesn't give them.
     google_forms: Option<GoogleForms>,
-    /// Where the forms are written.
-    forms_api: String,
+    /// The page's own address, under which it is written.
+    here: String,
+    /// The key just made, shown this once.
+    key: Option<MadeKey>,
     /// Where a form of recruitment is made.
     forms_page: String,
     settings: Option<Settings>,
@@ -151,24 +163,40 @@ pub async fn recruitment(
     Extension(engine): Extension<AEngine>,
     asked: Result<Query<Asked>, QueryRejection>,
     visit: Visit,
+    request: Page,
 ) -> Result<Response, Failure> {
     let Query(asked) = asked.unwrap_or_default();
+    let Some((shell, page)) = load(&engine, &visit, asked, None).await? else {
+        return Ok(StatusCode::NOT_FOUND.into_response());
+    };
+    Ok(if is_from_htmx(&request.headers) {
+        render_page(request, CONTENT, None, NAME, &page)
+    } else {
+        render_page(request, TEMPLATE, Some(&shell), NAME, &page)
+    })
+}
+
+/// `None` for a server the database doesn't know. `key`: the one just made.
+async fn load(
+    engine: &AEngine,
+    visit: &Visit,
+    asked: Asked,
+    key: Option<MadeKey>,
+) -> Result<Option<(Shell, RecruitmentPage)>, Failure> {
     let view = View::of(asked);
     let (shell, known, zone) = tokio::join!(
-        page_frame::load(&engine, &visit.member, PATH),
-        Known::ask(&visit, view.shows_forms),
-        visit.timezone(&engine),
+        page_frame::load(engine, &visit.member, PATH),
+        Known::ask(visit, view.shows_forms),
+        visit.timezone(engine),
     );
     let Some((shell, state)) = shell? else {
-        return Ok(StatusCode::NOT_FOUND.into_response());
+        return Ok(None);
     };
     let zone = zone?;
     let id = visit.guild_id();
     let manages = visit.member.access.can_manage_settings();
     let may_configure = manages || state.may_configure(MODULE);
     let here = link_to(id, PATH);
-    let api = format!("/api/dashboard/guilds/{id}{PATH}");
-    let forms_api = format!("{api}/forms");
     let Known {
         candidatures,
         forms,
@@ -177,14 +205,14 @@ pub async fn recruitment(
         hierarchies,
     } = known;
     let reviewing = Reviewing {
-        api,
+        here: here.clone(),
         may_moderate: manages || state.may_moderate(MODULE),
         tutors,
         hierarchies,
     };
     let board = candidatures.map(|all| Board::of(&all, &forms, &view, &here, &zone, &reviewing));
     let settings = if may_configure {
-        Some(Settings::ask(&visit).await)
+        Some(Settings::ask(visit).await)
     } else {
         None
     };
@@ -204,13 +232,14 @@ pub async fn recruitment(
         ],
         shows_forms: view.shows_forms,
         board,
-        google_forms: google_forms.map(|answer| GoogleForms::of(&answer, &forms_api)),
-        forms_api,
+        google_forms: google_forms.map(|answer| GoogleForms::of(&answer, id, &here)),
+        here,
+        key,
         forms_page: link_to(id, "/forms"),
         settings,
         script_of: text_with("recruit_script_modal_form", &[("name", "{name}")]),
         save_step: text_with("recruit_script_step5", &[("mod", "{mod}")]),
         text: texts(texts::TEXTS),
     };
-    Ok(visit.show(TEMPLATE, &shell, "recruitment", &page).await)
+    Ok(Some((shell, page)))
 }

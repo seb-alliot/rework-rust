@@ -1,11 +1,18 @@
 {# How hard a part of the game is, each level changing what the server created.
-   `difficulty`: a `Difficulties` of `pages/dashboard/economy/difficulties.rs`. `difficulties.js` asks what
-   would change before it does. #}
-{% component difficulties(difficulty, title: string, description: string, hint: string, active: string, may_manage: bool, advised: string = "") %}
-<section class="difficulties"
-         data-difficulties="{{ difficulty.writes }}"
-         data-sent="{{ difficulty.sent }}"
-         data-texts="{{ difficulty.texts }}">
+   `difficulty`: a `Difficulties` of `pages/dashboard/economy/difficulties.rs`. The
+   server says first what a level would change: `difficulties.js` asks, then sends it
+   again. #}
+{% component difficulties(id: string, difficulty, title: string, description: string, hint: string, active: string, may_manage: bool, advised: string = "", @csrf_token: string) %}
+<form class="difficulties"
+      id="{{ id }}"
+      method="post"
+      action="{{ difficulty.address }}"
+      hx-post="{{ difficulty.address }}"
+      hx-sync="this:drop"
+      data-difficulties>
+    <input type="hidden" name="runique_form" value="difficulty_pick">
+    {% csrf %}
+    <input type="hidden" name="confirmed" value="">
     <header>
         <div>
             <h3>{{ title }}</h3>
@@ -15,7 +22,8 @@
     </header>
     <div class="difficulties__levels">
         {% for level in difficulty.levels %}
-            <button type="button"
+            <button type="{% if level.is_picked %}button{% else %}submit{% endif %}"
+                    name="difficulty"
                     value="{{ level.id }}"
                     aria-pressed="{{ level.is_picked }}"
                     data-question="{{ level.question }}"
@@ -37,5 +45,5 @@
         {% endfor %}
     </div>
     <p>{{ hint }}</p>
-</section>
+</form>
 {% endcomponent difficulties %}

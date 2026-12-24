@@ -4,31 +4,41 @@
 //! hand. Nothing is written before the staff ticks a proposal.
 mod texts;
 
-use runique::prelude::*;
+use runique::{
+    axum::http::Method,
+    http::request::Request as Page,
+    prelude::{
+        serde_json::{self, json},
+        *,
+    },
+    success,
+};
 
+use crate::cache::shared_with_bot::forget_server_at_once;
 use crate::common::response::Failure;
+use crate::formulaires::bot_migration::{
+    Assignments, BotExport, FoundId, SETTINGS, TickedProposals, each_once,
+};
+use crate::guild::journal;
 use crate::pages::dashboard::{
     layout::page_frame,
     shared::{
         discord_text::{Piece, pieces},
-        member_visit::Visit,
+        htmx_forms::{
+            is_from_htmx, refused, saying, saying_for_information, saying_partly, why_refused,
+        },
+        member_visit::{Visit, render_page},
         page_links::link_to,
+        refusal_texts,
         translated_texts::{Texts, text, text_with, texts},
     },
 };
 
 const TEMPLATE: &str = "pages/dashboard/configuration/bot_migration.html";
+/// What htmx swaps: the page, and what an export holds.
+const PART: &str = "pages/dashboard/configuration/_bot_migration_content.html";
+const FOUND_PART: &str = "pages/dashboard/configuration/_bot_migration_found_ids.html";
 const PATH: &str = "/migration";
-
-/// The settings an export may fill, by the bot's names.
-const SETTINGS: [(&str, &str); 6] = [
-    ("ticketCategory", "mig_set_ticket_category"),
-    ("ticketLogChannel", "mig_set_ticket_logs"),
-    ("welcomeChannel", "mig_set_welcome"),
-    ("logChannel", "mig_set_logs"),
-    ("suggestionChannel", "mig_set_suggestions"),
-    ("moderatorRole", "mig_set_mod_role"),
-];
 
 const FEATURES: [(&str, &str); 8] = [
     ("tickets", "mig_feat_tickets"),
@@ -146,20 +156,44 @@ struct ManualStep {
     why: String,
 }
 
+/// The channels and the roles of the server an export names.
+#[derive(Deserialize, Default)]
+#[serde(default)]
+struct Inspected {
+    candidates: Vec<FoundId>,
+}
+
 // ── What the page shows ─────────────────────────────────────────────────────
 
 /// What `pages/dashboard/configuration/bot_migration.html` shows.
 #[derive(Serialize)]
 struct MigrationPage {
-    api: String,
+    address: String,
     setup: String,
     /// The bot didn't answer, or refused: the page says the scan is unavailable.
     plan: Option<ShownPlan>,
-    /// The names of the settings an export may fill, for the script.
-    settings: Vec<Setting>,
-    applied: String,
-    applied_partial: String,
+    proposals: TickedProposals,
+    export: BotExport,
     text: Texts,
+}
+
+/// What `_bot_migration_found_ids.html` shows.
+#[derive(Serialize)]
+struct FoundPage {
+    address: String,
+    candidates: Vec<Candidate>,
+    settings: Vec<Setting>,
+    form: Assignments,
+    text: Texts,
+}
+
+/// A channel or a role an export names.
+#[derive(Serialize)]
+struct Candidate {
+    id: String,
+    name: String,
+    path: String,
+    select_label: String,
 }
 
 #[derive(Serialize)]
@@ -266,31 +300,182 @@ fn feature_label(feature: &str) -> String {
 pub async fn migration(
     Extension(engine): Extension<AEngine>,
     visit: Visit,
+    request: Page,
 ) -> Result<Response, Failure> {
-    let Some((shell, _state)) = page_frame::load(&engine, &visit.member, PATH).await? else {
-        return Ok(StatusCode::NOT_FOUND.into_response());
+    show(&engine, &visit, request).await
+}
+
+/// `POST /migration/apply`: the bot, which found them, takes over what is ticked.
+pub async fn apply_proposals(
+    Extension(engine): Extension<AEngine>,
+    visit: Visit,
+    request: Page,
+) -> Result<Response, Failure> {
+    let back = link_to(visit.guild_id(), PATH);
+    let sent = request.form::<TickedProposals>(TickedProposals::NAME);
+    let form = match ValidationForm::try_form(sent, &request).await {
+        Ok(form) => form.into_form(),
+        Err(form) => return Ok(refused(&request, why_refused(form.forms()), &back).await),
     };
-    let id = visit.guild_id();
-    let plan = visit.ask_bot::<Plan>(PATH).await;
-    let page = MigrationPage {
-        api: format!("/api/dashboard/guilds/{id}"),
-        setup: link_to(id, "/setup"),
-        plan: plan.map(shown),
+    let path = format!("{PATH}/apply");
+    let body = json!({ "keys": form.keys() });
+    let answer = match visit.send_to_bot(Method::POST, &path, &body).await {
+        Ok(answer) => answer,
+        Err(refusal) => {
+            let failure = Failure::refused(refusal.status, &refusal_texts::why(refusal));
+            return Ok(refused(&request, failure, &back).await);
+        }
+    };
+    let count = |name: &str| answer[name].as_array().map_or(0, Vec::len);
+    let (applied, skipped) = (count("applied"), count("skipped"));
+    let numbers = [
+        ("applied", applied.to_string()),
+        ("skipped", skipped.to_string()),
+    ];
+    let numbers = numbers
+        .each_ref()
+        .map(|(name, count)| (*name, count.as_str()));
+    if skipped > 0 {
+        let said = text_with("mig_applied_partial", &numbers);
+        done(&engine, &visit, request, &said, saying_partly).await
+    } else {
+        let said = text_with("mig_applied", &numbers);
+        done(&engine, &visit, request, &said, saying).await
+    }
+}
+
+/// `POST /migration/found`: what the bot found in an export, each beside the
+/// settings it may fill. Nothing is written.
+pub async fn show_found_ids(visit: Visit, request: Page) -> Result<Response, Failure> {
+    let back = link_to(visit.guild_id(), PATH);
+    let sent = request.form::<BotExport>(BotExport::NAME);
+    let form = match ValidationForm::try_form(sent, &request).await {
+        Ok(form) => form.into_form(),
+        Err(form) => return Ok(refused(&request, why_refused(form.forms()), &back).await),
+    };
+    let Some(export) = form.content() else {
+        let failure = Failure::refused(StatusCode::BAD_REQUEST, &text("mig_invalid_json"));
+        return Ok(refused(&request, failure, &back).await);
+    };
+    let path = format!("{PATH}/inspect");
+    let body = json!({ "export": export });
+    let answer = match visit.send_to_bot(Method::POST, &path, &body).await {
+        Ok(answer) => answer,
+        Err(refusal) => {
+            let failure = Failure::refused(refusal.status, &refusal_texts::why(refusal));
+            return Ok(refused(&request, failure, &back).await);
+        }
+    };
+    let Ok(Inspected { candidates }) = serde_json::from_value(answer) else {
+        let failure = Failure::refused(StatusCode::BAD_GATEWAY, &text("common_read_failed"));
+        return Ok(refused(&request, failure, &back).await);
+    };
+    let page = FoundPage {
+        address: back,
+        candidates: each_once(candidates)
+            .into_iter()
+            .map(|found| Candidate {
+                select_label: text_with("mig_target_for", &[("name", &found.name)]),
+                name: format!(
+                    "{}{}",
+                    if found.kind == "channel" { '#' } else { '@' },
+                    found.name
+                ),
+                path: found.path,
+                id: found.value,
+            })
+            .collect(),
         settings: SETTINGS
             .iter()
-            .map(|(id, label)| Setting {
+            .map(|(id, _, _, label)| Setting {
                 id,
                 label: text(label),
             })
             .collect(),
-        applied: text_with("mig_applied", &[("applied", "{applied}")]),
-        applied_partial: text_with(
-            "mig_applied_partial",
-            &[("applied", "{applied}"), ("skipped", "{skipped}")],
-        ),
+        form: request.form::<Assignments>(Assignments::NAME),
+        text: texts(texts::FOUND_TEXTS),
+    };
+    let is_empty = page.candidates.is_empty();
+    let part = render_page(request, FOUND_PART, None, "found", &page);
+    Ok(if is_empty {
+        saying_for_information(part, &text("mig_no_server_ids"))
+    } else {
+        part
+    })
+}
+
+/// `POST /migration/assign`: the settings of the server filled from an export.
+pub async fn assign_ids(
+    Extension(engine): Extension<AEngine>,
+    visit: Visit,
+    request: Page,
+) -> Result<Response, Failure> {
+    let id = visit.guild_id();
+    let sent = request.form::<Assignments>(Assignments::NAME);
+    let form = match ValidationForm::try_form(sent, &request).await {
+        Ok(form) => form.into_form(),
+        Err(form) => {
+            let failure = why_refused(form.forms());
+            return Ok(refused(&request, failure, &link_to(id, PATH)).await);
+        }
+    };
+    let filled = form.write(&engine.db, id).await?;
+    forget_server_at_once(&engine, id).await;
+    journal::note(
+        &engine.db,
+        &visit.member,
+        journal::Entry {
+            module: "Reprise",
+            action: &format!("Reprise depuis un export : {} réglage(s)", filled.len()),
+            details: &filled.join(", "),
+            kind: "Settings",
+            channel_id: None,
+        },
+    )
+    .await;
+    let said = text_with("mig_matched", &[("count", &filled.len().to_string())]);
+    done(&engine, &visit, request, &said, saying).await
+}
+
+/// The server as it is then: what was found is read again.
+async fn done(
+    engine: &AEngine,
+    visit: &Visit,
+    request: Page,
+    said: &str,
+    say: fn(Response, &str) -> Response,
+) -> Result<Response, Failure> {
+    if !is_from_htmx(&request.headers) {
+        success!(request.notices => said);
+        return Ok(Redirect::to(&link_to(visit.guild_id(), PATH)).into_response());
+    }
+    Ok(say(show(engine, visit, request).await?, said))
+}
+
+/// The page, or its part for htmx.
+async fn show(engine: &AEngine, visit: &Visit, request: Page) -> Result<Response, Failure> {
+    let id = visit.guild_id();
+    let page = MigrationPage {
+        address: link_to(id, PATH),
+        setup: link_to(id, "/setup"),
+        plan: visit.ask_bot::<Plan>(PATH).await.map(shown),
+        proposals: request.form::<TickedProposals>(TickedProposals::NAME),
+        export: request.form::<BotExport>(BotExport::NAME),
         text: texts(texts::TEXTS),
     };
-    Ok(visit.show(TEMPLATE, &shell, "migration", &page).await)
+    if is_from_htmx(&request.headers) {
+        return Ok(render_page(request, PART, None, "migration", &page));
+    }
+    let Some((shell, _)) = page_frame::load(engine, &visit.member, PATH).await? else {
+        return Ok(StatusCode::NOT_FOUND.into_response());
+    };
+    Ok(render_page(
+        request,
+        TEMPLATE,
+        Some(&shell),
+        "migration",
+        &page,
+    ))
 }
 
 pub(in crate::pages::dashboard) fn shown(plan: Plan) -> ShownPlan {

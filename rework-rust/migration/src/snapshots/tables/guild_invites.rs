@@ -24,6 +24,8 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
                     .col(ColumnDef::new(Alias::new("isTemporary")).boolean().not_null().default(false))
                     .col(ColumnDef::new(Alias::new("isDeleted")).boolean().not_null().default(false))
                     .col(ColumnDef::new(Alias::new("isSuspended")).boolean().not_null().default(false))
+                    .col(ColumnDef::new(Alias::new("joinRoleIds")).array(ColumnType::Text).null().default("{}"))
+                    .col(ColumnDef::new(Alias::new("allowedUserIds")).array(ColumnType::Text).null().default("{}"))
                     .col(ColumnDef::new(Alias::new("createdAt")).date_time().not_null().default(Expr::current_timestamp()))
                     .col(ColumnDef::new(Alias::new("updatedAt")).date_time().not_null().default(Expr::current_timestamp()))
                     .to_owned()
@@ -53,6 +55,17 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
             )
             .await?;
 
+        manager
+            .create_index(
+                Index::create()
+                    .name("guild_invites_guildId_createdAt_idx")
+                    .table(Alias::new("guild_invites"))
+                    .col(Alias::new("guildId"))
+                    .col(Alias::new("createdAt"))
+                    .to_owned(),
+            )
+            .await?;
+
         Ok(())
 }
 
@@ -68,6 +81,10 @@ async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
 
         manager
             .drop_index(Index::drop().name("guild_invites_guildId_inviterId_idx").table(Alias::new("guild_invites")).to_owned())
+            .await?;
+
+        manager
+            .drop_index(Index::drop().name("guild_invites_guildId_createdAt_idx").table(Alias::new("guild_invites")).to_owned())
             .await?;
 
         manager

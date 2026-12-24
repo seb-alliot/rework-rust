@@ -1,6 +1,5 @@
 //! What is beside the planning: the tasks with no day yet, the absences to
 //! decide, the member's day.
-use runique::prelude::serde_json::json;
 use runique::prelude::*;
 
 use super::{
@@ -24,8 +23,8 @@ const MINUTES_PER_HOUR: i64 = 60;
 #[derive(Serialize)]
 pub struct Side {
     tabs: Vec<PageTab>,
-    /// What a task added here already has, in JSON; `None` outside the staff.
-    adds: Option<String>,
+    /// Where a task is added, and who has it; `None` outside the staff.
+    adds: Option<Adds>,
     todos: Vec<Todo>,
     requests: Vec<Request>,
     /// Instead of the two others.
@@ -33,10 +32,16 @@ pub struct Side {
 }
 
 #[derive(Serialize)]
+struct Adds {
+    sends: String,
+    assignee: String,
+}
+
+#[derive(Serialize)]
 struct Todo {
     id: String,
     /// Where its day is written.
-    writes: String,
+    sends: String,
     title: String,
     priority: String,
     href: String,
@@ -90,9 +95,8 @@ struct TaskLine {
     is_important: bool,
     due: Option<String>,
     is_late: bool,
-    writes: String,
-    /// What ticking it sends, in JSON.
-    body: String,
+    /// Where ticking it is written.
+    sends: String,
     label: String,
 }
 
@@ -105,15 +109,14 @@ pub struct Invite {
     href: String,
     starts_at: String,
     answer: Answer,
-    /// The reminder sent without its time, in JSON.
-    reminder: String,
+    /// Where the reminder of who answers later is written.
+    reminds: String,
 }
 
 /// The day of the whole staff, whatever the planning shows.
 pub struct Today<'a> {
     pub clock: Clock,
     pub address: &'a Address,
-    pub api: &'a str,
     /// Meetings, calls and the server's own, by start.
     pub agenda: Vec<Item<'a>>,
     pub absents: Vec<&'a Absence>,
@@ -124,7 +127,6 @@ impl Invite {
     pub fn among<'a>(
         meetings: impl Iterator<Item = &'a Meeting>,
         me: Option<&str>,
-        api: &str,
         address: &Address,
         clock: &Clock,
     ) -> Option<Self> {
@@ -132,7 +134,7 @@ impl Invite {
             .filter(|meeting| meeting.scheduled_at > clock.now)
             .filter(|meeting| clock.date(&meeting.scheduled_at) == clock.today())
             .filter_map(|meeting| {
-                let answer = Answer::to(meeting, me, api)?;
+                let answer = Answer::to(meeting, me, address)?;
                 (!answer.is_given()).then_some((meeting, answer))
             })
             .min_by_key(|(meeting, _)| meeting.scheduled_at)?;
@@ -147,9 +149,7 @@ impl Invite {
             href: address.opening(&format!("meeting:{}", meeting.id)),
             starts_at: meeting.scheduled_at.to_rfc3339(),
             answer,
-            reminder:
-                json!({ "message": meeting.title, "channelId": null, "meetingId": meeting.id })
-                    .to_string(),
+            reminds: address.to("/reminders"),
         })
     }
 }
@@ -172,7 +172,6 @@ impl Side {
     /// `me`: the member's record. `today`: when their day is what is shown.
     pub fn of(
         address: &Address,
-        api: &str,
         tasks: &[Task],
         requests: Vec<Request>,
         me: Option<&str>,
@@ -189,15 +188,16 @@ impl Side {
                 tab("planning_side_todo", "", today.is_none()),
                 tab("planning_my_day", "day", today.is_some()),
             ],
-            adds: me.map(|me| {
-                json!({ "priority": "MEDIUM", "dueDate": null, "assigneeId": me }).to_string()
+            adds: me.map(|me| Adds {
+                sends: address.to("/tasks"),
+                assignee: me.to_owned(),
             }),
             todos: tasks
                 .iter()
                 .filter(|task| task.status != COMPLETED && task.due_date.is_none())
                 .map(|task| Todo {
                     id: task.id.clone(),
-                    writes: format!("PATCH {api}/tasks/{}", task.id),
+                    sends: address.to(&format!("/tasks/{}/move", task.id)),
                     title: task.title.clone(),
                     priority: text(priority(&task.priority).0),
                     href: address.opening(&format!("task:{}", task.id)),
@@ -295,8 +295,7 @@ impl Today<'_> {
                 }
             }),
             is_late,
-            writes: format!("PATCH {}/tasks/{}", self.api, task.id),
-            body: json!({ "status": to }).to_string(),
+            sends: self.address.to(&format!("/tasks/{}/status/{to}", task.id)),
             label: text(label),
         }
     }

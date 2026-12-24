@@ -14,6 +14,7 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
                     .if_not_exists()
                     .col(ColumnDef::new(Alias::new("id")).string().not_null().primary_key())
                     .col(ColumnDef::new(Alias::new("guildId")).string().not_null())
+                    .col(ColumnDef::new(Alias::new("originGuildId")).string().null())
                     .col(ColumnDef::new(Alias::new("channelId")).string().null().unique_key())
                     .col(ColumnDef::new(Alias::new("mode")).string().not_null().default("CHANNEL"))
                     .col(ColumnDef::new(Alias::new("threadId")).string().null().unique_key())
@@ -36,6 +37,7 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
                     .col(ColumnDef::new(Alias::new("createdAt")).date_time().not_null().default(Expr::current_timestamp()))
                     .col(ColumnDef::new(Alias::new("updatedAt")).date_time().not_null().default(Expr::current_timestamp()))
                     .col(ColumnDef::new(Alias::new("closedAt")).date_time().null())
+                    .col(ColumnDef::new(Alias::new("closedSpans")).json().not_null().default("[]"))
                     .col(ColumnDef::new(Alias::new("firstResponseAt")).date_time().null())
                     .col(ColumnDef::new(Alias::new("firstResponderId")).string().null())
                     .col(ColumnDef::new(Alias::new("lastMemberMessageAt")).date_time().null())
@@ -43,8 +45,14 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
                     .col(ColumnDef::new(Alias::new("priority")).string().not_null().default("NORMAL"))
                     .col(ColumnDef::new(Alias::new("tags")).array(ColumnType::Text).null().default("{}"))
                     .col(ColumnDef::new(Alias::new("inactivityAlertSent")).boolean().not_null().default(false))
+                    .col(ColumnDef::new(Alias::new("inactivityAlertAt")).date_time().null())
+                    .col(ColumnDef::new(Alias::new("aiAutoReplyAt")).date_time().null())
+                    .col(ColumnDef::new(Alias::new("githubIssueNumber")).integer().null())
+                    .col(ColumnDef::new(Alias::new("githubIssueUrl")).string().null())
                     .col(ColumnDef::new(Alias::new("staffReminderSentAt")).date_time().null())
                     .col(ColumnDef::new(Alias::new("staffReminderCount")).integer().not_null().default(0))
+                    .col(ColumnDef::new(Alias::new("slaWarnedAt")).date_time().null())
+                    .col(ColumnDef::new(Alias::new("slaBreachedAt")).date_time().null())
                     .col(ColumnDef::new(Alias::new("isAnonymous")).boolean().not_null().default(false))
                     .col(ColumnDef::new(Alias::new("staffServerGuildId")).string().null())
                     .col(ColumnDef::new(Alias::new("lockUntilClaim")).boolean().not_null().default(false))
@@ -53,6 +61,7 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
                     .col(ColumnDef::new(Alias::new("reviewedById")).string().null())
                     .col(ColumnDef::new(Alias::new("reviewedByName")).string().null())
                     .col(ColumnDef::new(Alias::new("reviewedAt")).date_time().null())
+                    .col(ColumnDef::new(Alias::new("approvedBy")).array(ColumnType::Text).null().default("{}"))
                     .col(ColumnDef::new(Alias::new("rejectionReason")).string().null())
                     .col(ColumnDef::new(Alias::new("queuedAt")).date_time().null())
                     .col(ColumnDef::new(Alias::new("queueScope")).string().null())
@@ -65,6 +74,17 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
                     .col(ColumnDef::new(Alias::new("deletionLockedById")).string().null())
                     .col(ColumnDef::new(Alias::new("deletionLockedByName")).string().null())
                     .col(ColumnDef::new(Alias::new("deletionLockReason")).string().null())
+                    .col(ColumnDef::new(Alias::new("paused")).boolean().not_null().default(false))
+                    .col(ColumnDef::new(Alias::new("pausedUntil")).date_time().null())
+                    .col(ColumnDef::new(Alias::new("pausedById")).string().null())
+                    .col(ColumnDef::new(Alias::new("closeRequestedAt")).date_time().null())
+                    .col(ColumnDef::new(Alias::new("closeRequestedById")).string().null())
+                    .col(ColumnDef::new(Alias::new("closeRequestReason")).string().null())
+                    .col(ColumnDef::new(Alias::new("closeRequestAutoHours")).integer().null())
+                    .col(ColumnDef::new(Alias::new("closeRequestMessageId")).string().null())
+                    .col(ColumnDef::new(Alias::new("staffNote")).string().null())
+                    .col(ColumnDef::new(Alias::new("staffNoteById")).string().null())
+                    .col(ColumnDef::new(Alias::new("staffNoteAt")).date_time().null())
                     .col(ColumnDef::new(Alias::new("moodLabel")).string().null())
                     .col(ColumnDef::new(Alias::new("moodScore")).double().null())
                     .col(ColumnDef::new(Alias::new("peakToxicity")).double().null())
@@ -131,6 +151,16 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
                     .col(Alias::new("guildId"))
                     .col(Alias::new("status"))
                     .col(Alias::new("inactivityAlertSent"))
+                    .to_owned(),
+            )
+            .await?;
+
+        manager
+            .create_index(
+                Index::create()
+                    .name("tickets_closeRequestedAt_idx")
+                    .table(Alias::new("tickets"))
+                    .col(Alias::new("closeRequestedAt"))
                     .to_owned(),
             )
             .await?;
@@ -207,6 +237,10 @@ async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
 
         manager
             .drop_index(Index::drop().name("tickets_guildId_status_inactivityAlertSent_idx").table(Alias::new("tickets")).to_owned())
+            .await?;
+
+        manager
+            .drop_index(Index::drop().name("tickets_closeRequestedAt_idx").table(Alias::new("tickets")).to_owned())
             .await?;
 
         manager

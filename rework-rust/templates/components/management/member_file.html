@@ -4,7 +4,13 @@
 {% set preview = content.preview %}
 {% set opened = content.opened %}
 {% set actions -%}
-    <form class="management-preview__role" data-submits-on-change>
+    <form class="management-preview__role"
+          action="{{ page.address }}"
+          hx-get="{{ page.address }}"
+          hx-target="#management-preview"
+          hx-select="#management-preview"
+          hx-push-url="true"
+          data-submits-on-change>
         {% if preview.rule %}<input type="hidden" name="rule" value="{{ preview.rule }}">{% endif %}
         <label>
             {{ text.mcl_preview_as }}
@@ -16,6 +22,10 @@
         </label>
     </form>
 {%- endset %}
+{% set rule_form = page.forms.rule %}
+{# Of the arrows and of what takes a rule away: `form` in each button. #}
+{{ <action_form id="member-file-change" address={page.address} disables="#management-center button[type=submit]:not([disabled])" hidden={true} /> }}
+<div id="management-preview">
 {% <section_card title={text.mcl_preview_title} description={preview.caption} actions={actions}> %}
 <div class="management-preview">
     <div class="management-preview__member" aria-hidden="true">
@@ -37,6 +47,7 @@
     </div>
 </div>
 {% </section_card> %}
+</div>
 <div class="management-rules">
     {% <section_card title={text.mcl_rules_title} description={text.mcl_rules_hint}> %}
     <div class="stack">
@@ -44,11 +55,11 @@
             <ol>
                 {% for rule in content.rules %}
                     <li {% if rule.is_opened %}aria-current="true"{% endif %}>
-                        <a href="{{ rule.href }}"><b>{{ loop.index }}</b><span><strong>{{ rule.name }}</strong><small>{{ rule.summary }}</small></span></a>
+                        <a hx-boost="true" href="{{ rule.href }}"><b>{{ loop.index }}</b><span><strong>{{ rule.name }}</strong><small>{{ rule.summary }}</small></span></a>
                         {% if rule.is_saved %}
                             <span class="management-moves">
-                                {% if rule.up %}{{ <management_move writes={content.writes} move={rule.up} icon="chevron-up" /> }}{% endif %}
-                                {% if rule.down %}{{ <management_move writes={content.writes} move={rule.down} icon="chevron-down" /> }}{% endif %}
+                                {% if rule.up %}{{ <management_move move={rule.up} icon="chevron-up" /> }}{% endif %}
+                                {% if rule.down %}{{ <management_move move={rule.down} icon="chevron-down" /> }}{% endif %}
                             </span>
                         {% endif %}
                     </li>
@@ -58,7 +69,7 @@
             <p class="management-quiet">{{ text.mcl_rules_empty }}</p>
         {% endif %}
         {% if content.new_rule %}
-            {{ <button label={text.mcl_add_rule} href={content.new_rule} icon="plus" full={true} /> }}
+            <div hx-boost="true">{{ <button label={text.mcl_add_rule} href={content.new_rule} icon="plus" full={true} /> }}</div>
         {% endif %}
     </div>
     {% </section_card> %}
@@ -66,33 +77,22 @@
         {% <section_card> %}
         <form class="stack"
               aria-label="{{ opened.title }}"
-              data-writes="{{ content.writes }}"
-              data-goes-to="{{ opened.address }}"
-              data-tells-why
+              method="post"
+              action="{{ opened.address }}"
+              hx-post="{{ opened.address }}"
+              hx-disabled-elt="#management-center button[type=submit]:not([disabled])"
+              data-saved="{{ text.nset_saved }}"
+              data-unsaved="{{ page.unsaved }}"
+              data-unsaved-leave="{{ text.banner_unsaved_leave }}"
               data-guards
               data-orders-tabs>
+            {% form.rule_form.runique_form %}{% form.rule_form.csrf_token %}
+            {# What the Enter key sends: the browser takes the first button. #}
+            <button type="submit" hidden></button>
             {% for rule in content.rules %}
-                {# The bot replaces all the rules at once: the others go as they are. #}
-                {% if not rule.is_opened %}
-                    <fieldset hidden data-item="rules">
-                        <input type="hidden" name="name" value="{{ rule.name }}">
-                        {% for list in ["roleIds", "tabOrder", "hiddenTabs"] %}
-                            <input type="hidden"
-                                   name="{{ list }}"
-                                   value="{{ rule[list] | json_encode }}"
-                                   data-json>
-                        {% endfor %}
-                    </fieldset>
-                {% else %}
-                    <fieldset class="settings-form stack" data-item="rules">
-                        <input type="hidden"
-                               name="tabOrder"
-                               value="{{ rule.tabOrder | json_encode }}"
-                               data-json>
-                        <input type="hidden"
-                               name="hiddenTabs"
-                               value="{{ rule.hiddenTabs | json_encode }}"
-                               data-json>
+                {% if rule.is_opened %}
+                    <fieldset class="settings-form stack">
+                        <input type="hidden" name="tab_order" value="{{ opened.tab_order }}">
                         <div class="management-pair">
                             {% <field id="rule-name" label={text.mcl_rule_name}> %}
                             <input class="input"
@@ -108,7 +108,7 @@
                                 hint={text.mcl_rule_roles_hint}
                             > %}{{ <multi_select
                                 id="rule-roles"
-                                name="roleIds"
+                                name="role_ids"
                                 options={opened.roles}
                                 values={rule.roleIds}
                                 placeholder={text.mcl_rule_roles_placeholder}
@@ -126,18 +126,25 @@
                                         <input class="toggle"
                                                type="checkbox"
                                                role="switch"
+                                               name="shown_tabs"
+                                               value="{{ tab.id }}"
+                                               data-listed
                                                aria-label="{{ tab.show }}"
                                                {% if not tab.is_hidden %}checked{% endif %}>
                                     {% endif %}
                                     <span class="management-moves">
                                         <button class="btn btn-ghost btn-sm btn-icon"
-                                                type="button"
+                                                type="submit"
+                                                name="moved_tab"
+                                                value="up:{{ tab.id }}"
                                                 data-moves="up"
                                                 aria-label="{{ tab.up }}">
                                             {{ <icon name="arrow-up" size={14} /> }}
                                         </button>
                                         <button class="btn btn-ghost btn-sm btn-icon"
-                                                type="button"
+                                                type="submit"
+                                                name="moved_tab"
+                                                value="down:{{ tab.id }}"
                                                 data-moves="down"
                                                 aria-label="{{ tab.down }}">
                                             {{ <icon name="arrow-down" size={14} /> }}
@@ -150,14 +157,12 @@
                 {% endif %}
             {% endfor %}
             {% <save_bar label={text.common_save} refused={text.common_reason_no_permission} may_save={true}> %}
-            {% if opened.others %}
+            {% if opened.delete %}
                 <button class="btn btn-danger"
-                        type="button"
-                        data-writes="{{ content.writes }}"
-                        data-body="{{ opened.others | json_encode }}"
-                        data-confirms="{{ text.mcl_rule_delete }} ?"
-                        data-goes-to="{{ page.address }}"
-                        data-tells-why>{{ text.mcl_rule_delete }}</button>
+                        type="submit"
+                        form="member-file-change"
+                        formaction="{{ opened.delete }}"
+                        data-confirms="{{ text.mcl_rule_delete }} ?">{{ text.mcl_rule_delete }}</button>
             {% endif %}
             {% </save_bar> %}
         </form>

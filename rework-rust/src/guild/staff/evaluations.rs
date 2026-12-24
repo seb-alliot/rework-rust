@@ -1,7 +1,7 @@
 //! `GET /evaluations`: the latest evaluations of the staff, the last one of
 //! each member, and the mean of their scores.
 //!
-//! Making an evaluation and commenting one stay with the bot.
+//! The dashboard makes them in Rust: `new_evaluations.rs`.
 use runique::prelude::serde_json::{Value, json};
 use runique::prelude::*;
 

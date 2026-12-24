@@ -1,10 +1,11 @@
 //! The matches of the first round picked by hand, or the group or the lobby of
-//! each. `tournament_hand_layout.js` puts the rooms together from the picks.
-use runique::prelude::serde_json::{self, json};
+//! each. `tournament_hand_layout.js` says what is wrong with the picks as they are made.
+use std::collections::BTreeMap;
+
 use runique::prelude::*;
 
 use super::{
-    answer::{Phase, PhaseKind, PhaseView, Tournament},
+    answer::{Layout, PhaseKind, PhaseView, Tournament},
     labels::{group_name, phase_name, text_of},
     studio::next_power_of_two,
 };
@@ -17,22 +18,20 @@ pub struct HandLayout {
     description: String,
     /// Where closing leads.
     close: String,
-    writes: String,
+    /// Where the picks are sent.
+    sends: String,
     /// `pairs`, `groups` or `lobbies`.
     kind: &'static str,
     entrants: Vec<Placed>,
     boxes: Vec<String>,
-    /// Every phase, in JSON: the bot takes them all.
-    phases: String,
-    /// The one it is about.
-    index: usize,
-    /// What gives the phase back to the automatic order; `None` when it has it.
-    reset: Option<String>,
+    /// It may go back to the automatic order.
+    is_picked: bool,
 }
 
 #[derive(Serialize)]
 struct Placed {
-    id: String,
+    /// The name of its list.
+    field: String,
     seed: i64,
     name: String,
     label: String,
@@ -41,12 +40,12 @@ struct Placed {
 }
 
 impl HandLayout {
-    /// `api`: that of the tournament.
+    /// `address`: where what changes the tournament is sent.
     pub fn of(
         tournament: &Tournament,
         index: usize,
         view: &PhaseView,
-        api: &str,
+        address: &str,
         close: &str,
     ) -> Self {
         let entrants: Vec<_> = view
@@ -65,19 +64,17 @@ impl HandLayout {
             PhaseKind::Groups => group_count,
             PhaseKind::Points | PhaseKind::Heats => (count + lobby_size - 1) / lobby_size,
         };
-        let (kind, description) = if view.kind.has_pairs() {
-            ("pairs", "trn_layout_desc_pairs")
-        } else if view.kind == PhaseKind::Groups {
-            ("groups", "trn_layout_desc_rooms")
+        let kind = rooms_of(view.kind);
+        let description = if kind == "pairs" {
+            "trn_layout_desc_pairs"
         } else {
-            ("lobbies", "trn_layout_desc_rooms")
+            "trn_layout_desc_rooms"
         };
-        let phases = tournament.phases.as_slice();
         Self {
             phase: phase_name(&view.name, index),
             description: text(description),
             close: close.to_owned(),
-            writes: format!("PATCH {api}"),
+            sends: format!("{address}/layout/{index}"),
             kind,
             entrants: entrants
                 .into_iter()
@@ -87,7 +84,7 @@ impl HandLayout {
                         .map(usize::to_string)
                         .unwrap_or_default(),
                     label: text_with("trn_layout_box_of", &[("name", &entrant.name)]),
-                    id: entrant.id.clone(),
+                    field: room_field(&entrant.id),
                     seed: entrant.seed,
                     name: entrant.name.clone(),
                 })
@@ -99,11 +96,7 @@ impl HandLayout {
                     _ => text_of("trn_lobby", &[("n", room + 1)]),
                 })
                 .collect(),
-            phases: serde_json::to_string(phases).unwrap_or_default(),
-            index,
-            reset: settings
-                .is_some_and(|phase| phase.layout.is_some())
-                .then(|| without_layout(phases, index)),
+            is_picked: settings.is_some_and(|phase| phase.layout.is_some()),
         }
     }
 }
@@ -125,8 +118,47 @@ fn rooms(view: &PhaseView) -> HashMap<&str, usize> {
     rooms
 }
 
-fn without_layout(phases: &[Phase], index: usize) -> String {
-    let mut phases = phases.to_vec();
-    phases[index].layout = None;
-    json!({ "phases": phases }).to_string()
+/// The matches picked in the form, or why they can't be. `room_of`: the number
+/// written for an entrant.
+pub fn picked(view: &PhaseView, room_of: impl Fn(&str) -> Option<usize>) -> Result<Layout, String> {
+    let kind = rooms_of(view.kind);
+    let mut rooms = BTreeMap::<usize, Vec<Option<String>>>::new();
+    for entrant in view.entrants.iter().filter(|entrant| !entrant.placeholder) {
+        let Some(room) = room_of(&room_field(&entrant.id)) else {
+            return Err(text("trn_layout_missing"));
+        };
+        rooms
+            .entry(room)
+            .or_default()
+            .push(Some(entrant.id.clone()));
+    }
+    if kind == "pairs" && rooms.values().any(|room| room.len() > 2) {
+        return Err(text("trn_layout_pair_full"));
+    }
+    if kind == "groups" && rooms.values().any(|room| room.len() == 1) {
+        return Err(text("trn_layout_group_alone"));
+    }
+    // Alone in a match, an entrant goes through.
+    let filled = rooms.into_values().map(|mut room| {
+        if kind == "pairs" && room.len() == 1 {
+            room.push(None);
+        }
+        room
+    });
+    Ok(filled.collect())
+}
+
+/// What the entrants of a phase are put in: `pairs`, `groups` or `lobbies`.
+fn rooms_of(kind: PhaseKind) -> &'static str {
+    if kind.has_pairs() {
+        "pairs"
+    } else if kind == PhaseKind::Groups {
+        "groups"
+    } else {
+        "lobbies"
+    }
+}
+
+fn room_field(entrant_id: &str) -> String {
+    format!("room_{entrant_id}")
 }

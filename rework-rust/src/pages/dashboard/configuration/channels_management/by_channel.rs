@@ -26,6 +26,8 @@ const FEATURES: [&str; 12] = [
 /// What needs more than a box, thus is set in its own tab.
 const PINNED: &str = "sticky";
 const GENERATOR: &str = "tempVoiceGenerator";
+/// In the place of the id of a channel.
+const BLANK: &str = "CHANNEL";
 /// How many features a folded channel names.
 const NAMED: usize = 3;
 
@@ -51,14 +53,29 @@ struct Channel {
 
 #[derive(Serialize)]
 pub struct ByChannel {
-    features: Vec<Feature>,
     channels: Vec<Row>,
+    /// Those of the channel `by_channel.js` puts them in: `CHANNEL` is its id.
+    blank: Settings,
+}
+
+/// What can be changed in a channel.
+#[derive(Serialize)]
+struct Settings {
+    id: String,
+    name: String,
+    boxes: Vec<FeatureBox>,
+    also: String,
+    is_manageable: bool,
+    /// `{name}` stays in those of `blank`.
+    rename_label: String,
+    delete_question: String,
 }
 
 #[derive(Serialize)]
-struct Feature {
+struct FeatureBox {
     key: String,
     label: String,
+    is_on: bool,
 }
 
 #[derive(Serialize)]
@@ -74,9 +91,12 @@ struct Row {
     /// What it has that isn't a box.
     also: String,
     is_manageable: bool,
+    /// Only for the one that is opened.
+    settings: Option<Settings>,
 }
 
-pub async fn load(visit: &Visit) -> Option<ByChannel> {
+/// `opened`: the channel whose settings are shown at once.
+pub async fn load(visit: &Visit, opened: Option<&str>) -> Option<ByChannel> {
     let read = by_channel::read(visit.engine(), Own(visit.member.clone()));
     let Answer { channels, features } = read_answer(read).await?;
     let named = |key: &str| {
@@ -92,17 +112,29 @@ pub async fn load(visit: &Visit) -> Option<ByChannel> {
         let place = FEATURES.iter().position(|each| each == key);
         (place.unwrap_or(FEATURES.len()), *key)
     });
-    Some(ByChannel {
-        features: keys
-            .into_iter()
-            .map(|key| Feature {
-                key: key.clone(),
+    let boxes = |used: &[String]| -> Vec<FeatureBox> {
+        keys.iter()
+            .map(|key| FeatureBox {
+                key: (*key).clone(),
                 label: named(key),
+                is_on: used.contains(key),
             })
-            .collect(),
+            .collect()
+    };
+    Some(ByChannel {
+        blank: Settings::of(BLANK, "{name}", boxes(&[]), String::new(), true),
         channels: channels
             .into_iter()
             .map(|channel| Row {
+                settings: (opened == Some(channel.id.as_str())).then(|| {
+                    Settings::of(
+                        &channel.id,
+                        &channel.name,
+                        boxes(&channel.features),
+                        also_carried(&channel.features),
+                        channel.manageable,
+                    )
+                }),
                 icon: match channel.kind.as_str() {
                     "voice" => "volume-2",
                     "forum" => "message-square",
@@ -124,6 +156,25 @@ pub async fn load(visit: &Visit) -> Option<ByChannel> {
             })
             .collect(),
     })
+}
+
+impl Settings {
+    fn of(id: &str, name: &str, boxes: Vec<FeatureBox>, also: String, is_manageable: bool) -> Self {
+        let values = [("name", name)];
+        Self {
+            id: id.to_string(),
+            name: name.to_string(),
+            boxes,
+            also,
+            is_manageable,
+            rename_label: text_with("cm_bc_rename_prompt", &values),
+            delete_question: format!(
+                "{}\n{}",
+                text_with("cm_bc_delete_confirm_title", &values),
+                text("cm_bc_delete_confirm_desc"),
+            ),
+        }
+    }
 }
 
 fn also_carried(features: &[String]) -> String {

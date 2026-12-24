@@ -19,9 +19,6 @@ use crate::{
     },
 };
 
-/// Every vote counts the same.
-const WEIGHT: f64 = 1.0;
-
 #[derive(Deserialize)]
 pub struct PollInPath {
     poll_id: String,
@@ -119,7 +116,6 @@ pub async fn read(
                     json!({
                         "staffUserId": vote.staff_user_id,
                         "optionId": vote.option_id,
-                        "weight": vote.weight,
                         "staffMember": voter.map(|(_, user_id, ..)| json!({ "userId": user_id })),
                     })
                 })
@@ -194,12 +190,11 @@ pub async fn cast_vote(
         poll_id: Set(poll.id.clone()),
         option_id: Set(option_id.to_string()),
         staff_user_id: Set(voter.clone()),
-        weight: Set(WEIGHT),
         created_at: Set(now()),
     })
     .on_conflict(
         OnConflict::columns([vote::Column::PollId, vote::Column::StaffUserId])
-            .update_columns([vote::Column::OptionId, vote::Column::Weight])
+            .update_column(vote::Column::OptionId)
             .to_owned(),
     )
     .exec_without_returning(db)
@@ -216,7 +211,6 @@ pub async fn cast_vote(
         "pollId": cast.poll_id,
         "optionId": cast.option_id,
         "staffUserId": cast.staff_user_id,
-        "weight": cast.weight,
         "createdAt": iso_date(&cast.created_at),
     } }))
     .into_response())

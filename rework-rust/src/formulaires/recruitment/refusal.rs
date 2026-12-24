@@ -1,13 +1,19 @@
-//! `PATCH …/recruitment/candidatures/{id}`, `reject` and `oral_fail`: why the
-//! candidate isn't kept, told to them. The bot's route (`recruitment.ts`),
-//! which also writes who refused (`processed_by_user_id`).
+//! `POST /dashboard/{guild_id}/recruitment/candidatures/{candidature_id}/reject` and
+//! `…/fail`: why the candidate isn't kept, told to them. The bot (`recruitment.ts`)
+//! writes it, with who refused.
 use chrono::{Datelike, Months, TimeDelta};
-use runique::{prelude::*, translation::t};
+use runique::{
+    prelude::{
+        serde_json::{Value, json},
+        *,
+    },
+    translation::t,
+};
 
 use crate::{
     common::db::now,
     entities::recruitment_candidature,
-    formulaires::shared::{leave_labels_to_page, sent_as},
+    formulaires::shared::{leave_labels_to_page, sent_as, settings_parts::written},
 };
 
 const REASON: &str = "rejection_reason";
@@ -16,8 +22,12 @@ const REASON: &str = "rejection_reason";
 pub struct Refusal;
 
 impl Refusal {
-    /// `save` changes the application of the address, `{candidature_id}`.
     pub const NAME: &'static str = "candidature";
+
+    /// What the bot reads. `action`: `reject`, or `oral_fail` after an interview.
+    pub fn body(&self, action: &str) -> Value {
+        json!({ "action": action, "reason": written(&self.form, REASON) })
+    }
 
     /// Before the validation: the `step` the candidate failed is the reason
     /// when none is given. They may apply again in a month.
@@ -43,7 +53,7 @@ impl Refusal {
 #[async_trait]
 impl RuniqueForm for Refusal {
     fn customize(form: &mut Forms) {
-        form.field(&TextField::textarea(REASON).rows(5));
+        form.field(&TextField::plaintext(REASON).rows(5));
         leave_labels_to_page(form);
         sent_as(form, REASON, "reason");
         // `oral_fail` has its own: `dashboard.recruit_oral_fail_reason_ph`.

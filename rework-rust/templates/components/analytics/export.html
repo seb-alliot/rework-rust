@@ -8,6 +8,7 @@
 {% <modal id="anx-export" title={text.anx_exp_title} description={text.anx_exp_subtitle} close_label={text.common_close} size="xl"> %}
 <form class="export"
       data-export
+      hx-boost="false"
       data-category="{{ export.category }}"
       data-sources="{{ export.sources }}"
       data-shown="{{ export.shown }}"
@@ -20,7 +21,7 @@
       data-no-chart="{{ text.an_export_no_visible_chart }}"
       data-images-failed="{{ text.an_export_images_failed }}"
       data-images-done="{{ text.an_export_images_done }}">
-    <nav class="tabs export__tabs" aria-label="{{ text.anx_exp_title }}">
+    <nav class="tabs export__tabs" aria-label="{{ text.anx_exp_title }}" hx-boost="true">
         {% for tab in export.tabs %}
             {% if tab.href %}
                 <a class="tabs__tab" href="{{ tab.href }}">{{ tab.label }}</a>

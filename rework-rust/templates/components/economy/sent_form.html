@@ -1,0 +1,30 @@
+{# A form of the pages of the economy: one of `src/formulaires/economy/`, `lotteries/`
+   or `quests/`, whose fields go between its tags. `name`: the one it is registered
+   under; `address`: where it is sent. `guards`: it asks before its edits are lost;
+   `checks`: it says under a field what is wrong with it; `unchecked`: only the server
+   checks it; `swap`: the `hx-swap` of
+   its own, when it doesn't draw the page again;
+   `files`: it sends files; `keeps`: its edits stay when another one draws the page
+   again, `quietly` when nothing asks before they are lost with the page; `lists`: the names
+   that several of its fields share; `forgets`: once it went through, no edit is kept. #}
+{% component sent_form(name: string, address: string, id: string = "", class: string = "stack", guards: bool = false, checks: bool = false, unchecked: bool = false, files: bool = false, keeps: string = "", lists: string = "", forgets: bool = false, swap: string = "", asks_bot: bool = false, @csrf_token: string) %}
+<form {% if id %}id="{{ id }}"{% endif %}
+      class="{{ class }}"
+      method="post"
+      action="{{ address }}"
+      hx-post="{{ address }}"
+      {% if files %}enctype="multipart/form-data" hx-encoding="multipart/form-data"{% endif %}
+      hx-disabled-elt="find button[type=submit]:not([form])"
+      {% if swap %}hx-swap="{{ swap }}"{% endif %}
+      {% if asks_bot %}data-asks-bot{% endif %}
+      {% if guards %}data-guards{% endif %}
+      {% if keeps %}data-keeps="{{ keeps }}"{% endif %}
+      {% if lists %}data-lists="{{ lists }}"{% endif %}
+      {% if forgets %}data-forgets-edits{% endif %}
+      {% if unchecked %}novalidate{% endif %}
+      {% if checks %}data-live-errors{% endif %}>
+    <input type="hidden" name="runique_form" value="{{ name }}">
+    {% csrf %}
+    {{ body }}
+</form>
+{% endcomponent sent_form %}

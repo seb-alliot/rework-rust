@@ -1,0 +1,11 @@
+{# `imported`: a `Drawn` of `pages/dashboard/leveling/member_levels/import.rs`: what
+   is said, or the form with what was read, then what goes beside. #}
+{% set text = imported.text %}
+{% if imported.read %}
+    {{ <level_import_form imported={imported.read} address={imported.address} text={text} /> }}
+{% else %}
+    {{ <level_import_said outcome={imported.outcome} /> }}
+{% endif %}
+{{ <level_import_refused outcome={imported.outcome} text={text} is_beside={true} /> }}
+{{ <level_import_report outcome={imported.outcome} text={text} is_beside={true} /> }}
+{% if imported.tabs %}{{ <level_tabs tabs={imported.tabs} text={text} is_beside={true} /> }}{% endif %}

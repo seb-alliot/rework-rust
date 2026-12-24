@@ -1,0 +1,52 @@
+{# A channel, or several, picked in a list grouped as Discord does, searched as one
+   types. `groups`: a list of `{title, channels}` in the order they are shown, the
+   voice channels last in a group of their own; `channels`: a list of `{id, name, shown
+   (as `channel_name` writes it: "# général"), glyph ("#", or nothing for a voice
+   channel or a category), hint, disabled}`. `value`, or `values` with `multiple`: the
+   picked ones stay as chips. `empty_label`: the choice of no channel, `empty_hint` the
+   one that applies then; without it a choice can't be emptied. `label`: read out on the
+   button. `form`: the id of the form it belongs to, when it is outside it.
+   The native list is what is sent; `channel_select.js` puts the menu over it. #}
+{% component channel_select(id: string, name: string, label: string, groups, text, value: string = "", values = [], multiple: bool = false, empty_label: string = "", empty_hint: string = "", placeholder: string = "", described_by: string = "", class_name: string = "", form: string = "", required: bool = false, disabled: bool = false) %}
+<div class="channel-select{% if multiple %} channel-select--multiple{% endif %}{% if class_name %} {{ class_name }}{% endif %}">
+    <select class="input"
+            id="{{ id }}"
+            name="{{ name }}"
+            aria-label="{{ label }}"
+            data-channel-select
+            data-placeholder="{{ placeholder }}"
+            data-empty-label="{{ empty_label }}"
+            data-empty-hint="{{ empty_hint }}"
+            data-unknown="{{ text.lg_unknown_channel }}"
+            data-not-picked="{{ text.lgs_ch_none_selected }}"
+            data-remove="{{ text.lgs_ch_remove }}"
+            data-add="{{ text.lgs_ch_add }}"
+            data-search="{{ text.lgs_ch_search }}"
+            data-no-result="{{ text.lgs_ch_empty }}"
+            {% if form %}form="{{ form }}"{% endif %}
+            {% if described_by %}aria-describedby="{{ described_by }}"{% endif %}
+            {% if multiple %}multiple{% endif %}
+            {% if required %}required{% endif %}
+            {% if disabled %}disabled{% endif %}>
+        {% if not multiple %}<option value=""{% if not value %} selected{% endif %}>{{ empty_label or placeholder }}</option>{% endif %}
+        {% for group in groups %}
+            <optgroup label="{{ group.title }}">
+                {% for channel in group.channels %}
+                    <option value="{{ channel.id }}"
+                            data-name="{{ channel.name }}"
+                            data-glyph="{{ channel.glyph }}"
+                            {% if channel.hint %}data-hint="{{ channel.hint }}"{% endif %}
+                            {% if channel.id == value or channel.id in values %}selected{% endif %}
+                            {% if channel.disabled %}disabled{% endif %}>{{ channel.shown }}</option>
+                {% endfor %}
+            </optgroup>
+        {% endfor %}
+    </select>
+    <template>
+        <span data-icon="x">{{ <icon name="x" size={13} /> }}</span>
+        <span data-icon="plus">{{ <icon name="plus" size={13} /> }}</span>
+        <span data-icon="chevron-down">{{ <icon name="chevron-down" size={16} /> }}</span>
+        <span data-icon="search">{{ <icon name="search" size={15} /> }}</span>
+    </template>
+</div>
+{% endcomponent channel_select %}

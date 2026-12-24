@@ -1,18 +1,16 @@
 //! A form, with what opens and closes it, and what recruiting with it means.
-use runique::prelude::serde_json::{Value, json};
+use chrono_tz::Tz;
+use runique::prelude::serde_json::Value;
 use runique::prelude::*;
 
-use super::{builder_of, responses_of};
+use super::{address_of, builder_of, responses_of};
 use crate::{
-    pages::dashboard::shared::{
-        form_choices::SelectOption,
-        translated_texts::{text, text_with},
-    },
+    formulaires::custom_forms::{MOST_STEPS, RecruitmentSteps},
+    pages::dashboard::shared::{form_choices::SelectOption, translated_texts::text},
     settings::SETTINGS,
 };
 
 /// `recruitmentFlow.ts` of the bot.
-const MOST_STEPS: usize = 10;
 const USUAL_STEP: &str = "Entretien oral";
 
 /// `/custom-forms`.
@@ -72,6 +70,8 @@ struct Grade {
 pub struct Card {
     id: String,
     name: String,
+    /// Where its settings and its buttons are sent, each under a name of its own.
+    sends: String,
     description: Option<String>,
     /// What anyone answers it at.
     address: String,
@@ -81,12 +81,13 @@ pub struct Card {
     must_need_discord: bool,
     most_by_member: Option<i64>,
     most: Option<i64>,
+    /// The instant, and how it is written on the clock of the server.
     closes_at: Option<String>,
+    closes_written: String,
     recruitment: Option<Recruitment>,
     is_active: bool,
     /// Why the bot closed it.
     closed: Option<String>,
-    copy: Value,
     builder: String,
     responses: String,
 }
@@ -104,14 +105,26 @@ struct Recruitment {
     counts: Vec<SelectOption>,
 }
 
+/// A step a candidate goes through, with the names of its two fields.
 #[derive(Serialize)]
-struct Step {
+pub struct Step {
+    fields: [String; 2],
     name: String,
     has_ticket: bool,
 }
 
+impl Step {
+    pub fn of(number: usize, name: String, has_ticket: bool) -> Self {
+        Self {
+            fields: RecruitmentSteps::step(number),
+            name,
+            has_ticket,
+        }
+    }
+}
+
 impl Card {
-    pub fn of(form: Form, hierarchies: &[Hierarchy], guild_id: &str) -> Self {
+    pub fn of(form: Form, hierarchies: &[Hierarchy], guild_id: &str, zone: &Tz) -> Self {
         let must_need_discord = form.is_recruitment || form.max_submissions_per_user.is_some();
         Self {
             address: format!("{}/form/{}", SETTINGS.dashboard_url, form.id),
@@ -132,7 +145,13 @@ impl Card {
                     _ => None,
                 })
                 .map(text),
-            copy: json!({ "name": text_with("cf_copy_name", &[("name", &form.name)]) }),
+            sends: format!("{}/{}", address_of(guild_id), form.id),
+            closes_written: form
+                .closes_at
+                .as_deref()
+                .and_then(|at| at.parse::<DateTime<Utc>>().ok())
+                .map(|at| at.with_timezone(zone).format("%Y-%m-%dT%H:%M").to_string())
+                .unwrap_or_default(),
             builder: builder_of(guild_id, &form.id),
             responses: responses_of(guild_id, &form.id),
             recruitment: form
@@ -158,15 +177,14 @@ impl Recruitment {
                 .as_array()
                 .into_iter()
                 .flatten()
-                .map(|step| Step {
-                    name: step["name"].as_str().unwrap_or_default().to_string(),
-                    has_ticket: step["ticket"].as_bool().unwrap_or_default(),
+                .enumerate()
+                .map(|(number, step)| {
+                    let name = step["name"].as_str().unwrap_or_default();
+                    let has_ticket = step["ticket"].as_bool().unwrap_or_default();
+                    Step::of(number, name.to_string(), has_ticket)
                 })
                 .collect(),
-            None => vec![Step {
-                name: USUAL_STEP.to_string(),
-                has_ticket: true,
-            }],
+            None => vec![Step::of(0, USUAL_STEP.to_string(), true)],
         };
         let picked = form.hierarchy_id.as_deref();
         let grade = flow.and_then(|flow| flow["grade"].as_str()).unwrap_or("");

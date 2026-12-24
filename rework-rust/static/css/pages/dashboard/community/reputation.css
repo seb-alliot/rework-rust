@@ -28,6 +28,8 @@
 .reputation-votes__when { display: flex; flex-wrap: wrap; gap: 0.25rem 0.75rem; font-size: 0.6875rem; }
 .reputation-votes__when a { display: inline-flex; align-items: center; gap: 0.25rem; color: var(--primary-color); text-decoration: none; }
 .reputation-votes__when a:hover { text-decoration: underline; }
+.reputation-older { display: grid; }
+.reputation-older:not(:has(*)) { display: none; }
 .reputation-more { justify-self: center; }
 .reputation-member { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin: 0; color: var(--on-surface-variant); font-size: 0.8125rem; }
 

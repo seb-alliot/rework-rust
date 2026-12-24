@@ -2,25 +2,22 @@
 use std::collections::HashMap;
 
 use chrono_tz::Tz;
-use runique::prelude::serde_json::json;
 use runique::prelude::*;
 
 use super::{
     Rights,
+    index::{DEEDS, NEW},
     kinds::{Kind, Label, is_block, priority, source_name},
     saved::{Assignee, BoardAnswer, Card, Link, Step},
 };
 use crate::pages::dashboard::shared::{
     menu_items::MenuItem,
+    page_links::query_of,
     translated_texts::{short_day, text, text_with},
 };
 
-/// What a script does from the menu of a step.
-const EDIT_STEP: &str = "edit-step";
 /// The page's policy refuses the images of anyone else.
 const DISCORD_IMAGES: &str = "https://cdn.discordapp.com/";
-/// Further than any step holds cards: the card goes to its end.
-const AT_THE_END: i64 = 9_007_199_254_740_991;
 
 /// The steps of a list in their order, and what its cards say of one another.
 pub struct Known<'a> {
@@ -199,17 +196,50 @@ struct ShownStep {
     full: String,
     menu_label: String,
     menu: Vec<MenuItem>,
-    /// `{id, name, wipLimit, isDone}`, for the form that changes it.
-    saved: String,
-    /// What a card added to it sends with its title.
-    adds: String,
+}
+
+/// The form of a step, new or changed.
+#[derive(Serialize)]
+pub struct StepForm {
+    title: String,
+    /// Where it is sent.
+    address: String,
+    closes_to: String,
+    name: String,
+    limit: Option<i64>,
+    is_done: bool,
+}
+
+impl StepForm {
+    /// The form of the step `id` of the list at `here`, or of a new one; `None` for a
+    /// step the list doesn't have.
+    pub fn of(known: &Known, id: &str, here: &str) -> Option<Self> {
+        let step = match id {
+            NEW => None,
+            id => Some(known.step(id)?),
+        };
+        Some(Self {
+            title: text(match step {
+                Some(_) => "dl_column_edit",
+                None => "dl_column_add",
+            }),
+            address: match step {
+                Some(step) => format!("{here}/steps/{}", step.id),
+                None => format!("{here}/steps"),
+            },
+            closes_to: here.to_string(),
+            name: step.map(|step| step.name.clone()).unwrap_or_default(),
+            limit: step.and_then(|step| step.wip_limit),
+            is_done: step.is_some_and(|step| step.is_done),
+        })
+    }
 }
 
 /// What `components/doing_lists/board.html` shows.
 #[derive(Serialize)]
 pub struct Board {
-    /// Where the list is written.
-    api: String,
+    /// The page of the list, under which it is written.
+    here: String,
     steps: Vec<ShownStep>,
     /// The list takes elements of other modules and has no card yet.
     tells_how_to_pin: bool,
@@ -217,7 +247,8 @@ pub struct Board {
 
 /// What the cards of a board are drawn with.
 pub struct Reader<'a> {
-    pub api: &'a str,
+    /// The page of the list.
+    pub here: &'a str,
     pub rights: Rights,
     /// The id of who reads the page.
     pub member_id: &'a str,
@@ -238,7 +269,7 @@ impl Board {
             .map(|(at, step)| shown_step(known, step, at, &cards_by_id, reader))
             .collect();
         Self {
-            api: reader.api.to_string(),
+            here: reader.here.to_string(),
             steps,
             tells_how_to_pin: !modules.is_empty() && known.cards.is_empty(),
         }
@@ -283,18 +314,10 @@ fn shown_step(
         ),
         menu_label: text_with("dl_column_options", &[("name", &step.name)]),
         menu: if reader.rights.may_edit {
-            step_menu(known, step, at, held, reader.api)
+            step_menu(known, step, at, held, reader.here)
         } else {
             Vec::new()
         },
-        saved: json!({
-            "id": step.id,
-            "name": step.name,
-            "wipLimit": step.wip_limit,
-            "isDone": step.is_done,
-        })
-        .to_string(),
-        adds: json!({ "columnId": step.id }).to_string(),
         cards: cards
             .into_iter()
             .map(|card| shown_card(known, card, step, cards_by_id, reader))
@@ -304,26 +327,20 @@ fn shown_step(
 
 /// Changes the step, moves it among the others, or deletes it: its cards then
 /// go to the first of the other steps.
-fn step_menu(known: &Known, step: &Step, at: usize, held: usize, api: &str) -> Vec<MenuItem> {
+fn step_menu(known: &Known, step: &Step, at: usize, held: usize, here: &str) -> Vec<MenuItem> {
     let mut items = vec![MenuItem {
         label: text("dl_column_edit"),
         icon: "pencil",
-        step: EDIT_STEP,
+        href: format!("{here}{}", query_of(&[("step", &step.id)])),
         ..MenuItem::default()
     }];
-    let moved_to = |to: usize| {
-        let mut ids: Vec<&str> = known.steps.iter().map(|step| step.id.as_str()).collect();
-        let id = ids.remove(at);
-        ids.insert(to, id);
-        json!({ "ids": ids }).to_string()
-    };
-    let order = format!("PUT {api}/columns/order");
+    let moved_to = |to: usize| format!("{here}/steps/{}/to/{to}", step.id);
     if at > 0 {
         items.push(MenuItem {
             label: text("dl_column_move_left"),
             icon: "arrow-left",
-            writes: order.clone(),
-            body: moved_to(at - 1),
+            sends: moved_to(at - 1),
+            form: DEEDS,
             ..MenuItem::default()
         });
     }
@@ -331,8 +348,8 @@ fn step_menu(known: &Known, step: &Step, at: usize, held: usize, api: &str) -> V
         items.push(MenuItem {
             label: text("dl_column_move_right"),
             icon: "arrow-right",
-            writes: order,
-            body: moved_to(at + 1),
+            sends: moved_to(at + 1),
+            form: DEEDS,
             ..MenuItem::default()
         });
     }
@@ -351,12 +368,14 @@ fn step_menu(known: &Known, step: &Step, at: usize, held: usize, api: &str) -> V
         items.push(MenuItem {
             label: text("common_delete"),
             icon: "trash-2",
-            writes: format!(
-                "DELETE {api}/columns/{}?moveTo={}",
+            sends: format!(
+                "{here}/steps/{}/delete{}",
                 step.id,
-                urlencoding::encode(&target.id)
+                query_of(&[("moveTo", &target.id)])
             ),
+            form: DEEDS,
             confirms: asked.join("\n\n"),
+            tone: "danger",
             ..MenuItem::default()
         });
     }
@@ -388,7 +407,6 @@ fn shown_card(
     searched.extend(card.labels.iter().map(|label| label.to_lowercase()));
     searched.extend(assignee.map(|member| member.name().to_lowercase()));
     let moves = if reader.rights.may_edit {
-        let writes = format!("PATCH {}/items/{}", reader.api, card.id);
         known
             .steps
             .iter()
@@ -400,8 +418,8 @@ fn shown_card(
                 } else {
                     "arrow-right"
                 },
-                writes: writes.clone(),
-                body: json!({ "columnId": other.id, "index": AT_THE_END }).to_string(),
+                sends: format!("{}/cards/{}/to/{}", reader.here, card.id, other.id),
+                form: DEEDS,
                 ..MenuItem::default()
             })
             .collect()

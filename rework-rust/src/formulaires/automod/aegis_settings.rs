@@ -1,5 +1,5 @@
 //! `PATCH /api/dashboard/guilds/{guild_id}/aegis`: the settings of Aegis
-//! (`guild::automod::aegis::configure`). One wrong value refuses the whole.
+//! (`guild::automod::aegis::change`). One wrong value refuses the whole.
 use runique::{
     prelude::{serde_json::json, *},
     translation::{t, tf},

@@ -1,5 +1,6 @@
 //! The members, what they wrote, what happened and what the staff changed.
 pub mod activity_log;
+mod answers;
 pub mod custom_forms;
 pub mod discord_logs;
 pub mod event_control;

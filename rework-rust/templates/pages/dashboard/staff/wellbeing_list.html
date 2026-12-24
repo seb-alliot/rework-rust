@@ -1,0 +1,10 @@
+{# `part`: a `ListPart` of `pages/dashboard/staff/wellbeing/mod.rs`, for
+   `case_list.js`: the lines of the cases and of the people as they are now. #}
+<ul data-rows>
+    {% for row in part.list.rows %}{{ <wb_case_row row={row} text={part.text} /> }}{% endfor %}
+</ul>
+{% if part.people %}
+    <ul data-people>
+        {% for person in part.people.people %}{{ <wb_person person={person} /> }}{% endfor %}
+    </ul>
+{% endif %}

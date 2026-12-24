@@ -1,11 +1,7 @@
 // The import of sanctions kept by another bot, as `ImportSanctionsModal.svelte`
 // and `importParser.ts`: a JSON, CSV or XLSX file, whose columns are guessed
-// from their headings and may be corrected before anything is sent.
-import { notices } from 'kotbo/notices';
-import { send } from 'kotbo/send';
-
-const box = document.querySelector('[data-import]');
-const labels = JSON.parse(document.getElementById('sc-import-fields')?.textContent ?? '{}');
+// from their headings and may be corrected before anything is sent. The form then
+// sends the rows as JSON, through htmx.
 
 // ── Reading the file ──
 const FIELDS = ['type', 'targetUserId', 'targetTag', 'moderatorUserId', 'moderatorTag', 'reason', 'createdAt', 'durationSeconds'];
@@ -185,7 +181,8 @@ function dateOf(raw) {
   return Number.isNaN(date.getTime()) ? null : date.toISOString();
 }
 
-if (box) {
+function run(box) {
+  const labels = JSON.parse(document.getElementById('sc-import-fields').textContent);
   const words = box.dataset;
   const say = (text, values) => Object.entries(values).reduce((all, [name, value]) => all.replaceAll(`{${name}}`, value), text);
   const PREVIEW = 20;
@@ -237,7 +234,7 @@ if (box) {
     part('error-list').replaceChildren(...invalid.slice(0, PREVIEW).map((row) => Object.assign(document.createElement('li'), { textContent: row.errors.join(' ') })));
     submit.textContent = say(words.submit, { count: valid.length });
     submit.disabled = valid.length === 0;
-    return valid;
+    part('sent').value = JSON.stringify(valid.map(({ errors, ...row }) => ({ ...row, reason: row.reason || words.defaultReason })));
   }
 
   function drawMapping() {
@@ -262,6 +259,8 @@ if (box) {
     mapping = {};
     fileInput.value = '';
     part('source').value = '';
+    part('sent').value = '';
+    submit.disabled = true;
     part('error').hidden = true;
     part('mapped').hidden = true;
     part('name').textContent = part('name').dataset.hint ??= part('name').textContent;
@@ -291,25 +290,18 @@ if (box) {
     }
   });
 
-  submit.addEventListener('click', async () => {
-    const valid = drawPreview();
-    if (!valid.length) return;
+  box.addEventListener('htmx:beforeRequest', () => {
     submit.disabled = true;
     submit.textContent = words.importing;
-    const source = part('source').value.trim() || undefined;
-    try {
-      const answer = await send('POST', `${words.api}/sanctions/import`, {
-        rows: valid.map(({ errors, ...row }) => ({ ...row, reason: row.reason || words.defaultReason })),
-        source,
-      });
-      notices.success(say(words.summary, { imported: answer?.imported ?? 0, skipped: answer?.skippedDuplicates ?? 0, errors: answer?.errors?.length ?? 0 }));
-      location.reload();
-    } catch ({ reason }) {
-      notices.error(typeof reason === 'string' && reason ? reason : words.failed);
-      drawPreview();
-    }
+  });
+  box.addEventListener('htmx:afterRequest', ({ detail }) => {
+    if (!detail.successful) drawPreview();
   });
 
   // Closed, the modal forgets the file, as `closeModal`.
   box.closest('dialog')?.addEventListener('close', reset);
 }
+
+const runThoseOf = (part) => part.querySelectorAll('[data-import]').forEach(run);
+runThoseOf(document);
+document.addEventListener('kotbo:added', ({ target }) => runThoseOf(target));

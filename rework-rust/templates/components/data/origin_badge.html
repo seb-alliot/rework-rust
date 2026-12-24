@@ -1,0 +1,5 @@
+{# The server a line shared by a network comes from. `name`: nothing outside a
+   network, or for the server one is on. #}
+{% component origin_badge(name = "") %}
+{% if name %}<span class="origin-badge" title="{{ name }}">{{ name }}</span>{% endif %}
+{% endcomponent origin_badge %}

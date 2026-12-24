@@ -1,11 +1,18 @@
 {# The parts of the tags' automod (`pages/dashboard/security/tag_automod.html`).
    `tag_detection`: a detection, its own form saved as it changes; its body
-   shows while its switch `name` is on. `unsent`: the switch only shows it. #}
-{% component tag_detection(api: string, title: string, description: string, icon: string, name: string, on: bool, locked: bool = false, unsent: bool = false) %}
+   shows while its switch `name` is on. `part`: its name in the address it is sent to.
+   `whole`: its answer takes the place of the whole page. #}
+{% component tag_detection(page: string, part: string, cards_form, title: string, description: string, icon: string, name: string, on: bool, locked: bool = false, whole: bool = false) %}
 <form class="tam-detection"
-      data-writes="PATCH {{ api }}"
-      data-submits-on-change
-      data-tells-why>
+      id="tag-{{ part }}"
+      method="post"
+      action="{{ page }}/settings/{{ part }}"
+      hx-post="{{ page }}/settings/{{ part }}"
+      hx-target="#tag-{% if whole %}automod{% else %}{{ part }}{% endif %}"
+      hx-select="#tag-{% if whole %}automod{% else %}{{ part }}{% endif %}"
+      hx-swap="outerHTML show:none"
+      data-submits-on-change>
+    {% form.cards_form.runique_form %}{% form.cards_form.csrf_token %}
     <fieldset class="tam-detection__inner"{% if locked %} disabled{% endif %}>
         <div class="tam-detection__head">
             <span class="tam-detection__icon">{{ <icon name={icon} size={18} /> }}</span>
@@ -18,8 +25,7 @@
                    role="switch"
                    name="{{ name }}"
                    aria-label="{{ title }}"
-                   {% if on %}checked{% endif %}
-                   {% if unsent %}data-unsent{% endif %}>
+                   {% if on %}checked{% endif %}>
         </div>
         <fieldset class="tam-part tam-detection__body"
                   data-when="{{ name }}"
@@ -54,8 +60,7 @@
                    name="{{ duration_name }}"
                    min="1"
                    value="{% if duration is not none %}{{ duration }}{% endif %}"
-                   placeholder="{{ permanent }}"
-                   data-number>
+                   placeholder="{{ permanent }}">
         </fieldset>
     {% endif %}
 </div>

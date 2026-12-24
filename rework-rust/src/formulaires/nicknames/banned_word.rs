@@ -1,12 +1,15 @@
-//! `POST /api/dashboard/guilds/{guild_id}/banned-words`: a word refused in
-//! nicknames (`guild::automod::banned_words`).
+//! `POST /dashboard/{guild_id}/security/filters/nicknames`: a word refused in
+//! nicknames.
 use runique::{prelude::*, translation::t};
 
 use crate::{
-    common::sent_values::cut,
+    common::{response::Failure, sent_values::cut},
     entities::banned_word,
     formulaires::shared::{leave_labels_to_page, refuse},
-    guild::automod::banned_words::{CATEGORIES, LONGEST_WORD, is_reserved},
+    guild::{
+        access::InGuild,
+        automod::banned_words::{self, CATEGORIES, LONGEST_WORD, is_reserved},
+    },
 };
 
 #[form(schema = banned_word, fields = [word, category])]
@@ -14,6 +17,13 @@ pub struct BannedWord;
 
 impl BannedWord {
     pub const NAME: &'static str = "word";
+
+    /// Adds what was sent, once valid, to the list of the server.
+    pub async fn add(&self, engine: &AEngine, member: &InGuild) -> Result<(), Failure> {
+        let word = self.cleaned::<String>("word").unwrap_or_default();
+        let category = self.cleaned::<String>("category").unwrap_or_default();
+        banned_words::add(engine, member, &word, &category).await
+    }
 }
 
 #[async_trait]

@@ -7,7 +7,7 @@ use std::collections::HashMap;
 use runique::prelude::serde_json::{self, json};
 use runique::prelude::*;
 
-use super::{Staff, Tab, address, organisation::PoleLook};
+use super::{Staff, Tab, address, here, organisation::PoleLook};
 use crate::pages::dashboard::shared::{
     menu_items::MenuItem,
     translated_texts::{text, text_with},
@@ -139,7 +139,8 @@ pub struct Chart {
     /// What `org_chart.js` moves: the poles, their grades, who is where.
     poles: String,
     order: String,
-    server: String,
+    /// Where the forms are sent.
+    here: String,
     /// The rows of the spreadsheet export.
     rows: String,
 }
@@ -248,7 +249,7 @@ impl Chart {
             moves_members: staff.rights.writes_directory,
             poles: json!({"poles": poles, "memberPoles": member_poles}).to_string(),
             order,
-            server: format!("/api/dashboard/guilds/{guild_id}/staff"),
+            here: here(guild_id),
             rows: made.rows().to_string(),
         }
     }

@@ -2,20 +2,21 @@
 // keep, and the one a link shares (`?importPreset={token}`).
 // The server draws the blocks, `?layout=channels-1-2` answering some of them alone:
 // what a block lists depends on its size. Its moves are made here.
-import { send } from 'kotbo/send';
+// What is saved goes with the forms of the page, whose answers say how it went
+// (`general/home/writes.rs`).
+import { notices } from 'kotbo/notices';
 import { applyComputedStyles } from 'kotbo/styles';
 import { writeDates } from 'kotbo/dates';
 
 const home = document.querySelector('[data-home]');
 const grid = home.querySelector('[data-blocks]');
-const { api, usual, says } = home.dataset;
+const { usual, says } = home.dataset;
 const TEXTS = JSON.parse(says);
-const presetsApi = `${api}/layout-presets`;
+const layoutForm = document.getElementById('home-layout');
 const usualLayout = JSON.parse(usual);
 const LARGEST_SPAN = 3;
 /** What a handle is dragged for one more column, or one more row. */
 const DRAGGED = { colSpan: 280, rowSpan: 200 };
-const SAID_FOR = 4000;
 const isPhone = matchMedia('(max-width: 767px)');
 
 let layout = JSON.parse(home.dataset.layout);
@@ -27,18 +28,17 @@ const blockOf = (id) => blocks().find((block) => block.dataset.block === id);
 const itemOf = (id) => layout.find((item) => item.id === id);
 const visible = () => layout.filter((item) => item.visible);
 
-let hiding;
-function say(text) {
-  const zone = home.querySelector('[data-said]');
-  // Within the dialog that is open, over which nothing else shows.
-  (document.querySelector('dialog[open]') ?? home).append(zone);
-  zone.textContent = text;
-  zone.hidden = false;
-  clearTimeout(hiding);
-  hiding = setTimeout(() => { zone.hidden = true; }, SAID_FOR);
+/** Whether what `form` sends goes through. */
+const sent = (form) => new Promise((settle) => {
+  form.addEventListener('htmx:afterRequest', ({ detail }) => settle(Boolean(detail.successful)), { once: true });
+  form.requestSubmit();
+});
+
+/** `items` as the layout of the member, or the usual one again. */
+function saves(items) {
+  layoutForm.elements.layout.value = items ? JSON.stringify(items) : '';
+  return sent(layoutForm);
 }
-// It outlives the dialog it was shown in. `close` doesn't bubble.
-document.addEventListener('close', () => home.append(document.querySelector('[data-said]')), { capture: true });
 
 /** Every block has its place in it, those it doesn't name hidden at the end. */
 function completed(items) {
@@ -80,13 +80,14 @@ async function draw() {
     const old = blockOf(block.dataset.block);
     if (old) old.replaceWith(block);
     else grid.append(block);
+    block.dispatchEvent(new Event('kotbo:added', { bubbles: true }));
   }
   fillNotes();
   tick();
   arrange();
 }
 
-const drawOrSay = () => draw().catch(() => say(document.body.dataset.saveFailed));
+const drawOrSay = () => draw().catch(() => notices.error(document.body.dataset.saveFailed));
 
 function arrange() {
   const shown = visible();
@@ -152,31 +153,22 @@ function cancel() {
   latest += 1;
   layout = before.layout;
   grid.replaceChildren(...before.blocks);
+  // Copies: htmx doesn't know them yet.
+  for (const block of before.blocks) window.htmx.process(block);
   fillNotes();
   stop();
 }
 
 async function save() {
-  try {
-    await send('PUT', `${api}/user-settings`, { bentoLayout: layout });
-  } catch ({ reason }) {
-    return say(reason ?? document.body.dataset.saveFailed);
-  }
-  stop();
-  say(TEXTS.home_layout_saved);
+  if (await saves(layout)) stop();
 }
 
 async function reset() {
-  try {
-    await send('PUT', `${api}/user-settings`, { bentoLayout: null });
-  } catch ({ reason }) {
-    return say(reason ?? document.body.dataset.saveFailed);
-  }
+  if (!await saves(null)) return;
   document.getElementById('home-reset').close();
   layout = structuredClone(usualLayout);
   if (before) stop();
   drawOrSay();
-  say(TEXTS.home_layout_reset);
 }
 
 /** With the block before or after it on screen: hidden ones may be between. */
@@ -202,7 +194,7 @@ function add(id) {
   Object.assign(itemOf(id), { visible: true });
   document.getElementById('home-library').close();
   drawOrSay();
-  say(TEXTS.home_module_added);
+  notices.success(TEXTS.home_module_added);
 }
 
 /** Shows a layout without saving it. */
@@ -275,29 +267,7 @@ grid.addEventListener('pointerdown', (event) => {
 
 /* The layouts the member keeps. */
 
-let presets = [];
-
-function showPresets() {
-  const model = document.querySelector('template[data-preset]').content;
-  document.querySelector('[data-presets]').replaceChildren(...presets.map((preset) => {
-    const row = model.cloneNode(true).firstElementChild;
-    row.dataset.id = preset.id;
-    row.querySelector('[data-name]').textContent = preset.name;
-    row.querySelector('[data-description]').textContent = preset.description ?? '';
-    const count = Array.isArray(preset.layout) ? preset.layout.length : '?';
-    const day = new Date(preset.createdAt).toLocaleDateString(document.documentElement.lang);
-    row.querySelector('[data-detail]').textContent = `${TEXTS.home_preset_blocks.replace('{n}', count)} · ${day}`;
-    return row;
-  }));
-  document.querySelector('[data-no-preset]').hidden = presets.length > 0;
-}
-
-async function loadPresets() {
-  const response = await fetch(presetsApi, { headers: { Accept: 'application/json' } });
-  if (!response.ok) throw new Error(`layouts: ${response.status}`);
-  ({ presets } = await response.json());
-  showPresets();
-}
+const kept = () => document.getElementById('home-kept');
 
 function download(name, content) {
   const url = URL.createObjectURL(new Blob([JSON.stringify(content, null, 2)], { type: 'application/json' }));
@@ -305,33 +275,35 @@ function download(name, content) {
   URL.revokeObjectURL(url);
 }
 
-/** What the buttons of a kept layout do, and what to say when it fails. */
+/** Once the server did what the button of a kept layout asks. */
 const PRESET_ACTIONS = {
-  async apply(preset, path) {
-    const { layout: applied } = await send('POST', `${path}/apply`);
-    await lay(applied);
+  async apply(id, items) {
+    await lay(items);
     // It is saved already: « Annuler » comes back to it.
     if (before) before = { layout: structuredClone(layout), blocks: blocks().map(bare) };
     document.getElementById('home-presets').close();
-    say(TEXTS.home_preset_applied);
   },
   /** Opened by anyone on their own server: `/` leads each to theirs. */
-  async share(preset, path) {
-    const { shareToken } = await send('POST', `${path}/share`);
-    await navigator.clipboard.writeText(`${location.origin}/?importPreset=${shareToken}`);
-    say(TEXTS.home_link_copied);
-  },
-  export({ name, description, layout: kept }) {
-    download(`preset-${name.replace(/\s+/g, '-').toLowerCase()}.json`, { name, description: description || '', layout: kept });
-    say(TEXTS.home_preset_exported);
-  },
-  async remove(preset, path) {
-    await send('DELETE', path);
-    presets = presets.filter((kept) => kept !== preset);
-    showPresets();
+  async share(id) {
+    const { shareToken } = kept().querySelector(`[data-id="${CSS.escape(id)}"]`).dataset;
+    try {
+      await navigator.clipboard.writeText(`${location.origin}/?importPreset=${shareToken}`);
+      notices.success(TEXTS.home_link_copied);
+    } catch {
+      notices.error(TEXTS.home_share_error);
+    }
   },
 };
-const PRESET_FAILURES = { apply: 'home_preset_apply_error', share: 'home_share_error', remove: 'home_delete_error' };
+/** The button that sent the form of the kept layouts, with its layout. */
+let pressed;
+document.getElementById('home-presets-change').addEventListener('htmx:afterRequest', ({ detail }) => {
+  if (detail.successful) PRESET_ACTIONS[pressed?.does]?.(pressed.id, pressed.items);
+});
+
+function exports({ name, description, layout: items }) {
+  download(`preset-${name.replace(/\s+/g, '-').toLowerCase()}.json`, { name, description, layout: JSON.parse(items) });
+  notices.success(TEXTS.home_preset_exported);
+}
 
 /** A block as it was before it was equipped. */
 function bare(block) {
@@ -340,50 +312,46 @@ function bare(block) {
   return copy;
 }
 
-async function keep(form) {
-  const name = form.elements.name.value.trim();
-  if (!name) return say(TEXTS.home_name_required);
-  try {
-    const { preset } = await send('POST', presetsApi, { name, description: form.elements.description.value.trim(), layout: visible() });
-    presets = [preset, ...presets];
-    showPresets();
-    form.reset();
-    say(TEXTS.home_preset_saved);
-  } catch {
-    say(TEXTS.home_preset_save_error);
+/** Fills in what `form` keeps, or says why there is nothing to send. */
+function fillKept(form) {
+  if (!form.elements.name.value.trim()) {
+    notices.error(TEXTS.home_name_required);
+    return false;
   }
+  form.elements.layout.value = JSON.stringify(visible());
+  return true;
 }
 
-async function importWritten(form) {
-  const written = form.elements.written.value.trim();
-  if (!written) return;
+/** The same from the JSON pasted in it. */
+function fillImported(form) {
+  const written = form.querySelector('[data-written]').value.trim();
+  if (!written) return false;
+  let read;
   try {
-    const { name, description, layout: items } = JSON.parse(written);
-    if (!name || !Array.isArray(items)) return say(TEXTS.home_invalid_format);
-    const { preset } = await send('POST', `${presetsApi}/import`, { name, description: description || TEXTS.home_imported_label, layout: items });
-    presets = [preset, ...presets];
-    showPresets();
-    form.reset();
-    say(TEXTS.home_preset_imported);
+    read = JSON.parse(written);
   } catch {
-    say(TEXTS.home_json_import_error);
+    notices.error(TEXTS.home_json_import_error);
+    return false;
   }
+  if (!read?.name || !Array.isArray(read.layout)) {
+    notices.error(TEXTS.home_invalid_format);
+    return false;
+  }
+  form.elements.name.value = read.name;
+  form.elements.description.value = read.description || TEXTS.home_imported_label;
+  form.elements.layout.value = JSON.stringify(read.layout);
+  return true;
 }
 
 /** Keeps the layout of a link among the member's own, and shows it: it is theirs once
     they save it. */
-async function importShared(token) {
-  const response = await fetch(`/api/dashboard/presets/shared/${encodeURIComponent(token)}`, { headers: { Accept: 'application/json' } });
-  if (!response.ok) throw new Error(`shared preset: ${response.status}`);
-  const { preset: shared } = await response.json();
-  if (!Array.isArray(shared?.layout)) return;
-  await send('POST', `${presetsApi}/import`, {
-    name: shared.name,
-    description: shared.description || TEXTS.home_imported_via_link,
-    layout: shared.layout,
-  });
-  await lay(shared.layout);
-  say(TEXTS.home_preset_imported_applied.replace('{name}', () => shared.name));
+async function importShared(form) {
+  // Said to nobody when it fails: the page is there all the same.
+  for (const type of ['htmx:responseError', 'htmx:sendError']) form.addEventListener(type, (event) => event.stopPropagation());
+  if (await sent(form)) {
+    const items = JSON.parse(kept().querySelector('[data-layout]')?.dataset.layout ?? 'null');
+    if (Array.isArray(items)) await lay(items);
+  } else console.warn('Failed to import preset from URL');
 }
 
 const ACTIONS = {
@@ -397,7 +365,7 @@ const ACTIONS = {
   'resets-layout': reset,
   'exports-layout': () => {
     download('layout-courant.json', { name: TEXTS.home_my_layout, description: TEXTS.home_current_export, layout: visible() });
-    say(TEXTS.home_layout_exported);
+    notices.success(TEXTS.home_layout_exported);
   },
 };
 
@@ -418,22 +386,36 @@ document.addEventListener('click', ({ target }) => {
   else if (laysOut) {
     lay(JSON.parse(laysOut));
     document.getElementById('home-presets').close();
-    say(TEXTS.home_template_applied.replace('{name}', () => name));
-  } else if (opens === 'home-presets') loadPresets().catch(() => showPresets());
+    notices.success(TEXTS.home_template_applied.replace('{name}', () => name));
+  } else if (opens === 'home-presets') window.htmx.trigger(kept(), 'kotbo:opened');
   else if (presetDoes) {
-    const preset = presets.find((kept) => kept.id === button.closest('[data-id]').dataset.id);
-    Promise.resolve(PRESET_ACTIONS[presetDoes](preset, `${presetsApi}/${encodeURIComponent(preset.id)}`))
-      .catch(() => say(TEXTS[PRESET_FAILURES[presetDoes]]));
+    const row = button.closest('[data-id]').dataset;
+    if (presetDoes === 'export') exports(row);
+    else pressed = { does: presetDoes, id: row.id, items: JSON.parse(row.layout) };
   }
 });
 
+// Not read: the list says there is nothing.
+for (const type of ['htmx:responseError', 'htmx:sendError']) {
+  document.getElementById('home-presets').addEventListener(type, (event) => {
+    if (event.target !== kept()) return;
+    event.stopPropagation();
+    const none = kept().querySelector('[data-no-layout]');
+    if (none) none.hidden = false;
+  });
+}
+
+// Before htmx hears of it: it sends what is filled in here.
 document.addEventListener('submit', (event) => {
-  const { keepsPreset, importsPreset } = event.target.dataset;
-  if (keepsPreset === undefined && importsPreset === undefined) return;
+  const { keepsLayout, importsLayout } = event.target.dataset;
+  if (keepsLayout === undefined && importsLayout === undefined) return;
+  if (keepsLayout !== undefined ? fillKept(event.target) : fillImported(event.target)) return;
   event.preventDefault();
-  if (keepsPreset !== undefined) keep(event.target);
-  else importWritten(event.target);
-});
+  event.stopPropagation();
+}, { capture: true });
+for (const form of document.querySelectorAll('[data-keeps-layout], [data-imports-layout]')) {
+  form.addEventListener('htmx:afterRequest', ({ detail }) => { if (detail.successful) form.reset(); });
+}
 
 /* What the blocks do by themselves. */
 
@@ -460,9 +442,10 @@ fillNotes();
 tick();
 setInterval(tick, 1000);
 
-const token = new URLSearchParams(location.search).get('importPreset');
-if (token) {
-  importShared(token)
-    .catch((failure) => console.warn('Failed to import preset from URL', failure))
-    .finally(() => history.replaceState({}, '', location.pathname));
-}
+const forget = () => {
+  if (new URLSearchParams(location.search).has('importPreset')) history.replaceState({}, '', location.pathname);
+};
+const shared = document.getElementById('home-shared');
+// Not sooner: htmx reads the forms of the page once it is there.
+if (shared) addEventListener('load', () => importShared(shared).finally(forget), { once: true });
+else forget();

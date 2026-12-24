@@ -49,6 +49,11 @@ pub struct Dossier {
     cancels: String,
     may_create: bool,
     may_delete: bool,
+    /// Where the sanctions page sends its report, which htmx then draws. `None`
+    /// in the other pages.
+    sends: Option<String>,
+    /// Where it is deleted from.
+    removes: String,
     /// What the delete asks, then the word to write.
     deletes: String,
     delete_word: String,
@@ -95,6 +100,8 @@ struct Evidence {
 /// The form of a report, filled with what it holds or with the sanction.
 #[derive(Serialize)]
 struct ReportForm {
+    /// The report changed; empty for a new one.
+    id: String,
     /// `POST …/sanctions/reports` or `PATCH …/sanctions/reports/{id}`.
     writes: String,
     is_new: bool,
@@ -224,6 +231,7 @@ impl Dossier {
         };
         let form = match (mode, report) {
             ("create", _) => Some(ReportForm {
+                id: String::new(),
                 writes: format!("POST {api}/sanctions/reports"),
                 is_new: true,
                 incident_at: sanction
@@ -250,6 +258,7 @@ impl Dossier {
             ("edit", Some(report)) => {
                 let kept = named(&report.broken_rules, offered);
                 Some(ReportForm {
+                    id: report.id.clone(),
                     writes: format!("PATCH {api}/sanctions/reports/{}", report.id),
                     is_new: false,
                     incident_at: report
@@ -338,6 +347,25 @@ impl Dossier {
             form,
             may_create,
             may_delete: reader.is_admin,
+            sends: None,
+            removes: String::new(),
+        }
+    }
+
+    /// Written from the sanctions page, at `page`: its forms go through htmx.
+    pub fn sent_to(self, page: &str) -> Self {
+        let sanction = urlencoding::encode(&self.id);
+        let sends = self.form.as_ref().map(|form| {
+            if form.is_new {
+                format!("{page}/list/{sanction}/report")
+            } else {
+                format!("{page}/reports/{}", urlencoding::encode(&form.id))
+            }
+        });
+        Self {
+            removes: format!("{page}/list/{sanction}/remove"),
+            sends,
+            ..self
         }
     }
 

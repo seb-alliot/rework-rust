@@ -1,6 +1,6 @@
 {# The home of the tutoring. `home`: a `Home` of `pages/dashboard/staff/tutoring/home.rs`.
    The filter and the search of the whole list are those of `tutoring.js`. #}
-{% component tutoring_home(home, api: string, back: string, text) %}
+{% component tutoring_home(home, address: string, text, @csrf_token: string) %}
 <div class="stack tu-home">
     {% if home.mine %}
         <section class="tu-section">
@@ -61,10 +61,13 @@
     {% set create = home.create %}
     {% <modal id="tu-create" title={text.tu_new} close_label={text.common_close}> %}
     <form class="stack"
-          data-writes="POST {{ api }}/periods"
-          data-nulls="mentorId targetGrade hierarchyId"
-          data-goes-to="{{ back }}/{period.id}"
-          data-tells-why>
+          method="post"
+          action="{{ address }}"
+          hx-post="{{ address }}"
+          hx-disabled-elt="find button[type=submit]"
+          data-asks-bot>
+        <input type="hidden" name="runique_form" value="new_tutoring">
+        {% csrf %}
         {% <field id="tu-apprentice" label={text.tu_field_apprentice} hint={text.tu_field_apprentice_hint} required={true}> %}
         <select class="input"
                 id="tu-apprentice"
@@ -104,8 +107,7 @@
                step="1"
                value="{{ create.duration }}"
                required
-               aria-describedby="tu-duration-help"
-               data-number>
+               aria-describedby="tu-duration-help">
         {% </field> %}
         <label class="tu-check">
             <input type="checkbox" name="withMissions" checked>
@@ -120,8 +122,7 @@
                         <label>
                             <input type="checkbox"
                                    name="unlockFeatureKeys"
-                                   value="{{ feature.value }}"
-                                   data-listed>
+                                   value="{{ feature.value }}">
                             {{ feature.label }}
                         </label>
                     {% endfor %}

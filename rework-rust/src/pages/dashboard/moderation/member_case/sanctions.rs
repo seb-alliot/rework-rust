@@ -134,7 +134,8 @@ impl SanctionsTab {
                     &api,
                     case.zone,
                 );
-                Some(dossier.await.without_delete())
+                // Its form is sent from this tab.
+                Some(dossier.await.sent_to(&here).without_delete())
             }
         };
         Self {

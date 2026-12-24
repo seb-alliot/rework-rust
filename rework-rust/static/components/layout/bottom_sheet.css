@@ -1,0 +1,54 @@
+/* `BottomSheet.svelte` of `@kotbo/ui`, over the popovers `data-bottom-sheet`. */
+.bottom-sheet__head { display: none; }
+
+@media (max-width: 767px) {
+  /* Under it, nothing scrolls nor hears the click that closes it. */
+  html:has([data-bottom-sheet]:popover-open) { overflow: hidden; }
+  html:has([data-bottom-sheet]:popover-open) body { pointer-events: none; }
+  html:has([data-bottom-sheet]:popover-open) :is(:popover-open, dialog[open]) { pointer-events: auto; }
+
+  .bottom-sheet[data-bottom-sheet]:popover-open {
+    position: fixed;
+    /* A menu is placed by its button otherwise. */
+    inset: auto 0 0 !important;
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    max-width: 34rem;
+    height: calc(100dvh - 2.5rem);
+    max-height: none;
+    margin: 0 auto;
+    padding: 0 0 env(safe-area-inset-bottom);
+    overflow: hidden;
+    border: 1px solid var(--outline-variant);
+    border-bottom: 0;
+    border-radius: 1.625rem 1.625rem 0 0;
+    background: var(--surface-container-lowest);
+    box-shadow: 0 -18px 60px rgb(0 0 0 / 0.32);
+    color: var(--on-surface);
+    pointer-events: auto;
+    animation: bottom-sheet-in 280ms cubic-bezier(0.22, 1, 0.36, 1);
+    transition: height 340ms cubic-bezier(0.32, 1.15, 0.5, 1), transform 340ms cubic-bezier(0.32, 1.15, 0.5, 1);
+  }
+  .bottom-sheet[data-bottom-sheet="half"]:popover-open { height: 58dvh; }
+  .bottom-sheet[data-bottom-sheet]:focus-visible { outline: none; }
+  .bottom-sheet::backdrop { background: rgb(0 0 0 / 0.55); animation: bottom-sheet-dim 180ms ease-out; transition: background-color 250ms ease; }
+  .bottom-sheet[data-detent="half"]::backdrop { background: rgb(0 0 0 / 0.35); }
+  /* Drawn again as it was. */
+  .bottom-sheet[data-bottom-sheet].is-still:popover-open, .bottom-sheet.is-still::backdrop { animation: none; }
+
+  .bottom-sheet__head { display: flex; flex: none; flex-direction: column; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+  .bottom-sheet__grabber { align-self: center; width: 6rem; height: 1.25rem; padding: 0; border: 0; background: none; }
+  .bottom-sheet__grabber::after { display: block; width: 2.5rem; height: 0.3125rem; margin: 0 auto; border-radius: 999px; background: var(--outline-variant); content: ""; }
+  .bottom-sheet__header { display: flex; align-items: center; gap: 0.5rem; padding: 0 0.5rem 0.75rem 1.75rem; }
+  .bottom-sheet__title { flex: 1; min-width: 0; overflow: hidden; color: var(--on-surface); font-family: var(--font-headline); font-size: 1.0625rem; font-weight: 700; letter-spacing: -0.015em; line-height: 1.2; text-overflow: ellipsis; white-space: nowrap; }
+  .bottom-sheet__close { display: grid; flex: none; place-items: center; width: 2.75rem; height: 2.75rem; padding: 0; border: 0; border-radius: 999px; background: none; color: var(--on-surface-variant); cursor: pointer; transition: background-color 150ms ease; }
+  .bottom-sheet__close:hover { background: var(--surface-container); color: var(--on-surface); }
+  .bottom-sheet__body { flex: 1 1 auto; min-height: 0; padding: 0 1rem; overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; }
+  .bottom-sheet__foot { flex: none; padding: 0.75rem 1rem; border-top: 1px solid var(--outline-variant); background: var(--surface-container-lowest); }
+}
+@keyframes bottom-sheet-in { from { transform: translate3d(0, 100%, 0); } to { transform: translate3d(0, 0, 0); } }
+@keyframes bottom-sheet-dim { from { opacity: 0; } to { opacity: 1; } }
+@media (max-width: 767px) and (prefers-reduced-motion: reduce) {
+  .bottom-sheet[data-bottom-sheet]:popover-open, .bottom-sheet::backdrop { animation: none; transition: none; }
+}

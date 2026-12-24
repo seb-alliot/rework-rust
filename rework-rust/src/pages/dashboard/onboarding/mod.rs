@@ -9,6 +9,7 @@ mod step_list;
 mod steps;
 mod theme_list;
 mod track_list;
+mod writes;
 
 use runique::{
     axum::extract::rejection::QueryRejection,
@@ -25,15 +26,18 @@ use super::{
     layout::page_frame,
     shared::{
         member_visit::Visit,
-        page_links::home_of,
+        page_links::{home_of, link_to},
         route_answers::read_answer,
         translated_texts::{Texts, texts},
     },
 };
 use crate::{common::response::Failure, guild::onboarding as saved_setup};
+pub use writes::{defer, save_language, save_timezone, take_over};
 
 const TEMPLATE: &str = "pages/dashboard/onboarding/onboarding.html";
 const PATH: &str = "/onboarding";
+/// Where the page is until every step is written: what its forms are sent under.
+const ADDRESS: &str = "/onboarding/preview";
 
 const TEXTS: &[&str] = &[
     "common_loading",
@@ -69,6 +73,7 @@ const SAID: &[&str] = &[
 /// What `pages/dashboard/onboarding/onboarding.html` shows.
 #[derive(Serialize)]
 struct SetupPage {
+    address: String,
     setup: Setup,
     styles: Vec<String>,
     scripts: Vec<String>,
@@ -121,6 +126,7 @@ pub async fn onboarding(
     };
     let id = visit.guild_id();
     let page = SetupPage {
+        address: link_to(id, ADDRESS),
         setup: Setup {
             guild_id: id.to_owned(),
             api: format!("/api/dashboard/guilds/{id}"),

@@ -2,35 +2,12 @@
 use runique::prelude::*;
 
 use super::answer;
+use crate::formulaires::channels_management::{DURATIONS, GRACES, MONTH, SANCTIONS};
 use crate::pages::dashboard::shared::{
     form_choices::{self, Choice, SelectOption, keeping},
     member_visit::Visit,
     translated_texts::{number, text, text_with},
 };
-
-const SANCTIONS: [(&str, &str); 6] = [
-    ("TIMEOUT", "cm_opt_timeout_default"),
-    ("BAN", "cm_opt_ban_perm"),
-    ("SOFTBAN", "cm_opt_softban"),
-    ("KICK", "cm_opt_kick_simple"),
-    ("WARN", "cm_opt_warn_simple"),
-    ("JAIL", "cm_opt_jail"),
-];
-/// In minutes. Discord mutes a member for 28 days at most.
-const DURATIONS: [(i64, &str); 3] = [
-    (60, "arx_duration_1h"),
-    (1440, "arx_duration_1d"),
-    (10_080, "arx_duration_7d"),
-];
-const MONTH: (i64, &str) = (43_200, "arx_duration_30d");
-/// In seconds.
-const GRACES: [(i64, &str); 5] = [
-    (0, "cmx_hp_immediate"),
-    (30, "cmx_hp_ask_30s"),
-    (60, "cmx_hp_ask_1m"),
-    (120, "cmx_hp_ask_2m"),
-    (300, "cmx_hp_ask_5m"),
-];
 
 #[derive(Serialize)]
 pub struct Honeypot {

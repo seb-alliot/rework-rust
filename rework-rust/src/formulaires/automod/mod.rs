@@ -7,6 +7,6 @@ mod tag_rule;
 mod tag_sanctions;
 
 pub use aegis_settings::AegisSettings;
-pub use emoji_ban::EmojiBan;
+pub use emoji_ban::{EmojiBan, Picked};
 pub use tag_automod_settings::TagAutomodSettings;
 pub use tag_rule::TagRule;

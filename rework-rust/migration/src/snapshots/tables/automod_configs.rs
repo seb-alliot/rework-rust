@@ -72,6 +72,7 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
                     .col(ColumnDef::new(Alias::new("adminLockAction")).string().not_null().default("BLOCK"))
                     .col(ColumnDef::new(Alias::new("adminLockSecurityRoleIds")).array(ColumnType::Text).null().default("{}"))
                     .col(ColumnDef::new(Alias::new("adminLockNotifyChannelId")).string().null())
+                    .col(ColumnDef::new(Alias::new("adminLockStaffGrantAdmin")).boolean().not_null().default(false))
                     .col(ColumnDef::new(Alias::new("burstSuspendEnabled")).boolean().not_null().default(false))
                     .col(ColumnDef::new(Alias::new("burstSuspendFastLimit")).integer().not_null().default(5))
                     .col(ColumnDef::new(Alias::new("burstSuspendFastWindowSec")).integer().not_null().default(1))

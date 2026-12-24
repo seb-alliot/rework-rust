@@ -1,39 +1,33 @@
 // The page of the game: a bestiary read from a file, the loot that takes the emoji of
-// its item, the points of a team, the look of a title, the sums of a dungeon, and the raid.
+// its item, the points of a team, the look of a title, the sums of a dungeon, and the
+// raid. Its tabs and its forms are drawn again in place: each is dressed as it comes.
 import { asks, notices } from 'kotbo/notices';
-import { send } from 'kotbo/send';
 
-const importer = document.querySelector('[data-imports]');
-importer?.addEventListener('change', async () => {
-  const [file] = importer.files;
+document.addEventListener('change', async ({ target }) => {
+  if (!target.matches('[data-imports]')) return;
+  const [file] = target.files;
   if (!file) return;
-  const { imports, question, confirmsLabel, unreadable, lost } = importer.dataset;
-  const content = await file.text();
+  const { question, confirmsLabel, unreadable } = target.dataset;
   // The same file can be picked again once it is put right.
-  importer.value = '';
-  let bestiary;
+  const forget = () => { target.value = ''; };
   try {
-    bestiary = JSON.parse(content);
+    JSON.parse(await file.text());
   } catch {
     notices.error(unreadable);
+    forget();
     return;
   }
-  if (!await asks(question, { confirmLabel: confirmsLabel, tone: 'warning' })) return;
-  importer.disabled = true;
-  try {
-    const { droppedLoot } = await send(...imports.split(' '), bestiary);
-    if (droppedLoot > 0) notices.warning(lost.replace('{count}', droppedLoot));
-    location.reload();
-  } catch ({ reason }) {
-    importer.disabled = false;
-    notices.error(typeof reason === 'string' ? reason : document.body.dataset.saveFailed);
-  }
+  if (!await asks(question, { confirmLabel: confirmsLabel, tone: 'warning' })) forget();
+  else if (target.isConnected) target.form.requestSubmit();
+});
+document.addEventListener('htmx:afterRequest', ({ target }) => {
+  if (target.id === 'bestiary-file') target.reset();
 });
 
 document.addEventListener('change', ({ target }) => {
-  if (!target.matches('[data-item="drops"] [name="itemName"]')) return;
+  if (!target.matches('.rpg-row--loot select')) return;
   const { emoji } = target.selectedOptions[0].dataset;
-  if (emoji) target.closest('[data-item]').querySelector('[name="emoji"]').value = emoji;
+  if (emoji) target.closest('[data-row]').querySelector('[name$="_emoji"]').value = emoji;
 });
 
 // These points are asked once, whatever team earns them.
@@ -42,8 +36,21 @@ document.addEventListener('input', ({ target }) => {
   for (const field of target.form.elements[target.name]) field.value = target.value;
 });
 
-const title = document.querySelector('[data-title-form]');
-if (title) {
+// The spells are cast in this order: the last one picked goes after the others.
+document.addEventListener('change', ({ target }) => {
+  const spells = target.closest('[data-spells]');
+  if (!spells) return;
+  const picked = [...spells.querySelectorAll(':checked')].filter((spell) => spell !== target);
+  const last = picked.at(-1)?.closest('label');
+  if (last) last.after(target.closest('label'));
+  else spells.prepend(target.closest('label'));
+  target.focus();
+});
+
+const written = (value) => value.toLocaleString(document.documentElement.lang);
+const filled = (text, values) => text.replace(/\{(\w+)\}/g, (whole, key) => values[key] ?? whole);
+
+function dressTitle(title) {
   const { name, color } = title.elements;
   const count = title.querySelector('[data-name-count]');
   const preview = title.querySelector('[data-title-preview]');
@@ -56,11 +63,7 @@ if (title) {
   show();
 }
 
-const written = (value) => value.toLocaleString(document.documentElement.lang);
-const filled = (text, values) => text.replace(/\{(\w+)\}/g, (whole, key) => values[key] ?? whole);
-
-const dungeon = document.querySelector('[data-dungeon-form]');
-if (dungeon) {
+function dressDungeon(dungeon) {
   const { completionXp, completionCoins } = dungeon.elements;
   const count = dungeon.querySelector('[data-floor-count]');
   const totals = dungeon.querySelector('[data-dungeon-totals]');
@@ -77,21 +80,12 @@ if (dungeon) {
       coins: sum('coins', completionCoins.value),
     });
   };
-  dungeon.addEventListener('input', show);
+  // A floor the server drew comes without an `input`.
+  for (const type of ['input', 'kotbo:added']) dungeon.addEventListener(type, show);
   show();
 }
 
-// The spells are cast in this order: the last one picked goes after the others.
-document.querySelector('[data-spells]')?.addEventListener('change', ({ target, currentTarget }) => {
-  const picked = [...currentTarget.querySelectorAll(':checked')].filter((spell) => spell !== target);
-  const last = picked.at(-1)?.closest('label');
-  if (last) last.after(target.closest('label'));
-  else currentTarget.prepend(target.closest('label'));
-  target.focus();
-});
-
-const raid = document.querySelector('[data-raid-form]');
-if (raid) {
+function dressRaid(raid) {
   const { raidHealthFloor, raidHealthCap, raidHealthPerMember } = raid.elements;
   const preview = raid.querySelector('[data-health-preview]');
   const start = raid.querySelector('[data-raid-start]');
@@ -114,3 +108,16 @@ if (raid) {
   for (const type of ['input', 'change']) raid.addEventListener(type, () => setTimeout(show));
   show();
 }
+
+const DRESSES = { 'title-form': dressTitle, 'dungeon-form': dressDungeon, 'raid-form': dressRaid };
+const dressed = new WeakSet();
+function dress() {
+  for (const [id, dressOne] of Object.entries(DRESSES)) {
+    const form = document.getElementById(id);
+    if (!form || dressed.has(form)) continue;
+    dressed.add(form);
+    dressOne(form);
+  }
+}
+dress();
+document.addEventListener('kotbo:added', dress);

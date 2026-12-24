@@ -1,13 +1,14 @@
 //! Where the bot writes what happens: a channel for everything, then one for each
 //! kind of event, or none.
-use runique::prelude::*;
+use runique::{http::request::Request as Page, prelude::*};
 
 use super::event_catalog::{CATEGORIES, Category, Event, Nature};
-use crate::guild::discord_logs;
 use crate::pages::dashboard::shared::route_answers::read_answer;
-use crate::pages::dashboard::{
-    layout::page_frame::Overview,
-    shared::{
+use crate::{
+    entities::guild,
+    formulaires::discord_logs::{EventRouting as RoutingForm, LogPlaces},
+    guild::discord_logs,
+    pages::dashboard::shared::{
         form_choices::{self, Choice, channel_name, keeping},
         member_visit::Visit,
         role_rights::RoleRights,
@@ -35,18 +36,22 @@ struct Saved {
 
 #[derive(Serialize)]
 pub struct Publication {
-    default_channel: String,
-    ignored: Vec<String>,
+    /// The usual channel, and those left out.
+    form: LogPlaces,
+    action: String,
+    /// Asked before one of the two forms is sent, once the other has edits.
+    unsaved: String,
     channels: Vec<Choice>,
-    /// The voice ones too.
-    ignorable: Vec<Choice>,
     rights: Option<RoleRights>,
-    /// `None` when the bot doesn't answer.
+    /// `None` when nothing answers.
     events: Option<EventRouting>,
 }
 
 #[derive(Serialize)]
 struct EventRouting {
+    /// Its token and its name: the page draws the fields.
+    form: RoutingForm,
+
     /// `{on}`, `{total}` and `{n}` are filled in the browser, as the member
     /// changes the settings.
     summary: String,
@@ -82,12 +87,88 @@ struct Row {
     /// Something is written even without a channel of its own.
     has_fallback: bool,
     test_label: String,
-    test_sent: String,
+}
+
+/// Where the logs go, of those the server has.
+struct Places {
+    usual: Option<String>,
+    ignored: Vec<String>,
+    channels: Vec<Choice>,
+    /// The voice ones too.
+    ignorable: Vec<Choice>,
+    /// The name of a channel that is no more.
+    gone: String,
+}
+
+impl Places {
+    async fn of(request: &Page, visit: &Visit) -> Result<(Self, Option<guild::Model>), DbErr> {
+        let row = guild::Entity::find_by_id(visit.guild_id()).one(request.db());
+        let (row, channels, voice) = tokio::join!(
+            row,
+            form_choices::writable_channels(visit),
+            form_choices::voice_channels(visit),
+        );
+        let row = row?;
+        let gone = if channels.is_some() {
+            text("lg_unknown_channel")
+        } else {
+            String::new()
+        };
+        let usual = row
+            .as_ref()
+            .and_then(|row| row.log_channel_id.clone())
+            .filter(|channel| !channel.is_empty());
+        let ignored = row
+            .as_ref()
+            .and_then(|row| row.log_ignored_channel_ids.clone())
+            .unwrap_or_default();
+        let saved: Vec<_> = ignored.iter().cloned().map(Some).collect();
+        let channels = keeping(channels.unwrap_or_default(), &[&usual], &gone);
+        let mut ignorable = channels.clone();
+        ignorable.extend(voice.unwrap_or_default());
+        let places = Self {
+            ignorable: keeping(ignorable, &saved.iter().collect::<Vec<_>>(), &gone),
+            usual,
+            ignored,
+            channels,
+            gone,
+        };
+        Ok((places, row))
+    }
+
+    /// The form as it was sent, or else as it was last saved.
+    fn form(&self, request: &Page, row: Option<&guild::Model>) -> LogPlaces {
+        let mut form = match row {
+            Some(row) => LogPlaces::from_model(request, LogPlaces::NAME, row),
+            None => request.form(LogPlaces::NAME),
+        };
+        let named = |choices: &[Choice]| {
+            let pairs = choices.iter().map(|c| (c.id.clone(), c.name.clone()));
+            pairs.collect::<Vec<_>>()
+        };
+        form.offer(named(&self.channels), named(&self.ignorable));
+        if !form.is_submitted() {
+            form.add_value(LogPlaces::IGNORED, &self.ignored.join(","));
+        }
+        form
+    }
+}
+
+/// The channels the member sent.
+pub async fn sent_places(request: &Page, visit: &Visit) -> Result<LogPlaces, DbErr> {
+    let (places, row) = Places::of(request, visit).await?;
+    Ok(places.form(request, row.as_ref()))
 }
 
 impl Publication {
-    /// `None` when nothing answers.
-    pub async fn ask(visit: &Visit, state: &Overview, is_admin: bool) -> Option<Self> {
+    /// `sent`: the channels, when they were refused.
+    pub async fn ask(
+        visit: &Visit,
+        request: &Page,
+        address: String,
+        is_admin: bool,
+        sent: Option<LogPlaces>,
+    ) -> Result<Self, DbErr> {
         let rights = async {
             if is_admin {
                 RoleRights::ask(visit, super::MODULE).await
@@ -95,40 +176,38 @@ impl Publication {
                 None
             }
         };
-        let (answer, channels, voice, rights) = tokio::join!(
+        let (answer, places, rights) = tokio::join!(
             read_answer::<Answer>(discord_logs::read(visit.engine(), visit.member.clone())),
-            form_choices::writable_channels(visit),
-            form_choices::voice_channels(visit),
+            Places::of(request, visit),
             rights,
         );
-        let gone = if channels.is_some() {
-            text("lg_unknown_channel")
-        } else {
-            String::new()
-        };
-        let default_channel =
-            Some(state.log_channel_id.clone()).filter(|channel| !channel.is_empty());
-        let ignored = state.log_ignored_channel_ids.clone();
-        let saved: Vec<_> = ignored.iter().cloned().map(Some).collect();
-        let channels = keeping(channels.unwrap_or_default(), &[&default_channel], &gone);
-        let mut ignorable = channels.clone();
-        ignorable.extend(voice.unwrap_or_default());
-        Some(Self {
+        let (places, row) = places?;
+        let form = sent.unwrap_or_else(|| places.form(request, row.as_ref()));
+        Ok(Self {
             events: answer.map(|answer| {
-                EventRouting::of(&answer, default_channel.as_deref(), &channels, &gone)
+                let form = request.form(RoutingForm::NAME);
+                let usual = places.usual.as_deref();
+                EventRouting::of(form, &answer, usual, &places.channels, &places.gone)
             }),
-            default_channel: default_channel.unwrap_or_default(),
-            ignorable: keeping(ignorable, &saved.iter().collect::<Vec<_>>(), &gone),
-            ignored,
-            channels,
+            form,
+            action: address,
+            unsaved: text_with("banner_unsaved_desc", &[("page", &text("lg_page_title"))]),
+            channels: places.channels,
             rights,
         })
     }
 }
 
 impl EventRouting {
-    fn of(answer: &Answer, usual: Option<&str>, channels: &[Choice], gone: &str) -> Self {
+    fn of(
+        form: RoutingForm,
+        answer: &Answer,
+        usual: Option<&str>,
+        channels: &[Choice],
+        gone: &str,
+    ) -> Self {
         Self {
+            form,
             summary: text("lg_routing_summary"),
             dedicated: text("lg_routing_dedicated"),
             usual: match usual {
@@ -192,8 +271,7 @@ impl Row {
         let label = text(event.label);
         let description = text(&format!("{}_d", event.label));
         let name = |id: &str| channel_name(id, channels);
-        // In the order the bot follows (`routeLogEvent`).
-        let reached = of_module.or(own.as_deref()).or(usual);
+
         Self {
             kind: event.kind,
             words: format!("{label} {description} {category} {}", event.kind),
@@ -212,10 +290,6 @@ impl Row {
                 .map(|id| text_with("lg_route_module", &[("channel", &name(id))])),
             has_fallback: of_module.or(usual).is_some(),
             test_label: text_with("lg_test_label", &[("event", &label)]),
-            test_sent: text_with(
-                "lg_test_sent",
-                &[("channel", &reached.map(name).unwrap_or_default())],
-            ),
             channel: own.unwrap_or_default(),
             label,
             description,

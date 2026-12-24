@@ -1,14 +1,16 @@
 {# `file`: a `MemberFile` of
    `pages/dashboard/staff/staff_management/member_file.rs`. Opens with the page. #}
-{% component staff_member_file(file, server: string, text) %}
+{% component staff_member_file(file, here: string, text, @csrf_token: string) %}
 {% <modal id="member-file" title={file.person.name} description={file.person.handle} close_label={text.common_close} size="xl" closes_to={file.closes_to}> %}
-{{ <staff_member_content file={file} server={server} text={text} /> }}
+{{ <staff_member_content file={file} here={here} boosts={true} text={text} /> }}
 {% </modal> %}
 {% endcomponent staff_member_file %}
-{# The same out of its dialog: the tab « Staff » of the detailed file of a member. #}
-{% component staff_member_content(file, server: string, text) %}
+{# The same out of its dialog: the tab « Staff » of the detailed file of a member.
+   `boosts`: its links open over the page of the staff, which it is in. #}
+{% component staff_member_content(file, here: string, text, boosts: bool = false, @csrf_token: string) %}
 {% set person = file.person %}
 <div class="stack"
+     {% if boosts %}hx-boost="true"{% endif %}
      data-member="{{ person.id }}"
      data-name="{{ person.name }}"
      data-grade="{{ person.grade }}">
@@ -39,9 +41,11 @@
         </div>
         <div class="staff-file__actions">
             {% if file.whole_file %}
-                {{ <button label={text.planning_peek_open} href={file.whole_file} size="sm" icon="user" /> }}
+                <a class="btn btn-secondary btn-sm"
+                   href="{{ file.whole_file }}"
+                   hx-boost="false">{{ <icon name="user" size={15} /> }}{{ text.planning_peek_open }}</a>
             {% endif %}
-            {{ <staff_moves person={person} server={server} text={text} is_named={true} /> }}
+            {{ <staff_moves person={person} here={here} text={text} is_named={true} /> }}
             {{ <staff_menu person={person} id="member-file-menu" /> }}
         </div>
     </section>
@@ -80,7 +84,7 @@
                     <p class="staff-file__none">{{ text.sm_no_secondary_hierarchy }}</p>
                 {% endif %}
             </section>
-            {{ <staff_clearances clearances={file.clearances} member_id={person.id} server={server} text={text} /> }}
+            {{ <staff_clearances clearances={file.clearances} member_id={person.id} here={here} text={text} /> }}
         </div>
         <section class="staff-file__card">
             <h3>{{ text.sx_section_timeline }}</h3>
@@ -133,16 +137,19 @@
 {% endcomponent staff_held_grade %}
 {# `clearances`: a `Clearances`, or none. The poles left out are written too:
    `member_dialogs.js` shows the one that is added. #}
-{% component staff_clearances(clearances, member_id: string, server: string, text) %}
+{% component staff_clearances(clearances, member_id: string, here: string, text, @csrf_token: string) %}
 <section class="staff-file__card">
     {% if not clearances %}
         <h3>{{ text.sx_clr_card_title }}</h3>
         <p class="staff-file__none">{{ text.sx_clr_no_levels }}</p>
     {% else %}
-        <form data-writes="PATCH {{ server }}/{{ member_id }}/clearances"
-              data-body='{"poleClearances": {}}'
-              data-nulls="generalClearanceId"
-              data-tells-why>
+        <form id="clearances-form"
+              method="post"
+              action="{{ here }}/members/{{ member_id }}/levels"
+              hx-post="{{ here }}/members/{{ member_id }}/levels"
+              hx-disabled-elt="find button[type=submit]">
+            <input type="hidden" name="runique_form" value="staff_member_levels">
+            {% csrf %}
             <h3>
                 {{ text.sx_clr_card_title }}
                 {% if clearances.writes %}{{ <button label={text.common_save} kind="submit" variant="ghost" size="sm" /> }}{% endif %}

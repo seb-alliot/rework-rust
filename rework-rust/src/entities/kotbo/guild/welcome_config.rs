@@ -11,6 +11,19 @@ model! {
         welcome_message: text [default: "Bienvenue {user} sur notre serveur ! 🎉"],
         welcome_image_enabled: bool [default: false],
         welcome_image_url: text [nullable],
+        // TEXT | EMBED | V2
+        welcome_layout: text [default: "TEXT"],
+        // KOTBO | LIGHT | DARK | CUSTOM (`welcomeCardColor`)
+        welcome_card_background: text [default: "KOTBO"],
+        welcome_card_color: text [nullable],
+        // One is drawn at random, along with `welcomeMessage`.
+        welcome_extra_messages: array(text) [nullable, default: []],
+        // false: the member is named without being notified.
+        welcome_ping_member: bool [default: true],
+        // Link buttons: [{ label, url, emoji }], 5 at most.
+        welcome_buttons: json_binary [default: "[]"],
+        // Deletes the welcome message if the member leaves within 24 hours.
+        welcome_delete_on_leave: bool [default: false],
 
         leave_enabled: bool [default: false],
         leave_channel_id: text [nullable],

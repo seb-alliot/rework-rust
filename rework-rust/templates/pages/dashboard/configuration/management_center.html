@@ -34,17 +34,7 @@
             icon="lock"
         /> }}{% </section_card> %}
     {% else %}
-        <div class="stack">
-            {{ <page_tabs label={text.mgmt_page_title} tabs={management.tabs} /> }}
-            {% if management.is_unavailable %}{{ <callout text={text.mgmt_load_error} level="warning" /> }}{% endif %}
-            {% if management.overview %}{{ <management_overview page={management} content={management.overview} /> }}{% endif %}
-            {% if management.channels %}{{ <management_channels page={management} content={management.channels} /> }}{% endif %}
-            {% if management.access %}{{ <management_access page={management} content={management.access} /> }}{% endif %}
-            {% if management.member_file %}
-                {{ <management_member_file page={management} content={management.member_file} /> }}
-            {% endif %}
-            {% if management.is_member_file_closed %}{{ <callout text={text.mcl_admin_only} /> }}{% endif %}
-        </div>
+        {% include "pages/dashboard/configuration/_management_center_content.html" %}
     {% endif %}
 {% endblock content %}
 {% block scripts %}

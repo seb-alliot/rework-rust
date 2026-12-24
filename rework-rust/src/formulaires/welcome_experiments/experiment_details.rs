@@ -1,54 +1,86 @@
-//! `POST /api/dashboard/guilds/{guild_id}/welcome-experiments` and
-//! `PATCH /api/dashboard/guilds/{guild_id}/welcome-experiments/{experiment_id}`:
-//! an A/B test of the welcome (`guild::welcome_experiments::create`,
-//! `guild::welcome_experiments::change`). The route gives `guild_id`,
-//! `created_by_id` and the `variants` it read.
-use runique::{prelude::*, translation::t};
-
-use crate::{
-    common::sent_values::cut,
-    entities::welcome_experiment,
-    formulaires::shared::{leave_labels_to_page, sent_in_camel_case},
+//! `POST /dashboard/{guild_id}/announcement/experiments/tests/new` and
+//! `…/tests/{test_id}/save`: a test of the welcome, with the versions it compares,
+//! which are written together (`guild::welcome_experiments`).
+use runique::{
+    prelude::{
+        serde_json::{Value, json},
+        *,
+    },
+    translation::t,
 };
 
-const LONGEST_NAME: usize = 80;
-const LONGEST_HYPOTHESIS: usize = 500;
-/// Who is still there after 1, 7 or 30 days, or who wrote in their first week.
-const METRICS: [&str; 4] = ["retained_d1", "retained_d7", "retained_d30", "activated_d7"];
-const USUAL_METRIC: &str = "retained_d7";
+use crate::formulaires::shared::settings_parts::{id_sent, ids_sent, several_ids, written};
 
-#[form(schema = welcome_experiment, fields = [name, hypothesis, primary_metric])]
-pub struct ExperimentDetails;
+const TEXTS: [&str; 3] = ["name", "hypothesis", "primaryMetric"];
+/// The versions, by their number, the control first.
+const ORDER: &str = "variant";
+
+#[derive(Serialize, Debug, Clone)]
+#[serde(transparent)]
+pub struct ExperimentDetails {
+    pub form: Forms,
+}
 
 impl ExperimentDetails {
     pub const NAME: &'static str = "experiment";
+
+    /// What the route reads. `sent`: everything the form holds, for the versions.
+    pub fn body(&self, sent: &StrMap) -> Value {
+        let form = &self.form;
+        let versions: Vec<Value> = ids_sent(form, ORDER)
+            .iter()
+            .map(|at| version(sent, at))
+            .collect();
+        json!({
+            "name": written(form, "name"),
+            "hypothesis": id_sent(form, "hypothesis"),
+            "primaryMetric": written(form, "primaryMetric"),
+            "variants": versions,
+        })
+    }
+}
+
+fn version(sent: &StrMap, at: &str) -> Value {
+    let part = |name: &str| {
+        let field = sent.get(&format!("{ORDER}_{at}_{name}"));
+        field.map(|text| text.trim()).unwrap_or_default()
+    };
+    // One without a weight gets the smallest.
+    let weight = part("weight").parse::<f64>().ok();
+    let weight = weight.filter(|weight| *weight != 0.0).unwrap_or(1.0);
+    // Anything else follows the settings of the server.
+    let choice = |name: &str| match part(name) {
+        "true" => Some(true),
+        "false" => Some(false),
+        _ => None,
+    };
+    json!({
+        "name": part("name"),
+        "weight": weight,
+        "message": Some(part("message")).filter(|message| !message.is_empty()),
+        "imageEnabled": choice("imageEnabled"),
+        "threadEnabled": choice("threadEnabled"),
+    })
+}
+
+impl FormAccess for ExperimentDetails {
+    impl_form_access!();
+
+    fn register_fields(form: &mut Forms) {
+        for name in TEXTS {
+            form.field(&TextField::plaintext(name));
+        }
+        several_ids(form, ORDER);
+    }
 }
 
 #[async_trait]
 impl RuniqueForm for ExperimentDetails {
-    fn customize(form: &mut Forms) {
-        leave_labels_to_page(form);
-        sent_in_camel_case::<Self>(form);
-        if let Some(name) = form.field_mut("name") {
-            name.set_required(true, Some(t("api.welcome_test_nameless").as_ref()));
+    async fn clean(&mut self) -> Result<(), StrMap> {
+        if !written(&self.form, "name").is_empty() {
+            return Ok(());
         }
-        form.field_required("primary_metric", false);
-    }
-
-    async fn clean_field(&mut self, name: &str) -> bool {
-        let sent = self.cleaned::<String>(name).unwrap_or_default();
-        match name {
-            "name" => {
-                self.add_value(name, cut(&sent, LONGEST_NAME));
-            }
-            "hypothesis" => {
-                self.add_value(name, cut(&sent, LONGEST_HYPOTHESIS));
-            }
-            "primary_metric" if !METRICS.contains(&sent.as_str()) => {
-                self.add_value(name, USUAL_METRIC);
-            }
-            _ => {}
-        }
-        true
+        let why = t("dashboard.wx_error_name").into_owned();
+        Err(StrMap::from([("name".to_string(), why)]))
     }
 }

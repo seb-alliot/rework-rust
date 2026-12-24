@@ -1,0 +1,27 @@
+.plan-availability, .plan-availability > form { display: grid; }
+.plan-availability { gap: 1.25rem; }
+.plan-availability > form { gap: 0.5rem; }
+.plan-availability h3 { margin: 0; font-size: 0.875rem; font-weight: 600; }
+.plan-availability__head { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }
+.plan-availability__scroll { overflow: auto; max-height: 18rem; border: 1px solid var(--outline-variant); border-radius: 0.5rem; touch-action: none; user-select: none; }
+.plan-availability__grid { display: grid; grid-template-columns: 3rem repeat(7, minmax(2.5rem, 1fr)); font-size: 0.75rem; }
+.plan-availability__day { position: sticky; top: 0; z-index: 1; padding: 0.25rem 0; background: var(--surface); color: var(--on-surface-variant); text-align: center; }
+.plan-availability__hour { padding-right: 0.25rem; color: var(--on-surface-variant); text-align: right; }
+.plan-availability__grid input {
+  width: 100%;
+  height: 1.25rem;
+  margin: 0;
+  border: 1px solid color-mix(in srgb, var(--outline-variant) 40%, transparent);
+  border-radius: 0;
+  appearance: none;
+  cursor: pointer;
+}
+.plan-availability__grid input:checked { background: var(--primary-color); }
+.plan-availability__grid input:focus-visible { outline: 2px solid var(--primary-color); outline-offset: -2px; }
+.plan-availability__people { display: flex; flex-wrap: wrap; gap: 0.375rem; }
+.plan-availability__people label { position: relative; padding: 0.25rem 0.625rem; border: 1px solid var(--outline-variant); border-radius: 999px; font-size: 0.75rem; cursor: pointer; }
+.plan-availability__people label:has(:checked) { border-color: var(--primary-color); background: color-mix(in srgb, var(--primary-color) 15%, transparent); }
+.plan-availability__people label:has(:focus-visible) { outline: 2px solid var(--primary-color); }
+.plan-availability__common p { color: var(--on-surface-variant); font-size: 0.875rem; }
+.plan-availability__common ul { display: flex; flex-wrap: wrap; gap: 0.375rem; margin: 0; padding: 0; list-style: none; font-size: 0.75rem; }
+.plan-availability__common li { padding: 0.25rem 0.5rem; border-radius: 0.375rem; background: color-mix(in srgb, var(--primary-color) 15%, transparent); }

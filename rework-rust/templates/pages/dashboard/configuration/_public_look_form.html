@@ -1,0 +1,62 @@
+{# `public_look`: a `Look` of `pages/dashboard/configuration/public_pages.rs`.
+   Alone when htmx sends it. #}
+{% set text = public_look.text %}
+{% set look_form = public_look.form %}
+<form class="stack"
+      method="post"
+      action="{{ public_look.action }}"
+      hx-post="{{ public_look.action }}"
+      hx-target="this"
+      hx-swap="outerHTML show:none"
+      hx-disabled-elt="find button[type=submit]"
+      data-saved="{{ text.pph_saved }}"
+      data-public-look
+      data-usual-radius="14"
+      data-guards>
+    {% form.look_form.runique_form %}
+    {% form.look_form.csrf_token %}
+    {% for error in public_look.form.form_errors %}{{ <callout text={error} level="danger" /> }}{% endfor %}
+    <fieldset class="stack settings-form"
+              {% if not public_look.may_manage %}disabled{% endif %}>
+        {% <section_card title={text.pph_identity} icon="user"> %}
+        <div class="stack">
+            {% <field id="id_public_look-siteTitle" label={text.pph_site_title} hint={text.pph_site_title_hint}> %}<div class="bare-fields">{% form.look_form.siteTitle %}</div>{% </field> %}
+            {% <field id="id_public_look-logoUrl" label={text.pph_logo} hint={text.pph_image_hint}> %}<div class="bare-fields">{% form.look_form.logoUrl %}</div>{% </field> %}
+            {% <field id="id_public_look-bannerUrl" label={text.pph_banner} hint={text.pph_image_hint}> %}<div class="bare-fields">{% form.look_form.bannerUrl %}</div>{% </field> %}
+            {% <field id="id_public_look-welcomeText" label={text.pph_welcome} hint={text.pph_welcome_hint}> %}<div class="bare-fields">{% form.look_form.welcomeText %}</div>{% </field> %}
+        </div>
+        {% </section_card> %}
+        {% <section_card title={text.pph_look} icon="palette"> %}
+        <div class="stack">
+            <div class="public-look__colors">
+                {% for color in public_look.colors %}{{ <optional_color color={color} reset={text.pph_color_reset} /> }}{% endfor %}
+            </div>
+            <p class="field__hint">{{ text.pph_colors_hint }}</p>
+            {% <field id="id_public_look-fontFamily" label={text.pph_font}> %}<div class="bare-fields">{% form.look_form.fontFamily %}</div>{% </field> %}
+            <div class="field">
+                <label class="field__label" for="id_public_look-borderRadius" data-radius="{{ text.pph_radius }}">{{ public_look.radius_label }}</label>
+                <div class="bare-fields">{% form.look_form.borderRadius %}</div>
+            </div>
+            <div class="field">
+                <p class="field__label" aria-hidden="true">{{ text.pph_background }}</p>
+                <div>
+                    {{ <segmented name="background" label={text.pph_background} options={public_look.backgrounds} value={public_look.background} /> }}
+                </div>
+            </div>
+            <div class="field">
+                <p class="field__label" aria-hidden="true">{{ text.pph_density }}</p>
+                <div>
+                    {{ <segmented name="density" label={text.pph_density} options={public_look.densities} value={public_look.density} /> }}
+                </div>
+            </div>
+            {% <settings_row label={text.pph_glass}> %}<div class="bare-fields">{% form.look_form.glass %}</div>{% </settings_row> %}
+        </div>
+        {% </section_card> %}
+        {% <section_card title={text.pph_css} description={text.pph_css_hint} icon="code"> %}
+        <div class="bare-fields">{% form.look_form.customCss %}</div>
+        {% </section_card> %}
+    </fieldset>
+    {% <save_bar label={text.pph_save} refused={text.common_reason_no_permission} may_save={public_look.may_manage}> %}
+    <button class="btn btn-secondary btn-md" type="button" data-forgets-look>{{ text.pph_reset }}</button>
+    {% </save_bar> %}
+</form>

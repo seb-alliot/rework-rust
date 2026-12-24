@@ -118,8 +118,11 @@
 {% if line.reads %}
     <button class="btn btn-ghost btn-sm btn-icon"
             type="button"
-            data-writes="PATCH {{ line.reads }}"
-            data-body='{"read": true}'
+            hx-post="{{ line.reads }}"
+            hx-include="#home-todo-change"
+            hx-target="closest [data-block]"
+            hx-swap="outerHTML"
+            hx-disabled-elt="this"
             title="{{ text.ntf_mark_read }}"
             aria-label="{{ text.ntf_mark_read }}">{{ <icon name="check" size={12} /> }}</button>
 {% endif %}

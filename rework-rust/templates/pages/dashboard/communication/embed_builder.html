@@ -5,6 +5,7 @@
 {% block title %}{{ builder.text.embed_builder_title }} · {{ shell.guild.name }}{% endblock title %}
 
 {% block styles %}
+    <link rel="stylesheet" href='{% static "components/feedback/inline_feedback.css" %}'>
     <link rel="stylesheet" href='{% static "components/forms/field.css" %}'>
     <link rel="stylesheet" href='{% static "components/forms/search_select.css" %}'>
     <link rel="stylesheet" href='{% static "components/discord/scope.css" %}'>
@@ -19,9 +20,10 @@
 {{ <page_header title={text.embed_builder_title} description={text.embed_builder_desc} /> }}
 {% if builder.is_off %}{{ <module_off title={text.mp_module_off_title} action={text.nav_modules} modules={builder.modules} /> }}
 {% else %}
+<div data-feedback="eb-form" hidden></div>
+<div class="inline-feedback inline-feedback--success" role="status" data-model-said></div>
 <div class="eb" data-embed-builder data-guild="{{ builder.guild_id }}" data-mentioned="{{ builder.mentioned }}" data-most-fields="{{ builder.most_fields }}" data-most-models="{{ builder.most_models }}"
   data-model-name="{{ text.embed_builder_default_template_name }}" data-model-saved="{{ text.embed_builder_template_saved_toast }}" data-model-loaded="{{ text.embed_builder_template_loaded_toast }}" data-model-deleted="{{ text.embed_builder_template_deleted_toast }}" data-model-delete="{{ text.reaction_roles_delete_tooltip }}"
-  data-empty-field="{{ text.embed_builder_err_empty_field }}" data-no-content="{{ text.embed_builder_err_no_content }}" data-sent="{{ text.embed_builder_send_success }}" data-edited="{{ text.embed_builder_edit_success }}"
   data-publish="{{ text.embed_builder_publish_btn }}" data-edit="{{ text.embed_builder_edit_btn }}" data-fields-count="{{ text.embed_builder_fields_header }}" data-pick-channel="{{ text.common_reason_pick_channel }}">
   <section class="eb__editor">
     <div class="eb__models">
@@ -34,12 +36,15 @@
       {% endif %}
       <p class="eb__quiet" data-no-model>{{ text.embed_builder_no_templates }}</p>
       <ul class="eb__models-list" hidden data-models{% if builder.may_manage %} data-may-delete{% endif %}></ul>
-      <p class="eb__quiet" role="status" data-model-said></p>
+      {% if builder.may_manage %}<template data-trash>{{ <icon name="trash" size={14} /> }}</template>{% endif %}
     </div>
 
     <h3 class="eb__title">{{ <icon name="pencil" size={20} /> }}{{ text.embed_builder_editor_title }}</h3>
 
-    <form class="eb__form" novalidate data-embed-form data-writes="POST {{ builder.api }}" data-stays data-tells-why>
+    {# Only the field of the message comes back: the draft stays as it is written. #}
+    <form class="eb__form" id="eb-form" method="post" action="{{ builder.address }}/send" novalidate data-embed-form hx-post="{{ builder.address }}/send" hx-target="#msgId" hx-swap="outerHTML show:none" hx-sync="this:drop" hx-disabled-elt="find [data-sends]" data-asks-bot>
+      <input type="hidden" name="runique_form" value="built_message">
+      {% csrf %}
       <div class="eb__pair">
         {% <field
             id="targetChan"
@@ -54,7 +59,7 @@
         {% <field
             id="msgId"
             label={text.embed_builder_msg_id_label}
-        > %}<input class="input" id="msgId" type="text" name="messageId" placeholder="{{ text.embed_builder_msg_id_ph }}"{% if locked %} disabled{% endif %}>{% </field> %}
+        > %}{% include "pages/dashboard/communication/_embed_message_id.html" %}{% </field> %}
       </div>
 
       <div class="eb__group">
@@ -126,6 +131,7 @@
         <div class="eb__fields" data-fields></div>
         <template data-field-blank>
           <div class="eb__field" data-field>
+            <input type="hidden" name="field" data-field-at>
             <div class="eb__field-head">
               <div class="field"><label class="field__label">{{ text.embed_builder_field_title_label }}</label><input class="input" type="text" placeholder="{{ text.embed_builder_field_title_ph }}" required data-field-name{% if locked %} disabled{% endif %}></div>
               {% if builder.may_manage %}<button class="btn btn-ghost btn-sm btn-icon eb__remove" type="button" title="{{ text.reaction_roles_remove_button_title }}" aria-label="{{ text.reaction_roles_remove_button_title }}" data-removes-field>{{ <icon
@@ -181,6 +187,7 @@
 
 {% block scripts %}
     {% if not builder.is_off %}
+    <script {% csp %} type="module" src='{% static "components/feedback/page_feedback.js" %}'></script>
     <script {% csp %} type="module" src='{% static "components/forms/search_select.js" %}'></script>
     <script {% csp %} type="module" src='{% static "js/pages/dashboard/communication/embed_builder.js" %}'></script>
     {% endif %}

@@ -1,0 +1,103 @@
+{# The rules of the game a server sets. Fields of the form of the page, saved with the
+   rest. `rules`: `steps`, the five names of the notches; `cards`, a list of `{id, icon,
+   title, hint, toggle, scales, fields, preview, preview_names, folded}`. `toggle`:
+   `{name, label, is_on}`, or nothing; `scales`: a list of `{label, steps}`, `steps` being
+   the five `{field: value}` of its notches; `fields`: a list of `{name, label, hint, min,
+   max, value, usual, is_extra}`, `is_extra` for what no notch sums up; `preview`:
+   `fishing`, with the name of each rarity in `preview_names`, `streak`, or empty.
+   `game_rules.js`, after `forms/simple_mode.js`, says the notch the fields are on. #}
+{% component rpg_rules(rules, may_manage: bool, text) %}
+<div class="rpg-rules">
+    <div>
+        <h3>{{ text.eco_rules_title }}</h3>
+        <p class="rpg-rules__about">{{ text.eco_rules_desc }}</p>
+    </div>
+    <div class="rpg-rules__cards">
+        {% for card in rules.cards %}
+            {% if not card.folded %}{{ <rpg_rule_card card={card} steps={rules.steps} may_manage={may_manage} text={text} /> }}{% endif %}
+        {% endfor %}
+    </div>
+    <details>
+        <summary>
+            {{ <icon name="chevron-down" size={16} /> }}{{ text.eco_rules_more }}
+        </summary>
+        <div class="rpg-rules__cards">
+            {% for card in rules.cards %}
+                {% if card.folded %}{{ <rpg_rule_card card={card} steps={rules.steps} may_manage={may_manage} text={text} /> }}{% endif %}
+            {% endfor %}
+        </div>
+    </details>
+</div>
+{% endcomponent rpg_rules %}
+{% component rpg_rule_card(card, steps, may_manage: bool, text) %}
+<fieldset class="rpg-rule-card"
+          data-rule-card
+          data-mode="simple"
+          {% if not may_manage %}disabled{% endif %}>
+    <header>
+        <span class="rpg-rule-card__icon">{{ <icon name={card.icon} size={18} /> }}</span>
+        <div>
+            <h4>
+                {{ card.title }}
+                <span class="rpg-rule-card__modified" data-modified hidden>{{ text.eco_rules_modified }}</span>
+            </h4>
+            {% if card.hint %}<p>{{ card.hint }}</p>{% endif %}
+        </div>
+        {% if card.toggle %}{{ <toggle name={card.toggle.name} label={card.toggle.label} checked={card.toggle.is_on} /> }}{% endif %}
+    </header>
+    <div class="rpg-rule-card__body" data-rules>
+        <div class="rpg-rule-card__simple">
+            {% for scale in card.scales %}
+                <div class="rpg-rule-scale"
+                     data-scale
+                     data-other="{{ text.eco_rules_step_custom }}">
+                    <p>
+                        <b>{{ scale.label }}</b><output></output>
+                    </p>
+                    <div role="group" aria-label="{{ scale.label }}">
+                        {% for name in steps %}
+                            <button type="button"
+                                    aria-pressed="false"
+                                    data-sets="{{ scale.steps[loop.index0] | json_encode }}">{{ name }}</button>
+                        {% endfor %}
+                    </div>
+                </div>
+            {% endfor %}
+            {% if card.preview == "fishing" %}
+                <p class="rpg-rule-card__preview"
+                   data-preview="fishing"
+                   data-said="{{ text.eco_rules_preview_fish }}"
+                   data-names="{{ card.preview_names | json_encode }}"></p>
+            {% elif card.preview == "streak" %}
+                <p class="rpg-rule-card__preview"
+                   data-preview="streak"
+                   data-said="{{ text.eco_rules_preview_streak }}"
+                   data-uncapped="{{ text.eco_rules_preview_streak_nocap }}"></p>
+            {% endif %}
+            <div data-off-notches hidden>{{ <simple_mode_notice message={text.eco_rules_off_grid} /> }}</div>
+        </div>
+        {% for field in card.fields %}
+            <div class="rpg-rule{% if field.is_extra %} rpg-rule--extra{% endif %}">
+                <div>
+                    <label for="rule-{{ field.name }}">{{ field.label }}</label>
+                    <p id="rule-{{ field.name }}-help">{{ field.hint }}</p>
+                </div>
+                <input id="rule-{{ field.name }}"
+                       type="number"
+                       name="{{ field.name }}"
+                       min="{{ field.min }}"
+                       max="{{ field.max }}"
+                       value="{{ field.value }}"
+                       data-number
+                       data-usual="{{ field.usual }}"
+                       aria-describedby="rule-{{ field.name }}-help"
+                       required>
+            </div>
+        {% endfor %}
+    </div>
+    <footer>
+        {{ <mode_switch name={"rules-mode-" ~ card.id} remembers={"kotbo_rpg_rules_mode_" ~ card.id} text={text} /> }}
+        <button class="rpg-rule-card__reset" type="button" data-resets hidden>{{ text.eco_rules_reset }}</button>
+    </footer>
+</fieldset>
+{% endcomponent rpg_rule_card %}

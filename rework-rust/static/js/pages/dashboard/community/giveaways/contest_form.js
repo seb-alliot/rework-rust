@@ -1,11 +1,11 @@
 // `components/giveaways/contest_form.html`: the window a contest is launched
 // from, and the same fields kept under a name as a template. Its mode only
 // decides the first field and what the last button does. Also unfolds the
-// announcement of a template in the list.
-import { send } from 'kotbo/send';
+// announcement of a template in the list. htmx sends the form.
+import { instantIn, writtenIn } from 'kotbo/zoned-time';
 import { draw, unfold } from './announcement_preview.js';
 import * as conditions from './conditions.js';
-import { api, awaitsPrize, bonusRoles, freeName, itemName, known, lookFrom, lookOf, lookOfTheBot, said, whyNot } from './known.js';
+import { awaitsPrize, bonusRoles, freeName, itemName, known, lookFrom, lookOf, lookOfTheBot, said, startsAnew } from './known.js';
 import * as look from './look_fields.js';
 
 const MINUTE = 60_000;
@@ -13,17 +13,16 @@ const MINUTES = { minutes: 1, hours: 60, days: 1440 };
 /** What the bot takes: a minute at least, a year at most. */
 const LONGEST = 525_600;
 
-const dialog = document.getElementById('giveaway-window');
-const form = document.getElementById('giveaway-form');
-const fields = form.elements;
-const submits = dialog.querySelector('[type="submit"]');
-const refused = form.querySelector('[data-refused]');
-const preview = form.querySelector('[data-announcement]');
-const extras = form.querySelector('.giveaway-extras');
-const ownLook = form.querySelector('[data-look]');
-const endModes = [...form.querySelectorAll('[data-end-mode]')];
-const lookSources = [...form.querySelectorAll('[data-look-from]')];
-const quick = [...form.querySelectorAll('[data-quick]')];
+let dialog;
+let form;
+let fields;
+let submits;
+let preview;
+let extras;
+let ownLook;
+let endModes;
+let lookSources;
+let quick;
 
 /** `launch` publishes the contest, `template` keeps the fields under a name. */
 let mode = 'launch';
@@ -42,9 +41,6 @@ const EMPTY = {
 };
 
 const press = (buttons, wanted) => buttons.forEach((button) => button.setAttribute('aria-pressed', String(button === wanted)));
-const twoDigits = (number) => String(number).padStart(2, '0');
-/** An instant as a date-and-time field holds it, where the browser is. */
-const inField = (date) => `${date.getFullYear()}-${twoDigits(date.getMonth() + 1)}-${twoDigits(date.getDate())}T${twoDigits(date.getHours())}:${twoDigits(date.getMinutes())}`;
 const templateOf = (id) => known.templates.find((template) => template.id === id) ?? null;
 
 function pick(select, value) {
@@ -64,8 +60,8 @@ const writtenMinutes = () => (Number(fields.durationValue.value) || 1) * MINUTES
 /** How long the contest lasts, however it is written. */
 function minutesLong() {
   if (endMode !== 'date') return writtenMinutes();
-  const target = new Date(fields.endsAt.value).getTime();
-  if (!Number.isFinite(target)) return 0;
+  if (!fields.endsAt.value) return 0;
+  const target = instantIn(known.zone, fields.endsAt.value).getTime();
   // Rounded up: a date field has no seconds, and "ends at 8 pm" must not close
   // at 7:59.
   return Math.ceil((target - Date.now()) / MINUTE);
@@ -173,6 +169,8 @@ function write(values, template) {
   lookSource = values.lookSource;
   look.fill(ownLook, lookOf({ ...lookOfTheBot(), ...(template?.styleOverrides ?? {}) }), known.config);
   // The second-rank options open by themselves when the contest has one.
+  fields.endMode.value = endMode;
+  fields.lookSource.value = lookSource;
   extras.open = values.needValidation || values.ignoreBonuses || values.createDiscordEvent || values.useRewards || values.lookSource !== 'plain';
   showEnd();
   showLookSource();
@@ -187,9 +185,11 @@ function open(as, template) {
   dialog.querySelector('.modal__description').textContent = form.dataset[`${mode}Subtitle`];
   const { launch, saves, updates } = submits.dataset;
   submits.textContent = mode === 'launch' ? launch : (editing ? updates : saves);
+  const { launchTo, templates } = submits.dataset;
+  submits.formAction = mode === 'launch' ? launchTo : `${templates}/${editing ? `${encodeURIComponent(editing)}/change` : 'add'}`;
   fields.name.required = mode === 'template';
   if (fields.template) fields.template.value = '';
-  refused.hidden = true;
+  startsAnew(form, mode === 'template' ? said.templateFailed : said.launchFailed);
   isSending = false;
   dialog.showModal();
 }
@@ -227,13 +227,14 @@ function startFrom(template) {
 function setEndMode(wanted) {
   if (endMode === wanted) return;
   // The deadline already picked stays: another way to write it isn't another contest.
-  if (wanted === 'date') fields.endsAt.value = inField(new Date(Date.now() + writtenMinutes() * MINUTE));
+  if (wanted === 'date') fields.endsAt.value = writtenIn(known.zone, new Date(Date.now() + writtenMinutes() * MINUTE));
   else {
     const { durationValue, durationUnit } = split(Math.max(1, minutesLong()));
     fields.durationValue.value = durationValue;
     fields.durationUnit.value = durationUnit;
   }
   endMode = wanted;
+  fields.endMode.value = wanted;
   showEnd();
   follow();
 }
@@ -243,94 +244,73 @@ function setLookSource(wanted) {
   // The own fields open on what the preview showed, not on a blank page.
   if (wanted === 'custom') look.fill(ownLook, lookOf({ ...known.config, ...keptLook() }), known.config);
   lookSource = wanted;
+  fields.lookSource.value = wanted;
   showLookSource();
   follow();
 }
 
-async function launch() {
-  const channelId = fields.channelId.value;
-  if (!fields.prize.value.trim() || !Number(fields.winnerCount.value) || !lastsRight() || !channelId) return;
-  await send('POST', api, {
-    prize: fields.prize.value.trim(),
-    // Always sent, even empty: the bot would otherwise fall back on an
-    // inherited one, which couldn't be removed.
-    description: fields.description.value,
-    winnerCount: Number(fields.winnerCount.value),
-    durationMinutes: minutesLong(),
-    channelId,
-    ignoreBonuses: fields.ignoreBonuses.checked,
-    ...rewards(),
-    needValidation: fields.needValidation.checked,
-    conditions: conditions.read(),
-    createDiscordEvent: fields.createDiscordEvent.checked,
-    styleOverrides: keptLook(),
+/** What can't be sent as it is: the button is off, or a text holds only spaces. */
+const isReady = () => !isSending && !submits.disabled && fields.prize.value.trim() !== '';
+
+/** Works with the window the server just drew. */
+function connect() {
+  const drawn = document.getElementById('giveaway-form');
+  if (!drawn || drawn === form) return;
+  form = drawn;
+  dialog = document.getElementById('giveaway-window');
+  fields = form.elements;
+  submits = dialog.querySelector('[type="submit"]');
+  preview = form.querySelector('[data-announcement]');
+  extras = form.querySelector('.giveaway-extras');
+  ownLook = form.querySelector('[data-look]');
+  endModes = [...form.querySelectorAll('[data-end-mode]')];
+  lookSources = [...form.querySelectorAll('[data-look-from]')];
+  quick = [...form.querySelectorAll('[data-quick]')];
+  isSending = false;
+  conditions.connect(form);
+
+  form.addEventListener('input', follow);
+  form.addEventListener('change', ({ target }) => {
+    if (target === fields.template) startFrom(templateOf(target.value));
+    else follow();
+  });
+  form.addEventListener('click', ({ target }) => {
+    const end = target.closest('[data-end-mode]');
+    const source = target.closest('[data-look-from]');
+    const duration = target.closest('[data-quick]');
+    if (end) setEndMode(end.dataset.endMode);
+    else if (source) setLookSource(source.dataset.lookFrom);
+    else if (duration) {
+      fields.durationValue.value = duration.dataset.quick;
+      fields.durationUnit.value = duration.dataset.unit;
+      follow();
+    } else if (target.closest('[data-plain-look]')) {
+      look.fill(ownLook, lookOf(lookOfTheBot()), known.config);
+      follow();
+    } else if (target.closest('[data-removes-condition], [data-adds-condition]')) follow();
+  });
+  form.addEventListener('kotbo:filled', follow);
+  // Before htmx reads the fields.
+  form.addEventListener('submit', (event) => {
+    if (!isReady()) {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      return;
+    }
+    fields.conditions.value = JSON.stringify(conditions.read());
+  }, { capture: true });
+  form.addEventListener('htmx:beforeRequest', () => {
+    isSending = true;
+    submits.disabled = true;
+  });
+  form.addEventListener('htmx:afterRequest', ({ detail }) => {
+    if (detail.successful) return;
+    isSending = false;
+    follow();
   });
 }
-
-async function keep() {
-  if (!fields.prize.value.trim()) return;
-  const given = rewards();
-  const template = {
-    name: fields.name.value.trim() || freeName(known.templateName, known.templates.map(({ name }) => name)),
-    prize: fields.prize.value.trim(),
-    description: fields.description.value.trim() || null,
-    winnerCount: Number(fields.winnerCount.value),
-    durationMinutes: minutesLong(),
-    channelId: fields.channelId.value || null,
-    ...given,
-    // A template keeps "no item" as null, where the launch reads an empty text.
-    rpgItemId: given.rpgItemId || null,
-    needValidation: fields.needValidation.checked,
-    ignoreBonuses: fields.ignoreBonuses.checked,
-    conditions: conditions.read(),
-    createDiscordEvent: fields.createDiscordEvent.checked,
-    styleOverrides: keptLook(),
-  };
-  if (editing) await send('PUT', `${api}/templates/${encodeURIComponent(editing)}`, template);
-  else await send('POST', `${api}/templates`, template);
-}
-
-form.addEventListener('submit', async (event) => {
-  event.preventDefault();
-  if (isSending || submits.disabled) return;
-  isSending = true;
-  submits.disabled = true;
-  refused.hidden = true;
-  try {
-    await (mode === 'template' ? keep() : launch());
-    // What the page shows comes from the server.
-    location.reload();
-  } catch (error) {
-    isSending = false;
-    refused.textContent = whyNot(error, mode === 'template' ? said.templateFailed : said.launchFailed);
-    refused.hidden = false;
-    refused.scrollIntoView({ block: 'nearest' });
-    follow();
-  }
-});
-
-form.addEventListener('input', follow);
-form.addEventListener('change', ({ target }) => {
-  if (target === fields.template) startFrom(templateOf(target.value));
-  else follow();
-});
-
-form.addEventListener('click', ({ target }) => {
-  const end = target.closest('[data-end-mode]');
-  const source = target.closest('[data-look-from]');
-  const duration = target.closest('[data-quick]');
-  if (end) setEndMode(end.dataset.endMode);
-  else if (source) setLookSource(source.dataset.lookFrom);
-  else if (duration) {
-    fields.durationValue.value = duration.dataset.quick;
-    fields.durationUnit.value = duration.dataset.unit;
-    follow();
-  } else if (target.closest('[data-plain-look]')) {
-    look.fill(ownLook, lookOf(lookOfTheBot()), known.config);
-    follow();
-  } else if (target.closest('[data-removes-condition], [data-adds-condition]')) follow();
-});
-form.addEventListener('kotbo:filled', follow);
+connect();
+document.addEventListener('kotbo:replaced', connect);
 
 document.addEventListener('click', ({ target }) => {
   const edits = target.closest('[data-edits-template]');

@@ -12,11 +12,15 @@ const RECENT = 'kotbo:emoji-recents';
 const IMAGES = ['image/png', 'image/jpeg', 'image/gif', 'image/webp'];
 
 const panel = document.querySelector('#emoji-panel');
+const home = panel.parentElement;
 const part = (name) => panel.querySelector(`[data-part="${name}"]`);
 const section = (name) => panel.querySelector(`[data-section="${name}"]`);
 const { catalog: catalogAddress, serverEmojis: serverAddress, heaviest } = panel.dataset;
 const text = JSON.parse(panel.dataset.texts);
 const [list, search, found, note] = ['list', 'search', 'found', 'note'].map(part);
+
+// Part of the page instead of opened by a field.
+const isInline = panel.popover === null;
 
 let field;
 let button;
@@ -189,7 +193,9 @@ function describe(emoji) {
 
 function pick(emoji) {
   keepRecent(emoji);
-  write(emoji.value);
+  if (!isInline) return write(emoji.value);
+  if (found.hidden) drawRecent();
+  panel.dispatchEvent(new CustomEvent('kotbo:picked', { bubbles: true, detail: emoji }));
 }
 
 // --- A new emoji of the server ---------------------------------------------
@@ -256,6 +262,8 @@ document.addEventListener('click', ({ target }) => {
   if (!opener) return;
   button = opener;
   field = opener.closest('[data-emoji-field]');
+  // Outside an open dialog, nothing can be clicked.
+  (opener.closest('dialog') ?? home).append(panel);
 }, { capture: true });
 
 panel.addEventListener('beforetoggle', ({ newState }) => {
@@ -267,7 +275,11 @@ panel.addEventListener('beforetoggle', ({ newState }) => {
   describe();
 });
 panel.addEventListener('toggle', ({ newState }) => {
-  if (newState !== 'open') return;
+  if (newState !== 'open') {
+    // The dialog may be replaced.
+    if (panel.parentElement !== home) home.append(panel);
+    return;
+  }
   list.scrollTop = 0;
   placeByButton(panel, button);
   search.focus({ preventScroll: true });
@@ -297,7 +309,8 @@ list.addEventListener('click', ({ target }) => {
 for (const type of ['mouseover', 'focusin']) list.addEventListener(type, ({ target }) => describe(emojiAt(target)));
 list.addEventListener('mouseleave', () => describe());
 list.addEventListener('keydown', (event) => {
-  const step = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: COLUMNS, ArrowUp: -COLUMNS }[event.key];
+  const columns = isInline ? getComputedStyle(event.target.parentElement).gridTemplateColumns.split(' ').length : COLUMNS;
+  const step = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: columns, ArrowUp: -columns }[event.key];
   if (!step || !emojiAt(event.target)) return;
   event.preventDefault();
   const all = [...list.querySelectorAll('.emojis__grid button')].filter((each) => each.offsetParent);
@@ -335,5 +348,9 @@ part('upload').addEventListener('submit', (event) => {
 });
 
 const showAll = (within) => within.querySelectorAll('[data-emoji-field]').forEach(showPicked);
-document.addEventListener('kotbo:filled', ({ target }) => showAll(target));
+for (const type of ['kotbo:filled', 'kotbo:replaced']) document.addEventListener(type, ({ target }) => showAll(target));
 showAll(document);
+if (isInline) {
+  ask();
+  describe();
+}

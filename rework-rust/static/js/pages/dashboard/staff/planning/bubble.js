@@ -10,6 +10,11 @@ const bubble = document.getElementById('plan-bubble');
 const dialogs = document.getElementById('plan-bubble-dialogs');
 bubble.tabIndex = -1;
 
+/** A button of `part` whose click still waits (`data-undo`) has to outlive it. */
+export function keepWaiting(part) {
+  document.getElementById('plan-deeds').append(...part.querySelectorAll('[data-undo][aria-busy]'));
+}
+
 let turn = 0;
 let whenClosed;
 
@@ -26,14 +31,18 @@ async function partOf(address) {
     location.assign(address);
     return undefined;
   }
+  keepWaiting(dialogs);
   dialogs.replaceChildren(...body.querySelectorAll('dialog'));
+  dialogs.dispatchEvent(new Event('kotbo:added', { bubbles: true }));
   return body;
 }
 
 async function fill(address, draft = {}) {
   const part = await partOf(address);
   if (!part) return false;
+  keepWaiting(bubble);
   bubble.replaceChildren(...part.childNodes);
+  bubble.dispatchEvent(new Event('kotbo:added', { bubbles: true }));
   applyComputedStyles(bubble);
   prepareForms(bubble);
   fillDraft(bubble, draft);
@@ -66,7 +75,13 @@ export async function openBubble(address, anchor, closed) {
   (bubble.querySelector('form :is(input, select):not([type="hidden"])') ?? bubble).focus({ preventScroll: true });
 }
 
-export const closeBubble = () => { if (bubble.matches(':popover-open')) bubble.hidePopover(); };
+const closeBubble = () => { if (bubble.matches(':popover-open')) bubble.hidePopover(); };
+
+/** Once what it held is written. */
+export function closeWritten() {
+  closeBubble();
+  for (const dialog of dialogs.querySelectorAll('dialog[open]')) dialog.close();
+}
 
 /** Asks what goes with the meeting `address` shows, before it is deleted. */
 export async function askRemoval(address) {

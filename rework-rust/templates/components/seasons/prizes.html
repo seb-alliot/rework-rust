@@ -1,6 +1,6 @@
 {# What a season gives, or gave. `prizes`: a `Prizes` of
-   `pages/dashboard/leveling/seasons/prizes.rs`; `retries`: what gives again
-   those that failed, for who may. #}
+   `pages/dashboard/leveling/seasons/prizes.rs`; `retries`: the address
+   that gives again those that failed, for who may. #}
 {% component season_prizes(prizes, text, retries: string = "") %}
 {% if prizes.chips %}
     <ul class="season-prizes">
@@ -24,9 +24,9 @@
             <p>{{ prizes.pending }}</p>
             {% if retries %}
                 <button class="btn btn-secondary btn-sm"
-                        type="button"
-                        data-writes="{{ retries }}"
-                        data-tells-why>
+                        type="submit"
+                        form="season-changes"
+                        formaction="{{ retries }}">
                     {{ <icon name="refresh-cw" size={15} /> }}{{ text.sea_btn_retry_rewards }}
                 </button>
             {% endif %}

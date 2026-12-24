@@ -1,6 +1,6 @@
 {# `sanctions`: a `SanctionsTab` of
    `pages/dashboard/moderation/member_case/sanctions.rs`. #}
-{% component case_sanctions(sanctions, api: string, text) %}
+{% component case_sanctions(sanctions, api: string, in_window: bool, text) %}
 {% if sanctions.elsewhere %}
     {% set elsewhere = sanctions.elsewhere %}
     {% set breakdown -%}
@@ -34,7 +34,7 @@
 {% endif %}
 {% if sanctions.sanctions %}
     {% <section_card flush={true}> %}
-    <div class="table-scroll">
+    <div class="table-scroll"{% if not in_window %} hx-boost="true"{% endif %}>
         <table class="table case-table">
             <thead>
                 <tr>
@@ -79,7 +79,11 @@
 {% else %}
     {% <section_card flush={true}> %}{{ <empty_state title={text.mcm_clean_record} icon="check-circle" /> }}{% </section_card> %}
 {% endif %}
-{% if sanctions.dossier %}{{ <sanction_dossier dossier={sanctions.dossier} api={api} text={text} /> }}{% endif %}
+{% if sanctions.dossier %}
+    {# What the report is sent with. #}
+    {{ <action_form id="sc-actions" hidden={true} /> }}
+    {{ <sanction_dossier dossier={sanctions.dossier} api={api} text={text} /> }}
+{% endif %}
 {% endcomponent case_sanctions %}
 {# `look`: a `Look` of the same file. #}
 {% component case_status(look) %}

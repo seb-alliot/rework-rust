@@ -86,4 +86,7 @@ function start(box) {
   check();
 }
 
-document.querySelectorAll('[data-text-list]').forEach(start);
+const startAll = (within) => within.querySelectorAll('[data-text-list]').forEach(start);
+startAll(document);
+// A part of the page drawn again.
+document.addEventListener('kotbo:replaced', ({ target }) => startAll(target));

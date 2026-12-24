@@ -3,7 +3,9 @@
 //! one.
 //!
 //! Publishing, changing or removing one touches its message on Discord: the
-//! bot keeps those.
+//! bot keeps those. Its buttons are changed here; the bot writes the message
+//! once the panel is saved with them.
+pub mod buttons;
 pub mod overview;
 mod sent_panel;
 
@@ -48,28 +50,44 @@ fn said(wrong: Wrong) -> Failure {
 /// Whether the channels aimed at exist on the server and take that kind of
 /// thread: private threads only exist in text channels.
 fn check_channels(server: Option<&Server>, channel_id: &str, panel: &Panel) -> Result<(), Failure> {
-    let kind_of = |id: &str| {
-        let channels = server.map(|server| server.channels.as_slice());
-        let channel = channels.and_then(|channels| channels.iter().find(|one| one.id == id));
-        channel.map(|channel| channel.kind)
-    };
-    let takes_text = |kind: Option<u8>| matches!(kind, Some(kind::TEXT | kind::ANNOUNCEMENT));
-
-    if !takes_text(kind_of(channel_id)) {
+    if !takes_text(kind_in(server, channel_id)) {
         return Err(refused(&t("api.thread_panel_channel_invalid")));
     }
     if let Some(log_channel) = &panel.log_channel_id
-        && !takes_text(kind_of(log_channel))
+        && !takes_text(kind_in(server, log_channel))
     {
         return Err(refused(&t("api.thread_panel_log_channel_invalid")));
     }
+    check_aims(server, Some(channel_id), &panel.aims)
+}
+
+fn kind_in(server: Option<&Server>, id: &str) -> Option<u8> {
+    let channels = server.map(|server| server.channels.as_slice());
+    let channel = channels.and_then(|channels| channels.iter().find(|one| one.id == id));
+    channel.map(|channel| channel.kind)
+}
+
+fn takes_text(kind: Option<u8>) -> bool {
+    matches!(kind, Some(kind::TEXT | kind::ANNOUNCEMENT))
+}
+
+/// The same for the buttons alone. `panel_channel`: `None` while it may still change,
+/// which leaves out those that follow it.
+fn check_aims(
+    server: Option<&Server>,
+    panel_channel: Option<&str>,
+    aims: &[Aim],
+) -> Result<(), Failure> {
     for Aim {
         label,
         target,
         channel_id: own_channel,
-    } in &panel.aims
+    } in aims
     {
-        let aimed = kind_of(own_channel.as_deref().unwrap_or(channel_id));
+        let Some(aimed) = own_channel.as_deref().or(panel_channel) else {
+            continue;
+        };
+        let aimed = kind_in(server, aimed);
         let key = match *target {
             "forum" if !matches!(aimed, Some(kind::FORUM | kind::MEDIA)) => {
                 "api.thread_panel_button_needs_forum"

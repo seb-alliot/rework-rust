@@ -20,7 +20,19 @@
 {% elif content %}
 {# Shown first to who may only see the form. #}
 {{ <form_preview may_manage={content.may_manage} forms={builder.forms} text={text} /> }}
-<div class="form-builder" id="form-builder" data-address="/api/dashboard/guilds/{{ shell.guild_id }}/custom-forms/{{ content.id }}" data-form="{{ content.saved }}" data-words="{{ content.words }}"{% if not content.may_manage %} hidden{% endif %}>
+<div class="form-builder" id="form-builder" data-form="{{ content.saved }}" data-words="{{ content.words }}"{% if not content.may_manage %} hidden{% endif %}>
+  {% if content.may_manage %}
+  {# What the script sends: it fills it in from what is under edit. #}
+  <form id="form-content" method="post" action="{{ content.sends }}" hx-post="{{ content.sends }}" hx-swap="none" hx-sync="this:queue last" data-asks-bot hidden>
+    {% csrf %}
+    <input type="hidden" name="runique_form" value="form_content">
+    <input type="hidden" name="name">
+    <input type="hidden" name="description">
+    <input type="hidden" name="structure">
+    <input type="hidden" name="theme">
+    <input type="hidden" name="custom_css">
+  </form>
+  {% endif %}
   <header class="form-builder__bar">
     <a class="btn btn-ghost btn-icon" href="{{ builder.forms }}" aria-label="{{ text.fb_back }}">{{ <icon name="arrow-left" size={20} /> }}</a>
     <input class="form-builder__name plain-field" data-form-key="name" placeholder="{{ text.fb_title_ph }}" aria-label="{{ text.fb_title_ph }}">

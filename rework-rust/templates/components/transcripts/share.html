@@ -1,0 +1,65 @@
+{# The sharing of a transcript, over its viewer. `share`: `address`, that of the
+   transcript; `link`, `{url, expiry}`, `expiry` being `tl_share_expires_on` filled or
+   `tl_share_never_expires`, or none; `channels`, `{id, name}`. `token`: what `set token`
+   captured of the csrf tag. #}
+{% component transcript_share(share, may_write: bool, text, token = "") %}
+{% <modal id="transcript-share-dialog" title={text.tl_share_title} close_label={text.common_close}> %}
+<div class="transcript-form">
+    {% if may_write %}{{ <transcript_share_link share={share} text={text} token={token} /> }}{% endif %}
+    {% <list_group title={text.tl_export_title}> %}
+    {% <list_row label="JSON" description={text.tl_export_json_desc}> %}
+    <a class="btn btn-secondary btn-sm" href="{{ share.address }}/export?format=json" download>{{ <icon name="download" size={15} /> }}{{ text.tl_export_download }}</a>
+    {% </list_row> %}
+    {% <list_row label="HTML" description={text.tl_export_html_desc}> %}
+    <a class="btn btn-secondary btn-sm" href="{{ share.address }}/export?format=html" download>{{ <icon name="download" size={15} /> }}{{ text.tl_export_download }}</a>
+    {% </list_row> %}
+    {% </list_group> %}
+    {% if may_write %}
+        <form method="post" action="{{ share.address }}/post" hx-post="{{ share.address }}/post" hx-swap="none" hx-disabled-elt="find button[type=submit]" data-saved="{{ text.tl_ok_posted }}" data-transcript-post>
+            {{ token }}
+            {% <list_group title={text.tl_post_title}> %}
+            {% <list_row label={text.tl_post_channel} stacked={true}> %}
+            <div class="transcript-post">
+                {{ <searchable_select id="transcript-post-channel" name="channel" options={share.channels} placeholder={text.lg_select_channel_ph} /> }}
+                <button class="btn btn-primary btn-md" type="submit" disabled>{{ <icon name="send" size={15} /> }}{{ text.tl_post_send }}</button>
+            </div>
+            {% </list_row> %}
+            {% </list_group> %}
+        </form>
+    {% endif %}
+</div>
+{% </modal> %}
+{% endcomponent transcript_share %}
+{# Its public link, shown again alone once made or revoked. #}
+{% component transcript_share_link(share, text, token = "") %}
+{% set expiries = [{"value": "24h", "label": text.tl_exp_24h}, {"value": "7d", "label": text.tl_exp_7d}, {"value": "30d", "label": text.tl_exp_30d}, {"value": "never", "label": text.tl_exp_never}] %}
+<form id="transcript-share-link"
+      method="post"
+      action="{{ share.address }}/share"
+      hx-post="{{ share.address }}/share"
+      hx-target="this"
+      hx-swap="outerHTML show:none"
+      hx-disabled-elt="find button[type=submit]"
+      data-page-part>
+    {{ token }}
+    {% <list_group title={text.tl_share_link} footer={text.tl_share_link_hint}> %}
+    {% if share.link %}
+        {% <list_row label={share.link.url} description={share.link.expiry}> %}
+        <span class="sr-only" id="transcript-share-address">{{ share.link.url }}</span>
+        <button class="btn btn-secondary btn-sm" type="button" data-copies="transcript-share-address" data-copied="{{ text.tkr2_link_copied }}">{{ <icon name="copy" size={15} /> }}{{ text.tkr2_copy_link }}</button>
+        <button class="btn btn-danger btn-sm" type="submit" formaction="{{ share.address }}/unshare" hx-post="{{ share.address }}/unshare">{{ <icon name="x" size={15} /> }}{{ text.tl_share_revoke }}</button>
+        {% </list_row> %}
+    {% else %}
+        {% <list_row label={text.tl_share_expiry} stacked={true}> %}
+        {{ <segmented name="expires_in" label={text.tl_share_expiry} options={expiries} value="7d" stretch={true} /> }}
+        {% </list_row> %}
+        {% <list_row label={text.tl_share_require_login} description={text.tl_share_require_login_desc}> %}
+        {{ <toggle name="require_login" label={text.tl_share_require_login} checked={true} /> }}
+        {% </list_row> %}
+        {% <list_row label={text.tl_share_create}> %}
+        <button class="btn btn-primary btn-sm" type="submit">{{ <icon name="link" size={15} /> }}{{ text.tl_share_create }}</button>
+        {% </list_row> %}
+    {% endif %}
+    {% </list_group> %}
+</form>
+{% endcomponent transcript_share_link %}

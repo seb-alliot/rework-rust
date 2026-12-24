@@ -1,5 +1,5 @@
 {# `card`: a `Card` of `pages/dashboard/community/suggestions/cards.rs`. #}
-{% component suggestion_card(card, api: string, text) %}
+{% component suggestion_card(card, address: string, text) %}
 <li class="suggestion{% if card.is_stale %} suggestion--stale{% endif %}">
     <div class="suggestion__head">
         {{ <linked_user member={card.author} detail={card.date} /> }}
@@ -50,12 +50,17 @@
         <div class="suggestion__buttons">
             <a class="btn btn-ghost btn-sm btn-icon"
                href="{{ card.history }}"
+               hx-boost="true" hx-replace-url="true"
                aria-label="{{ card.history_label }}"
                title="{{ card.history_label }}">{{ <icon name="user" size={15} /> }}</a>
             {% if card.voters_of %}
                 <button class="btn btn-ghost btn-sm btn-icon"
                         type="button"
-                        data-shows-voters="{{ api }}/{{ card.id }}/voters"
+                        hx-get="{{ address }}/items/{{ card.id }}/voters"
+                        hx-target="#suggestion-voters-list"
+                        hx-swap="innerHTML"
+                        hx-sync="#suggestion-voters:replace"
+                        data-shows-voters
                         data-of="{{ card.voters_of }}"
                         aria-haspopup="dialog"
                         aria-label="{{ text.suggestions_voters_title }}"
@@ -69,9 +74,10 @@
             {% endif %}
             {% if card.deletion %}
                 <button class="btn btn-ghost btn-sm btn-icon"
-                        type="button"
-                        data-writes="DELETE {{ api }}/{{ card.id }}"
-                        data-tells-why
+                        type="submit"
+                        form="suggestion-deeds"
+                        formaction="{{ address }}/items/{{ card.id }}/delete"
+                        data-confirms-tone="danger"
                         data-confirms-label="{{ text.suggestions_delete_confirm }}"
                         data-confirms="{{ card.deletion }}"
                         aria-label="{{ text.suggestions_delete_title }}"

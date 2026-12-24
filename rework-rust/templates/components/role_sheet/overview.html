@@ -1,0 +1,56 @@
+{# The sheet of a role of Discord, opened from anywhere, laid out as the one of a channel:
+   the page puts `role_rail` in `.member-sheet__rail`, its `page_tabs` (`chd_tab_summary`,
+   `lgj_role_permissions`) and one of the two others in `.member-sheet__main`. Their
+   column and their lists are those of `member_sheet.css`, `member_case.css` and
+   `analytics_sheets.css`. The role is only read: Discord changes it.
+   `role`: `name`, `color`, `pictures` (the first four members) and `facts` as
+   `identity_card` takes them, `actions_href`, the log kept to this role, or empty. #}
+{% component role_rail(role, text) %}
+{% set mark -%}
+    <span class="role-sheet__mark" data-style="color: {{ role.color }}" aria-hidden="true">{{ <icon name="shield" size={20} /> }}</span>
+{%- endset %}
+{{ <identity_card title={role.name} subtitle={text.lgj_role_sub} pictures={role.pictures} badges_html={mark} facts={role.facts} /> }}
+{% if role.actions_href %}{{ <button label={text.lgj_role_all_actions} href={role.actions_href} full={true} /> }}{% endif %}
+<a class="btn btn-primary btn-md btn-full" href="{{ role.page_href }}">{{ text.lgj_role_open_page }}{{ <icon name="arrow-up-right" size={15} /> }}</a>
+{% endcomponent role_rail %}
+{# `summary`: `members_title` (`lgj_role_members_n` filled), `members`, a list of
+   `ShownMember`, `more` (`lgj_role_more` filled) or empty; `entries`, the last lines of
+   the log about the role: `{when, said, href}`, `href` empty for who can't open them. #}
+{% component role_summary(summary, text) %}
+{% if summary.members %}
+    {% <section_card title={summary.members_title} flush={true}> %}
+    <ul class="case-list">
+        {% for member in summary.members %}<li>{{ <linked_user member={member} /> }}</li>{% endfor %}
+    </ul>
+    {% if summary.more %}<p class="role-sheet__more">{{ summary.more }}</p>{% endif %}
+    {% </section_card> %}
+{% endif %}
+{% if summary.entries %}
+    {% <section_card title={text.lgj_role_in_log} flush={true}> %}
+    <ul class="case-list">
+        {% for entry in summary.entries %}
+            <li>
+                {% if entry.href %}<a class="role-sheet__entry" href="{{ entry.href }}">{% else %}<span class="role-sheet__entry">{% endif %}
+                    <small>{{ <local_date date={entry.when} /> }}</small><span>{{ entry.said }}</span>
+                {% if entry.href %}</a>{% else %}</span>{% endif %}
+            </li>
+        {% endfor %}
+    </ul>
+    {% </section_card> %}
+{% endif %}
+{% endcomponent role_summary %}
+{# `permissions`: a list of `{label, is_granted, has_changed}`. #}
+{% component role_permissions(permissions, text) %}
+{% <section_card title={text.lgj_role_permissions} description={text.lgj_role_readonly}> %}
+<ul class="role-sheet__permissions">
+    {% for permission in permissions %}
+        <li {% if permission.is_granted %}class="is-granted"{% endif %}>
+            <span aria-hidden="true">{{ "✓" if permission.is_granted else "✕" }}</span>
+            <span class="sr-only">{{ text.lgj_role_granted if permission.is_granted else text.lgj_role_denied }}</span>
+            {{ permission.label }}
+            {% if permission.has_changed %}{{ <badge label={text.lgj_role_changed} tone="warning" /> }}{% endif %}
+        </li>
+    {% endfor %}
+</ul>
+{% </section_card> %}
+{% endcomponent role_permissions %}

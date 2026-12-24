@@ -1,8 +1,15 @@
 {# Finds a section of the dashboard by its name. `view`: kept in the address. #}
 {% component management_search(page, view: string = "") %}
-<form role="search">
+<form role="search"
+      action="{{ page.address }}"
+      hx-get="{{ page.address }}"
+      hx-replace-url="true"
+      hx-trigger="submit, input changed delay:300ms from:find input[type=search]"
+      hx-sync="this:replace">
     {% if view %}<input type="hidden" name="view" value="{{ view }}">{% endif %}
+    {# An `id` keeps the focus once the results are there. #}
     <input class="input"
+           id="management-search"
            type="search"
            name="q"
            value="{{ page.search }}"

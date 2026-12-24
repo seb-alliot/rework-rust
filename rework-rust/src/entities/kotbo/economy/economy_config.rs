@@ -43,6 +43,56 @@ model! {
         hunt_energy_percent: int [default: 150],
         hunt_cooldown_percent: int [default: 200],
 
+        // Arena: open or not, entry level, energy per duel, wait between two duels.
+        arena_enabled: bool [default: true],
+        arena_min_level: int [default: 5],
+        arena_energy_cost: int [default: 20],
+        arena_cooldown_min: int [default: 5],
+
+        // Prices: change class, reset the skill tree, remove an enchantment.
+        reclass_cost: int [default: 2500],
+        respec_cost: int [default: 1500],
+        disenchant_cost: int [default: 750],
+
+        // Level of the class choice, stat points per level gained.
+        class_unlock_level: int [default: 5],
+        stat_points_per_level: int [default: 3],
+
+        // Daily streak (in %) and bonus of the first win of the day.
+        daily_streak_early_step_pct: int [default: 10],
+        daily_streak_early_days: int [default: 5],
+        daily_streak_late_step_pct: int [default: 1],
+        daily_streak_max_bonus_pct: int [default: 100],
+        first_win_bonus_pct: int [default: 50],
+
+        // Dungeons: idle time that loses a run, dungeons per guild.
+        dungeon_idle_timeout_min: int [default: 60],
+        dungeons_per_guild_max: int [default: 20],
+
+        // Raids: share split equally, the rest follows the damage dealt.
+        raid_equal_share_pct: int [default: 30],
+
+        // Fishing: draw weight of each rarity (0 = never drawn).
+        fish_weight_common: int [default: 60],
+        fish_weight_uncommon: int [default: 25],
+        fish_weight_rare: int [default: 10],
+        fish_weight_epic: int [default: 4],
+        fish_weight_legendary: int [default: 1],
+
+        // Campaign: open or not, rewards and goals in % of the catalogue.
+        campaign_enabled: bool [default: true],
+        campaign_reward_pct: int [default: 100],
+        campaign_target_pct: int [default: 100],
+
+        // Guild village: open or not, cost of the tiers in % of the catalogue, caps
+        // of the cumulated perks in %.
+        village_enabled: bool [default: true],
+        guild_building_cost_pct: int [default: 100],
+        guild_shop_discount_cap_pct: int [default: 30],
+        guild_forge_success_cap_pct: int [default: 15],
+        guild_xp_bonus_cap_pct: int [default: 50],
+        guild_coin_bonus_cap_pct: int [default: 50],
+
         // Annonce du premier joueur à vaincre une créature : NONE, BOSSES (boss seulement,
         // pour ne pas inonder le salon des dizaines de monstres ordinaires) ou ALL.
         first_kill_announce: text [default: "NONE"],

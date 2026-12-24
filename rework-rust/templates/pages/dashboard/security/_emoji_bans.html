@@ -1,0 +1,216 @@
+{# What `emoji_bans.html` shows under its tabs, and what htmx puts back in its
+   place. `emojis`: an `EmojiBansPage` of `pages/dashboard/security/emoji_bans/mod.rs`;
+   `new_rule`: an `EmojiBan`. #}
+{% set text = emojis.text %}
+{% set content = emojis.content %}
+<div class="stack"
+     id="emoji-bans"
+     hx-target="this"
+     hx-swap="outerHTML show:none"
+     data-page-part>
+    {% set locked = not content.may_manage %}
+    {{ <callout text={text.eb_hint_context_menu} level="info" /> }}
+    {# The search of servers is a form of its own: its field is in the sanction's form. #}
+    <form id="emoji-search"
+          method="get"
+          action="{{ emojis.rules }}"
+          hx-get="{{ emojis.rules }}"
+          hx-push-url="true">
+    </form>
+    {# The sanction of what is added next: sent with each addition. Sent as is, the
+       form adds the emoji written in its field. #}
+    <form class="stack"
+          method="post"
+          action="{{ emojis.here }}"
+          hx-post="{{ emojis.here }}"
+          hx-disabled-elt="find button[type=submit]"
+          data-saved="{{ text.eb_saved }}">
+        {% for error in new_rule.form_errors %}{{ <callout text={error} level="danger" /> }}{% endfor %}
+        <section class="eb-section">
+            <div>
+                <h3 class="eb-title">{{ text.eb_new_sanction_title }}</h3>
+                <p class="eb-hint">{{ text.eb_new_sanction_desc }}</p>
+            </div>
+            <div class="eb-sanction">
+                {% form.new_rule.action %}
+                <fieldset class="field eb-part"
+                          data-when="action"
+                          data-is="TIMEOUT BAN JAIL"
+                          hidden
+                          disabled>
+                    {% form.new_rule.duration_min %}
+                    {{ <duration_presets name="duration_min" presets="10 60 1440 10080" label={text.eb_duration_min} /> }}
+                </fieldset>
+            </div>
+            {% if not content.jail_configured %}
+                <p class="eb-warning" data-when="action" data-is="JAIL" hidden>{{ text.eb_jail_fallback }}</p>
+            {% endif %}
+        </section>
+        <section class="eb-section">
+            <h3 class="eb-title">{{ text.eb_unicode_title }}</h3>
+            <div class="eb-row bare-fields">
+                {% form.new_rule.key %}
+                <button class="btn btn-primary btn-sm"
+                        type="submit"
+                        {% if locked %}disabled{% endif %}>
+                    {{ <icon name="plus" size={15} /> }}{{ text.eb_ban }}
+                </button>
+            </div>
+        </section>
+        <section class="eb-section">
+            <div>
+                <h3 class="eb-title">{{ text.eb_server_title }}</h3>
+                <p class="eb-hint">{{ text.eb_server_desc }}</p>
+            </div>
+            <div class="eb-row">
+                <input class="input"
+                       form="emoji-search"
+                       type="search"
+                       name="q"
+                       value="{{ content.query }}"
+                       placeholder="{{ text.eb_server_search }}"
+                       aria-label="{{ text.eb_server_search }}">
+                <button class="btn btn-secondary btn-sm" form="emoji-search" type="submit">
+                    {{ <icon name="search" size={15} /> }}{{ text.common_search }}
+                </button>
+            </div>
+            {% if content.servers %}
+                <ul class="eb-servers">
+                    {% for server in content.servers %}
+                        <li class="eb-server">
+                            <div class="eb-server__head">
+                                {% if server.icon_url %}
+                                    <img class="eb-server__icon" src="{{ server.icon_url }}" alt="">
+                                {% else %}
+                                    <span class="eb-server__icon">{{ <icon name="globe" size={20} /> }}</span>
+                                {% endif %}
+                                <span class="eb-server__name">{{ server.name }}</span>
+                                {% if server.kotbo_present %}
+                                    <a class="btn btn-ghost btn-sm"
+                                       href="{{ server.toggle }}"
+                                       hx-get="{{ server.toggle }}"
+                                       hx-push-url="true">{{ text.eb_server_pick }}
+                                        {% if server.is_open %}
+                                            {{ <icon name="chevron-up" size={15} /> }}
+                                        {% else %}
+                                            {{ <icon name="chevron-down" size={15} /> }}
+                                        {% endif %}
+                                    </a>
+                                {% endif %}
+                                {% if server.banned %}
+                                    <button class="btn btn-ghost btn-sm"
+                                            type="button"
+                                            disabled
+                                            title="{{ text.eb_already }}">{{ text.eb_server_ban_all }}</button>
+                                {% else %}
+                                    <button class="btn btn-danger btn-sm"
+                                            type="submit"
+                                            formnovalidate
+                                            name="picked"
+                                            value="{{ server.picked }}"
+                                            {% if locked %}disabled{% endif %}>
+                                        {{ text.eb_server_ban_all }}
+                                    </button>
+                                {% endif %}
+                            </div>
+                            {% if server.is_open %}
+                                {% if not server.assets %}
+                                    <p class="eb-hint">{{ text.eb_server_empty }}</p>
+                                {% else %}
+                                    <div class="eb-assets">
+                                        {% for asset in server.assets %}
+                                            <button class="eb-asset"
+                                                    type="submit"
+                                                    title="{{ asset.title }}"
+                                                    aria-label="{{ text.eb_ban }} {{ asset.title }}"
+                                                    aria-pressed="{% if asset.banned %}true{% else %}false{% endif %}"
+                                                    formnovalidate
+                                                    name="picked"
+                                                    value="{{ asset.picked }}"
+                                                    {% if locked or asset.banned %}disabled{% endif %}>
+                                                <img src="{{ asset.url }}" alt="">
+                                            </button>
+                                        {% endfor %}
+                                    </div>
+                                    <p class="eb-hint">{{ text.eb_server_pick_hint }}</p>
+                                {% endif %}
+                            {% endif %}
+                        </li>
+                    {% endfor %}
+                </ul>
+            {% endif %}
+        </section>
+    </form>
+    <section class="eb-section">
+        <h3 class="eb-title">{{ content.rules_title }}</h3>
+        {% if not content.rules %}
+            <p class="eb-hint">{{ text.eb_rules_empty }}</p>
+        {% else %}
+            <ul class="eb-rules">
+                {% for rule in content.rules %}
+                    <li>
+                        {# Written here: drawn by Runique, each rule would bring a whole form. #}
+                        <form class="eb-rule"
+                              method="post"
+                              action="{{ emojis.here }}"
+                              hx-post="{{ emojis.here }}"
+                              data-saved="{{ text.eb_saved }}"
+                              data-submits-on-change>
+                            <input type="hidden" name="runique_form" value="emoji_ban">
+                            {% csrf %}
+                            <input type="hidden" name="picked" value="{{ rule.picked }}">
+                            <span class="eb-rule__icon">
+                                {% if rule.unicode %}
+                                    <span class="eb-rule__unicode">{{ rule.unicode }}</span>
+                                {% elif rule.icon_url %}
+                                    <img src="{{ rule.icon_url }}" alt="">
+                                {% else %}
+                                    {{ <icon name={rule.icon} size={20} /> }}
+                                {% endif %}
+                            </span>
+                            <span class="eb-rule__text"><b>{{ rule.name }}</b><small>{{ rule.kind_label }}</small></span>
+                            <select class="input eb-rule__action"
+                                    name="action"
+                                    aria-label="{{ text.eb_sanction }}"
+                                    {% if locked %}disabled{% endif %}>
+                                {% for action in content.actions %}
+                                    <option value="{{ action.value }}"
+                                            {% if action.value == rule.action %}selected{% endif %}>
+                                        {{ action.label }}
+                                    </option>
+                                {% endfor %}
+                            </select>
+                            <fieldset class="eb-part"
+                                      data-when="action"
+                                      data-is="TIMEOUT BAN JAIL"
+                                      {% if not rule.has_duration %}hidden disabled{% endif %}>
+                                <input class="input eb-rule__duration"
+                                       type="number"
+                                       name="duration_min"
+                                       min="1"
+                                       value="{{ rule.duration }}"
+                                       placeholder="{{ text.eb_permanent }}"
+                                       aria-label="{{ text.eb_duration_min }}"
+                                       {% if locked %}disabled{% endif %}>
+                            </fieldset>
+                            <button class="btn btn-ghost btn-sm btn-icon"
+                                    type="submit"
+                                    form="emoji-rule-removal"
+                                    formaction="{{ emojis.rules }}/{{ rule.id }}/remove"
+                                    hx-post="{{ emojis.rules }}/{{ rule.id }}/remove"
+                                    aria-label="{{ text.eb_unban }}"
+                                    title="{{ text.eb_unban }}"
+                                    {% if locked %}disabled{% endif %}>
+                                {{ <icon name="trash-2" size={15} /> }}
+                            </button>
+                        </form>
+                    </li>
+                {% endfor %}
+            </ul>
+        {% endif %}
+    </section>
+    {# The buttons that take a rule out are in the form of its sanction. #}
+    <form id="emoji-rule-removal" hidden method="post" action="{{ emojis.rules }}">
+        {% form.action_form.runique_form %}{% form.action_form.csrf_token %}
+    </form>
+</div>

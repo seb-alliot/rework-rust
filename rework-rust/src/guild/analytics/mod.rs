@@ -30,6 +30,7 @@ pub mod members_overview;
 pub mod moderation_trends;
 pub mod newcomer_cohorts;
 pub mod period_comparison;
+pub mod period_summary;
 mod periods;
 pub mod predictions;
 pub mod pulse;

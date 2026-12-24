@@ -11,8 +11,6 @@ use crate::pages::dashboard::shared::translated_texts::{date_and_time, text_with
 #[derive(Serialize)]
 pub struct Signals {
     title: String,
-    /// The title with `{count}` left in it, for the script which counts again.
-    title_of: String,
     signals: Vec<Signal>,
 }
 
@@ -34,7 +32,6 @@ impl Signals {
         }
         Some(Self {
             title: text_with("wb_signals_title", &[("count", &signals.len().to_string())]),
-            title_of: text_with("wb_signals_title", &[("count", "{count}")]),
             signals: signals
                 .into_iter()
                 .map(|signal| Signal {

@@ -1,7 +1,8 @@
 {# `seasons`: a `Seasons` of `pages/dashboard/leveling/clans/seasons.rs`.
    `seasons.js` counts the time left, writes the dates where the member is, fills
    the fields and sends them as instants. #}
-{% component clan_seasons(seasons, api: string, may_manage: bool, text) %}
+{% component clan_seasons(seasons, address: string, may_manage: bool, text) %}
+{% set planning_form = seasons.form %}
 <div class="clan-columns">
     <div id="clan-season" data-live-part="clans_updated">
         {% set badge -%}
@@ -24,14 +25,13 @@
             <p class="clan-hint">{{ text.clan_season_close_desc }}</p>
             {% if may_manage %}
                 <button class="btn btn-full clan-btn--amber"
-                        type="button"
-                        data-writes="POST {{ api }}/reset-season"
+                        type="submit"
+                        form="clan-deeds"
+                        formaction="{{ address }}/deeds/reset-season?tab=seasons"
                         data-confirms-label="{{ text.clan_confirm_btn }}"
                         data-confirms-tone="danger"
                         data-confirms="{{ seasons.next_season.question }}"
-                        data-confirms-word="{{ seasons.next_season.word }}"
-                        data-says="{{ text.clan_success_season_started }}"
-                        data-tells-why>
+                        data-confirms-word="{{ seasons.next_season.word }}">
                     {{ <icon name="refresh-cw" size={14} /> }}{{ text.clan_close_season_btn }}
                 </button>
             {% endif %}
@@ -39,12 +39,17 @@
         {% </section_card> %}
     </div>
     <form id="clan-planning"
-          data-writes="PATCH {{ api }}"
+          method="post"
+          action="{{ address }}/seasons"
+          hx-post="{{ address }}/seasons"
+          hx-disabled-elt="find .save-bar .btn-primary"
+          data-asks-bot
           data-version="{{ seasons.starts_at }} {{ seasons.ends_at }}"
-          data-says="{{ text.clan_success_planning_saved }}"
-          data-tells-why
           data-starts-at="{{ seasons.starts_at }}"
           data-ends-at="{{ seasons.ends_at }}">
+        {% form.planning_form.runique_form %}
+        {% form.planning_form.csrf_token %}
+        <input type="hidden" name="timezone">
         {% <section_card title={text.clan_plan_season_heading} icon="flag"> %}
         <div class="stack">
             {% if may_manage %}
@@ -71,15 +76,14 @@
                         <input class="input"
                                type="date"
                                name="startDate"
+                               value="{{ seasons.start.date }}"
                                aria-label="{{ text.clan_start_date_label }}"
-                               required
-                               data-unsent>
+                               required>
                         <input class="input"
                                type="time"
                                name="startTime"
-                               value="00:00"
-                               aria-label="{{ text.clan_start_time }}"
-                               data-unsent>
+                               value="{{ seasons.start.time }}"
+                               aria-label="{{ text.clan_start_time }}">
                     </div>
                 </div>
                 <div class="field">
@@ -88,15 +92,14 @@
                         <input class="input"
                                type="date"
                                name="endDate"
+                               value="{{ seasons.end.date }}"
                                aria-label="{{ text.clan_end_date_label }}"
-                               required
-                               data-unsent>
+                               required>
                         <input class="input"
                                type="time"
                                name="endTime"
-                               value="00:00"
-                               aria-label="{{ text.clan_end_time }}"
-                               data-unsent>
+                               value="{{ seasons.end.time }}"
+                               aria-label="{{ text.clan_end_time }}">
                     </div>
                 </div>
             </fieldset>
@@ -112,14 +115,12 @@
             {% if may_manage %}
                 <div class="save-bar">
                     <button class="btn btn-secondary btn-sm"
-                            type="button"
+                            type="submit"
+                            form="clan-deeds"
+                            formaction="{{ address }}/seasons/forget"
                             data-forgets
-                            data-writes="PATCH {{ api }}"
-                            data-body="{{ seasons.unplanned | json_encode }}"
                             data-confirms-tone="warning"
-                            data-confirms="{{ text.clan_confirm_cancel_planning }}"
-                            data-says="{{ text.clan_success_planning_reset }}"
-                            data-tells-why>{{ text.clan_cancel_planning_btn }}</button>
+                            data-confirms="{{ text.clan_confirm_cancel_planning }}">{{ text.clan_cancel_planning_btn }}</button>
                     <button class="btn btn-primary btn-sm" type="submit">{{ text.clan_save_planning_btn }}</button>
                 </div>
             {% endif %}
@@ -127,4 +128,7 @@
         {% </section_card> %}
     </form>
 </div>
+{% if may_manage %}
+    {{ <action_form id="clan-deeds" address={address ~ "/seasons"} only_htmx={true} asks_bot={true} hidden={true} /> }}
+{% endif %}
 {% endcomponent clan_seasons %}

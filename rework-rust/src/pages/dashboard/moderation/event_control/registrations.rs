@@ -43,7 +43,8 @@ struct Written {
 
 /// What the event tells about itself to its registrations.
 pub struct Asked<'a> {
-    pub api: &'a str,
+    /// The page's own.
+    pub address: &'a str,
     pub is_tournament: bool,
     pub has_form: bool,
     pub zone: &'a Tz,
@@ -105,8 +106,8 @@ impl Row {
             has_answers: answers.is_some(),
             answers: answers.unwrap_or_default(),
             removes: format!(
-                "{}/registrations/{}",
-                asked.api,
+                "{}/registrations/{}/delete",
+                asked.address,
                 urlencoding::encode(&registration.user_id)
             ),
         }

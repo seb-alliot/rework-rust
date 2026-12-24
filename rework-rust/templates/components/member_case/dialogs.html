@@ -1,19 +1,20 @@
 {# What the rail and the notes open; `member_case.js` writes the first after the
    sanction picked. `content`: a `Content` of
    `pages/dashboard/moderation/member_case/mod.rs`. #}
-{% component case_dialogs(page, content, text) %}
+{% component case_dialogs(page, content, text, @csrf_token: string) %}
 {% set first = content.actions[0] %}
 {% <modal id="member-action" title={first.asks} close_label={text.common_close}> %}
 <form class="stack"
+      method="post"
+      action="{{ page.here ~ "/actions" }}"
+      hx-post="{{ page.here ~ "/actions" }}"
+      hx-disabled-elt="find button[type=submit]"
+      data-changes-sheet
+      data-asks-bot
       data-member-action
-      data-writes="POST {{ page.api }}/members/{{ page.id }}/actions"
       data-actions="{{ content.actions | json_encode }}"
-      data-usual-reason="{{ text.mcm_default_reason }}"
-      data-says-if="!recordFailed"
-      data-says="{{ first.done }}"
-      data-warns-if="recordFailed"
-      data-warning="{{ first.unrecorded }}"
-      data-tells-why>
+      data-usual-reason="{{ text.mcm_default_reason }}">
+    {% csrf %}<input type="hidden" name="runique_form" value="member_action">
     {{ <segmented name="type" label={text.mcm_mod_actions} options={content.actions} value={first.value} /> }}
     {% <field id="action-reason" label={text.mcm_sanction_reason}> %}
     <textarea class="input"
@@ -24,7 +25,7 @@
     {% </field> %}
     <fieldset class="case-fieldset" data-lasting hidden disabled>
         {% <field id="action-duration" label={text.mcm_duration_timeout}> %}
-        <select class="input" id="action-duration" name="durationMs" data-number>
+        <select class="input" id="action-duration" name="durationMs">
             <option value="1800000">{{ text.mcm_duration_30m }}</option>
             <option value="3600000" selected>{{ text.mcm_duration_1h }}</option>
             <option value="86400000">{{ text.mcm_duration_1d }}</option>
@@ -43,8 +44,12 @@
 {% if content.has_notes %}
     {% <modal id="member-note" title={text.mcm_mod_notes} description={page.name} close_label={text.common_close}> %}
     <form class="stack"
-          data-writes="PATCH {{ page.api }}/members/{{ page.id }}/note"
-          data-tells-why>
+          method="post"
+          action="{{ page.here ~ "/note" }}"
+          hx-post="{{ page.here ~ "/note" }}"
+          hx-disabled-elt="find button[type=submit]"
+          data-changes-sheet>
+        {% csrf %}<input type="hidden" name="runique_form" value="profile">
         <label class="sr-only" for="moderator-note">{{ text.mcm_mod_notes_sr }}</label>
         <textarea class="input case-note"
                   id="moderator-note"

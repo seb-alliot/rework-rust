@@ -1,5 +1,6 @@
 //! `/api/dashboard/guilds/{guild_id}/reputation`: who is thanked, and by whom.
 //! Changing a vote moves roles, experience and coins: the bot does it.
+pub mod member_summary;
 pub mod overview;
 pub mod settings;
 pub mod votes;

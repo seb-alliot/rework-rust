@@ -1,6 +1,10 @@
 // The tables of Analytics that are searched by name, when they have a search
 // box, and sorted by the column whose heading is picked, the largest first.
-for (const table of document.querySelectorAll('[data-searched-table]')) {
+const dressed = new WeakSet();
+
+function dress(table) {
+  if (dressed.has(table)) return;
+  dressed.add(table);
   const body = table.querySelector('tbody');
   const rows = [...body.rows];
   const search = table.querySelector('[data-table-search]');
@@ -20,3 +24,7 @@ for (const table of document.querySelectorAll('[data-searched-table]')) {
     });
   }
 }
+
+const dressAll = (within) => within.querySelectorAll('[data-searched-table]').forEach(dress);
+dressAll(document);
+document.addEventListener('kotbo:added', ({ target }) => dressAll(target));

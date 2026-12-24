@@ -1,7 +1,8 @@
 {# A block of the home page. `block`: a `Block` of
-   `pages/dashboard/general/home/blocks.rs`; `api`: `/api/dashboard/guilds/{guild_id}`.
+   `pages/dashboard/general/home/blocks.rs`; `here`: `/dashboard/{guild_id}/home`.
    Its place and its size are changed by `js/pages/dashboard/general/home.js`. #}
-{% component home_block(block, api: string, text) %}
+{% component home_block(block, here: string, text) %}
+{% set again = "?layout=" ~ block.id ~ "-" ~ block.cols ~ "-" ~ block.rows %}
 <article class="home-block section-card"
          data-block="{{ block.id }}"
          data-cols="{{ block.cols }}"
@@ -26,9 +27,9 @@
         {% elif block.ranking %}
             {{ <top_list list={block.ranking} text={text} /> }}
         {% elif block.language %}
-            {{ <home_setting id="bot-language" name="language" label={text.home_botlanguage} setting={block.language} writes={"PATCH " ~ api ~ "/language"} nullable={true} /> }}
+            {{ <home_setting id="bot-language" name="language" label={text.home_botlanguage} setting={block.language} address={here ~ "/language" ~ again} asks_bot={true} /> }}
         {% elif block.timezone %}
-            {{ <home_setting id="bot-timezone" name="timezone" label={text.home_timezone} setting={block.timezone} writes={"PATCH " ~ api ~ "/timezone"} /> }}
+            {{ <home_setting id="bot-timezone" name="timezone" label={text.home_timezone} setting={block.timezone} address={here ~ "/timezone"} /> }}
         {% elif block.shortcuts %}
             <nav class="home-shortcuts" aria-label="{{ text.home_shortcuts }}">
                 <span class="home-block__note">{{ text.home_shortcuts }}</span>
@@ -53,24 +54,29 @@
     </div>
 </article>
 {% endcomponent home_block %}
-{# A setting of the server, saved as soon as it is picked. `setting`: a `Language` or
-   a `TimeZone` of `configuration/management_center/overview.rs`. #}
-{% component home_setting(id: string, name: string, label: string, setting, writes: string, nullable: bool = false) %}
-<form data-writes="{{ writes }}"
-      {% if nullable %}data-nulls="{{ name }}"{% endif %}
-      data-submits-on-change
-      data-tells-why>
-    {% <settings_row
-        label={label}
-        description={setting.description}
-        label_for={id}
-        stacked={true}
-    > %}
-    <select class="input" id="{{ id }}" name="{{ name }}">
-        {% for option in setting.options %}
-            <option value="{{ option.value }}"{% if option.picked %} selected{% endif %}>{{ option.label }}</option>
-        {% endfor %}
-    </select>
-    {% </settings_row> %}
-</form>
+{# A setting of the server, saved as soon as it is picked with the form `home-server` of
+   the page. `setting`: a `Language` or a `TimeZone` of
+   `configuration/management_center/overview.rs`. #}
+{% component home_setting(id: string, name: string, label: string, setting, address: string, asks_bot: bool = false) %}
+{% <settings_row
+    label={label}
+    description={setting.description}
+    label_for={id}
+    stacked={true}
+> %}
+<select class="input"
+        id="{{ id }}"
+        name="{{ name }}"
+        hx-post="{{ address }}"
+        hx-trigger="change"
+        hx-include="#home-server"
+        hx-target="closest [data-block]"
+        hx-swap="outerHTML"
+        hx-disabled-elt="this"
+        {% if asks_bot %}data-asks-bot{% endif %}>
+    {% for option in setting.options %}
+        <option value="{{ option.value }}"{% if option.picked %} selected{% endif %}>{{ option.label }}</option>
+    {% endfor %}
+</select>
+{% </settings_row> %}
 {% endcomponent home_setting %}

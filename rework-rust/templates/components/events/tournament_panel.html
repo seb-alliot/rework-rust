@@ -1,8 +1,7 @@
 {# Running a tournament. `panel`: a `Panel` of
    `pages/dashboard/moderation/event_control/tournament_panel.rs`. The
    registrations go between the tags of `bracket_panel`: its last tab. The
-   script of the page exports the board, copies the link and fills the dialog of
-   a match. #}
+   script of the page exports the board and copies the link. #}
 {% component bracket_standings(standings, text) %}
 <div class="section-card section-card--flush">
     <div class="table-scroll">
@@ -51,13 +50,13 @@
         <li>
             <b class="tournament-seeds__seed">{{ entrant.seed }}</b>
             <span class="tournament-seeds__name">{{ entrant.name }}</span>
-            <form data-writes="{{ seeds.swaps }}"
-                  data-body="{{ entrant.body }}"
-                  data-says="{{ text.tn_seeds_swapped }}"
-                  data-tells-why
-                  data-swaps-seeds>
+            <form method="post"
+                  action="{{ seeds.swaps }}/{{ entrant.seed }}?tab=seeds"
+                  hx-post="{{ seeds.swaps }}/{{ entrant.seed }}?tab=seeds"
+                  hx-trigger="change, submit">
+                {% form.seeds.runique_form %}{% form.seeds.csrf_token %}
                 <label class="sr-only" for="swap-{{ entrant.seed }}">{{ entrant.label }}</label>
-                <select class="input" id="swap-{{ entrant.seed }}" name="seedB" data-number>
+                <select class="input" id="swap-{{ entrant.seed }}" name="other" required>
                     <option value="">{{ text.tn_swap_placeholder }}</option>
                     {% for other in seeds.entrants %}
                         {% if other.seed != entrant.seed %}<option value="{{ other.seed }}">{{ other.choice }}</option>{% endif %}
@@ -74,9 +73,7 @@
      data-said="{{ panel.said | json_encode }}"
      data-public="{{ panel.public }}"
      data-file-name="{{ panel.file_name }}"
-     data-board="{{ panel.board_address }}"
-     data-matches="{{ panel.matches }}"
-     {% if panel.has_set_detail %}data-set-detail{% endif %}>
+     data-board="{{ panel.board_address }}">
     <div class="tournament-panel__top">
         <p class="event-control__quiet">{{ panel.summary }}</p>
         <div class="tournament-panel__actions">
@@ -94,22 +91,16 @@
                 {{ <menu id="tournament-more" label={text.tn_more_actions} items={panel.more} /> }}
             {% else %}
                 <button class="btn btn-secondary btn-md"
-                        type="button"
-                        data-writes="POST {{ panel.generates }}"
-                        data-body='{"shuffle": true}'
-                        data-says="{{ text.tn_generated_toast }}"
-                        data-goes-to="{{ panel.board_address }}"
-                        data-tells-why
+                        type="submit"
+                        form="event-changes"
+                        formaction="{{ panel.address }}/shuffle"
                         {% if not panel.may_generate %}disabled title="{{ text.tn_need_two }}"{% endif %}>
                     {{ <icon name="refresh-cw" size={15} /> }}{{ text.tn_generate_random }}
                 </button>
                 <button class="btn btn-primary btn-md"
-                        type="button"
-                        data-writes="POST {{ panel.generates }}"
-                        data-body='{"shuffle": false}'
-                        data-says="{{ text.tn_generated_toast }}"
-                        data-goes-to="{{ panel.board_address }}"
-                        data-tells-why
+                        type="submit"
+                        form="event-changes"
+                        formaction="{{ panel.address }}/draw"
                         {% if not panel.may_generate %}disabled title="{{ text.tn_need_two }}"{% endif %}>
                     {{ <icon name="git-branch" size={15} /> }}{{ text.tn_generate_ordered }}
                 </button>
@@ -119,7 +110,7 @@
     {% if not panel.is_seeded %}
         {{ <callout text={panel.not_generated} title={text.tn_not_generated_title} /> }}
     {% endif %}
-    <nav class="tabs" aria-label="{{ text.tn_tabs_label }}">
+    <nav class="tabs" aria-label="{{ text.tn_tabs_label }}" hx-boost="true">
         {% for tab in panel.tabs %}
             {% if tab.is_off %}
                 <span class="tabs__tab tournament-panel__off" aria-disabled="true">{{ <icon name={tab.icon} size={14} /> }}{{ tab.label }}</span>
@@ -136,7 +127,8 @@
     </nav>
     {% if panel.shown == "board" %}
         <p class="event-control__quiet">{{ text.tn_board_hint }}</p>
-        <div class="tournament-panel__board">{{ <bracket_board board={panel.board} /> }}</div>
+        <div class="tournament-panel__board">{{ <bracket_board board={panel.board} matches={panel.matches} /> }}</div>
+        <div id="tournament-match-place"></div>
     {% elif panel.shown == "standings" %}
         {{ <bracket_standings standings={panel.standings} text={text} /> }}
     {% elif panel.shown == "seeds" %}
@@ -148,76 +140,3 @@
     {% endif %}
 </div>
 {% endcomponent bracket_panel %}
-{# The score of a match: the sets won by each, or the score of each set when
-   the tournament asks for it. Outside what is read again: it stays open while
-   the board changes. #}
-{% component bracket_match_dialog(text) %}
-<dialog class="modal modal--md"
-        id="tournament-match"
-        aria-labelledby="tournament-match-title"
-        data-changes-parts>
-    <header class="modal__header">
-        <div class="modal__titles">
-            <h2 class="modal__title" id="tournament-match-title"></h2>
-            <p class="modal__description" data-match-subtitle></p>
-        </div>
-        <button class="btn btn-ghost btn-sm btn-icon"
-                type="button"
-                data-closes
-                aria-label="{{ text.sbx_close }}">{{ <icon name="x" size={14} /> }}</button>
-    </header>
-    <div class="modal__body">
-        <form class="stack"
-              id="tournament-match-form"
-              data-says="{{ text.tn_score_saved_toast }}"
-              data-tells-why>
-            <div data-match-sets hidden>
-                <div class="tournament-sets">
-                    <span></span>
-                    <b data-match-first></b>
-                    <b data-match-second></b>
-                    <span></span>
-                </div>
-                <div class="tournament-sets__foot">
-                    <button class="btn btn-ghost btn-sm" type="button" data-adds-set>
-                        {{ <icon name="plus" size={15} /> }}{{ text.tn_add_set }}
-                    </button>
-                    <span class="event-control__quiet" data-match-sets-won></span>
-                </div>
-            </div>
-            <div data-match-scores hidden>
-                <div class="tournament-scores">
-                    <label>
-                        <span data-match-first></span>
-                        <input class="input" type="number" min="0" name="score1">
-                    </label>
-                    <label>
-                        <span data-match-second></span>
-                        <input class="input" type="number" min="0" name="score2">
-                    </label>
-                </div>
-                <p class="event-control__quiet" data-match-hint></p>
-            </div>
-        </form>
-    </div>
-    <footer class="modal__footer tournament-match__foot">
-        <button class="btn btn-ghost btn-md"
-                type="button"
-                data-clears-match
-                data-tells-why
-                hidden>{{ <icon name="rotate-ccw" size={15} /> }}{{ text.tn_clear_score }}</button>
-        <span>
-            <button class="btn btn-secondary btn-md" type="button" data-closes>{{ text.common_cancel }}</button>
-            <button class="btn btn-primary btn-md"
-                    type="submit"
-                    form="tournament-match-form">{{ text.common_save }}</button>
-        </span>
-    </footer>
-    <template data-set-row>
-        <span class="event-control__quiet" data-set-name></span>
-        <input class="input" type="number" min="0" value="0">
-        <input class="input" type="number" min="0" value="0">
-        <button class="btn btn-ghost btn-sm btn-icon" type="button" data-removes-set>{{ <icon name="x" size={14} /> }}</button>
-    </template>
-</dialog>
-{% endcomponent bracket_match_dialog %}

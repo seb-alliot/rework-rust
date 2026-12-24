@@ -4,9 +4,11 @@ pub(crate) mod arrival;
 mod articles;
 mod captcha;
 pub(crate) mod identity;
+pub(crate) mod identity_writes;
 mod texts;
+mod writes;
 
-use runique::{axum::extract::rejection::PathRejection, prelude::*};
+use runique::{http::request::Request as Page, prelude::*};
 
 use crate::common::response::Failure;
 use crate::pages::dashboard::shared::route_answers::read_state;
@@ -15,8 +17,9 @@ use crate::pages::dashboard::{
     shared::{
         emojis::Emojis,
         form_choices,
+        htmx_forms::is_from_htmx,
         measures::PageTab,
-        member_visit::Visit,
+        member_visit::{Visit, render_page},
         page_links::link_to,
         role_rights::RoleRights,
         translated_texts::{Texts, text, texts},
@@ -24,8 +27,16 @@ use crate::pages::dashboard::{
 };
 use arrival::Arrival;
 use articles::{Published, Rules};
+pub use writes::{
+    add_article, change_article, check_identity, choose_channel, choose_role, deploy_identity,
+    order_articles, publish, save_article, save_captcha, switch_acceptance,
+};
 
 const TEMPLATE: &str = "pages/dashboard/communication/regulation.html";
+/// What the tabs and the forms change, for htmx.
+const PART: &str = "pages/dashboard/communication/_regulation_content.html";
+/// What they read the page under.
+const NAME: &str = "regulation";
 const PATH: &str = "/regulation";
 const MODULE: &str = "regulation";
 
@@ -49,14 +60,11 @@ impl Tab {
     ];
 }
 
-#[derive(Deserialize)]
-pub struct InPath {
-    tab: Option<String>,
-}
-
-/// What `pages/dashboard/communication/regulation.html` shows.
+/// What `pages/dashboard/communication/regulation.html` shows, and its part.
 #[derive(Serialize)]
 struct RegulationPage {
+    /// The page, where its forms are sent.
+    address: String,
     is_off: bool,
     modules: String,
     may_manage: bool,
@@ -73,15 +81,24 @@ struct RegulationPage {
 
 pub async fn regulation(
     Extension(engine): Extension<AEngine>,
-    in_path: Result<Path<InPath>, PathRejection>,
     visit: Visit,
+    request: Page,
 ) -> Result<Response, Failure> {
-    let in_path = in_path.ok().and_then(|Path(InPath { tab })| tab);
-    let name = in_path.as_deref().unwrap_or_default();
-    let Some((asked, ..)) = Tab::ALL.into_iter().find(|(_, each, ..)| *each == name) else {
+    let tab = request.get_path("tab").unwrap_or_default().to_string();
+    show(&engine, &visit, request, &tab).await
+}
+
+/// The page, or its part for htmx.
+async fn show(
+    engine: &AEngine,
+    visit: &Visit,
+    request: Page,
+    tab: &str,
+) -> Result<Response, Failure> {
+    let Some((asked, ..)) = Tab::ALL.into_iter().find(|(_, each, ..)| *each == tab) else {
         return Ok(StatusCode::NOT_FOUND.into_response());
     };
-    let Some((shell, state)) = page_frame::load(&engine, &visit.member, PATH).await? else {
+    let Some((shell, state)) = page_frame::load(engine, &visit.member, PATH).await? else {
         return Ok(StatusCode::NOT_FOUND.into_response());
     };
     let id = visit.guild_id();
@@ -91,7 +108,7 @@ pub async fn regulation(
     let tab = if may_manage { asked } else { Tab::Articles };
     let access = async {
         if may_manage && !is_off {
-            RoleRights::ask(&visit, MODULE).await
+            RoleRights::ask(visit, MODULE).await
         } else {
             None
         }
@@ -101,8 +118,8 @@ pub async fn regulation(
             return None;
         }
         let (published, channels) = tokio::join!(
-            read_state::<Published>(&visit),
-            form_choices::writable_channels(&visit),
+            read_state::<Published>(visit),
+            form_choices::writable_channels(visit),
         );
         Some(Rules::of(
             published?,
@@ -112,7 +129,7 @@ pub async fn regulation(
     };
     let arrival = async {
         if tab == Tab::Arrival && !is_off {
-            Some(Arrival::load(&visit, &state).await)
+            Some(Arrival::load(visit, &state).await)
         } else {
             None
         }
@@ -129,15 +146,22 @@ pub async fn regulation(
         })
         .collect();
     let page = RegulationPage {
+        address: link_to(id, PATH),
         is_off,
         modules: link_to(id, "/modules"),
         may_manage,
         tabs,
-        emojis: (may_manage && rules.is_some()).then(|| Emojis::of(id)),
+        // Their dialog stays there from one tab to another.
+        emojis: (may_manage && !is_off).then(|| Emojis::of(id)),
         rules,
         arrival,
         access: access.filter(|_| tab == Tab::Access),
         text: texts(texts::TEXTS),
     };
-    Ok(visit.show(TEMPLATE, &shell, "regulation", &page).await)
+    let (template, shell) = if is_from_htmx(&request.headers) {
+        (PART, None)
+    } else {
+        (TEMPLATE, Some(&shell))
+    };
+    Ok(render_page(request, template, shell, NAME, &page))
 }

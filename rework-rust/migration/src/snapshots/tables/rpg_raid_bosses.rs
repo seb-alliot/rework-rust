@@ -17,6 +17,7 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
                     .col(ColumnDef::new(Alias::new("name")).string().not_null())
                     .col(ColumnDef::new(Alias::new("description")).string().not_null())
                     .col(ColumnDef::new(Alias::new("emoji")).string().not_null().default("🐲"))
+                    .col(ColumnDef::new(Alias::new("artwork")).string().null())
                     .col(ColumnDef::new(Alias::new("level")).integer().not_null().default(20))
                     .col(ColumnDef::new(Alias::new("attack")).integer().not_null().default(60))
                     .col(ColumnDef::new(Alias::new("defense")).integer().not_null().default(35))

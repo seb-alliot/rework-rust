@@ -1,0 +1,129 @@
+{# A badge, or a word, made of emojis put side by side: drawn, then made on the server or
+   downloaded by `emoji_row.js`. `studio`: `emojis_address`, which takes a new one; `icons`,
+   the address of the file of the icons; `can_upload`; `slots`, `{total, used}`, or none.
+   `mode`: `badge` or `text`. One by page. #}
+{% component studio_emoji_row(studio, mode: string, text) %}
+{% set is_badge = mode == "badge" %}
+{% set main = {"value": "main", "label": text.studio_step_text} %}
+{% if is_badge %}
+    {% set steps = [main, {"value": "look", "label": text.studio_step_shape}, {"value": "extra", "label": text.studio_step_badge_icon}] %}
+{% else %}
+    {% set steps = [main, {"value": "look", "label": text.studio_step_style}] %}
+{% endif %}
+{% set said = {"created": text.studio_created, "copied": text.studio_copied, "failed": text.studio_failed, "unrendered": text.studio_render_failed} %}
+<div class="studio-tool"
+     data-emoji-row="{{ mode }}"
+     data-address="{{ studio.emojis_address }}"
+     data-icons="{{ studio.icons }}"
+     {% if studio.slots %}data-free="{{ studio.slots.total - studio.slots.used }}"{% endif %}
+     {% if studio.can_upload %}data-can-upload{% endif %}
+     data-texts="{{ said | json_encode }}">
+    <section class="section-card studio-tool__settings">
+        {{ <studio_steps label={text.studio_tab_badge if is_badge else text.studio_tab_text} steps={steps} first="main" /> }}
+        <div class="studio-tool__scroller">
+            {% if is_badge %}{{ <studio_badge_fields text={text} /> }}{% else %}{{ <studio_letter_fields text={text} /> }}{% endif %}
+        </div>
+    </section>
+    <div class="studio-tool__side">
+        {% <section_card title={text.studio_preview}> %}
+        <div class="studio-row" data-tiles></div>
+        <p class="studio-hint studio-row__slots" data-slots="{{ text.studio_slots }}"></p>
+        <div class="studio-row__warning" data-no-room hidden>{{ <callout text={text.studio_no_room} level="warning" /> }}</div>
+        {% if not studio.can_upload %}<div class="studio-row__warning">{{ <callout text={text.studio_no_permission} level="warning" /> }}</div>{% endif %}
+        {% </section_card> %}
+        {% <section_card title={text.studio_export}> %}
+        <div class="studio-fields">
+            <label class="studio-field">
+                <span>{{ text.studio_label_prefix }}</span>
+                <input class="input" type="text" maxlength="24" aria-describedby="studio-prefix-hint" data-path="prefix">
+                <small id="studio-prefix-hint">{{ text.studio_hint_prefix }}</small>
+            </label>
+            <button class="btn btn-primary btn-md btn-full" type="button" data-creates disabled>{{ <icon name="plus" size={15} /> }}<span data-label="{{ text.studio_create }}"></span></button>
+            <button class="btn btn-secondary btn-md btn-full" type="button" data-downloads="zip" disabled>{{ <icon name="copy" size={15} /> }}{{ text.studio_download_zip }}</button>
+            <button class="btn btn-secondary btn-md btn-full" type="button" data-downloads="strip" disabled>{{ <icon name="copy" size={15} /> }}{{ text.studio_download_strip }}</button>
+            <div class="studio-made" data-made hidden>
+                <code></code>
+                <div><button class="btn btn-secondary btn-sm" type="button" data-copies-made>{{ <icon name="copy" size={15} /> }}{{ text.studio_copy }}</button></div>
+                <p class="studio-hint">{{ text.studio_where_to_use }}</p>
+            </div>
+        </div>
+        {% </section_card> %}
+    </div>
+</div>
+{% endcomponent studio_emoji_row %}
+{% component studio_badge_fields(text) %}
+<div class="studio-fields" data-shown-when="step=main">
+    <div><button class="btn btn-secondary btn-sm" type="button" data-takes-tag>{{ text.studio_tag_apply }}</button></div>
+    <label class="studio-field"><span>{{ text.studio_label_badge_text }}</span><input class="input" type="text" maxlength="24" data-path="look.text"></label>
+    <div class="studio-pair">
+        {{ <studio_font path="look.font" label={text.studio_label_font} /> }}
+        {{ <studio_weight path="look.weight" text={text} /> }}
+    </div>
+    <div class="studio-checks">
+        {{ <studio_check path="look.uppercase" label={text.studio_uppercase} /> }}
+        {{ <studio_check path="look.italic" label={text.studio_italic} /> }}
+    </div>
+    {{ <studio_range path="look.letterSpacing" label={text.studio_letter_spacing} least="-4" most="20" /> }}
+    {{ <studio_fill path="look.fill" label={text.studio_text_color} text={text} /> }}
+</div>
+<div class="studio-fields" data-shown-when="step=look" hidden>
+    <label class="studio-field">
+        <span>{{ text.studio_cap }}</span>
+        <select class="input" data-path="look.cap">
+            <option value="round">{{ text.studio_cap_round }}</option>
+            <option value="chevron">{{ text.studio_cap_chevron }}</option>
+            <option value="arrow">{{ text.studio_cap_arrow }}</option>
+            <option value="notch">{{ text.studio_cap_notch }}</option>
+            <option value="zigzag">{{ text.studio_cap_zigzag }}</option>
+            <option value="ticket">{{ text.studio_cap_ticket }}</option>
+        </select>
+    </label>
+    <div data-shown-when="look.cap=round">{{ <studio_range path="look.radius" label={text.studio_label_radius} least="0" most="100" /> }}</div>
+    {{ <studio_range path="look.heightPct" label={text.studio_badge_height} least="40" most="100" /> }}
+    {{ <studio_fill path="look.bgFill" label={text.studio_label_background} text={text} /> }}
+    <div class="studio-pair">
+        {{ <studio_color_field path="look.borderColor" label={text.studio_border_color} text={text} /> }}
+        {{ <studio_range path="look.borderWidth" label={text.studio_border_width} least="0" most="12" /> }}
+    </div>
+    {{ <studio_shadow enabled="look.shadow" path="look.shadowStyle" text={text} /> }}
+</div>
+<div class="studio-fields" data-shown-when="step=extra" hidden>
+    {{ <studio_check path="look.icon.enabled" label={text.studio_icon_enabled} /> }}
+    <div class="studio-fields" data-shown-when="look.icon.enabled">
+        <div class="studio-pair">
+            <label class="studio-field">
+                <span>{{ text.studio_icon_position }}</span>
+                <select class="input" data-path="look.icon.position">
+                    <option value="left">{{ text.studio_pos_left }}</option>
+                    <option value="right">{{ text.studio_pos_right }}</option>
+                    <option value="both">{{ text.studio_pos_both }}</option>
+                </select>
+            </label>
+            <div class="studio-pair__low">{{ <studio_check path="look.icon.filled" label={text.studio_layer_filled} /> }}</div>
+        </div>
+        {{ <studio_fill path="look.icon.fill" label={text.studio_layer_color} text={text} /> }}
+        {{ <studio_icon_picker text={text} /> }}
+    </div>
+</div>
+{% endcomponent studio_badge_fields %}
+{% component studio_letter_fields(text) %}
+<div class="studio-fields" data-shown-when="step=main">
+    <label class="studio-field"><span>{{ text.studio_label_text }}</span><input class="input" type="text" maxlength="12" data-path="look.text"></label>
+    <div class="studio-pair">
+        {{ <studio_font path="look.font" label={text.studio_label_font} /> }}
+        {{ <studio_weight path="look.weight" text={text} /> }}
+    </div>
+    {{ <studio_check path="look.italic" label={text.studio_italic} /> }}
+    {{ <studio_range path="look.sizePct" label={text.studio_glyph_size} least="30" most="100" /> }}
+</div>
+<div class="studio-fields" data-shown-when="step=look" hidden>
+    {{ <studio_fill path="look.fill" label={text.studio_text_color} text={text} /> }}
+    <div class="studio-pair">
+        {{ <studio_color_field path="look.outlineColor" label={text.studio_outline_color} text={text} /> }}
+        {{ <studio_range path="look.outlineWidth" label={text.studio_outline_width} least="0" most="16" /> }}
+    </div>
+    {{ <studio_check path="look.bgEnabled" label={text.studio_bg_enabled} /> }}
+    <div data-shown-when="look.bgEnabled">{{ <studio_fill path="look.bgFill" label={text.studio_label_background} text={text} /> }}</div>
+    {{ <studio_shadow enabled="look.shadow" path="look.shadowStyle" text={text} /> }}
+</div>
+{% endcomponent studio_letter_fields %}

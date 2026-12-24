@@ -1,6 +1,5 @@
 //! Where the bot writes and the roles it knows: for the whole server, then for
 //! each section.
-use runique::prelude::serde_json::{Value, json};
 use runique::prelude::*;
 
 use super::{
@@ -9,6 +8,7 @@ use super::{
     feature_groups::{self, Group},
     saved_settings::SavedSettings,
 };
+use crate::formulaires::management_center::ALERTING;
 use crate::pages::dashboard::{
     layout::page_frame,
     shared::{
@@ -18,9 +18,6 @@ use crate::pages::dashboard::{
         translated_texts::{text, text_with},
     },
 };
-
-/// The only section whose alerts the bot sends as these settings say.
-const ALERTING: &str = "absences";
 
 #[derive(Serialize)]
 pub struct ChannelsAndRoles {
@@ -65,9 +62,6 @@ struct Row {
 /// The settings of the section `?feature=` names, shown under its row.
 #[derive(Serialize)]
 struct Opened {
-    writes: String,
-    /// What is saved besides the fields.
-    body: Value,
     channel: String,
     role: String,
     alerts: Option<Alerts>,
@@ -155,7 +149,7 @@ impl ChannelsAndRoles {
                     is_opened,
                 }
             }),
-            opened: opened.map(|feature| Opened::of(id, feature)),
+            opened: opened.map(Opened::of),
             settings: settings(&saved),
             switches: vec![
                 Switch {
@@ -268,7 +262,7 @@ impl Setting {
 }
 
 impl Opened {
-    fn of(guild_id: &str, feature: &Feature) -> Self {
+    fn of(feature: &Feature) -> Self {
         let alerts = (feature.feature_key == ALERTING).then(|| Alerts {
             in_channel: feature.notify_via_discord_channel,
             by_message: feature.notify_via_dm,
@@ -280,15 +274,6 @@ impl Opened {
                 .to_owned(),
         });
         Self {
-            writes: format!(
-                "PATCH /api/dashboard/guilds/{guild_id}/notifications/features/{}",
-                urlencoding::encode(&feature.feature_key)
-            ),
-            // The bot replaces the metadata: the webhook goes with the rest.
-            body: match (&alerts, &feature.metadata) {
-                (Some(_), Some(metadata)) if metadata.is_object() => json!({"metadata": metadata}),
-                _ => json!({}),
-            },
             channel: feature.channel_id.clone().unwrap_or_default(),
             role: feature.notification_role_id.clone().unwrap_or_default(),
             alerts,

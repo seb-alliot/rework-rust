@@ -1,13 +1,14 @@
 // The message being written: its fields, what Discord will show of it, the
-// models kept in this browser, and what is sent to the bot.
+// models kept in this browser. The server has the bot send the form.
 import { markdownOf } from 'kotbo/markdown';
-import { notices } from 'kotbo/notices';
 
 const page = document.querySelector('[data-embed-builder]');
 const form = page.querySelector('[data-embed-form]');
 const texts = page.dataset;
 const mentioned = JSON.parse(texts.mentioned);
-const { channelId, messageId, content } = form.elements;
+const { channelId, content } = form.elements;
+// Drawn again by the server once a message is sent.
+const messageId = () => form.elements.messageId;
 const sends = form.querySelector('[data-sends]');
 const fieldRows = form.querySelector('[data-fields]');
 const picker = form.querySelector('[data-color-picker]');
@@ -30,10 +31,16 @@ function written() {
 const hasEmbed = ({ title, description, authorName, footerText, fields, imageUrl, thumbnailUrl }) =>
   Boolean(title || description || authorName || footerText || fields.length > 0 || imageUrl || thumbnailUrl);
 
+// A number no other field has: the server reads theirs in the order of the page.
+let nextField = 0;
+
 function addField(field = { name: '', value: '', inline: false }) {
   if (fieldRows.children.length >= Number(texts.mostFields)) return;
   const row = form.querySelector('[data-field-blank]').content.firstElementChild.cloneNode(true);
-  const at = crypto.randomUUID();
+  const at = nextField;
+  nextField += 1;
+  row.querySelector('[data-field-at]').value = at;
+  for (const part of ['name', 'value', 'inline']) row.querySelector(`[data-field-${part}]`).name = `field_${at}_${part}`;
   row.querySelector('[data-field-name]').value = field.name ?? '';
   row.querySelector('[data-field-value]').value = field.value ?? '';
   row.querySelector('[data-field-inline]').checked = Boolean(field.inline);
@@ -134,13 +141,15 @@ function draw() {
   if (!adds.title) adds.disabled = embed.fields.length >= Number(texts.mostFields);
   if (/^#[0-9a-f]{6}$/i.test(embed.color)) picker.value = embed.color.toLowerCase();
   if (!sends) return;
-  sends.textContent = messageId.value.trim() ? texts.edit : texts.publish;
+  sends.textContent = messageId().value.trim() ? texts.edit : texts.publish;
   sends.disabled = !channelId.value;
   sends.title = channelId.value ? '' : texts.pickChannel;
 }
 
 form.addEventListener('input', draw);
 form.addEventListener('change', draw);
+// The message just sent is the one a second send changes.
+form.addEventListener('kotbo:replaced', draw);
 picker.addEventListener('input', () => {
   form.elements.color.value = picker.value;
 });
@@ -154,48 +163,14 @@ fieldRows.addEventListener('click', ({ target }) => {
   draw();
 });
 
-// ── Sending ─────────────────────────────────────────────────────────────────
-/** `value`, or nothing for the bot when it is empty. */
-const orNone = (value) => value || undefined;
-
-// Heard before the declared actions, which send the form.
-form.addEventListener('submit', (event) => {
-  const embed = written();
-  const refusal = embed.fields.some(({ name, value }) => !name.trim() || !value.trim()) ? texts.emptyField
-    : !content.value.trim() && !hasEmbed(embed) ? texts.noContent : '';
-  if (!refusal && channelId.value) {
-    form.dataset.says = messageId.value.trim() ? texts.edited : texts.sent;
-    return;
-  }
-  event.preventDefault();
-  event.stopPropagation();
-  if (refusal && channelId.value) notices.error(refusal);
-});
-form.addEventListener('kotbo:write', ({ detail }) => {
-  const embed = written();
-  detail.bodies.splice(0, detail.bodies.length, {
-    channelId: channelId.value,
-    messageId: messageId.value.trim() || null,
-    content: orNone(content.value.trim()),
-    embed: hasEmbed(embed) ? {
-      ...Object.fromEntries(TEXTS.map((name) => [name, orNone(embed[name])])),
-      timestamp: orNone(embed.timestamp),
-      fields: embed.fields.length > 0 ? embed.fields : undefined,
-    } : undefined,
-  });
-});
-// The message just sent is the one a second send changes.
-form.addEventListener('kotbo:written', ({ detail }) => {
-  if (detail.answer?.messageId) messageId.value = detail.answer.messageId;
-  // The buttons are turned back on after this.
-  setTimeout(draw);
-});
-
 // ── Models, kept in this browser ────────────────────────────────────────────
 const KEPT_AT = `kotbo-embed-templates:${texts.guild || 'global'}`;
 const modelRows = page.querySelector('[data-models]');
-const modelSaid = page.querySelector('[data-model-said]');
+const modelSaid = document.querySelector('[data-model-said]');
+const trash = page.querySelector('[data-trash]');
 const lang = document.documentElement.lang;
+/** `value`, or nothing in the model when it is empty. */
+const orNone = (value) => value || undefined;
 
 function models() {
   try {
@@ -215,7 +190,7 @@ function listModels() {
     loads.dataset.loadsModel = model.id;
     const row = made('li', '', loads, made('span', 'eb__model-day', new Date(model.createdAt).toLocaleDateString(lang)));
     if ('mayDelete' in modelRows.dataset) {
-      const deletes = Object.assign(made('button', 'btn btn-ghost btn-sm btn-icon eb__remove', '×'), { type: 'button', title: texts.modelDelete });
+      const deletes = Object.assign(made('button', 'btn btn-ghost btn-sm btn-icon eb__remove', trash.content.cloneNode(true)), { type: 'button', title: texts.modelDelete });
       deletes.setAttribute('aria-label', texts.modelDelete);
       deletes.dataset.deletesModel = model.id;
       row.append(deletes);
@@ -240,7 +215,7 @@ page.querySelector('[data-saves-model]')?.addEventListener('click', () => {
     embed: written(),
     content: orNone(content.value),
     targetChannelId: orNone(channelId.value),
-    targetMessageId: orNone(messageId.value.trim()),
+    targetMessageId: orNone(messageId().value.trim()),
   };
   named.value = '';
   keep([model, ...models()].slice(0, Number(texts.mostModels)), texts.modelSaved.replace('{name}', name));
@@ -253,7 +228,7 @@ modelRows.addEventListener('click', ({ target }) => {
   if (!model) return;
   fill(model.embed ?? {});
   content.value = model.content || '';
-  messageId.value = model.targetMessageId || '';
+  messageId().value = model.targetMessageId || '';
   channelId.value = model.targetChannelId || '';
   // The searchable list shows what its select holds.
   channelId.dispatchEvent(new Event('change', { bubbles: true }));

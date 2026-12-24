@@ -1,7 +1,9 @@
 //! `/dashboard/{guild_id}/marketplace`: what the members sell to each other, and
 //! their past sales on `/history`.
 use chrono_tz::Tz;
-use runique::{axum::extract::rejection::PathRejection, prelude::*};
+use runique::{
+    axum::extract::rejection::PathRejection, http::request::Request as Page, prelude::*,
+};
 
 use crate::common::response::Failure;
 use crate::guild::economy::marketplace;
@@ -9,14 +11,17 @@ use crate::pages::dashboard::shared::route_answers::read_answer;
 use crate::pages::dashboard::{
     layout::page_frame,
     shared::{
+        htmx_forms::is_from_htmx,
         measures::PageTab,
-        member_visit::Visit,
+        member_visit::{Visit, render_page},
         page_links::link_to,
         translated_texts::{Texts, day, number, text, text_with, texts, without_custom_emoji},
     },
 };
 
 const TEMPLATE: &str = "pages/dashboard/economy/marketplace.html";
+/// What the tabs change, for htmx.
+const PART: &str = "pages/dashboard/economy/_marketplace_content.html";
 const PATH: &str = "/marketplace";
 const HISTORY: &str = "history";
 const MODULE: &str = "marketplace";
@@ -157,6 +162,7 @@ pub async fn marketplace(
     Extension(engine): Extension<AEngine>,
     tab: Result<Path<Tab>, PathRejection>,
     visit: Visit,
+    request: Page,
 ) -> Result<Response, Failure> {
     let is_history = match tab.ok().and_then(|Path(Tab { tab })| tab).as_deref() {
         None => false,
@@ -185,7 +191,12 @@ pub async fn marketplace(
         }),
         text: texts(TEXTS),
     };
-    Ok(visit.show(TEMPLATE, &shell, "market", &page).await)
+    let (template, shell) = if is_from_htmx(&request.headers) {
+        (PART, None)
+    } else {
+        (TEMPLATE, Some(&shell))
+    };
+    Ok(render_page(request, template, shell, "market", &page))
 }
 
 /// Who trades, and whether their file may be opened.

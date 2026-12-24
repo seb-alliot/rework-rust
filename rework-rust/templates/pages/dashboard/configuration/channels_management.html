@@ -34,107 +34,53 @@
           href='{% static "css/pages/dashboard/configuration/channels_management.css" %}'>
 {% endblock styles %}
 {% block content %}
-    {% set text = channels.text %}
-    {% set api = "/api/dashboard/guilds/" ~ shell.guild_id ~ "/channels-management" %}
-    {% set may_manage = channels.may_manage %}
-    {{ <page_header title={text.cm_page_label} description={text.cm_page_description} /> }}
-    {% if channels.is_off %}
-        {{ <module_off title={text.mp_module_off_title} action={text.nav_modules} modules={channels.modules} /> }}
-    {% else %}
-        <div class="stack channels"
-             data-reasons="{{ channels.reasons | json_encode }}"
-             data-notices="{{ channels.notices | json_encode }}">
-            {{ <page_tabs label={text.cm_page_label} tabs={channels.tabs} /> }}
-            {% if channels.by_channel %}
-                {{ <channel_list list={channels.by_channel} api={api} may_manage={may_manage} text={text} /> }}
-            {% elif channels.auto_threads or channels.thread_panels %}
-                {% set threads_api = "/api/dashboard/guilds/" ~ shell.guild_id %}
-                {% if channels.auto_threads %}
-                    {{ <auto_threads threads={channels.auto_threads} api={threads_api} may_manage={may_manage} text={text} /> }}
-                {% else %}
-                    {{ <channels_unread title={text.cm_config_load_failed} retry={text.common_refresh} /> }}
-                {% endif %}
-                {% if channels.thread_panels %}
-                    {{ <thread_panels panels={channels.thread_panels} api={threads_api} may_manage={may_manage} text={text} /> }}
-                {% else %}
-                    {{ <channels_unread title={text.cm_config_load_failed} retry={text.common_refresh} /> }}
-                {% endif %}
-            {% elif channels.pinned %}
-                {{ <pinned_messages pinned={channels.pinned} api={api} may_manage={may_manage} text={text} /> }}
-            {% elif channels.counters %}
-                {{ <server_counters counters={channels.counters} api={api} may_manage={may_manage} text={text} /> }}
-            {% elif channels.temp_voice %}
-                {{ <temp_voice temp={channels.temp_voice} api={api} may_manage={may_manage} text={text} /> }}
-            {% elif channels.access %}
-                {{ <access_requests access={channels.access} api={api} may_manage={may_manage} text={text} /> }}
-            {% elif channels.honeypot %}
-                {{ <honeypot_settings honeypot={channels.honeypot} api={api} may_manage={may_manage} text={text} /> }}
-            {% else %}
-                {{ <channels_unread title={text.cm_config_load_failed} retry={text.common_refresh} /> }}
-            {% endif %}
-        </div>
-    {% endif %}
+    {% include "pages/dashboard/configuration/_channels_management_content.html" %}
 {% endblock content %}
 {% block scripts %}
-    {% if not channels.is_off %}
-        {% if channels.by_channel %}
-            <script {% csp %}
-                    type="module"
-                    src='{% static "js/pages/dashboard/configuration/channels_management/by_channel.js" %}'></script>
-        {% else %}
-            <script {% csp %}
-                    type="module"
-                    src='{% static "components/forms/shared_options.js" %}'></script>
-            <script {% csp %}
-                    type="module"
-                    src='{% static "components/forms/dependent_fields.js" %}'></script>
-            <script {% csp %}
-                    type="module"
-                    src='{% static "components/forms/repeated_rows.js" %}'></script>
-            <script {% csp %}
-                    type="module"
-                    src='{% static "components/forms/search_select.js" %}'></script>
-            <script {% csp %}
-                    type="module"
-                    src='{% static "components/forms/multi_select.js" %}'></script>
-            {% if channels.auto_threads and channels.auto_threads.edited %}
-                <script {% csp %}
-                        type="module"
-                        src='{% static "components/actions/tabs.js" %}'></script>
-                <script {% csp %}
-                        type="module"
-                        src='{% static "js/pages/dashboard/configuration/channels_management/auto_threads.js" %}'></script>
-            {% endif %}
-            {% if channels.thread_panels and channels.thread_panels.edited %}
-                <script {% csp %}
-                        type="module"
-                        src='{% static "js/pages/dashboard/configuration/channels_management/thread_panels.js" %}'></script>
-            {% endif %}
-            {% if channels.auto_threads or channels.thread_panels %}
-                <script {% csp %}
-                        type="module"
-                        src='{% static "js/pages/dashboard/configuration/channels_management/thread_forms.js" %}'></script>
-            {% endif %}
-            {% if channels.counters %}
-                <script {% csp %}
-                        type="module"
-                        src='{% static "js/pages/dashboard/configuration/channels_management/own_counters.js" %}'></script>
-            {% endif %}
-            {% if channels.temp_voice and channels.temp_voice.generators %}
-                <script {% csp %}
-                        type="module"
-                        src='{% static "js/pages/dashboard/configuration/channels_management/generators.js" %}'></script>
-            {% endif %}
-            {% if channels.temp_voice and channels.temp_voice.panel %}
-                <script {% csp %}
-                        type="module"
-                        src='{% static "js/pages/dashboard/configuration/channels_management/temp_voice_panel.js" %}'></script>
-            {% endif %}
-            {% if channels.temp_voice and channels.temp_voice.open %}
-                <script {% csp %}
-                        type="module"
-                        src='{% static "js/pages/dashboard/configuration/channels_management/open_temp_channels.js" %}'></script>
-            {% endif %}
-        {% endif %}
-    {% endif %}
+    {# All of them: htmx brings one tab in the place of another. #}
+    <script {% csp %}
+            type="module"
+            src='{% static "components/forms/shared_options.js" %}'></script>
+    <script {% csp %}
+            type="module"
+            src='{% static "components/forms/dependent_fields.js" %}'></script>
+    <script {% csp %}
+            type="module"
+            src='{% static "components/forms/repeated_rows.js" %}'></script>
+    <script {% csp %}
+            type="module"
+            src='{% static "components/forms/search_select.js" %}'></script>
+    <script {% csp %}
+            type="module"
+            src='{% static "components/forms/multi_select.js" %}'></script>
+    <script {% csp %}
+            type="module"
+            src='{% static "components/actions/tabs.js" %}'></script>
+    <script {% csp %}
+            type="module"
+            src='{% static "js/pages/dashboard/configuration/channels_management/sent_settings.js" %}'></script>
+    <script {% csp %}
+            type="module"
+            src='{% static "js/pages/dashboard/configuration/channels_management/kept_rows.js" %}'></script>
+    <script {% csp %}
+            type="module"
+            src='{% static "js/pages/dashboard/configuration/channels_management/by_channel.js" %}'></script>
+    <script {% csp %}
+            type="module"
+            src='{% static "js/pages/dashboard/configuration/channels_management/auto_threads.js" %}'></script>
+    <script {% csp %}
+            type="module"
+            src='{% static "js/pages/dashboard/configuration/channels_management/thread_panels.js" %}'></script>
+    <script {% csp %}
+            type="module"
+            src='{% static "js/pages/dashboard/configuration/channels_management/own_counters.js" %}'></script>
+    <script {% csp %}
+            type="module"
+            src='{% static "js/pages/dashboard/configuration/channels_management/generators.js" %}'></script>
+    <script {% csp %}
+            type="module"
+            src='{% static "js/pages/dashboard/configuration/channels_management/temp_voice_panel.js" %}'></script>
+    <script {% csp %}
+            type="module"
+            src='{% static "js/pages/dashboard/configuration/channels_management/open_temp_channels.js" %}'></script>
 {% endblock scripts %}

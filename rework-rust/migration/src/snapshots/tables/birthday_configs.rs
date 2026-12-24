@@ -32,6 +32,7 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
                     .col(ColumnDef::new(Alias::new("calendarKey")).string().null())
                     .col(ColumnDef::new(Alias::new("giftCoins")).integer().not_null().default(0))
                     .col(ColumnDef::new(Alias::new("giftXp")).integer().not_null().default(0))
+                    .col(ColumnDef::new(Alias::new("giftXpBoost")).double().not_null().default(0))
                     .col(ColumnDef::new(Alias::new("giftRoleId")).string().null())
                     .col(ColumnDef::new(Alias::new("giftItemId")).string().null())
                     .col(ColumnDef::new(Alias::new("memberGifts")).boolean().not_null().default(false))

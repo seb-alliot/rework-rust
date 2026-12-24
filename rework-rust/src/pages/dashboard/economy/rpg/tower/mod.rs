@@ -13,7 +13,7 @@ mod simulator;
 mod texts;
 mod upgrades;
 
-use runique::prelude::serde_json::{Value, json};
+use runique::prelude::serde_json::{Value, json, to_value};
 use runique::prelude::*;
 
 use self::{
@@ -25,7 +25,7 @@ use self::{
     overview::Overview,
     rewards::Rewards,
     rules::Rules,
-    settings::{Change, Settings},
+    settings::Settings,
     simulator::Simulator,
     upgrades::Upgrades,
 };
@@ -36,7 +36,8 @@ use crate::pages::dashboard::shared::{
     discord_text::{Piece, pieces},
     emojis::Emojis,
     measures::PageTab,
-    translated_texts::{Texts, text, texts},
+    member_visit::Visit,
+    translated_texts::{self, Texts, text},
 };
 
 /// `/economy/tower`, as the bot answers it.
@@ -78,8 +79,12 @@ pub struct TowerTab {
     place: String,
     header: Header,
     navigation: Vec<Links>,
+    /// Where the settings of both towers are written, from the bar under them all.
+    saves: String,
+    /// Holds `{count}`.
+    unsaved: String,
     shown: Shown,
-    /// `None` where no emoji is picked.
+    /// What its fields need; `None` where no emoji is picked.
     emojis: Option<Emojis>,
     text: Texts,
 }
@@ -90,12 +95,17 @@ struct Header {
     /// Without an emoji.
     icon: &'static str,
     name: String,
+    /// What it is called without a name of its own.
+    usual_name: String,
     description: String,
-    state: String,
-    switch: Change,
+    /// Said while it is on, and while it is off.
+    states: [String; 2],
+    is_on: bool,
+    is_clan: bool,
     switch_label: String,
-    /// Empty while the clans have no tower.
+    /// Shown while the clans have their tower. Empty when it can't be read.
     towers: Vec<PageTab>,
+    has_clan_tower: bool,
 }
 
 #[derive(Serialize)]
@@ -113,6 +123,16 @@ enum Shown {
     ClanBoard(ClanBoard),
     ClanRules(Box<ClanRules>),
     ClanRewards(Box<ClanRewards>),
+}
+
+/// The settings as they are saved, without the floors; `None` when they can't be read.
+pub async fn saved_settings(visit: &Visit) -> Option<Value> {
+    let tower = read_answer::<Tower>(tower::read(
+        visit.engine(),
+        visit.member.clone(),
+        visit.request_to("/economy/tower"),
+    ));
+    to_value(tower.await?.settings).ok()
 }
 
 impl TowerTab {
@@ -150,9 +170,11 @@ impl TowerTab {
             place: query.to_string(),
             header,
             navigation,
+            saves: format!("{}/tower-settings/save", known.home),
+            unsaved: text("eco_tower_unsaved"),
             shown,
             emojis: picks_emojis.then(|| Emojis::of(known.visit.guild_id())),
-            text: texts(texts::TEXTS),
+            text: translated_texts::texts(texts::TEXTS),
         })
     }
 }
@@ -198,7 +220,7 @@ async fn clan_section(
     match place.section {
         Section::Board => Shown::ClanBoard(ClanBoard::of(&clan, known)),
         Section::Rules => Shown::ClanRules(Box::new(ClanRules::of(&clan, known).await)),
-        Section::Rewards => Shown::ClanRewards(Box::new(ClanRewards::of(&clan, known))),
+        Section::Rewards => Shown::ClanRewards(Box::new(ClanRewards::of(&clan))),
         Section::Map => {
             let floors = std::mem::take(&mut clan.settings.floors);
             Shown::Map(Box::new(MapEditor::of(
@@ -218,16 +240,20 @@ async fn clan_section(
 impl Header {
     fn of(place: &Place, tower: &Tower, clan: Option<&ClanTower>, known: &Known) -> Self {
         let towers = navigation::towers(place, clan, known.address);
+        let has_clan_tower = clan.is_some_and(|clan| clan.settings.enabled);
         if let Some(clan) = clan.filter(|_| place.is_clan) {
             return Self {
                 emoji: Vec::new(),
                 icon: "users",
                 name: or_text(&clan.settings.name, "eco_clan_tower_title"),
+                usual_name: text("eco_clan_tower_title"),
                 description: text("eco_clan_tower_short_desc"),
-                state: text("eco_tower_daily_on"),
-                switch: clan.switch(known.api),
+                states: ["eco_tower_daily_on", "eco_tower_daily_off"].map(text),
+                is_on: clan.settings.enabled,
+                is_clan: true,
                 switch_label: text("eco_clan_tower_title"),
                 towers,
+                has_clan_tower,
             };
         }
         let settings = &tower.settings;
@@ -235,17 +261,14 @@ impl Header {
             emoji: pieces(&settings.emoji),
             icon: "building",
             name: or_text(&settings.name, "eco_tower_title"),
+            usual_name: text("eco_tower_title"),
             description: text("eco_tower_short_desc"),
-            state: text(if settings.enabled {
-                "eco_tower_open"
-            } else {
-                "eco_tower_closed"
-            }),
-            switch: settings.change(known.api, settings.enabled, |settings| {
-                settings.enabled = !settings.enabled;
-            }),
+            states: ["eco_tower_open", "eco_tower_closed"].map(text),
+            is_on: settings.enabled,
+            is_clan: false,
             switch_label: text("eco_tower_toggle_aria"),
             towers,
+            has_clan_tower,
         }
     }
 }

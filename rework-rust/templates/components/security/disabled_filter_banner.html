@@ -1,0 +1,15 @@
+{# At the foot of the screen of a filter that is off: it does nothing for now, and one
+   click turns it on. `title`: `dfb_title` filled. `form`: the id of the form of the page
+   whose `name` is sent with `value`, as the switches of `nickname_moderation` are. #}
+{% component disabled_filter_banner(title: string, form: string, name: string, text, value: string = "true", may_manage: bool = true) %}
+<div class="disabled-filter">
+    {% <callout title={title} text={text.dfb_desc} level="warning"> %}
+    <button class="btn btn-primary btn-sm"
+            type="submit"
+            form="{{ form }}"
+            name="{{ name }}"
+            value="{{ value }}"
+            {% if not may_manage %}disabled{% endif %}>{{ text.dfb_activate }}</button>
+    {% </callout> %}
+</div>
+{% endcomponent disabled_filter_banner %}

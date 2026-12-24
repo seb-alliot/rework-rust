@@ -116,8 +116,6 @@ pub struct Gallery {
     cards: Vec<Card>,
     /// The categories a shared site can go in.
     share_categories: Vec<Choice>,
-    /// What to say once a template is applied; `{pages}` is read in the answer.
-    applied: String,
     report_question: String,
 }
 
@@ -234,7 +232,6 @@ pub fn gallery(
                 label: text(label),
             })
             .collect(),
-        applied: text_with("ste_gal_applied", &[("count", "{pages}")]),
         report_question: format!(
             "{}\n\n{}",
             text("ste_gal_report_title"),

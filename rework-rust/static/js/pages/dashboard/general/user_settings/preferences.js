@@ -4,8 +4,9 @@
 import { notices } from 'kotbo/notices';
 import { send } from 'kotbo/send';
 
-const root = document.querySelector('[data-preferences]');
-const said = JSON.parse(root.dataset.said);
+// Those of the tab shown: htmx draws it again.
+let root;
+let said;
 const looks = window.kotboLooks;
 const YEAR = 365 * 24 * 60 * 60;
 const SAVED_FOR = 2000;
@@ -33,9 +34,9 @@ function read() {
   return { ...DEFAULTS, accentColor: undefined, ...saved, language: root.dataset.language, theme: looks.themeId() };
 }
 
-let prefs = read();
-let customColors = looks.customColors();
-let isCustomOpen = prefs.theme === 'custom';
+let prefs;
+let customColors;
+let isCustomOpen;
 
 function keep(key, value) {
   try {
@@ -300,32 +301,6 @@ async function testNotifications() {
   if (isAllowed(permission)) notices.success(said.us_notif_preview_sent);
 }
 
-/** A family of the grid: the summary of the day replaces its private messages. */
-async function saveFamily(row, changed) {
-  const boxes = Object.fromEntries(['dashboard', 'dm', 'digest'].map((name) => [name, row.querySelector(`[name="${name}"]`)]));
-  const before = { dashboard: boxes.dashboard.checked, dm: boxes.dm.checked, digest: boxes.digest.checked, [changed.name]: !changed.checked };
-  const put = (state) => {
-    for (const name of Object.keys(boxes)) boxes[name].checked = state[name] === true;
-    boxes.digest.disabled = !boxes.dm.checked;
-  };
-  if (!boxes.dm.checked) boxes.digest.checked = false;
-  boxes.digest.disabled = !boxes.dm.checked;
-  row.setAttribute('aria-busy', 'true');
-  try {
-    const saved = await send('PUT', '/api/dashboard/notifications/preferences', {
-      category: row.dataset.family,
-      dashboard: boxes.dashboard.checked,
-      dm: boxes.dm.checked,
-      digest: boxes.digest.checked,
-    });
-    if (saved) put(saved);
-  } catch {
-    put(before);
-    notices.error(said.ntf_prefs_error);
-  }
-  row.setAttribute('aria-busy', 'false');
-}
-
 // ── The member's data ────────────────────────────────────────────────────────
 
 function exportPreferences() {
@@ -378,7 +353,7 @@ function goToSection(id) {
   document.getElementById(id)?.scrollIntoView({ behavior: isSmooth ? 'smooth' : 'auto', block: 'start' });
 }
 
-root.addEventListener('click', ({ target }) => {
+function clicked({ target }) {
   const button = target.closest('button');
   if (!button) return;
   const { section, picksTheme, picksAccent, customMode, plays } = button.dataset;
@@ -400,28 +375,29 @@ root.addEventListener('click', ({ target }) => {
   else if ('exports' in button.dataset) exportPreferences();
   else if ('imports' in button.dataset) root.querySelector('[data-imported]').click();
   else if ('resets' in button.dataset) reset();
-});
+}
 
-root.addEventListener('input', ({ target }) => {
+function typed({ target }) {
   if (!target.dataset.customColor) return;
   customColors[target.dataset.customColor] = target.value;
   showCustomTheme();
-});
+}
 
-root.addEventListener('change', ({ target }) => {
-  const family = target.closest('[data-family]');
-  if (family) saveFamily(family, target);
-  else if ('imported' in target.dataset) importPreferences(target);
+function changed({ target }) {
+  // Those of a family of notifications are a form.
+  if (target.closest('[data-family]')) return;
+  if ('imported' in target.dataset) importPreferences(target);
   else if (target.name === 'soundNotifications' || target.name === 'desktopNotifications') toggleNotifications(target.name, target.checked);
   else if (target.name === 'language') openInLanguage(target.value);
   else if (target.type === 'checkbox' || target.type === 'radio' || target.name === 'timezone') {
     set(target.name, target.type === 'checkbox' ? target.checked : target.value);
     showSaved();
   }
-});
+}
 
 // Another tab of the dashboard changed them.
 addEventListener('storage', ({ key }) => {
+  if (!root?.isConnected) return;
   if (key !== 'kotbo_prefs' && key !== 'kotbo_theme' && key !== 'kotbo_custom_theme') return;
   prefs = read();
   customColors = looks.customColors();
@@ -429,6 +405,20 @@ addEventListener('storage', ({ key }) => {
   show();
 });
 
-paintChoices();
-fillZones();
-show();
+function dress(page) {
+  const found = page.querySelector('[data-preferences]');
+  if (!found || found === root) return;
+  root = found;
+  said = JSON.parse(root.dataset.said);
+  prefs = read();
+  customColors = looks.customColors();
+  isCustomOpen = prefs.theme === 'custom';
+  root.addEventListener('click', clicked);
+  root.addEventListener('input', typed);
+  root.addEventListener('change', changed);
+  paintChoices();
+  fillZones();
+  show();
+}
+dress(document);
+document.addEventListener('kotbo:added', ({ target }) => dress(target));

@@ -3,23 +3,26 @@
 //! the registrations, and the tree of a tournament. The bot runs it.
 pub(in crate::pages) mod answer;
 mod live_results;
+mod match_dialog;
 mod registrations;
 mod texts;
 pub(in crate::pages) mod tournament_board;
 pub(in crate::pages) mod tournament_panel;
+mod writes;
 
 use runique::{
-    axum::extract::rejection::{PathRejection, QueryRejection},
-    prelude::*,
+    axum::extract::rejection::QueryRejection, http::request::Request as Page, prelude::*,
 };
 
 use crate::common::response::Failure;
+use crate::formulaires::events::SeedSwap;
 use crate::guild::events;
 use crate::pages::dashboard::shared::route_answers::{path_with, read_answer};
 use crate::pages::dashboard::{
     layout::page_frame,
     shared::{
-        member_visit::Visit,
+        htmx_forms::is_from_htmx,
+        member_visit::{Visit, render_page},
         page_links::link_to,
         shown_members::MemberFiles,
         translated_texts::{Texts, text, text_with, texts},
@@ -27,17 +30,16 @@ use crate::pages::dashboard::{
 };
 use answer::{Answer, Event, Question, RegistrationsAnswer, Stats, StatsAnswer, TournamentAnswer};
 use live_results::{Results, Shown};
+pub use match_dialog::{new_set, open_match};
 use registrations::{Asked as AskedOfRegistrations, Registrations};
 use tournament_panel::Panel;
+pub use writes::{change_event, clear_match, remove_registration, save_match, swap_seeds};
 
 const TEMPLATE: &str = "pages/dashboard/moderation/event_control.html";
+/// Everything under the title of the browser, for htmx.
+const PART: &str = "pages/dashboard/moderation/_event_control_content.html";
 /// Its place in the menu: the page of the events.
 const PATH: &str = "/events";
-
-#[derive(Deserialize)]
-pub struct InPath {
-    event_id: String,
-}
 
 #[derive(Default, Deserialize)]
 pub struct Asked {
@@ -51,6 +53,9 @@ struct ControlPage {
     description: String,
     back: String,
     edit: String,
+    /// The page's own, and what its tab adds to it.
+    address: String,
+    query: String,
     /// `None` when the bot doesn't answer, or doesn't know the event.
     event: Option<Followed>,
     text: Texts,
@@ -59,7 +64,6 @@ struct ControlPage {
 /// The event as it is followed.
 #[derive(Serialize)]
 struct Followed {
-    api: String,
     quiz_pages: Option<QuizPages>,
     steps: Option<Steps>,
     /// What is asked before ending it; `None` once it is over.
@@ -116,23 +120,55 @@ fn status(status: &str) -> String {
     }
 }
 
+/// The event of the address; `None` for what can't be a part of one.
+fn event_in(request: &Page) -> Option<String> {
+    let id = request.get_path("event_id")?;
+    let is_plain = |c: char| c.is_ascii_alphanumeric() || c == '-' || c == '_';
+    (!id.is_empty() && id.chars().all(is_plain)).then(|| id.to_string())
+}
+
+fn address_of(guild_id: &str, event_id: &str) -> String {
+    link_to(guild_id, &format!("/events/control/{event_id}"))
+}
+
+/// What the tab `tab` adds to the address.
+fn query_of(tab: Option<&str>) -> String {
+    tab.map_or_else(String::new, |tab| {
+        format!("?tab={}", urlencoding::encode(tab))
+    })
+}
+
+async fn read_tournament(visit: &Visit, event_id: &str) -> Option<answer::Tournament> {
+    let answer: Option<TournamentAnswer> = read_answer(async {
+        let path = path_with("event_id", event_id)?;
+        events::tournament::read(visit.engine(), visit.member.clone(), path).await
+    })
+    .await;
+    answer.and_then(|answer| answer.tournament)
+}
+
 pub async fn event_control(
     Extension(engine): Extension<AEngine>,
-    in_path: Result<Path<InPath>, PathRejection>,
     asked: Result<Query<Asked>, QueryRejection>,
     visit: Visit,
+    request: Page,
 ) -> Result<Response, Failure> {
-    let Ok(Path(InPath { event_id })) = in_path else {
+    let Query(asked) = asked.unwrap_or_default();
+    show(&engine, &visit, request, asked).await
+}
+
+/// The page, or its content for htmx.
+async fn show(
+    engine: &AEngine,
+    visit: &Visit,
+    request: Page,
+    Asked { tab }: Asked,
+) -> Result<Response, Failure> {
+    let Some(event_id) = event_in(&request) else {
         return Ok(StatusCode::NOT_FOUND.into_response());
     };
-    // It becomes a part of an address.
-    let is_plain = |c: char| c.is_ascii_alphanumeric() || c == '-' || c == '_';
-    if event_id.is_empty() || !event_id.chars().all(is_plain) {
-        return Ok(StatusCode::NOT_FOUND.into_response());
-    }
-    let Query(Asked { tab }) = asked.unwrap_or_default();
     let (shell, answer, zone) = tokio::join!(
-        page_frame::load(&engine, &visit.member, PATH),
+        page_frame::load(engine, &visit.member, PATH),
         read_answer::<Answer>(async {
             events::reading::read_one(
                 visit.engine(),
@@ -141,7 +177,7 @@ pub async fn event_control(
             )
             .await
         }),
-        visit.timezone(&engine),
+        visit.timezone(engine),
     );
     let (Some((shell, state)), zone) = (shell?, zone?) else {
         return Ok(StatusCode::NOT_FOUND.into_response());
@@ -149,7 +185,7 @@ pub async fn event_control(
     let guild_id = visit.guild_id();
     let event = answer.and_then(|answer| answer.event);
     let label = event.as_ref().map(|event| text(kind_of(&event.kind).0));
-    let own = link_to(guild_id, &format!("/events/control/{event_id}"));
+    let own = address_of(guild_id, &event_id);
 
     let followed = match &event {
         Some(event) => {
@@ -189,21 +225,11 @@ pub async fn event_control(
                 if !is_tournament {
                     return None;
                 }
-                let answer: Option<TournamentAnswer> = read_answer(async {
-                    events::tournament::read(
-                        visit.engine(),
-                        visit.member.clone(),
-                        path_with("event_id", &event_id)?,
-                    )
-                    .await
-                })
-                .await;
-                answer.and_then(|answer| answer.tournament)
+                read_tournament(visit, &event_id).await
             };
             let (stats, registrations, tournament) = tokio::join!(stats, registrations, tournament);
 
-            let api = format!("/api/dashboard/guilds/{guild_id}/events/{event_id}");
-            let files = MemberFiles::of(&visit, &state);
+            let files = MemberFiles::of(visit, &state);
             let question = current_question(event, stats.as_ref());
             let registrations = registrations.unwrap_or_default();
             let is_quiz = event.kind == "QUIZ";
@@ -241,12 +267,13 @@ pub async fn event_control(
                 }),
                 measures: measures(event, registrations.len(), asked_so_far),
                 is_tournament,
-                tournament: tournament
-                    .as_ref()
-                    .map(|tournament| Panel::of(tournament, tab.as_deref(), &own, &api, public)),
+                tournament: tournament.as_ref().map(|tournament| {
+                    let swap = request.form(SeedSwap::NAME);
+                    Panel::of(tournament, tab.as_deref(), &own, swap, public)
+                }),
                 registrations: with_registrations.then(|| {
                     let asked = AskedOfRegistrations {
-                        api: &api,
+                        address: &own,
                         is_tournament,
                         has_form: event.form_id.is_some(),
                         zone: &zone,
@@ -264,7 +291,6 @@ pub async fn event_control(
                     };
                     Results::of(event, &shown)
                 }),
-                api,
             })
         }
         None => None,
@@ -279,10 +305,17 @@ pub async fn event_control(
             .unwrap_or_default(),
         back: link_to(guild_id, PATH),
         edit: link_to(guild_id, &format!("/events/edit/{event_id}")),
+        query: query_of(tab.as_deref()),
+        address: own,
         event: followed,
         text: texts(texts::TEXTS),
     };
-    Ok(visit.show(TEMPLATE, &shell, "control", &page).await)
+    let (template, shell) = if is_from_htmx(&request.headers) {
+        (PART, None)
+    } else {
+        (TEMPLATE, Some(&shell))
+    };
+    Ok(render_page(request, template, shell, "control", &page))
 }
 
 /// The question the statistics are about, else the last of the quiz.

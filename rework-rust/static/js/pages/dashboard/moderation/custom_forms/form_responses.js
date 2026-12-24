@@ -1,17 +1,14 @@
-// The responses to a form: searched among those shown, and read in a dialog.
-const search = document.getElementById('responses-search');
-const list = document.getElementById('responses');
-const rows = list.querySelector('[data-items]');
-const count = document.getElementById('responses-count');
-const tab = document.querySelector('.tabs [aria-current] .tabs__count');
-const exported = document.getElementById('responses-export');
-const everything = exported.href;
-const dialog = document.getElementById('response-detail');
-
+// The responses to a form: searched among those shown, and read in a dialog. htmx
+// draws them again with the tabs, and adds the next ones.
 function filter() {
+  const search = document.getElementById('responses-search');
+  if (!search) return;
+  const list = document.getElementById('responses');
+  const count = document.getElementById('responses-count');
+  const exported = document.getElementById('responses-export');
   const asked = search.value.toLowerCase();
   let found = 0;
-  for (const row of rows.children) {
+  for (const row of list.querySelector('[data-items]').children) {
     row.hidden = !row.dataset.words.includes(asked);
     if (!row.hidden) found += 1;
   }
@@ -19,18 +16,21 @@ function filter() {
   list.querySelector('.responses__none').hidden = Boolean(found);
   count.hidden = !found;
   count.textContent = list.dataset.countText.replace('{count}', found);
-  tab.textContent = found;
+  document.querySelector('.tabs [aria-current] .tabs__count').textContent = found;
+  const [everything] = exported.href.split('?');
   exported.href = asked ? `${everything}?q=${encodeURIComponent(search.value)}` : everything;
 }
-search.addEventListener('input', filter);
-// More of them were added.
-new MutationObserver(filter).observe(rows, { childList: true });
+
+document.addEventListener('input', ({ target }) => {
+  if (target.id === 'responses-search') filter();
+});
+document.addEventListener('kotbo:added', filter);
 // The browser gives back what was searched.
 filter();
 
-rows.addEventListener('click', ({ target }) => {
-  const row = target.closest('tr');
+document.addEventListener('click', ({ target }) => {
+  const row = target.closest('#responses [data-items] > tr');
   if (!row) return;
   document.getElementById('response-content').replaceChildren(row.querySelector('template').content.cloneNode(true));
-  dialog.showModal();
+  document.getElementById('response-detail').showModal();
 });

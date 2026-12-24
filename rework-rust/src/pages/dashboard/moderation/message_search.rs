@@ -1,38 +1,46 @@
 //! `/dashboard/{guild_id}/message-search`: the messages the bot recorded, and
 //! what it records. The search is in the address.
 use chrono_tz::Tz;
-use runique::prelude::serde_json;
 use runique::{
     axum::extract::rejection::{PathRejection, QueryRejection},
-    prelude::*,
+    http::request::Request as Page,
+    prelude::{
+        serde_json::{self, json},
+        *,
+    },
+    success,
 };
 use urlencoding::encode;
 
 use crate::pages::dashboard::{
     layout::page_frame,
+    moderation::answers::from_bot,
     shared::{
         discord_text::{Piece, mentioned_members, pieces_naming},
-        form_choices::{self, Choice, SelectOption},
+        form_choices::{self, Choice, SelectOption, keeping},
+        htmx_forms::{check_action, is_from_htmx, refused, saved, saying},
         measures::PageTab,
-        member_visit::Visit,
+        member_visit::{OwnVisit, Visit, render_page},
         page_links::link_to,
         translated_texts::{Texts, day_and_time, number, text, text_with, texts},
     },
 };
 use crate::{
+    cache::shared_with_bot::forget_server_at_once,
     common::{format::is_discord_id, response::Failure},
+    entities::guild,
+    formulaires::message_logs::RecordingSettings,
     guild::message_logs::{self, Search},
 };
 
 const TEMPLATE: &str = "pages/dashboard/moderation/message_search.html";
+/// What the tabs, the filters and the buttons change, for htmx.
+const PART: &str = "pages/dashboard/moderation/_message_search_content.html";
 const PATH: &str = "/message-search";
 const SETTINGS: &str = "settings";
-const API: &str = "/message-logs";
 const PAGE_SIZE: u32 = 50;
 /// Under it, the page says that the recording has just begun.
 const FEW_MESSAGES: i64 = 50;
-/// The API's own limit, in days.
-const LONGEST_KEPT: u32 = 3650;
 
 const TEXTS: &[&str] = &[
     "common_cancel",
@@ -55,7 +63,7 @@ const TEXTS: &[&str] = &[
     "ms_filter_channel",
     "ms_filters_btn",
     "ms_ignored_channels_help",
-    "ms_ignored_channels_label",
+    "ms_ignored_channels_saved",
     "ms_include_deleted",
     "ms_indexing_failed",
     "ms_indexing_in_progress",
@@ -66,7 +74,6 @@ const TEXTS: &[&str] = &[
     "ms_page_desc",
     "ms_page_title",
     "ms_reset_filters",
-    "ms_retention_days",
     "ms_search_placeholder",
     "ms_sort_label",
     "ms_tab_search",
@@ -141,14 +148,13 @@ struct Channel {
     count: i64,
 }
 
-/// What `guild::message_logs::state` answers.
+/// What `guild::message_logs::state` gives.
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 struct Recording {
     total: i64,
     enabled: bool,
     retention_days: i64,
-    ignored_channels: Vec<String>,
     status: Option<Indexing>,
 }
 
@@ -168,8 +174,10 @@ struct Indexing {
 #[derive(Serialize)]
 struct SearchPage {
     may_manage: bool,
-    api: String,
     address: String,
+    /// The page as it is shown, and what its buttons add to their address.
+    here: String,
+    query: String,
     tabs: Vec<PageTab>,
     /// `false` when it is closed to the member.
     is_answered: bool,
@@ -193,10 +201,8 @@ struct Progress {
 struct Settings {
     label: String,
     recorded: String,
-    days: i64,
-    most_days: u32,
-    channels: Vec<Choice>,
-    ignored: Vec<String>,
+    form: RecordingSettings,
+    action: String,
 }
 
 #[derive(Serialize)]
@@ -243,20 +249,144 @@ pub async fn message_search(
     tab: Result<Path<AskedTab>, PathRejection>,
     asked: Result<Query<Asked>, QueryRejection>,
     visit: Visit,
+    request: Page,
 ) -> Result<Response, Failure> {
-    let may_manage = visit.member.access.can_manage_settings();
     let in_settings = match tab.ok().and_then(|Path(AskedTab { tab })| tab).as_deref() {
         None => false,
-        Some(SETTINGS) if may_manage => true,
+        Some(SETTINGS) if visit.member.access.can_manage_settings() => true,
         Some(_) => return Ok(StatusCode::NOT_FOUND.into_response()),
     };
     let Query(asked) = asked.unwrap_or_default();
+    show(&engine, &visit, request, in_settings, asked, None).await
+}
+
+/// `POST /message-search/settings`: how long the messages are kept, and the
+/// channels left out.
+pub async fn save_settings(
+    Extension(engine): Extension<AEngine>,
+    OwnVisit(visit): OwnVisit,
+    request: Page,
+) -> Result<Response, Failure> {
+    message_logs::check_settings(&engine.db, &visit.member).await?;
+    if request.get_path("tab") != Some(SETTINGS) {
+        return Ok(StatusCode::NOT_FOUND.into_response());
+    }
+    let form = settings_form(&request, &visit).await?;
+    let sent = match ValidationForm::try_form(form, &request).await {
+        Ok(form) => form.save(&engine.db).await,
+        Err(form) => Err(form),
+    };
+    let is_htmx = is_from_htmx(&request.headers);
+    match sent {
+        Err(form) => {
+            let asked = Asked::default();
+            show(&engine, &visit, request, true, asked, Some(form)).await
+        }
+        Ok(form) => {
+            forget_server_at_once(&engine, visit.guild_id()).await;
+            if is_htmx {
+                let asked = Asked::default();
+                let part = show(&engine, &visit, request, true, asked, Some(form)).await?;
+                return Ok(saved(part));
+            }
+            success!(request.notices => text("ms_ignored_channels_saved"));
+            Ok(Redirect::to(&settings_address(visit.guild_id())).into_response())
+        }
+    }
+}
+
+/// `POST /message-search/recording/{state}`: `on`, which the bot does as it first
+/// reads the messages already on Discord, or `off`. `?in=settings`: the tab the
+/// button is in.
+pub async fn switch_recording(
+    Extension(engine): Extension<AEngine>,
+    asked: Result<Query<Asked>, QueryRejection>,
+    OwnVisit(visit): OwnVisit,
+    request: Page,
+) -> Result<Response, Failure> {
+    message_logs::check_settings(&engine.db, &visit.member).await?;
+    check_action(&request).await?;
+    let Query(asked) = asked.unwrap_or_default();
+    let in_settings = request.get_query("in") == Some(SETTINGS);
+    let said = match request.get_path("state") {
+        Some("on") => {
+            let body = json!({ "enabled": true });
+            let path = "/message-logs/config";
+            if let Err(refusal) = visit.send_to_bot(Method::PATCH, path, &body).await {
+                let page = address_of(visit.guild_id(), in_settings, &asked);
+                return Ok(refused(&request, from_bot(refusal), &page).await);
+            }
+            "ms_logging_enabled"
+        }
+        Some("off") => {
+            message_logs::turn_off(&engine, visit.guild_id()).await?;
+            "ms_logging_disabled"
+        }
+        _ => return Ok(StatusCode::NOT_FOUND.into_response()),
+    };
+    done(&engine, &visit, request, in_settings, asked, Some(said)).await
+}
+
+/// `POST /message-search/messages/{message_log_id}/delete`
+pub async fn delete_message(
+    Extension(engine): Extension<AEngine>,
+    asked: Result<Query<Asked>, QueryRejection>,
+    OwnVisit(visit): OwnVisit,
+    request: Page,
+) -> Result<Response, Failure> {
+    let Query(asked) = asked.unwrap_or_default();
+    let id = request.get_path("message_log_id").unwrap_or_default();
+    let deleted = match check_action(&request).await {
+        Ok(()) => message_logs::delete(&engine, &visit.member, id).await,
+        refusal => refusal,
+    };
+    if let Err(why) = deleted {
+        let page = address_of(visit.guild_id(), false, &asked);
+        return Ok(refused(&request, why, &page).await);
+    }
+    done(&engine, &visit, request, false, asked, None).await
+}
+
+/// The page once a button changed something: `said`, if any, says what.
+async fn done(
+    engine: &AEngine,
+    visit: &Visit,
+    request: Page,
+    in_settings: bool,
+    asked: Asked,
+    said: Option<&str>,
+) -> Result<Response, Failure> {
+    let said = said.map(text);
+    if !is_from_htmx(&request.headers) {
+        if let Some(said) = said {
+            success!(request.notices => said);
+        }
+        let page = address_of(visit.guild_id(), in_settings, &asked);
+        return Ok(Redirect::to(&page).into_response());
+    }
+    let part = show(engine, visit, request, in_settings, asked, None).await?;
+    Ok(match said {
+        Some(said) => saying(part, &said),
+        None => part,
+    })
+}
+
+/// The page, or its part for htmx. `sent`: the settings as they were sent.
+async fn show(
+    engine: &AEngine,
+    visit: &Visit,
+    request: Page,
+    in_settings: bool,
+    asked: Asked,
+    sent: Option<RecordingSettings>,
+) -> Result<Response, Failure> {
+    let may_manage = visit.member.access.can_manage_settings();
     let (shell, recording, zone, places) = tokio::join!(
-        page_frame::load(&engine, &visit.member, PATH),
-        recording(&engine, &visit),
-        visit.timezone(&engine),
+        page_frame::load(engine, &visit.member, PATH),
+        recording(engine, visit),
+        visit.timezone(engine),
         async {
-            form_choices::writable_channels(&visit)
+            form_choices::writable_channels(visit)
                 .await
                 .unwrap_or_default()
         },
@@ -268,8 +398,9 @@ pub async fn message_search(
     let id = visit.guild_id();
     let mut page = SearchPage {
         may_manage,
-        api: format!("/api/dashboard/guilds/{id}{API}"),
         address: link_to(id, PATH),
+        here: address_of(id, in_settings, &asked),
+        query: asked.here(),
         tabs: Vec::new(),
         is_answered: recording.is_some(),
         is_on: false,
@@ -282,19 +413,15 @@ pub async fn message_search(
         text: texts(TEXTS),
     };
     if may_manage {
-        let tab = |path: &str, label, active| PageTab {
+        let tab = |href, label, active| PageTab {
             label: text(label),
             icon: "",
-            href: link_to(id, path),
+            href,
             active,
         };
         page.tabs = vec![
-            tab(PATH, "ms_tab_search", !in_settings),
-            tab(
-                &format!("{PATH}/{SETTINGS}"),
-                "ms_tab_settings",
-                in_settings,
-            ),
+            tab(link_to(id, PATH), "ms_tab_search", !in_settings),
+            tab(settings_address(id), "ms_tab_settings", in_settings),
         ];
     }
     if let Some(recording) = recording {
@@ -311,13 +438,60 @@ pub async fn message_search(
                 text_with("ms_indexing_error", &[("error", error)])
             });
         if in_settings {
-            page.settings = Some(recording.settings(places));
+            let form = match sent {
+                Some(form) => form,
+                None => settings_form(&request, visit).await?,
+            };
+            page.settings = Some(recording.settings(form, settings_address(id)));
         } else {
-            let form = search(&engine, &visit, asked, &places, &page.address, &zone);
+            let form = search(engine, visit, asked, &places, &page.address, &zone);
             page.form = Some(form.await?);
         }
     }
-    Ok(visit.show(TEMPLATE, &shell, "search", &page).await)
+    let (template, shell) = if is_from_htmx(&request.headers) {
+        (PART, None)
+    } else {
+        (TEMPLATE, Some(&shell))
+    };
+    Ok(render_page(request, template, shell, "search", &page))
+}
+
+fn settings_address(guild_id: &str) -> String {
+    link_to(guild_id, &format!("{PATH}/{SETTINGS}"))
+}
+
+/// The page as it is shown.
+fn address_of(guild_id: &str, in_settings: bool, asked: &Asked) -> String {
+    if in_settings {
+        return settings_address(guild_id);
+    }
+    format!("{}?{}", link_to(guild_id, PATH), asked.here())
+}
+
+/// The settings as they were sent, or else as they were last saved.
+async fn settings_form(request: &Page, visit: &Visit) -> Result<RecordingSettings, DbErr> {
+    let row = guild::Entity::find_by_id(visit.guild_id())
+        .one(request.db())
+        .await?;
+    let mut form = match &row {
+        Some(row) => RecordingSettings::from_model(request, RecordingSettings::NAME, row),
+        None => request.form(RecordingSettings::NAME),
+    };
+    let ignored = row
+        .and_then(|row| row.message_logging_ignored_channels)
+        .unwrap_or_default();
+    let kept: Vec<_> = ignored.iter().cloned().map(Some).collect();
+    let channels = form_choices::writable_channels(visit).await;
+    let channels = keeping(
+        channels.unwrap_or_default(),
+        &kept.iter().collect::<Vec<_>>(),
+        "#",
+    );
+    form.offer(channels.into_iter().map(|c| (c.id, c.name)).collect());
+    if !form.is_submitted() {
+        form.add_value(RecordingSettings::IGNORED, &ignored.join(","));
+    }
+    Ok(form)
 }
 
 /// What the server records; `None` when it is closed to the member.
@@ -431,6 +605,13 @@ impl Asked {
         }
     }
 
+    /// The page's own address, after its `?`: the search, and how far it is.
+    fn here(&self) -> String {
+        let offset = self.offset.filter(|offset| *offset > 0);
+        let offset = offset.map(|offset| format!("offset={offset}"));
+        format!("{}{}", self.query(), offset.unwrap_or_default())
+    }
+
     /// The search in the page's own address: `q=…&`.
     fn query(&self) -> String {
         let mut query = String::new();
@@ -503,20 +684,17 @@ impl Recording {
         })
     }
 
-    fn settings(self, channels: Vec<Choice>) -> Settings {
+    fn settings(self, form: RecordingSettings, action: String) -> Settings {
         let state = if self.enabled {
             "common_enabled"
         } else {
             "common_disabled"
         };
-        let saved: Vec<_> = self.ignored_channels.iter().cloned().map(Some).collect();
         Settings {
             label: format!("{} {}", text("ms_logging_label"), text(state)),
             recorded: text_with("ms_messages_recorded", &[("count", &number(self.total))]),
-            days: self.retention_days,
-            most_days: LONGEST_KEPT,
-            channels: form_choices::keeping(channels, &saved.iter().collect::<Vec<_>>(), "#"),
-            ignored: self.ignored_channels,
+            form,
+            action,
         }
     }
 }

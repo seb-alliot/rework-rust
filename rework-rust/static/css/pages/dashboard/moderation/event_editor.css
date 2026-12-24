@@ -5,6 +5,10 @@
 .event-editor__notice:first-child { padding-bottom: 0; }
 .event-editor__part { min-width: 0; margin: 0; padding: 0; border: 0; }
 .event-rows > .event-editor__part { border-top: 1px solid var(--outline-variant); }
+.event-editor__field { display: flex; min-width: 0; max-width: 100%; }
+.event-editor__field:has(.event-editor__wide), .settings-row--stacked .event-editor__field { width: 100%; }
+@media (min-width: 640px) { .settings-row:not(.settings-row--stacked) .event-editor__field:has(.event-editor__wide) { width: auto; } }
+.event-editor__field .multi-select { width: 100%; }
 .event-editor__number { width: 6rem; }
 .event-editor__count { width: 10rem; }
 .event-editor__wide { width: 100%; }
@@ -29,11 +33,19 @@
 .event-item__head { display: flex; align-items: center; justify-content: space-between; }
 .event-item__name { color: var(--primary-color); font-size: 0.875rem; font-weight: 600; }
 .event-item__name--success { color: var(--success-color); }
+.event-item__foot { display: flex; justify-content: flex-end; }
+.event-item--question > .event-item__foot { grid-column: 1 / -1; }
+.event-import { cursor: pointer; }
+.event-import:focus-within { outline: 2px solid var(--primary-color); outline-offset: 2px; }
 .event-item__fields, .event-item--question { display: grid; gap: 1rem; }
 .event-item__side { display: flex; flex-direction: column; gap: 1rem; min-width: 0; }
 .event-item__flag { font-family: ui-monospace, monospace; }
 @media (min-width: 768px) {
-  .event-item__fields, .event-item--question { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .event-item__foot { display: flex; justify-content: flex-end; }
+.event-item--question > .event-item__foot { grid-column: 1 / -1; }
+.event-import { cursor: pointer; }
+.event-import:focus-within { outline: 2px solid var(--primary-color); outline-offset: 2px; }
+.event-item__fields, .event-item--question { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .event-item__whole { grid-column: span 2; }
 }
 .event-options { display: flex; flex-direction: column; gap: 0.5rem; min-width: 0; margin: 0; padding: 0; border: 0; }

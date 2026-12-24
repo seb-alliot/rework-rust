@@ -2,7 +2,7 @@
 //! board, its matches, its entrants and its results.
 use chrono::TimeDelta;
 use chrono_tz::Tz;
-use runique::prelude::serde_json::json;
+use runique::prelude::serde_json::{Value, json};
 use runique::prelude::*;
 
 use super::{
@@ -27,6 +27,8 @@ use crate::pages::dashboard::shared::{
     translated_texts::{text, text_with},
 };
 
+/// The form its buttons send: `components/tournaments/sheet.html`.
+const DEEDS_FORM: &str = "tournament-deeds";
 /// The entries recalled under the matches to play.
 const RECENT: usize = 3;
 /// As the title of a tournament may be.
@@ -45,7 +47,6 @@ pub struct Known<'a> {
     pub channels: &'a [Choice],
     pub may_manage: bool,
     pub address: &'a str,
-    pub api: &'a str,
     pub guild_id: &'a str,
     pub zone: Tz,
 }
@@ -53,6 +54,10 @@ pub struct Known<'a> {
 /// As `components/tournaments/sheet.html` takes it.
 #[derive(Serialize)]
 pub struct Sheet {
+    /// Where its forms go.
+    sends: String,
+    /// This tab, without any dialog.
+    here: String,
     title: String,
     status: String,
     tone: &'static str,
@@ -78,10 +83,8 @@ pub struct Sheet {
 #[derive(Serialize)]
 pub struct Write {
     pub label: String,
-    /// `POST /api/…`.
-    pub writes: String,
-    /// In JSON.
-    pub body: String,
+    /// Where the form of the sheet is sent.
+    pub sends: String,
     pub confirms: String,
     /// What the button of the question says, and its tone.
     pub confirm_label: String,
@@ -89,11 +92,10 @@ pub struct Write {
 }
 
 impl Write {
-    pub fn new(label: String, writes: String) -> Self {
+    pub fn new(label: String, sends: String) -> Self {
         Self {
             label,
-            writes,
-            body: "{}".to_owned(),
+            sends,
             confirms: String::new(),
             confirm_label: String::new(),
             tone: "",
@@ -120,7 +122,7 @@ impl Write {
 
 #[derive(Serialize)]
 struct StartForm {
-    writes: String,
+    sends: String,
     /// It is the first thing to do.
     is_main: bool,
     /// Why it can't start.
@@ -139,12 +141,12 @@ struct MenuItem {
     opens_new: bool,
     /// The dialog it opens.
     opens: &'static str,
-    writes: String,
-    body: String,
+    sends: String,
+    /// The form of the sheet.
+    form: &'static str,
     confirms: String,
     confirm_label: String,
     tone: &'static str,
-    goes_to: String,
 }
 
 #[derive(Serialize)]
@@ -216,13 +218,13 @@ impl Known<'_> {
         &self.detail.tournament
     }
 
-    /// Where the bot takes what changes this tournament.
-    fn api(&self) -> String {
-        format!("{}/{}", self.api, self.tournament().id)
+    /// Where what changes this tournament is sent.
+    fn sends(&self) -> String {
+        format!("{}/{}", self.address, self.tournament().id)
     }
 
-    fn write(&self, label: &str, method: &str, path: &str) -> Write {
-        Write::new(text(label), format!("{method} {}{path}", self.api()))
+    fn write(&self, label: &str, deed: &str) -> Write {
+        Write::new(text(label), format!("{}/{deed}", self.sends()))
     }
 
     fn tab_address(&self, tab: Tab) -> String {
@@ -290,11 +292,12 @@ impl Known<'_> {
             None
         };
         let history = history
-            .map(|history| HistoryRows::of(history, &detail.entrants, &self.api(), self.zone));
+            .map(|history| HistoryRows::of(history, &detail.entrants, &self.sends(), self.zone));
 
         let (status_text, tone) = status_of(status);
         let (publish, start) = self.first_actions();
         Sheet {
+            sends: self.sends(),
             title: tournament.title.clone(),
             status: status_text,
             tone,
@@ -320,11 +323,11 @@ impl Known<'_> {
                 Tab::Play => Shown::Play(Box::new(PlayTab::of(
                     &detail.board,
                     &painter,
-                    may_score.then(|| self.api()),
+                    may_score.then(|| self.sends()),
                     may_manage.then(|| history.map(|history| history.recent(RECENT))),
                 ))),
                 Tab::Entrants => {
-                    Shown::Entrants(Box::new(EntrantsTab::of(detail, &self.api(), may_manage)))
+                    Shown::Entrants(Box::new(EntrantsTab::of(detail, &self.sends(), may_manage)))
                 }
                 Tab::Standings => Shown::Standings(standings(&detail.board, &painter)),
                 Tab::History => Shown::History(history),
@@ -336,11 +339,12 @@ impl Known<'_> {
                 .and_then(|key| {
                     let mut matches = phases.iter().flat_map(PhaseView::matches);
                     let played = matches.find(|played| played.key() == key)?;
-                    MatchForm::of(played, &painter, &self.api(), &here)
+                    MatchForm::of(played, &painter, &self.sends(), &here)
                 }),
             hand_layout: (may_layout && tab == Tab::Board && asked.layout.is_some())
-                .then(|| HandLayout::of(tournament, phase, &phases[phase], &self.api(), &here)),
+                .then(|| HandLayout::of(tournament, phase, &phases[phase], &self.sends(), &here)),
             follows: detail.draw.as_ref().map(next_reading),
+            here,
         }
     }
 
@@ -386,13 +390,10 @@ impl Known<'_> {
             .then(|| self.publish())
             .flatten();
         let start = StartForm {
-            writes: format!("POST {}/start", self.api()),
+            sends: format!("{}/start", self.sends()),
             is_main: publish.is_none(),
             blocked,
-            has_no_draw: tournament
-                .phases
-                .iter()
-                .any(|phase| phase.source.phase.is_none() && phase.layout.is_some()),
+            has_no_draw: has_no_draw(tournament),
         };
         (publish, Some(start))
     }
@@ -401,7 +402,7 @@ impl Known<'_> {
     fn publish(&self) -> Option<Write> {
         let tournament = self.tournament();
         let channel = channel_name(tournament.channel_id.as_deref()?, self.channels);
-        Some(self.write("trn_btn_publish", "POST", "/publish").asking(
+        Some(self.write("trn_btn_publish", "publish").asking(
             &text_with("trn_publish_confirm_title", &[("title", &tournament.title)]),
             &text_with("trn_publish_confirm_desc", &[("channel", &channel)]),
         ))
@@ -449,16 +450,12 @@ impl Known<'_> {
         {
             items.push(MenuItem::writing(publish, "send"));
         }
-        items.push(MenuItem {
-            body: self.copy(),
-            goes_to: format!("{}?t={{id}}", self.address),
-            ..MenuItem::writing(
-                Write::new(text("trn_btn_duplicate"), format!("POST {}", self.api)),
-                "copy",
-            )
-        });
+        items.push(MenuItem::writing(
+            self.write("trn_btn_duplicate", "copy"),
+            "copy",
+        ));
         if status.has_started() {
-            let reopen = self.write("trn_btn_reopen", "POST", "/reopen").asking(
+            let reopen = self.write("trn_btn_reopen", "reopen").asking(
                 &text("trn_reopen_confirm_title"),
                 &text("trn_reopen_confirm_desc"),
             );
@@ -468,51 +465,18 @@ impl Known<'_> {
             });
         }
         if !status.is_over() {
-            let cancel = self.write("trn_btn_cancel", "POST", "/cancel").asking(
+            let cancel = self.write("trn_btn_cancel", "cancel").asking(
                 &text("trn_cancel_confirm_title"),
                 &text("trn_cancel_confirm_desc"),
             );
             items.push(MenuItem::writing(cancel.at_risk(), "ban"));
         }
-        let delete = self.write("trn_btn_delete", "DELETE", "").asking(
+        let delete = self.write("trn_btn_delete", "delete").asking(
             &text_with("trn_delete_confirm_title", &[("title", &tournament.title)]),
             &text("trn_delete_confirm_desc"),
         );
-        items.push(MenuItem {
-            goes_to: self.address.to_owned(),
-            ..MenuItem::writing(delete, "trash")
-        });
+        items.push(MenuItem::writing(delete.at_risk(), "trash"));
         items
-    }
-
-    /// Its settings in JSON, without its entrants, its date nor the matches
-    /// picked by hand, which name them.
-    fn copy(&self) -> String {
-        let tournament = self.tournament();
-        let title = text_with("trn_copy_title", &[("title", &tournament.title)]);
-        let phases: Vec<_> = tournament
-            .phases
-            .iter()
-            .cloned()
-            .map(|mut phase| {
-                phase.layout = None;
-                phase
-            })
-            .collect();
-        json!({
-            "title": title.chars().take(LONGEST_TITLE).collect::<String>(),
-            "description": tournament.description,
-            "channelId": tournament.channel_id,
-            "phases": phases,
-            "maxEntrants": tournament.max_entrants,
-            "requiredRoleIds": tournament.required_role_ids,
-            "resultRoleIds": tournament.result_role_ids,
-            "scheduledAt": null,
-            "voteMinutes": tournament.vote_minutes,
-            "votesAtOnce": tournament.votes_at_once,
-            "teamSize": tournament.team_size,
-        })
-        .to_string()
     }
 
     fn tabs(&self) -> Vec<Tab> {
@@ -586,6 +550,40 @@ impl Known<'_> {
     }
 }
 
+/// The matches are picked by hand: nothing to draw.
+pub fn has_no_draw(tournament: &Tournament) -> bool {
+    let mut phases = tournament.phases.iter();
+    phases.any(|phase| phase.source.phase.is_none() && phase.layout.is_some())
+}
+
+/// What a copy of `tournament` starts with: neither its entrants, its date nor the
+/// matches picked by hand, which name them.
+pub fn copy_of(tournament: &Tournament) -> Value {
+    let title = text_with("trn_copy_title", &[("title", &tournament.title)]);
+    let phases: Vec<_> = tournament
+        .phases
+        .iter()
+        .cloned()
+        .map(|mut phase| {
+            phase.layout = None;
+            phase
+        })
+        .collect();
+    json!({
+        "title": title.chars().take(LONGEST_TITLE).collect::<String>(),
+        "description": tournament.description,
+        "channelId": tournament.channel_id,
+        "phases": phases,
+        "maxEntrants": tournament.max_entrants,
+        "requiredRoleIds": tournament.required_role_ids,
+        "resultRoleIds": tournament.result_role_ids,
+        "scheduledAt": null,
+        "voteMinutes": tournament.vote_minutes,
+        "votesAtOnce": tournament.votes_at_once,
+        "teamSize": tournament.team_size,
+    })
+}
+
 /// None for a single phase. `href`: where each one is shown.
 fn phase_tabs(board: &Board, opened: usize, href: impl Fn(usize) -> String) -> Vec<PageTab> {
     if board.phases.len() < 2 {
@@ -633,8 +631,8 @@ impl MenuItem {
         Self {
             label: write.label,
             icon,
-            writes: write.writes,
-            body: write.body,
+            sends: write.sends,
+            form: DEEDS_FORM,
             confirms: write.confirms,
             confirm_label: write.confirm_label,
             tone: write.tone,

@@ -75,7 +75,7 @@ pub fn curve(asked: Asked, days: Days, shown: Shown<'_>) -> Option<ChartCard> {
         member_id: "",
         may_delete_any: false,
         forecast_allowed: true,
-        api: String::new(),
+        here: String::new(),
     }
     .draw(None, None)
 }

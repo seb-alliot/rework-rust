@@ -13,8 +13,11 @@ pub(in crate::pages) mod phase_board;
 mod results;
 pub(in crate::pages) mod sheet;
 pub(in crate::pages) mod studio;
+mod writes;
 
-use runique::{axum::extract::rejection::QueryRejection, prelude::*};
+use runique::{
+    axum::extract::rejection::QueryRejection, http::request::Request as Page, prelude::*,
+};
 
 use crate::common::response::Failure;
 use crate::guild::tournaments::{listing, sheet as guild_sheet};
@@ -22,7 +25,8 @@ use crate::pages::dashboard::{
     layout::page_frame,
     shared::{
         form_choices,
-        member_visit::Visit,
+        htmx_forms::is_from_htmx,
+        member_visit::{Visit, render_page},
         page_links::link_to,
         route_answers::{path_with, read_answer},
         translated_texts::{Texts, texts},
@@ -35,8 +39,15 @@ use sheet::{Known, Sheet};
 use studio::{FORMAT_TEXTS, Start, Studio};
 
 pub use studio::studio_format;
+pub use writes::{
+    add, add_entrant, add_player, admit, change, change_entrant, copy, enter_result, lay_out,
+    order_entrants, paste_entrants, remove_player, reset_layout, save, schedule, settle_entrant,
+    start, undo,
+};
 
 const TEMPLATE: &str = "pages/dashboard/community/tournaments.html";
+/// What its links and its forms change: alone when htmx asks.
+const PART: &str = "pages/dashboard/community/_tournaments_content.html";
 const PATH: &str = "/tournaments";
 const MODULE: &str = "tournaments";
 const LONGEST_ID: usize = 64;
@@ -236,26 +247,36 @@ pub async fn tournaments(
     Extension(engine): Extension<AEngine>,
     asked: Result<Query<Asked>, QueryRejection>,
     visit: Visit,
+    request: Page,
 ) -> Result<Response, Failure> {
     let Query(asked) = asked.unwrap_or_default();
+    show(&engine, &visit, request, asked).await
+}
+
+/// The page as `asked`, or its part for htmx.
+async fn show(
+    engine: &AEngine,
+    visit: &Visit,
+    request: Page,
+    asked: Asked,
+) -> Result<Response, Failure> {
     // The bot refuses the others, whatever they may do with the module.
     let may_manage = visit.member.access.can_manage_settings();
     let edited = asked.edit.as_deref().filter(|_| may_manage);
     let opened = edited.or(asked.t.as_deref()).filter(|id| is_id(id));
-    let detail = async { detail_of(&visit, opened?).await };
+    let detail = async { detail_of(visit, opened?).await };
     let (shell, answer, detail, channels, zone) = tokio::join!(
-        page_frame::load(&engine, &visit.member, PATH),
+        page_frame::load(engine, &visit.member, PATH),
         read_answer::<Answer>(listing::read(visit.engine(), visit.member.clone())),
         detail,
-        form_choices::writable_channels(&visit),
-        visit.timezone(&engine),
+        form_choices::writable_channels(visit),
+        visit.timezone(engine),
     );
     let Some((shell, state)) = shell? else {
         return Ok(StatusCode::NOT_FOUND.into_response());
     };
     let zone = zone?;
     let address = link_to(visit.guild_id(), PATH);
-    let api = format!("/api/dashboard/guilds/{}{PATH}", visit.guild_id());
     let channels = channels.unwrap_or_default();
     let is_edited =
         |detail: &Detail| edited.is_some() && detail.tournament.status != Status::Cancelled;
@@ -265,9 +286,8 @@ pub async fn tournaments(
         Content::Studio(Box::new(Studio::of(Start {
             saved: edited_detail,
             channels,
-            roles: form_choices::roles(&visit).await.unwrap_or_default(),
+            roles: form_choices::roles(visit).await.unwrap_or_default(),
             address: &address,
-            api: &api,
             zone,
         })))
     } else if let Some(detail) = &detail {
@@ -283,11 +303,10 @@ pub async fn tournaments(
             channels: &channels,
             may_manage,
             address: &address,
-            api: &api,
             guild_id: visit.guild_id(),
             zone,
         };
-        Content::Sheet(Box::new(known.sheet(&asked, &visit).await))
+        Content::Sheet(Box::new(known.sheet(&asked, visit).await))
     } else {
         Content::List(List::of(answer, &address, &zone))
     };
@@ -301,7 +320,12 @@ pub async fn tournaments(
         content,
         text,
     };
-    Ok(visit.show(TEMPLATE, &shell, "tournaments", &page).await)
+    let (template, shell) = if is_from_htmx(&request.headers) {
+        (PART, None)
+    } else {
+        (TEMPLATE, Some(&shell))
+    };
+    Ok(render_page(request, template, shell, "tournaments", &page))
 }
 
 /// The same tournament, for whoever has the link.

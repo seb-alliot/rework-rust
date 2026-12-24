@@ -1,6 +1,5 @@
 //! What waits for the staff: the reports of members, the invites asked, and
 //! the lineage of a member's invites (`?user=` of the address).
-use runique::prelude::serde_json::json;
 use runique::prelude::*;
 
 use crate::pages::dashboard::shared::{
@@ -79,8 +78,6 @@ pub struct Queues {
     lineage: Option<Lineage>,
     /// The member asked isn't known to the bot.
     lineage_failed: bool,
-    /// What to say once the quarantine is applied, read in the answer.
-    applied: String,
 }
 
 #[derive(Serialize)]
@@ -92,8 +89,6 @@ struct ReportCard {
     reason: String,
     message: Vec<Piece>,
     channel: String,
-    resolve: String,
-    reject: String,
 }
 
 #[derive(Serialize)]
@@ -102,8 +97,6 @@ struct RequestCard {
     creator: String,
     channel: String,
     details: String,
-    approve: String,
-    reject: String,
 }
 
 #[derive(Serialize)]
@@ -115,6 +108,16 @@ struct Lineage {
     tainted_by: String,
     ancestors: Vec<String>,
     has_descendants: bool,
+    /// `None` until the quarantine is simulated.
+    simulated: Option<Simulated>,
+}
+
+/// What the quarantine would touch, and what to ask before applying it.
+#[derive(Serialize)]
+struct Simulated {
+    preview: String,
+    confirm: String,
+    is_empty: bool,
 }
 
 #[derive(Serialize)]
@@ -130,10 +133,12 @@ impl Queues {
         requests: Vec<InviteRequest>,
         user: String,
         lineage: Option<LineageAnswer>,
+        touched: Option<usize>,
         channels: &[Choice],
     ) -> Self {
-        let decision = |key: &str, value: bool| json!({ key: value }).to_string();
-        let lineage = lineage.and_then(|answer| answer.report).map(Lineage::of);
+        let lineage = lineage
+            .and_then(|answer| answer.report)
+            .map(|report| Lineage::of(report, touched));
         Self {
             reports: reports
                 .into_iter()
@@ -153,8 +158,6 @@ impl Queues {
                             )
                         })
                         .unwrap_or_default(),
-                    resolve: decision("resolved", true),
-                    reject: decision("resolved", false),
                     id: report.id,
                     reporter: report.reporter_id,
                     target: report.target_id,
@@ -185,21 +188,12 @@ impl Queues {
                             &[("channel", &channel_name(&request.channel_id, channels))],
                         ),
                         details: format!("{uses} · {expiry} · {}", ago(&request.created_at)),
-                        approve: decision("approved", true),
-                        reject: decision("approved", false),
                         id: request.id,
                         creator: request.creator_id,
                     }
                 })
                 .collect(),
             lineage_failed: !user.is_empty() && lineage.is_none(),
-            applied: text_with(
-                "ar_quarantine_applied",
-                &[
-                    ("applied", "{result.applied}"),
-                    ("skipped", "{result.skipped}"),
-                ],
-            ),
             user,
             lineage,
         }
@@ -212,7 +206,7 @@ impl Queues {
 }
 
 impl Lineage {
-    fn of(report: LineageReport) -> Self {
+    fn of(report: LineageReport, touched: Option<usize>) -> Self {
         let tile = |value: i64, label: &str| Tile {
             value,
             label: text(label),
@@ -241,6 +235,23 @@ impl Lineage {
             ancestors: report.chain.into_iter().rev().collect(),
             has_descendants: report.total_descendants > 0,
             user_id: report.user_id,
+            simulated: touched.map(Simulated::of),
+        }
+    }
+}
+
+impl Simulated {
+    fn of(touched: usize) -> Self {
+        let count = touched.to_string();
+        let counted = |name: &str| text_with(name, &[("count", &count)]);
+        Self {
+            preview: counted("arx_quarantine_preview"),
+            confirm: format!(
+                "{}\n\n{}",
+                counted("arx_quarantine_confirm_title"),
+                text("arx_quarantine_confirm_desc")
+            ),
+            is_empty: touched == 0,
         }
     }
 }

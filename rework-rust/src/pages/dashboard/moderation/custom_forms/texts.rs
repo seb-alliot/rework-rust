@@ -73,6 +73,9 @@ pub const FORMS: &[&str] = &[
     "sea_retry",
 ];
 
+/// `_custom_form_step.html`
+pub const STEP: &[&str] = &["rf_remove_step", "rf_step_name", "rf_step_ticket"];
+
 /// `form_responses.html`
 pub const RESPONSES: &[&str] = &[
     "cfr_anonymous",

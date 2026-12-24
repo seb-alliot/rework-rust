@@ -1,14 +1,26 @@
 {# `temp`: a `TempVoice`, whose parts have a form each. #}
-{% component temp_voice(temp, api: string, may_manage: bool, text) %}
+{% component temp_voice(temp, home: string, address: string, forms, unsaved: string, may_manage: bool, text) %}
 {% if temp.open %}
-    {{ <temp_voice_switch temp={temp} api={api} may_manage={may_manage} text={text} /> }}
-    {{ <open_channels open={temp.open} api={api} may_manage={may_manage} text={text} /> }}
+    {{ <temp_voice_switch temp={temp} address={address} forms={forms} unsaved={unsaved} may_manage={may_manage} text={text} /> }}
+    {{ <open_channels open={temp.open} home={home} address={address} forms={forms} may_manage={may_manage} text={text} /> }}
 {% else %}
     <form class="stack"
-          data-writes="PATCH {{ api }}"
-          {% if temp.generators %} data-nulls="tempVoiceChannelId tempVoiceCategoryId tempVoiceRequiredRoleId" data-body='{"tempVoiceGenerators": []}'{% endif %}
-          data-tells-why
-          data-guards>
+      id="temp-voice"
+      method="post"
+      action="{{ address }}"
+      hx-post="{{ address }}"
+      hx-disabled-elt="#temp-voice button[type=submit]:not([disabled]), button[form=temp-voice]:not([disabled])"
+      data-asks-bot
+      data-sends-body
+      data-saved="{{ text.nset_saved }}"
+      {% if temp.generators %} data-nulls="tempVoiceChannelId tempVoiceCategoryId tempVoiceRequiredRoleId"{% endif %}
+      data-guards
+      data-unsaved="{{ unsaved }}"
+      data-unsaved-leave="{{ text.banner_unsaved_leave }}">
+    {% set settings_form = forms.settings %}{% form.settings_form.runique_form %}{% form.settings_form.csrf_token %}
+    <input type="hidden" name="changes" value="{}" data-unsent>
+    {# What the Enter key sends: the browser takes the first button. #}
+    <button type="submit" hidden></button>
         <fieldset class="stack settings-form"
                   {% if not may_manage %}disabled{% endif %}>
             {{ <temp_voice_header temp={temp} text={text} /> }}
@@ -19,7 +31,7 @@
                       {% if not temp.is_on %}hidden{% endif %}>
                 {% if temp.is_on %}{{ <page_tabs label={text.cm_tv_tabs_label} tabs={temp.parts} /> }}{% endif %}
                 {% if temp.generators %}
-                    {{ <generators generators={temp.generators} api={api} text={text} /> }}
+                    {{ <generators generators={temp.generators} text={text} /> }}
                 {% elif temp.permissions %}
                     {{ <temp_voice_permissions rights={temp.permissions} text={text} /> }}
                 {% elif temp.panel %}
@@ -27,8 +39,11 @@
                 {% endif %}
             </fieldset>
         </fieldset>
-        {{ <save_bar label={text.common_save} refused={text.common_reason_no_permission} may_save={may_manage} /> }}
     </form>
+    {% if temp.generators and temp.is_on %}
+        {{ <more_generators generators={temp.generators} form={forms.generator} unsaved={unsaved} may_manage={may_manage} text={text} /> }}
+    {% endif %}
+    {{ <save_bar label={text.common_save} refused={text.common_reason_no_permission} may_save={may_manage} form="temp-voice" /> }}
 {% endif %}
 {% endcomponent temp_voice %}
 {# Only sent when it is changed, out of the generators: with nothing else, the bot would
@@ -45,11 +60,21 @@
 {% </settings_row> %}{% </section_card> %}
 {% endcomponent temp_voice_header %}
 {# With the open channels: it has nothing else to save. #}
-{% component temp_voice_switch(temp, api: string, may_manage: bool, text) %}
+{% component temp_voice_switch(temp, address: string, forms, unsaved: string, may_manage: bool, text) %}
 <form class="stack"
-      data-writes="PATCH {{ api }}"
-      data-tells-why
-      data-guards>
+      id="temp-voice-switch"
+      method="post"
+      action="{{ address }}"
+      hx-post="{{ address }}"
+      hx-disabled-elt="#temp-voice-switch button[type=submit]:not([disabled])"
+      data-asks-bot
+      data-sends-body
+      data-saved="{{ text.nset_saved }}"
+      data-guards
+      data-unsaved="{{ unsaved }}"
+      data-unsaved-leave="{{ text.banner_unsaved_leave }}">
+    {% set settings_form = forms.settings %}{% form.settings_form.runique_form %}{% form.settings_form.csrf_token %}
+    <input type="hidden" name="changes" value="{}" data-unsent>
     <fieldset class="stack settings-form"
               {% if not may_manage %}disabled{% endif %}>
         {{ <temp_voice_header temp={temp} text={text} /> }}
@@ -93,8 +118,7 @@
         </div>
     </div>
     {{ <choice_cards
-        name={prefix ~ "textChat-" ~ key}
-        field={prefix ~ "textChat"}
+        name={prefix ~ "textChat"}
         label={text.cm_tv_chat_label}
         options={choices.chats}
         value={policy.text_chat}

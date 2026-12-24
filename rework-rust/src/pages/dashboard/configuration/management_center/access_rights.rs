@@ -1,8 +1,5 @@
 //! What each role of the staff and each MCP key may do, by section or by holder.
-//! `access_rights.js` writes the rules of the sections that changed.
-use std::collections::BTreeMap;
-
-use runique::prelude::serde_json;
+//! `access_rights.js` follows the boxes; `AccessRules` writes what changed.
 use runique::prelude::*;
 
 use super::{
@@ -10,6 +7,7 @@ use super::{
     answer::{Feature, McpKey, Roles, Rule},
     feature_groups::{self, Group},
 };
+use crate::formulaires::management_center::{Holders, RIGHTS};
 use crate::pages::dashboard::{
     layout::page_frame::ModuleState,
     shared::{
@@ -24,27 +22,12 @@ const BY_ROLE: &str = "role";
 /// What Discord gives a role without a color.
 const NO_COLOR: &str = "#000000";
 
-/// The rights: their name in a rule, their label, what they open and their icon.
-const RIGHTS: [(&str, &str, &str, &str); 4] = [
-    ("canView", "ma_perm_view", "ma_perm_view_desc", "eye"),
-    (
-        "canModerate",
-        "ma_perm_moderate",
-        "ma_perm_moderate_desc",
-        "gavel",
-    ),
-    (
-        "canConfigure",
-        "ma_perm_configure",
-        "ma_perm_configure_desc",
-        "settings",
-    ),
-    (
-        "canDelete",
-        "ma_perm_delete",
-        "ma_perm_delete_desc",
-        "trash",
-    ),
+/// The texts of `RIGHTS`: their label, what they open and their icon.
+const SHOWN_RIGHTS: [(&str, &str, &str); RIGHTS.len()] = [
+    ("ma_perm_view", "ma_perm_view_desc", "eye"),
+    ("ma_perm_moderate", "ma_perm_moderate_desc", "gavel"),
+    ("ma_perm_configure", "ma_perm_configure_desc", "settings"),
+    ("ma_perm_delete", "ma_perm_delete_desc", "trash"),
 ];
 
 #[derive(Serialize)]
@@ -102,22 +85,17 @@ struct Holder {
 /// The rules of one section, or of one holder.
 #[derive(Serialize)]
 struct RightsForm {
-    /// `PUT`, the section in place of `{feature}`.
-    address: String,
-    /// The list the bot reads, and what names the holder in its rules.
-    list: &'static str,
-    holder: &'static str,
+    /// Whose they are, as `AccessRules` reads it.
+    holders: &'static str,
     column: String,
     hint: Option<String>,
-    /// By section, those that don't show in the rows included: they are saved
-    /// as a whole.
-    rules: String,
     groups: Vec<Group<RightsRow>>,
 }
 
 #[derive(Serialize)]
 struct RightsRow {
-    feature: String,
+    /// `{section}:{holder}`
+    key: String,
     holder: Holder,
     label: String,
     has_rule: bool,
@@ -189,8 +167,9 @@ impl AccessRights {
                 &[("count", &matrix.roles.len().to_string())],
             ),
             rights: RIGHTS
-                .iter()
-                .map(|(name, label, description, icon)| Right {
+                .into_iter()
+                .zip(SHOWN_RIGHTS)
+                .map(|(name, (label, description, icon))| Right {
                     name,
                     label: text(label),
                     description: text(description),
@@ -295,6 +274,7 @@ impl Matrix<'_> {
         let is_of_keys = holders.iter().any(|holder| holder.is_key);
         RightsForm {
             hint: is_of_keys.then(|| text("ma_key_hint")),
+            holders: holders_of(is_of_keys).name(),
             column: text("ma_col_role"),
             groups: vec![Group::untitled(
                 holders
@@ -302,12 +282,13 @@ impl Matrix<'_> {
                     .map(|holder| RightsRow::of(feature, holder, holder.name.clone()))
                     .collect(),
             )],
-            ..self.form(std::slice::from_ref(feature), is_of_keys)
         }
     }
 
     fn form_of_holder(&self, holder: &Holder) -> RightsForm {
         RightsForm {
+            hint: None,
+            holders: holders_of(holder.is_key).name(),
             column: text("ma_col_module"),
             groups: feature_groups::grouped(
                 self.features,
@@ -321,33 +302,15 @@ impl Matrix<'_> {
                     )
                 },
             ),
-            ..self.form(self.features, holder.is_key)
         }
     }
+}
 
-    /// A form that writes the rules of `features`, without its rows.
-    fn form(&self, features: &[Feature], is_of_keys: bool) -> RightsForm {
-        let (route, list, holder) = if is_of_keys {
-            ("key-access", "keyAccessConfigs", "keyId")
-        } else {
-            ("role-access", "roleAccessConfigs", "roleId")
-        };
-        let rules: BTreeMap<_, _> = features
-            .iter()
-            .map(|feature| (&feature.feature_key, rules_of(feature, is_of_keys)))
-            .collect();
-        RightsForm {
-            address: format!(
-                "/api/dashboard/guilds/{}/management/features/{{feature}}/{route}",
-                self.guild_id
-            ),
-            list,
-            holder,
-            column: String::new(),
-            hint: None,
-            rules: serde_json::to_string(&rules).unwrap_or_default(),
-            groups: Vec::new(),
-        }
+fn holders_of(are_keys: bool) -> Holders {
+    if are_keys {
+        Holders::Keys
+    } else {
+        Holders::Roles
     }
 }
 
@@ -379,7 +342,7 @@ impl RightsRow {
             ]
         });
         Self {
-            feature: feature.feature_key.clone(),
+            key: format!("{}:{}", feature.feature_key, holder.id),
             holder: holder.clone(),
             label,
             has_rule: rule.is_some(),

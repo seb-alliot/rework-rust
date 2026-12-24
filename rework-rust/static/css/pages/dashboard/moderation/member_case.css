@@ -10,6 +10,8 @@
 .case-actions .btn { justify-content: center; }
 .case-actions .btn-full { grid-column: 1 / -1; }
 .case-links { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+/* The form of a button alone. */
+.case-inline { display: contents; }
 .case-hint { position: relative; }
 .case-hint summary { display: inline-flex; padding: 0.25rem; color: var(--on-surface-variant); cursor: pointer; list-style: none; }
 .case-hint summary::-webkit-details-marker { display: none; }
@@ -190,7 +192,11 @@ a.case-person:hover { text-decoration: underline; }
 .case-check { display: flex; align-items: flex-start; gap: 0.5rem; font-size: 0.75rem; }
 .case-check small { display: block; color: var(--on-surface-variant); }
 .case-followed, .case-followed__cases > li { display: grid; gap: 0.5rem; padding: 0.75rem 1rem; border-radius: 0.5rem; background: var(--surface-container); font-size: 0.875rem; }
-.case-followed[hidden] { display: none; }
+.case-sign-in:empty { display: none; }
+/* Nothing of the cell shows until the member signs in again. */
+.stack:has(> .case-sign-in:not(:empty)) > .case-followed, .stack:has(> .case-sign-in:not(:empty)) > .case-followed__empty { display: none; }
+.case-followed:has([name="revealed"]) .case-reveals { display: none; }
+.case-followed__none:has(+ blockquote) { display: none; }
 .case-followed header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem; }
 .case-followed header div { display: flex; gap: 0.5rem; }
 .case-followed .btn, .case-followed__cases .btn { justify-self: start; }

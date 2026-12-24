@@ -43,6 +43,8 @@ model! {
         // Cadeau versé le jour de l'anniversaire, si l'économie ou le leveling tournent.
         gift_coins: int [default: 0],
         gift_xp: int [default: 0],
+        // Personal XP boost for 24 hours on the day; 0 = none.
+        gift_xp_boost: float [default: 0],
         // Rôle gardé et objet de boutique offerts par le serveur le jour J.
         gift_role_id: text [nullable],
         gift_item_id: text [nullable],

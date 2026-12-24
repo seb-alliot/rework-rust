@@ -40,7 +40,7 @@ use crate::formulaires::{
     nicknames::BannedWordSwitch,
     notifications::{NotificationChange, NotificationPreference},
     onboarding::VisitorStep,
-    outgoing_webhooks::{NewWebhook, WebhookChanges},
+    outgoing_webhooks::{WebhookDetails, WebhookSwitch},
     planning_reminders::NewReminder,
     preferences::{DashboardLooks, ImportedLayout, LayoutPreset},
     prestige::{RankingEvent, RankingSettings},
@@ -282,8 +282,8 @@ const FORMS: &[(&str, &[(&str, Draw)])] = &[
     (
         "outgoing_webhooks",
         &[
-            ("NewWebhook", draw::<NewWebhook>),
-            ("WebhookChanges", draw::<WebhookChanges>),
+            ("WebhookDetails", draw::<WebhookDetails>),
+            ("WebhookSwitch", draw::<WebhookSwitch>),
         ],
     ),
     (

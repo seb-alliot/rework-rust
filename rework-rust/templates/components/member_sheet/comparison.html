@@ -1,0 +1,52 @@
+{# Two members side by side, in a `modal` of the list of the members. `compare`:
+   `caption` (`mb_cmp_caption` filled); `members`: two `{name, avatar_url, href}`;
+   `sections`: a list of `{title, rows}`; `rows`: a list of `{label, values, best}`, the
+   two values written, or "---", `best` being 0 or 1, or -1 for nobody; `is_partial`. #}
+{% component member_comparison(compare, text) %}
+<table class="member-comparison">
+    <caption class="sr-only">{{ compare.caption }}</caption>
+    <thead>
+        <tr>
+            <td></td>
+            {% for member in compare.members %}
+                <th scope="col">
+                    <a href="{{ member.href }}">
+                        <img src="{{ member.avatar_url }}" alt="" crossorigin="anonymous">
+                        <span><b>{{ member.name }}</b><small>{{ text.mb_cmp_open_profile }}</small></span>
+                    </a>
+                </th>
+            {% endfor %}
+        </tr>
+    </thead>
+    {% for section in compare.sections %}
+        <tbody>
+            <tr>
+                <th scope="rowgroup" colspan="3">{{ section.title }}</th>
+            </tr>
+            {% for row in section.rows %}
+                <tr>
+                    <th scope="row">{{ row.label }}</th>
+                    {% for value in row.values %}
+                        <td {% if loop.index0 == row.best %}class="is-best"{% endif %}>
+                            {{ value }}
+                            {% if loop.index0 == row.best %}<span class="sr-only">{{ text.mb_cmp_best }}</span>{% endif %}
+                        </td>
+                    {% endfor %}
+                </tr>
+            {% endfor %}
+        </tbody>
+    {% endfor %}
+</table>
+{% if compare.is_partial %}<p class="member-comparison__partial">{{ text.mb_cmp_partial }}</p>{% endif %}
+{% endcomponent member_comparison %}
+{# In the window until `address` answers with `member_comparison`: asked once,
+   when the window it is in opens. #}
+{% component member_comparison_waiting(address: string, text) %}
+<div hx-get="{{ address }}"
+     hx-trigger="intersect once"
+     hx-swap="outerHTML">
+    <p class="member-comparison__waiting" role="status">
+        {{ <icon name="refresh-cw" size={14} /> }}{{ text.mb_cmp_loading }}
+    </p>
+</div>
+{% endcomponent member_comparison_waiting %}

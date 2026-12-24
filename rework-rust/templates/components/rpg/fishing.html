@@ -4,7 +4,7 @@
 <div class="stack">
     {% set actions -%}
         {% if may_manage %}
-            {{ <button label={text.eco_fish_new_btn} href={address ~ "?new=1"} variant="primary" size="sm" icon="plus" /> }}
+            <div hx-boost="true">{{ <button label={text.eco_fish_new_btn} href={address ~ "?new=1"} variant="primary" size="sm" icon="plus" /> }}</div>
         {% endif %}
     {%- endset %}
     {% <section_card title={text.eco_fish_title} description={text.eco_fish_desc} icon="fish" actions={actions}> %}
@@ -25,23 +25,23 @@
                                     <small>{{ fish.origin }}</small>
                                 </div>
                                 {% if may_manage %}
-                                    {{ <rpg_switch writes={fish.switches} name="enabled" is_on={fish.is_on} label={text.eco_fish_toggle_aria} /> }}
+                                    {{ <rpg_switch address={fish.switches} is_on={fish.is_on} label={text.eco_fish_toggle_aria} /> }}
                                 {% endif %}
                             </header>
                             <ul class="rpg-facts">
                                 {% for fact in fish.facts %}<li>{{ fact }}</li>{% endfor %}
                             </ul>
                             {% if may_manage %}
-                                <footer>
+                                <footer hx-boost="true">
                                     {{ <button label={fish.edit_label} href={fish.edit} variant="ghost" size="sm" icon="edit-3" /> }}
                                     {% if fish.delete %}
                                         <button class="btn btn-ghost btn-sm"
-                                                type="button"
-                                                data-writes="{{ fish.delete.writes }}"
+                                                type="submit"
+                                                form="rpg-action"
+                                                formaction="{{ fish.delete.address }}"
                                                 data-confirms-label="{{ fish.delete.confirm_label }}"
                                                 data-confirms-tone="{{ fish.delete.tone }}"
-                                                data-confirms="{{ fish.delete.question }}"
-                                                data-tells-why>
+                                                data-confirms="{{ fish.delete.question }}">
                                             {{ <icon name={fish.delete.icon} size={15} /> }}{{ fish.delete.label }}
                                         </button>
                                     {% endif %}
@@ -70,16 +70,16 @@
                 </header>
                 {{ <rpg_facts facts={reward.facts} empty={text.eco_fish_reward_none} /> }}
                 {% if may_manage %}
-                    <footer>
+                    <footer hx-boost="true">
                         {{ <button label={text.eco_btn_edit} href={reward.edit} variant="ghost" size="sm" icon="edit-3" /> }}
                         {% if reward.is_custom %}
                             <button class="btn btn-ghost btn-sm"
-                                    type="button"
-                                    data-writes="{{ reward.resets }}"
+                                    type="submit"
+                                    form="rpg-action"
+                                    formaction="{{ reward.resets }}"
                                     data-confirms-label="{{ text.eco_fish_reward_reset_btn }}"
                                     data-confirms-tone="warning"
-                                    data-confirms="{{ text.eco_fish_reward_reset_confirm }}&#10;{{ text.eco_fish_reward_reset_confirm_desc }}"
-                                    data-tells-why>
+                                    data-confirms="{{ text.eco_fish_reward_reset_confirm }}&#10;{{ text.eco_fish_reward_reset_confirm_desc }}">
                                 {{ <icon name="rotate-ccw" size={15} /> }}{{ text.eco_fish_reward_reset_btn }}
                             </button>
                         {% endif %}
@@ -91,15 +91,12 @@
     {% </section_card> %}
 </div>
 {% endcomponent rpg_fishing %}
-{% component rpg_fish_form(form, address: string, text) %}
-<form class="stack"
-      data-writes="{{ form.writes }}"
-      data-body="{{ form.kept }}"
-      data-goes-to="{{ address }}"
-      data-tells-why
-      data-guards
-      data-live-errors>
-    {% <section_card title={form.title} icon="fish"> %}
+{% component rpg_fish_form(form, address: string, text, @csrf_token: string) %}
+{% <modal id="edits-fish-form" title={form.title} close_label={text.common_close} size="md" closes_to={address}> %}
+<div data-feedback="fish-form" hidden></div>
+{% <sent_form name="fish_details" address={form.saves} id="fish-form" checks={true}> %}
+    <input type="hidden" name="kept" value="{{ form.kept }}">
+    {% <section_card> %}
     <div class="stack">
         <div class="rpg-named">
             <div class="field">
@@ -132,23 +129,21 @@
             /> }}{% </settings_row> %}
         </div>
         {% </section_card> %}
-        {{ <rpg_form_end address={address} text={text} /> }}
-    </form>
+        {{ <rpg_form_end text={text} /> }}
+    {% </sent_form> %}
+{% </modal> %}
 {% endcomponent rpg_fish_form %}
-{% component rpg_fish_reward_form(form, address: string, text) %}
-<form class="stack"
-      data-writes="{{ form.writes }}"
-      data-nulls="itemName titleId roleId"
-      data-goes-to="{{ address }}"
-      data-tells-why
-      data-guards
-      data-live-errors>
-    {% <section_card title={form.title} description={text.eco_fish_reward_modal_hint} icon="trophy"> %}
+{% component rpg_fish_reward_form(form, address: string, text, @csrf_token: string) %}
+{% <modal id="edits-book-reward-form" title={form.title} close_label={text.common_close} size="md" description={text.eco_fish_reward_modal_hint} closes_to={address}> %}
+<div data-feedback="book-reward-form" hidden></div>
+{% <sent_form name="book_reward_details" address={form.saves} id="book-reward-form" checks={true}> %}
+    {% <section_card> %}
     <div class="field-pair">
         {{ <rpg_figures figures={form.points} prefix="reward" /> }}
         {{ <rpg_prizes prizes={form.prizes} offered={form.offered} prefix="reward" text={text} /> }}
     </div>
     {% </section_card> %}
-    {{ <rpg_form_end address={address} text={text} /> }}
-</form>
+    {{ <rpg_form_end text={text} /> }}
+{% </sent_form> %}
+{% </modal> %}
 {% endcomponent rpg_fish_reward_form %}

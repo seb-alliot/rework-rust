@@ -16,11 +16,14 @@ model! {
         captcha_verified_role_id: text [nullable],
         // Délai avant expiration (kick)
         captcha_timeout_minutes: int [default: 10],
+        // Days the unverified role is reminded (0 = Sunday), at 18:00 guild time.
+        captcha_reminder_days: array(i32) [nullable, default: []],
+        captcha_reminder_last_date: text [nullable],
         captcha_max_attempts: int [default: 3],
         // KICK | BAN
         captcha_fail_action: text [default: "KICK"],
         captcha_log_channel_id: text [nullable],
-        // IMAGE | VOICE
+        // IMAGE | KEYPAD | VOICE
         captcha_mode: text [default: "IMAGE"],
         // Salon vocal où le bot énonce le code
         captcha_voice_channel_id: text [nullable],
@@ -100,6 +103,22 @@ model! {
         reports_cooldown_sec: int [default: 60],
         // Masquer l'auteur du report dans l'embed staff
         reports_anonymous: bool [default: false],
+        // OFF (one incident per report) | TARGET (any open incident of the member) |
+        // WINDOW (only if its last report is recent enough)
+        reports_grouping: text [default: "TARGET"],
+        reports_grouping_window_h: int [default: 24],
+        // One thread per incident under the staff message.
+        reports_threads: bool [default: true],
+        // DM to the reporter once handled: OFF | HANDLED | VERDICT | DETAILED
+        reports_notify_reporter: text [default: "VERDICT"],
+        // Trusted role: 24 hour preventive timeout and urgent reports.
+        reports_trusted_role_id: text [nullable],
+        // Role mentioned again on an urgent report.
+        reports_mod_role_id: text [nullable],
+        // Bad reporters: OFF | FLAG | BLOCK | WARN | TIMEOUT
+        reports_abuse_action: text [default: "OFF"],
+        reports_abuse_threshold: int [default: 3],
+        reports_abuse_window_days: int [default: 30],
 
         // ── Tag Role (rôle auto pour les membres arborant le tag du serveur) ───────
         tag_role_enabled: bool [default: false],
@@ -149,6 +168,9 @@ model! {
         invite_alert_channel_id: text [nullable],
         // Rôles exemptés de toutes les règles d'invitation (le staff configuré l'est d'office)
         invite_bypass_role_ids: array(text) [nullable, default: []],
+        // Automatic cap (999, 990 or 950): beyond it, the oldest and least used
+        // invites are deleted. Null = off.
+        invite_auto_limit: int [nullable],
 
         // ── Rôles rendus au retour d'un membre ─────────────────────────────────────
         role_persist_enabled: bool [default: false],
@@ -197,6 +219,15 @@ model! {
         // tag bloqué), Kotbo synchronise avec sa quarantaine Jail et la lève dès que
         // le membre corrige son profil.
         discord_quarantine_sync_enabled: bool [default: false],
+        // Padlock before the nickname of a jailed member, removed on release.
+        jail_nickname_lock: bool [default: false],
+
+        // Cleanup after a sanction: BAN | TEMP_BAN | SOFTBAN | KICK | JAIL | TIMEOUT
+        sanction_cleanup_types: array(text) [nullable, default: []],
+        // Messages of the member over the last 24 hours.
+        sanction_cleanup_messages: bool [default: true],
+        // Invites created by the member.
+        sanction_cleanup_invites: bool [default: true],
 
         // ── Kotbo Vision (filtre d'images d'arnaque) ───────────────────────────────────
         // Indépendant du filtre de liens : actif par défaut, comme le catalogue

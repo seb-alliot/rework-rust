@@ -10,13 +10,14 @@ mod items;
 mod side;
 mod texts;
 mod views;
+mod writes;
 
 use std::collections::HashSet;
 
 use chrono::{Datelike, Months, NaiveDate, SecondsFormat, TimeDelta};
-use runique::prelude::serde_json::json;
 use runique::{
-    axum::extract::rejection::{PathRejection, QueryRejection},
+    axum::{extract::rejection::QueryRejection, http::Uri},
+    http::request::Request as Page,
     prelude::*,
 };
 
@@ -27,32 +28,45 @@ use crate::guild::staff;
 use crate::guild::staff::call_rights;
 use crate::pages::dashboard::shared::route_answers::{query_in, read_answer};
 use crate::pages::dashboard::{
-    layout::page_frame::{self, Overview},
+    layout::page_frame::{self, Overview, Shell},
     shared::{
         form_choices::{self, Choice},
+        htmx_forms::is_from_htmx,
         list_pins::PinLists,
         measures::PageTab,
-        member_visit::Visit,
+        member_visit::{Visit, render_page},
         menu_items::MenuItem,
         page_links::link_to,
         translated_texts::{Texts, text, text_with, texts},
     },
 };
-use address::{Address, Asked, Tab, View};
+use address::{Address, Asked, View};
 use answer::{
     Absence, AbsenceConfig, Calendar, CalendarLink, Calls, Extras, Grades, Person, Staff,
     Superiors, Task, Tasks,
 };
 use clock::{Clock, long_day, month_and_year, short_day};
-use details::Details;
+use details::{DEEDS, Details};
 use forms::{CallsForm, Choices, Edited, New};
 use items::{Item, Layer, coverage_threshold};
 use side::{Invite, Side, Today};
 use views::{List, Month, Scene, StripDay, Team, Week, days_shown, person_color};
 
+pub use writes::{
+    add_absence, add_call, add_meeting, add_pin, add_reminder, add_reminder_about,
+    add_server_event, add_task, answer_meeting, change_approval, change_call_rights,
+    change_meeting, excuse_from_meeting, move_call, move_meeting, move_task, remove_absence,
+    remove_call, remove_meeting, remove_pin, remove_reminder, remove_task, set_absence_status,
+    set_meeting_status, set_task_status, undate_task,
+};
+
 const TEMPLATE: &str = "pages/dashboard/staff/planning.html";
+/// What the buttons and the forms change, for htmx.
+const CONTENT: &str = "pages/dashboard/staff/_planning_content.html";
 /// What a bubble shows.
 const PART: &str = "pages/dashboard/staff/planning_part.html";
+/// What the templates call the page.
+const NAME: &str = "planning";
 const PATH: &str = "/planning";
 const MODULE: &str = "absences";
 const MEETINGS: &str = "meetings";
@@ -67,13 +81,16 @@ const HIDDEN_AT_FIRST: &str = "voice";
 const REQUESTS_FROM: TimeDelta = TimeDelta::days(30);
 const REQUESTS_TO: TimeDelta = TimeDelta::days(180);
 
-/// What `pages/dashboard/staff/planning.html` shows.
+/// What `pages/dashboard/staff/_planning_content.html` shows.
 #[derive(Serialize)]
 struct PlanningPage {
     is_off: bool,
     modules: String,
     /// The page once what is over it closes.
     here: String,
+    /// The address the writes are under.
+    writes: String,
+    /// The server's API: the forms and the files read there.
     api: String,
     zone: String,
     /// `None` when the bot doesn't answer.
@@ -178,7 +195,6 @@ struct Share {
     is_empty: bool,
     /// Where another calendar reads the member's; only for the staff.
     link: Option<String>,
-    renews: String,
     recap: String,
     /// Where the absences and the notes are read.
     exports: String,
@@ -238,48 +254,82 @@ async fn calendar_at(visit: &Visit, path: &str) -> Option<Calendar> {
 
 pub async fn planning(
     Extension(engine): Extension<AEngine>,
-    tab: Result<Path<Tab>, PathRejection>,
     asked: Result<Query<Asked>, QueryRejection>,
     visit: Visit,
+    request: Page,
 ) -> Result<Response, Failure> {
     let Query(mut asked) = asked.unwrap_or_default();
-    asked.tab = tab.ok().and_then(|Path(Tab { tab })| tab);
+    asked.tab = request.get_path("tab").map(str::to_owned);
+    let Some((shell, page)) = load(&engine, &visit, &asked).await? else {
+        return Ok(StatusCode::NOT_FOUND.into_response());
+    };
+    Ok(if asked.part.is_some() {
+        render_page(request, PART, None, NAME, &page)
+    } else if is_from_htmx(&request.headers) {
+        render_page(request, CONTENT, None, NAME, &page)
+    } else {
+        render_page(request, TEMPLATE, Some(&shell), NAME, &page)
+    })
+}
+
+/// What the address the browser is at asks for: a write is answered with it.
+fn asked_from(headers: &HeaderMap) -> Asked {
+    let address = headers
+        .get("hx-current-url")
+        .and_then(|address| address.to_str().ok())
+        .and_then(|address| address.parse::<Uri>().ok());
+    let Some(address) = address else {
+        return Asked::default();
+    };
+    let mut asked = Query::<Asked>::try_from_uri(&address)
+        .map(|Query(asked)| asked)
+        .unwrap_or_default();
+    let tab = address.path().split_once(PATH).map(|(_, tab)| tab);
+    asked.tab = tab.and_then(|tab| tab.strip_prefix('/')).map(str::to_owned);
+    asked
+}
+
+/// `None` for a server the database doesn't know.
+async fn load(
+    engine: &AEngine,
+    visit: &Visit,
+    asked: &Asked,
+) -> Result<Option<(Shell, PlanningPage)>, Failure> {
     let (shell, staff, grades, zone) = tokio::join!(
-        page_frame::load(&engine, &visit.member, PATH),
+        page_frame::load(engine, &visit.member, PATH),
         read_answer::<Staff>(staff::members::read(visit.engine(), visit.member.clone())),
         read_answer::<Grades>(staff::roles::read(visit.engine(), visit.member.clone())),
-        visit.timezone(&engine),
+        visit.timezone(engine),
     );
     let Some((shell, state)) = shell? else {
-        return Ok(StatusCode::NOT_FOUND.into_response());
+        return Ok(None);
     };
     let clock = Clock {
         zone: zone?,
         now: Utc::now(),
     };
-    let address = Address::of(link_to(visit.guild_id(), PATH), &asked, clock.today());
+    let address = Address::of(link_to(visit.guild_id(), PATH), asked, clock.today());
     let is_off = state.is_off(MODULE);
     let content = if is_off {
         None
     } else {
         let (staff, grades) = (staff.unwrap_or_default(), grades.unwrap_or_default());
-        content(&visit, &state, &asked, &address, clock, &staff, &grades).await
+        content(visit, &state, asked, &address, clock, &staff, &grades).await
     };
     let page = PlanningPage {
         is_off,
         modules: link_to(visit.guild_id(), "/modules"),
         here: address.here(),
-        api: api_of(&visit),
+        writes: address.to(""),
+        api: api_of(visit),
         zone: clock.zone.name().to_owned(),
         content,
         text: texts(texts::TEXTS),
     };
-    if asked.part.is_some() {
-        return Ok(visit.show_part(PART, "planning", &page).await);
-    }
-    Ok(visit.show(TEMPLATE, &shell, "planning", &page).await)
+    Ok(Some((shell, page)))
 }
 
+/// Where the script and the forms read, without writing.
 fn api_of(visit: &Visit) -> String {
     format!("/api/dashboard/guilds/{}", visit.guild_id())
 }
@@ -431,12 +481,11 @@ async fn content(
             .into_iter()
             .map(|(id, member)| (id, member.display_name))
             .collect();
-        let api = api_of(visit);
         Some(CallsForm::of(
             rights,
             roles.unwrap_or_default(),
             &names,
-            &api,
+            address,
         ))
     };
     let (channels, calls_form) = tokio::join!(channels, calls_form);
@@ -575,7 +624,6 @@ impl<'a> Planning<'a> {
         let scene = Scene {
             clock: self.clock,
             address: self.address,
-            api: self.api,
             items,
             requests: &requests,
             shows_requests: !hidden.contains(REQUESTS),
@@ -593,7 +641,6 @@ impl<'a> Planning<'a> {
         let invite = Invite::among(
             self.around.meetings.iter(),
             my_id,
-            self.api,
             self.address,
             &self.clock,
         );
@@ -611,7 +658,6 @@ impl<'a> Planning<'a> {
             month: (view == View::Month).then(|| scene.month()),
             side: Side::of(
                 self.address,
-                self.api,
                 self.tasks,
                 requests
                     .iter()
@@ -627,7 +673,6 @@ impl<'a> Planning<'a> {
                 preview: scene.week(),
                 is_empty: scene.items.is_empty(),
                 link: self.link.clone(),
-                renews: format!("POST {}/absences/ical-link/regenerate", self.api),
                 recap: today.recap(),
                 exports: format!("{}/absences/export", self.api),
             }),
@@ -640,7 +685,6 @@ impl<'a> Planning<'a> {
             new: New::asked(
                 self.asked,
                 self.address,
-                self.api,
                 &self.clock,
                 &self.rights,
                 Choices {
@@ -676,7 +720,6 @@ impl<'a> Planning<'a> {
         Today {
             clock,
             address: self.address,
-            api: self.api,
             agenda,
             absents: around
                 .absences
@@ -702,7 +745,6 @@ impl<'a> Planning<'a> {
     }
 
     fn read(&self, layer: Layer, id: &str, channels: &[Choice]) -> Option<Details> {
-        let editing = |id: &str| self.address.with(&[("edit", id)]);
         let reader = details::Reader {
             clock: self.clock,
             rights: &self.rights,
@@ -712,8 +754,7 @@ impl<'a> Planning<'a> {
             sees_members: self.rights.settings || self.state.may_view("members"),
             lists: self.lists.as_ref(),
             guild_id: self.guild_id,
-            api: self.api,
-            editing: &editing,
+            address: self.address,
         };
         // A task with no day isn't on the planning.
         let mut tasks = self
@@ -745,7 +786,6 @@ impl<'a> Planning<'a> {
             meeting,
             self.address,
             self.guild_id,
-            self.api,
             &self.clock,
         ))
     }
@@ -846,15 +886,15 @@ impl<'a> Planning<'a> {
                     address.with(&[("calls", "1")]),
                 )
             });
-            let label = if self.requires_approval {
-                "planning_absence_approval_off"
+            let (label, approval) = if self.requires_approval {
+                ("planning_absence_approval_off", "/absences/approval/off")
             } else {
-                "planning_absence_approval_on"
+                ("planning_absence_approval_on", "/absences/approval/on")
             };
             menu.push(MenuItem {
                 description: text("planning_absence_approval_desc"),
-                writes: format!("PUT {}/absences/approval", self.api),
-                body: json!({ "requireApproval": !self.requires_approval }).to_string(),
+                sends: address.to(approval),
+                form: DEEDS,
                 ..link(label, "check-circle", String::new())
             });
         }

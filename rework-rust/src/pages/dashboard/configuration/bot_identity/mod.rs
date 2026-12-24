@@ -3,38 +3,46 @@
 //! step by step, down to the switch; and the dashboard on the server's domain.
 mod texts;
 
-use runique::prelude::*;
+use runique::{
+    axum::{extract::rejection::QueryRejection, http::Method},
+    http::request::Request as Page,
+    prelude::{
+        serde_json::{Value, json},
+        *,
+    },
+    serde::de::DeserializeOwned,
+    success,
+};
 
+use crate::bot::relay::Refusal;
 use crate::common::response::Failure;
+use crate::formulaires::custom_bot::{ACTIVITIES, BIO_MAX, BotProfile, BotToken, STATUSES};
 use crate::pages::dashboard::{
     layout::page_frame,
     shared::{
-        member_visit::Visit,
+        htmx_forms::{
+            check_action, is_from_htmx, leaving_for, refused, saying, saying_failed, why_refused,
+        },
+        member_visit::{Visit, render_page},
         page_links::link_to,
+        refusal_texts,
         translated_texts::{Texts, text, text_with, texts},
     },
 };
 
 const TEMPLATE: &str = "pages/dashboard/configuration/bot_identity.html";
+/// All of it, for htmx. What changes neither the profile nor its form takes only
+/// some parts of it, so that the edits stay.
+const PART: &str = "pages/dashboard/configuration/_bot_identity_content.html";
+const WHOLE: &str = "#custom-bot";
+/// The part of the server's own bot, as htmx names it.
+const OWN_BOT: &str = "cb-own-bot";
 const PATH: &str = "/custom-bot";
-const BIO_MAX: usize = 190;
 const PORTAL: &str = "https://discord.com/developers/applications";
 
-const STATUSES: [(&str, &str, &str); 4] = [
-    ("ONLINE", "cbx_status_online", "online"),
-    ("IDLE", "cbx_status_idle", "idle"),
-    ("DND", "cbx_status_dnd", "dnd"),
-    ("INVISIBLE", "cbx_status_invisible", "invisible"),
-];
-
-const ACTIVITIES: [(&str, &str); 6] = [
-    ("NONE", "cbx_activity_none"),
-    ("PLAYING", "cbx_activity_playing"),
-    ("STREAMING", "cbx_activity_streaming"),
-    ("LISTENING", "cbx_activity_listening"),
-    ("WATCHING", "cbx_activity_watching"),
-    ("COMPETING", "cbx_activity_competing"),
-];
+/// The bot takes a few seconds to connect, and writes its error only then: how
+/// long to wait before each time it is read again.
+const WAITS: [u8; 3] = [3, 5, 8];
 
 // ── What the bot answers ────────────────────────────────────────────────────
 
@@ -46,6 +54,39 @@ struct Answer {
     config: Option<Config>,
     is_running: bool,
     own_bot: Option<OwnBot>,
+}
+
+/// What Discord says of a token.
+#[derive(Deserialize)]
+struct Tried {
+    valid: bool,
+    error: Option<String>,
+    bot: Option<FoundBot>,
+}
+
+#[derive(Deserialize)]
+struct FoundBot {
+    id: String,
+    username: String,
+}
+
+/// What the bot answers to a change.
+#[derive(Deserialize, Default)]
+#[serde(rename_all = "camelCase", default)]
+struct Changed {
+    /// The parts of the profile Discord refused.
+    profile_errors: Vec<String>,
+    dashboard_url: Option<String>,
+    verified: bool,
+    checks: Option<Checks>,
+    config: Option<Config>,
+}
+
+/// Which records of the domain are there.
+#[derive(Deserialize)]
+struct Checks {
+    txt: bool,
+    pointing: bool,
 }
 
 #[derive(Deserialize, Default)]
@@ -102,11 +143,38 @@ struct OwnBot {
 
 // ── What the page shows ─────────────────────────────────────────────────────
 
+#[derive(Default, Deserialize)]
+pub struct Asked {
+    /// How many times the bot being started was read again.
+    waiting: Option<usize>,
+    /// What the page shows of the bot: nothing is drawn while it is the same.
+    seen: Option<String>,
+    /// Whether the bot was invited.
+    invited: Option<String>,
+}
+
+/// What a change adds to the page.
+#[derive(Default)]
+struct Just {
+    /// The next time to read a bot that starts, in `WAITS`.
+    waiting: Option<usize>,
+    checks: Option<Checks>,
+    /// The profile once sent, emptied: its images aren't there any more.
+    profile_form: Option<BotProfile>,
+}
+
 /// What `pages/dashboard/configuration/bot_identity.html` shows.
 #[derive(Serialize)]
 struct IdentityPage {
-    api: String,
-    guild_id: String,
+    address: String,
+    /// `Asked::seen`.
+    seen: String,
+    next_read: Option<NextRead>,
+    /// Which records of the domain are there, once checked.
+    is_pointing: Option<bool>,
+    has_record: Option<bool>,
+    token_form: BotToken,
+    profile_form: BotProfile,
     billing: String,
     /// The bot didn't answer, or refused.
     is_missing: bool,
@@ -129,7 +197,7 @@ struct IdentityPage {
     /// The names of the link fields of the images.
     avatar_link: String,
     banner_link: String,
-    bio_max: usize,
+    bio_max: u32,
     /// `{count}` left to the script.
     bio_count: String,
     steps: Vec<Step>,
@@ -147,10 +215,14 @@ struct IdentityPage {
     active_title: String,
     open_dashboard: String,
     secret_placeholder: String,
-    /// The texts the script says, its `{…}` filled there.
-    token_valid: String,
-    profile_partial: String,
+    unsaved: String,
     text: Texts,
+}
+
+#[derive(Serialize)]
+struct NextRead {
+    address: String,
+    seconds: u8,
 }
 
 /// What the form holds when the page opens.
@@ -215,19 +287,304 @@ fn question(title: &str, description: &str, impacts: &[String]) -> String {
 
 pub async fn custom_bot(
     Extension(engine): Extension<AEngine>,
+    asked: Result<Query<Asked>, QueryRejection>,
     visit: Visit,
+    request: Page,
 ) -> Result<Response, Failure> {
-    let Some((shell, _state)) = page_frame::load(&engine, &visit.member, PATH).await? else {
+    let Query(asked) = asked.unwrap_or_default();
+    let answer = visit.ask_bot::<Answer>(PATH).await;
+    let mut just = Just::default();
+    if is_from_htmx(&request.headers) {
+        let same = || StatusCode::NO_CONTENT.into_response();
+        let own = answer.as_ref().and_then(|answer| answer.own_bot.as_ref());
+        let config = answer.as_ref().and_then(|answer| answer.config.as_ref());
+        if asked.invited.is_some() {
+            match own {
+                None => {
+                    let why = text("common_read_failed");
+                    return Err(Failure::refused(StatusCode::BAD_GATEWAY, &why));
+                }
+                Some(own) if !own.bot_in_guild => {
+                    return Ok(saying_failed(same(), &text("cbd_invite_not_yet")));
+                }
+                Some(_) => {}
+            }
+        }
+        if let Some(seen) = &asked.seen {
+            let is_same = own
+                .zip(config)
+                .is_none_or(|(own, config)| *seen == seen_of(own, config));
+            if is_same {
+                return Ok(same());
+            }
+        }
+        if let Some(read) = asked.waiting {
+            let is_known =
+                config.is_some_and(|config| config.is_running || config.last_error.is_some());
+            just.waiting = (!is_known).then_some(read.saturating_add(1));
+        }
+    }
+    show(&engine, &visit, request, answer, just).await
+}
+
+/// `POST /custom-bot/{change}`: the bot starts, stops and moves the other one.
+pub async fn change_bot(
+    Extension(engine): Extension<AEngine>,
+    visit: Visit,
+    request: Page,
+) -> Result<Response, Failure> {
+    check_action(&request).await?;
+    let change = request.get_path("change").unwrap_or_default().to_string();
+    let (method, path, body) = match change.as_str() {
+        "start" | "stop" | "switch" | "revert" => {
+            (Method::POST, format!("{PATH}/{change}"), json!({}))
+        }
+        "verify-domain" => (Method::POST, format!("{PATH}/domain/verify"), json!({})),
+        "own-bot-on" => (Method::PATCH, PATH.to_string(), json!({ "enabled": true })),
+        "own-bot-off" => (Method::PATCH, PATH.to_string(), json!({ "enabled": false })),
+        "domain-only-on" | "domain-only-off" => {
+            let is_only = change == "domain-only-on";
+            let body = json!({ "customDomainOnly": is_only });
+            (Method::PATCH, PATH.to_string(), body)
+        }
+        _ => return Ok(StatusCode::NOT_FOUND.into_response()),
+    };
+    let changed: Changed = match send(&visit, method, &path, &body).await {
+        Ok(changed) => changed,
+        Err(refusal) => return Ok(refused_by_bot(&visit, &request, refusal).await),
+    };
+    let mut just = Just::default();
+    let mut said = None;
+    let mut failed = None;
+    match change.as_str() {
+        "start" => {
+            just.waiting = Some(0);
+            said = Some(text("cb_bot_starting"));
+        }
+        "stop" => said = Some(text("cb_bot_stopped")),
+        "revert" => said = Some(text("cbd_reverted")),
+        "switch" => {
+            // The server is now served by its own bot: this dashboard no longer
+            // sees it.
+            success!(request.notices => text("cbd_switched"));
+            let address = changed.dashboard_url.map_or_else(
+                || link_to(visit.guild_id(), PATH),
+                |dashboard| format!("{dashboard}/?guild={}", visit.guild_id()),
+            );
+            return Ok(leaving_for(&request, &address));
+        }
+        "verify-domain" if changed.verified => said = Some(text("cbd_domain_verified")),
+        "verify-domain" => failed = Some(text("cbd_domain_not_ready")),
+        "domain-only-on" | "domain-only-off" => said = Some(text("cb_config_saved")),
+        _ => failed = partial(&changed),
+    }
+    just.checks = changed.checks;
+    done(&engine, &visit, request, just, said, failed).await
+}
+
+/// `POST /custom-bot/token`: tried on Discord, then kept; the application's id is
+/// that of its bot.
+pub async fn connect_bot(
+    Extension(engine): Extension<AEngine>,
+    visit: Visit,
+    request: Page,
+) -> Result<Response, Failure> {
+    let back = link_to(visit.guild_id(), PATH);
+    let sent = request.form::<BotToken>(BotToken::NAME);
+    let form = match ValidationForm::try_form(sent, &request).await {
+        Ok(form) => form.into_form(),
+        Err(form) => return Ok(refused(&request, why_refused(form.forms()), &back).await),
+    };
+    let token = form.token();
+    let validate = format!("{PATH}/validate");
+    let tried: Tried = match send(
+        &visit,
+        Method::POST,
+        &validate,
+        &json!({ "botToken": token }),
+    )
+    .await
+    {
+        Ok(tried) => tried,
+        Err(refusal) => return Ok(refused_by_bot(&visit, &request, refusal).await),
+    };
+    let Some(found) = tried.bot.filter(|_| tried.valid) else {
+        let why = tried.error.unwrap_or_else(|| text("cb_token_invalid"));
+        let failure = Failure::refused(StatusCode::BAD_REQUEST, &why);
+        return Ok(refused(&request, failure, &back).await);
+    };
+    let known = visit.ask_bot::<Answer>(PATH).await;
+    let has_client = known
+        .and_then(|answer| answer.config)
+        .and_then(|config| config.bot_client_id)
+        .is_some_and(|id| !id.is_empty());
+    let mut body = json!({ "botToken": token });
+    if !has_client {
+        body["botClientId"] = found.id.as_str().into();
+    }
+    let changed: Changed = match send(&visit, Method::PATCH, PATH, &body).await {
+        Ok(changed) => changed,
+        Err(refusal) => return Ok(refused_by_bot(&visit, &request, refusal).await),
+    };
+    let mut just = Just::default();
+    let mut failed = None;
+    if changed.config.is_some_and(|config| config.is_running) {
+        let start = format!("{PATH}/start");
+        match send::<Value>(&visit, Method::POST, &start, &json!({})).await {
+            Ok(_) => just.waiting = Some(0),
+            Err(refusal) => failed = Some(refusal_texts::why(refusal)),
+        }
+    }
+    let said = text_with(
+        "cb_token_valid",
+        &[("name", &found.username), ("id", &found.id)],
+    );
+    done(&engine, &visit, request, just, Some(said), failed).await
+}
+
+/// `POST /custom-bot/profile`: what the bot is called, looks like and does, and
+/// the domain of its dashboard. What Discord refuses of it is said.
+pub async fn save_profile(
+    Extension(engine): Extension<AEngine>,
+    visit: Visit,
+    request: Page,
+) -> Result<Response, Failure> {
+    let sent = request.form::<BotProfile>(BotProfile::NAME);
+    let mut form = match ValidationForm::try_form(sent, &request).await {
+        Ok(form) => form.into_form(),
+        Err(form) => {
+            let back = link_to(visit.guild_id(), PATH);
+            return Ok(refused(&request, why_refused(form.forms()), &back).await);
+        }
+    };
+    let body = form.body(request.prisme.checked_data().unwrap_or(&StrMap::new()));
+    let changed: Changed = match send(&visit, Method::PATCH, PATH, &body).await {
+        Ok(changed) => changed,
+        Err(refusal) => return Ok(refused_by_bot(&visit, &request, refusal).await),
+    };
+    form.forms_mut().clear_values();
+    let just = Just {
+        profile_form: Some(form),
+        ..Just::default()
+    };
+    let said = Some(text("cb_config_saved"));
+    done(&engine, &visit, request, just, said, partial(&changed)).await
+}
+
+async fn send<T: DeserializeOwned>(
+    visit: &Visit,
+    method: Method,
+    path: &str,
+    body: &Value,
+) -> Result<T, Refusal> {
+    let answer = visit.send_to_bot(method, path, body).await?;
+    Ok(serde_json::from_value(answer).map_err(|_| StatusCode::BAD_GATEWAY)?)
+}
+
+async fn refused_by_bot(visit: &Visit, request: &Page, refusal: Refusal) -> Response {
+    let failure = Failure::refused(refusal.status, &refusal_texts::why(refusal));
+    refused(request, failure, &link_to(visit.guild_id(), PATH)).await
+}
+
+/// What Discord refused of the profile, if anything.
+fn partial(changed: &Changed) -> Option<String> {
+    let details = changed.profile_errors.join(" · ");
+    (!details.is_empty()).then(|| text_with("cbd_profile_partial", &[("details", &details)]))
+}
+
+/// What `Asked::seen` compares.
+fn seen_of(own: &OwnBot, config: &Config) -> String {
+    format!("{}-{}", own.bot_in_guild, config.is_running)
+}
+
+/// The page as it is after a change, with what there is to say; what failed goes
+/// first.
+async fn done(
+    engine: &AEngine,
+    visit: &Visit,
+    request: Page,
+    just: Just,
+    said: Option<String>,
+    failed: Option<String>,
+) -> Result<Response, Failure> {
+    if !is_from_htmx(&request.headers) {
+        if let Some(said) = failed.or(said) {
+            success!(request.notices => said);
+        }
+        return Ok(Redirect::to(&link_to(visit.guild_id(), PATH)).into_response());
+    }
+    let answer = visit.ask_bot::<Answer>(PATH).await;
+    let part = show(engine, visit, request, answer, just).await?;
+    Ok(match (failed, said) {
+        (Some(failed), _) => saying_failed(part, &failed),
+        (None, Some(said)) => saying(part, &said),
+        (None, None) => part,
+    })
+}
+
+/// The page, or its part for htmx.
+async fn show(
+    engine: &AEngine,
+    visit: &Visit,
+    request: Page,
+    answer: Option<Answer>,
+    mut just: Just,
+) -> Result<Response, Failure> {
+    let token_form = request.form::<BotToken>(BotToken::NAME);
+    let profile_form = just
+        .profile_form
+        .take()
+        .unwrap_or_else(|| request.form::<BotProfile>(BotProfile::NAME));
+    let page = page_of(visit.guild_id(), answer, just, token_form, profile_form);
+    if is_from_htmx(&request.headers) {
+        let asks_own_bot = request
+            .headers
+            .get("hx-target")
+            .is_some_and(|target| target.as_bytes() == OWN_BOT.as_bytes());
+        // That part isn't in the page any more: all of it is replaced.
+        let is_gone = asks_own_bot && (page.is_missing || !page.allowed);
+        let mut part = render_page(request, PART, None, "identity", &page);
+        if is_gone {
+            for name in ["hx-retarget", "hx-reselect"] {
+                let whole = HeaderValue::from_static(WHOLE);
+                part.headers_mut().insert(name, whole);
+            }
+        }
+        return Ok(part);
+    }
+    let Some((shell, _)) = page_frame::load(engine, &visit.member, PATH).await? else {
         return Ok(StatusCode::NOT_FOUND.into_response());
     };
-    let id = visit.guild_id();
-    let answer = visit.ask_bot::<Answer>(PATH).await;
+    Ok(render_page(
+        request,
+        TEMPLATE,
+        Some(&shell),
+        "identity",
+        &page,
+    ))
+}
+
+fn page_of(
+    id: &str,
+    answer: Option<Answer>,
+    just: Just,
+    token_form: BotToken,
+    profile_form: BotProfile,
+) -> IdentityPage {
     let is_missing = answer.is_none();
     let answer = answer.unwrap_or_default();
     let allowed = answer.allowed != Some(false);
     let config = answer.config.unwrap_or_default();
     let own = answer.own_bot.unwrap_or_default();
+    let address = link_to(id, PATH);
+    let next_read = just.waiting.and_then(|read| {
+        Some(NextRead {
+            address: format!("{address}?waiting={read}"),
+            seconds: *WAITS.get(read)?,
+        })
+    });
 
+    let seen = seen_of(&own, &config);
     let own_on = config.enabled;
     let has_token = config.bot_token.is_some();
     let is_running = config.is_running;
@@ -293,9 +650,14 @@ pub async fn custom_bot(
         .collect();
 
     let client_id = config.bot_client_id.clone().unwrap_or_default();
-    let page = IdentityPage {
-        api: format!("/api/dashboard/guilds/{id}"),
-        guild_id: id.to_string(),
+    IdentityPage {
+        address,
+        seen,
+        next_read,
+        is_pointing: just.checks.as_ref().map(|checks| checks.pointing),
+        has_record: just.checks.as_ref().map(|checks| checks.txt),
+        token_form,
+        profile_form,
         billing: link_to(id, "/billing"),
         is_missing,
         allowed,
@@ -386,9 +748,7 @@ pub async fn custom_bot(
             None => text("cbx_secret_ph"),
         },
         saved_host,
-        token_valid: text_with("cb_token_valid", &[("name", "{name}"), ("id", "{id}")]),
-        profile_partial: text_with("cbd_profile_partial", &[("details", "{details}")]),
+        unsaved: text_with("banner_unsaved_desc", &[("page", &text("cbx_title"))]),
         text: texts(texts::TEXTS),
-    };
-    Ok(visit.show(TEMPLATE, &shell, "identity", &page).await)
+    }
 }

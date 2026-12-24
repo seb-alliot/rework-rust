@@ -16,7 +16,7 @@ use crate::pages::dashboard::shared::{
 };
 
 /// Days offered in one click for the next look at a case.
-const REVIEW_IN_DAYS: [&str; 3] = ["3", "7", "30"];
+const REVIEW_IN_DAYS: [u64; 3] = [3, 7, 30];
 /// The author of a note corrects it for this long, as the bot allows it.
 const NOTE_CORRECTED_FOR: chrono::Duration = chrono::Duration::hours(48);
 /// The most a case holds, as the bot counts them.
@@ -65,17 +65,19 @@ struct FollowUp {
 
 #[derive(Serialize)]
 pub struct Shortcut {
-    days: &'static str,
+    /// That day in the server's timezone, as a date field takes it.
+    date: String,
     label: String,
 }
 
 /// The days offered in one click for the next look at a case.
-pub fn review_shortcuts() -> Vec<Shortcut> {
+pub fn review_shortcuts(zone: &Tz) -> Vec<Shortcut> {
+    let today = Utc::now().with_timezone(zone).date_naive();
     REVIEW_IN_DAYS
         .into_iter()
         .map(|days| Shortcut {
-            days,
-            label: text_with("wb_review_in_days", &[("days", days)]),
+            date: (today + chrono::Days::new(days)).to_string(),
+            label: text_with("wb_review_in_days", &[("days", &days.to_string())]),
         })
         .collect()
 }
@@ -257,7 +259,7 @@ impl Content {
                     .review_at
                     .map(|date| date.format("%Y-%m-%d").to_string())
                     .unwrap_or_default(),
-                shortcuts: review_shortcuts(),
+                shortcuts: review_shortcuts(held.zone),
             },
             referent: referent(case, held),
             thread: case.has_tracking_code.then(|| Thread {

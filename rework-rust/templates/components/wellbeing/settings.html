@@ -2,7 +2,8 @@
    goes through steps: who is of it, the direction, the alerts, the reports,
    then all of it at a glance. After that, how safe it is set and who may do
    what come first, then the settings folded by theme. `settings.js` counts the
-   score and the table again as the form is edited.
+   score and the table again as the form is edited. `here`: the address of the
+   page, whose form `wb-access-deeds` confirms who reads the cases.
    `set`: the `Settings` of `pages/dashboard/staff/wellbeing/settings.rs`. #}
 {% component wb_setting_section(id: string, title: string, icon: string, todo: string = "", is_todo: bool = false) %}
 <details class="wb-section" id="wb-section-{{ id }}">
@@ -20,20 +21,19 @@
 {% component wb_setting_switch(name: string, label: string, checked: bool, description: string = "") %}
 {% <settings_row label={label} description={description}> %}{{ <toggle name={name} label={label} checked={checked} /> }}{% </settings_row> %}
 {% endcomponent wb_setting_switch %}
-{% component wb_settings(set, api: string, text) %}
+{% component wb_settings(set, here: string, text, @csrf_token: string) %}
 <form class="wb-settings"
       id="wb-settings"
-      data-writes="PUT {{ api }}/config"
+      method="post"
+      action="{{ here }}/config"
+      hx-post="{{ here }}/config"
+      hx-sync="this:drop"
+      data-asks-bot
       data-guards
-      data-tells-why
-      data-lists="teamUserIds directorUserIds alertUserIds alertEvents"
-      data-nulls="backupUserId alertChannelId"
-      data-says="{{ text.toast_wb_config_saved }}"
-      data-later="{{ set.off_later }}"
-      data-goes-to="{{ set.back }}"
       {% if set.is_first_setup %}data-setup="0"{% endif %}
-      {% if set.enabled %}data-was-on{% endif %}
-      {% if set.is_review_due %}data-review-due{% endif %}>
+      {% if set.enabled %}data-was-on{% endif %}>
+    <input type="hidden" name="runique_form" value="cell_settings">
+    {% csrf %}
     <header class="wb-setup__head" data-in-setup>
         <h2>{{ text.wb_setup_title }}</h2>
         <p>{{ text.wb_setup_desc }}</p>
@@ -142,11 +142,10 @@
     {% <wb_setting_section id="review" title={text.wb_review_title} icon="shield-check" todo={text.wb_badge_todo} is_todo={set.is_review_due}> %}
     {% <settings_row label={set.reviewed} description={set.review_hint}> %}
     <button class="btn {% if set.is_review_due %}btn-primary{% else %}btn-secondary{% endif %}"
-            type="button"
-            data-writes="POST {{ api }}/access-review"
-            data-says="{{ text.toast_wb_review_confirmed }}"
-            data-tells-why
-            data-goes-to="{{ set.back }}">
+            type="submit"
+            form="wb-access-deeds"
+            formaction="{{ here }}/access-review"
+            {% if set.is_review_due %}data-review-due{% endif %}>
         {{ <icon name="check" size={15} /> }}{{ text.wb_review_confirm }}
     </button>
     {% </settings_row> %}
@@ -359,14 +358,10 @@
                 {{ <icon name="arrow-right" size={15} /> }}{{ text.wb_setup_next }}
             </button>
             <button class="btn btn-primary"
-                    type="button"
-                    data-setup-does="turn-on"
-                    data-writes="PUT {{ api }}/config"
-                    data-sends-form
-                    data-body='{"enabled": true}'
-                    data-says="{{ text.toast_wb_config_saved }}"
-                    data-tells-why
-                    data-goes-to="{{ set.back }}">
+                    type="submit"
+                    name="turnsOn"
+                    value="1"
+                    data-setup-does="turn-on">
                 {{ <icon name="check" size={15} /> }}{{ text.wb_setup_activate }}
             </button>
         </div>

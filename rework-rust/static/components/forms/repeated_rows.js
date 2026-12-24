@@ -2,7 +2,10 @@
 // `<template>` of a new one, and the buttons `[data-adds]` and `[data-removes]`.
 // With several kinds of rows, `data-adds="ROLE"` adds a `<template data-kind="ROLE">`.
 // A field `data-counts` of a new row holds how many rows there are.
-// `data-moves="up"` or `"down"`: swaps the row with its neighbour.
+// A `[data-adds]` with `hx-get` or `hx-post` asks the server for the row instead of a template.
+// With `data-full`, it stays turned off: the server takes no more of them for now.
+// `data-moves="up"` or `"down"`: swaps the row with its neighbour. The server does it
+// when the button sends a form.
 // `<select data-swaps>` in a row: its kind, changed in place. The fields of the
 // same name keep their value, those of the other kinds too if they come back.
 // In an added row, `NEW` in `id`, `for`, `name` and `aria-describedby` becomes a
@@ -50,7 +53,7 @@ function number(list) {
 function limit(list) {
   const count = rowsOf(list).length;
   const { most, least = 0 } = list.dataset;
-  for (const button of ownOf(list, '[data-adds]')) button.disabled = count >= Number(most);
+  for (const button of ownOf(list, '[data-adds]')) button.disabled = count >= Number(most) || button.dataset.full !== undefined;
   for (const button of ownOf(list, '[data-removes]')) button.disabled = count <= Number(least);
   number(list);
 }
@@ -58,7 +61,7 @@ function limit(list) {
 document.addEventListener('click', ({ target }) => {
   const button = target.closest('[data-adds], [data-removes], [data-moves]');
   const list = button?.closest('[data-rows]');
-  if (!list) return;
+  if (!list || button.matches('[data-adds]:is([hx-get], [hx-post]), [type="submit"]')) return;
   if (button.matches('[data-adds]')) {
     const kind = button.dataset.adds;
     const end = templateOf(list);
@@ -113,4 +116,9 @@ function prepare(within) {
 }
 prepare(document);
 // A part drawn again by `live_parts.js`.
-document.addEventListener('kotbo:replaced', ({ target }) => prepare(target));
+document.addEventListener('kotbo:replaced', ({ target }) => {
+  prepare(target);
+  // A row the server sent, put beside what holds `[data-adds]`.
+  const list = target.closest('[data-rows]');
+  if (list) limit(list);
+});

@@ -1,0 +1,46 @@
+{# `clans`: a `ClansPage` of `pages/dashboard/leveling/clans/mod.rs`. What the tabs
+   and the forms change: alone when htmx asks. #}
+<div id="clans"
+     data-page-part
+     hx-target="this"
+     hx-swap="outerHTML show:none">
+{% set text = clans.text %}
+{% set address = clans.address %}
+{% set may_manage = clans.may_manage %}
+{{ <page_header title={text.clan_page_title} description={text.clan_page_desc} /> }}
+{% if clans.is_off %}
+    {{ <module_off title={text.mp_module_off_title} action={text.nav_modules} modules={clans.modules} /> }}
+{% else %}
+    <div class="stack clans">
+        {% if clans.is_paused %}
+            {% <callout text={text.clan_paused_desc} level="warning" title={text.clan_paused_title}> %}
+            {% if may_manage %}
+                {% <action_form address={address ~ "/module/resume?tab=" ~ clans.tab} asks_bot={true}> %}
+                    <button class="btn btn-primary btn-sm" type="submit">
+                        {{ <icon name="power" size={15} /> }}{{ text.clan_paused_action }}
+                    </button>
+                {% </action_form> %}
+            {% endif %}
+            {% </callout> %}
+        {% endif %}
+        <div hx-boost="true">{{ <page_tabs label={text.clan_page_title} tabs={clans.tabs} /> }}</div>
+        {% if clans.list %}
+            {{ <clan_list list={clans.list} address={address} may_manage={may_manage} text={text} /> }}
+        {% elif clans.seasons %}
+            {{ <clan_seasons seasons={clans.seasons} address={address} may_manage={may_manage} text={text} /> }}
+        {% elif clans.points %}
+            {{ <clan_points points={clans.points} address={address} may_manage={may_manage} text={text} /> }}
+        {% elif clans.bets %}
+            {{ <clan_bets bets={clans.bets} address={address} may_manage={may_manage} text={text} /> }}
+        {% elif clans.admin %}
+            {{ <clan_danger_zone zone={clans.admin} address={address} may_manage={may_manage} text={text} /> }}
+        {% else %}
+            {% <section_card flush={true}> %}
+            {% <empty_state title={text.common_error} icon="alert-triangle"> %}
+            {{ <button label={text.common_retry} href="?" variant="primary" icon="refresh-cw" /> }}
+            {% </empty_state> %}
+            {% </section_card> %}
+        {% endif %}
+    </div>
+{% endif %}
+</div>

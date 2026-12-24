@@ -7,6 +7,7 @@ import { notices } from 'kotbo/notices';
 import { send } from 'kotbo/send';
 import { el, fill, icon, text } from './dom.js';
 import { graphEditor } from './graph_editor.js';
+import { goTo } from './kept_filters.js';
 import { read } from './read.js';
 import { memberSearch } from './replay_member_search.js';
 import { failedNodeId, testReplayStatus } from './replay_reading.js';
@@ -157,7 +158,7 @@ async function openRun({ id, workflowId }) {
       const address = new URL(here, location.href);
       address.searchParams.set('edit', workflowId);
       if (nodeId) address.searchParams.set('focus', nodeId);
-      location.assign(address);
+      goTo(address);
     };
     const mayFix = app.dataset.mayConfigure === 'true';
     const failed = failedNodeId(run.steps);
@@ -170,7 +171,7 @@ async function openRun({ id, workflowId }) {
     // A replay changes nothing: it stays open to who may not configure.
     headerActions()?.replaceChildren(
       ...[
-        el('button', { type: 'button', class: 'btn btn-secondary btn-sm', onclick: () => location.assign(here) }, text.wf_back),
+        el('button', { type: 'button', class: 'btn btn-secondary btn-sm', onclick: () => goTo() }, text.wf_back),
         mayFix && failed ? el('button', { type: 'button', class: 'btn btn-primary btn-sm', onclick: () => fix(failed) }, icon('pen', 14), text.wf_fix_in_editor) : null,
       ].filter(Boolean),
     );

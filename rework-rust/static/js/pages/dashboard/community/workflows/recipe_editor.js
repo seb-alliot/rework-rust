@@ -47,6 +47,7 @@ import {
   scheduleField,
   valueField,
 } from './fields.js';
+import { TRIGGER_BUTTON_FILTER_KEY, TRIGGER_THRESHOLD_KEY, buttonFilterField, thresholdField } from './milestone_fields.js';
 
 /** `OFFERED_TRIGGERS` of `workflowAvailability.ts`: none of a paused module. */
 const OFFERED_TRIGGERS = TRIGGER_LIBRARY.filter((trigger) => isNodeAvailable(trigger.type, isModulePaused));
@@ -154,6 +155,9 @@ export function recipeEditor(host, { graph, focusNodeId = null, api, here, zone,
   }
 
   // ── Trigger ────────────────────────────────────────────────────────────
+  /** The milestone of a trigger, if it has one. */
+  const thresholdOf = (type) => getNodeDef(type)?.config?.find((field) => field.key === TRIGGER_THRESHOLD_KEY);
+
   function pickTrigger(type) {
     // Another trigger gives another context: the steps would point at nothing,
     // so they go, unless there are none or the trigger stays.
@@ -162,7 +166,9 @@ export function recipeEditor(host, { graph, focusNodeId = null, api, here, zone,
       ? { cron: recipe.trigger.config?.cron ?? scheduleToCron(DEFAULT_SCHEDULE) }
       : isMemberDaysTrigger(type)
         ? { days: recipe.trigger.config?.days ?? getNodeDef(type)?.config?.find((field) => field.key === 'days')?.defaultValue }
-        : undefined;
+        : thresholdOf(type)
+          ? { [TRIGGER_THRESHOLD_KEY]: thresholdOf(type).defaultValue }
+          : undefined;
     changingTrigger = false;
     update({ trigger: { type, ...(config ? { config } : {}) }, steps: keep ? recipe.steps : [] });
   }
@@ -485,6 +491,16 @@ export function recipeEditor(host, { graph, focusNodeId = null, api, here, zone,
     if (isMemberDaysTrigger(type)) {
       section.append(memberDaysField({ triggerType: type, value: config.days, onChange: (days, quiet) => setTriggerConfig('days', days, quiet) }));
     }
+    const threshold = thresholdOf(type);
+    if (threshold) {
+      section.append(thresholdField({
+        triggerType: type,
+        value: config[TRIGGER_THRESHOLD_KEY],
+        min: threshold.min,
+        max: threshold.max,
+        onChange: (value, quiet) => setTriggerConfig(TRIGGER_THRESHOLD_KEY, value, quiet),
+      }));
+    }
     if (type === 'OnFunGameWon') {
       const slot = el('div');
       section.append(slot);
@@ -503,6 +519,12 @@ export function recipeEditor(host, { graph, focusNodeId = null, api, here, zone,
         messages: config[TRIGGER_MESSAGE_FILTER_KEY],
         emojis: config[TRIGGER_EMOJI_FILTER_KEY],
         onChange: (key, value, quiet) => setTriggerConfig(key === 'messages' ? TRIGGER_MESSAGE_FILTER_KEY : TRIGGER_EMOJI_FILTER_KEY, value, quiet),
+      }));
+    }
+    if (hasConfig(TRIGGER_BUTTON_FILTER_KEY)) {
+      section.append(buttonFilterField({
+        value: config[TRIGGER_BUTTON_FILTER_KEY],
+        onChange: (keys, quiet) => setTriggerConfig(TRIGGER_BUTTON_FILTER_KEY, keys, quiet),
       }));
     }
     return section;

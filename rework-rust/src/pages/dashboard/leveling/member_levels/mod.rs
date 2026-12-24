@@ -3,39 +3,52 @@
 mod announcements;
 mod answer;
 mod gains;
+mod import;
 mod leaderboard;
 mod level_curve;
 mod presets;
 mod progression;
 mod steps;
 mod texts;
+mod writes;
 
 use runique::{
     axum::extract::rejection::{PathRejection, QueryRejection},
+    http::request::Request as Page,
     prelude::*,
 };
 
-use crate::common::response::Failure;
-use crate::guild::access::Own;
-use crate::guild::leveling;
-use crate::pages::dashboard::shared::route_answers::read_answer;
-use crate::pages::dashboard::{
-    layout::page_frame,
-    shared::{
-        measures::CountedTab,
-        member_visit::Visit,
-        page_links::link_to,
-        translated_texts::{Texts, number, text, texts},
+use crate::{
+    common::response::Failure,
+    formulaires::leveling::{LevelSteps, LevelUpMessage, XpGains},
+    guild::{access::Own, leveling},
+    pages::dashboard::{
+        layout::page_frame::{self, Shell},
+        shared::{
+            htmx_forms::is_from_htmx,
+            measures::CountedTab,
+            member_visit::{Visit, render_page},
+            page_links::link_to,
+            route_answers::read_answer,
+            translated_texts::{Texts, number, text, texts},
+        },
     },
 };
 use announcements::Announcements;
 use answer::{Answer, Clans};
 use gains::GainsTab;
+use import::ImportTab;
 use leaderboard::Leaderboard;
 use presets::Presets;
 use progression::Progression;
+pub use writes::{
+    add_reward, change_resync, create_channel, create_channel_at_start, draw_multipliers,
+    read_resync, remove_reward, resume, save,
+};
 
 const TEMPLATE: &str = "pages/dashboard/leveling/member_levels.html";
+/// What the tabs and the forms change, for htmx.
+const PART: &str = "pages/dashboard/leveling/_member_levels_content.html";
 const PATH: &str = "/leveling";
 const MODULE: &str = "leveling";
 const MEMBERS: &str = "members";
@@ -83,6 +96,36 @@ impl Tab {
             .find_map(|(tab, each, ..)| (Some(each) == name).then_some(tab))
             .unwrap_or(Self::Presets)
     }
+
+    /// Empty for the presets.
+    fn name(self) -> &'static str {
+        let shown = Self::SHOWN.iter().find(|(tab, ..)| *tab == self);
+        shown.map(|(_, name, ..)| *name).unwrap_or_default()
+    }
+
+    fn address(self, guild_id: &str) -> String {
+        match self.name() {
+            "" => link_to(guild_id, PATH),
+            name => link_to(guild_id, &format!("{PATH}/{name}")),
+        }
+    }
+
+    /// `count`: the members of the ranking.
+    fn all(shown: Self, guild_id: &str, may_manage: bool, count: Option<i64>) -> Vec<CountedTab> {
+        Self::SHOWN
+            .into_iter()
+            .filter(|(each, ..)| *each != Self::Import || may_manage)
+            .map(|(each, _, label, icon)| CountedTab {
+                label: text(label),
+                icon,
+                href: each.address(guild_id),
+                active: each == shown,
+                count: count
+                    .filter(|count| *count > 0 && each == Self::Leaderboard)
+                    .map(number),
+            })
+            .collect()
+    }
 }
 
 #[derive(Deserialize)]
@@ -96,9 +139,13 @@ pub struct Asked {
     page: Option<i64>,
 }
 
-/// What `pages/dashboard/leveling/member_levels.html` shows.
+/// What `pages/dashboard/leveling/_member_levels_content.html` shows.
 #[derive(Serialize)]
 struct LevelsPage {
+    address: String,
+    /// Its name in the address; empty for the presets.
+    tab: &'static str,
+    api: String,
     is_off: bool,
     may_manage: bool,
     modules: String,
@@ -114,8 +161,27 @@ struct LevelsPage {
     progression: Option<Progression>,
     announcements: Option<Announcements>,
     leaderboard: Option<Leaderboard>,
-    is_import: bool,
+    /// To bring one from another bot.
+    ranking: Option<ImportTab>,
     text: Texts,
+}
+
+/// What every answer of the page reads.
+struct Loaded {
+    shell: Shell,
+    is_off: bool,
+    may_manage: bool,
+    /// Whether the member may open the files of the others.
+    shows_files: bool,
+    /// `None` when it can't be read.
+    answer: Option<Answer>,
+}
+
+/// The form of a tab that was refused.
+enum Refused {
+    Gains(XpGains),
+    Steps(LevelSteps),
+    Announcement(LevelUpMessage),
 }
 
 pub async fn member_levels(
@@ -123,84 +189,127 @@ pub async fn member_levels(
     in_path: Result<Path<InPath>, PathRejection>,
     asked: Result<Query<Asked>, QueryRejection>,
     visit: Visit,
+    request: Page,
 ) -> Result<Response, Failure> {
-    let in_path = in_path.ok().and_then(|Path(InPath { tab })| tab);
     let Query(asked) = asked.unwrap_or_default();
-    let Some((shell, state)) = page_frame::load(&engine, &visit.member, PATH).await? else {
+    let Some(loaded) = load(&engine, &visit).await? else {
         return Ok(StatusCode::NOT_FOUND.into_response());
     };
-    let may_manage = visit.member.access.can_manage_settings() || state.may_configure(MODULE);
-    let tab = match Tab::named(in_path.as_deref()) {
-        Tab::Import if !may_manage => Tab::Presets,
+    let tab = match tab_in(in_path) {
+        Tab::Import if !loaded.may_manage => Tab::Presets,
         tab => tab,
     };
-    let id = visit.guild_id();
-    let is_off = state.is_off(MODULE);
-    let answer = if is_off {
-        None
-    } else {
-        read_answer::<Answer>(leveling::settings::read(
-            visit.engine(),
-            Own(visit.member.clone()),
-        ))
-        .await
+    Ok(show(&visit, request, tab, &asked, loaded, None).await)
+}
+
+fn tab_in(in_path: Result<Path<InPath>, PathRejection>) -> Tab {
+    let name = in_path.ok().and_then(|Path(InPath { tab })| tab);
+    Tab::named(name.as_deref())
+}
+
+/// `None` for a server the database doesn't know.
+async fn load(engine: &AEngine, visit: &Visit) -> Result<Option<Loaded>, Failure> {
+    let Some((shell, state)) = page_frame::load(engine, &visit.member, PATH).await? else {
+        return Ok(None);
     };
+    let is_off = state.is_off(MODULE);
+    Ok(Some(Loaded {
+        may_manage: visit.member.access.can_manage_settings() || state.may_configure(MODULE),
+        shows_files: state.may_view(MEMBERS),
+        answer: if is_off { None } else { read(visit).await },
+        is_off,
+        shell,
+    }))
+}
+
+/// The settings, the rewards and the figures.
+async fn read(visit: &Visit) -> Option<Answer> {
+    read_answer(leveling::settings::read(
+        visit.engine(),
+        Own(visit.member.clone()),
+    ))
+    .await
+}
+
+/// The page, or its part for htmx.
+async fn show(
+    visit: &Visit,
+    request: Page,
+    tab: Tab,
+    asked: &Asked,
+    loaded: Loaded,
+    refused: Option<Refused>,
+) -> Response {
+    let id = visit.guild_id();
+    let Loaded {
+        shell,
+        is_off,
+        may_manage,
+        shows_files,
+        answer,
+    } = loaded;
     let is_home = tab == Tab::Presets;
-    let count = answer
-        .as_ref()
-        .map(|answer| answer.stats.member_count)
-        .filter(|count| *count > 0);
+    let count = answer.as_ref().map(|answer| answer.stats.member_count);
     let mut page = LevelsPage {
+        address: link_to(id, PATH),
+        tab: tab.name(),
+        api: format!("/api/dashboard/guilds/{id}/leveling"),
         is_off,
         may_manage,
         modules: link_to(id, "/modules"),
-        other_side: link_to(id, if is_home { "/leveling/gains" } else { PATH }),
+        other_side: if is_home { Tab::Gains } else { Tab::Presets }.address(id),
         is_home,
         is_paused: answer.as_ref().is_some_and(|answer| !answer.config.enabled),
-        tabs: Tab::SHOWN
-            .into_iter()
-            .filter(|(each, ..)| *each != Tab::Import || may_manage)
-            .map(|(each, name, label, icon)| CountedTab {
-                label: text(label),
-                icon,
-                href: link_to(id, &format!("{PATH}/{name}")),
-                active: each == tab,
-                count: count.filter(|_| each == Tab::Leaderboard).map(number),
-            })
-            .collect(),
+        tabs: Tab::all(tab, id, may_manage, count),
         presets: None,
         gains: None,
         progression: None,
         announcements: None,
         leaderboard: None,
-        is_import: false,
+        ranking: None,
         text: texts(texts::TEXTS),
     };
     if let Some(answer) = &answer {
         let config = &answer.config;
         match tab {
-            Tab::Presets => page.presets = Some(presets::load(&visit, config).await),
+            Tab::Presets => page.presets = Some(presets::load(visit, config, &request).await),
             Tab::Gains => {
                 let clans = visit.ask_bot::<Clans>("/clans").await;
-                page.gains = Some(gains::load(&visit, answer, clans.as_ref()).await);
+                let sent = match refused {
+                    Some(Refused::Gains(form)) => Some(form),
+                    _ => None,
+                };
+                let gains = gains::load(visit, answer, clans.as_ref(), &request, sent);
+                page.gains = Some(gains.await);
             }
             Tab::Progression => {
-                page.progression = Some(progression::load(&visit, answer).await);
+                let sent = match refused {
+                    Some(Refused::Steps(form)) => Some(form),
+                    _ => None,
+                };
+                page.progression = Some(progression::load(visit, answer, &request, sent).await);
             }
             Tab::Announcements => {
-                page.announcements = Some(announcements::load(&visit, config).await);
+                let sent = match refused {
+                    Some(Refused::Announcement(form)) => Some(form),
+                    _ => None,
+                };
+                page.announcements = Some(announcements::load(visit, config, &request, sent).await);
             }
             Tab::Leaderboard => {
-                let shows_files = state.may_view(MEMBERS);
                 let curve = config.curve();
-                page.leaderboard = Some(
-                    leaderboard::load(&visit, &answer.stats, curve, &asked, shows_files).await,
-                );
+                let board = leaderboard::load(visit, &answer.stats, curve, asked, shows_files);
+                page.leaderboard = Some(board.await);
             }
-            Tab::Import => page.is_import = true,
+            Tab::Import => page.ranking = Some(ImportTab::empty(&request)),
         }
     }
-    Ok(visit.show(TEMPLATE, &shell, "levels", &page).await)
+    let (template, shell) = if is_from_htmx(&request.headers) {
+        (PART, None)
+    } else {
+        (TEMPLATE, Some(&shell))
+    };
+    render_page(request, template, shell, "levels", &page)
 }
 
 /// The step of a field that holds `value`: a tenth, unless it is finer already.

@@ -2,7 +2,7 @@
    `pages/dashboard/staff/tickets/performance.rs`. #}
 {% component ticket_performance(performance, text) %}
 <div class="stack">
-    <div class="tk-period">
+    <div class="tk-period" hx-boost="true">
         {{ <filters label={text.th_period} filters={performance.periods} /> }}
         <a class="btn btn-ghost btn-sm"
            href="{{ performance.comparison.href }}"
@@ -26,7 +26,7 @@
     {% endif %}
     {% <section_card> %}
     <div class="stack">
-        {{ <metric_tabs label={text.anx_metrics_label} metrics={performance.metrics} compared_to={performance.compared_to} /> }}
+        <div hx-boost="true">{{ <metric_tabs label={text.anx_metrics_label} metrics={performance.metrics} compared_to={performance.compared_to} /> }}</div>
         {{ <series_chart chart={performance.chart} /> }}
     </div>
     {% </section_card> %}
@@ -39,7 +39,7 @@
     {% if performance.agents %}
         <div class="table-scroll tk-staff-wrap">
             <table class="table tk-staff">
-                <thead>
+                <thead hx-boost="true">
                     <tr>
                         <th scope="col">{{ text.th_col_agent }}</th>
                         {% for column in performance.columns %}

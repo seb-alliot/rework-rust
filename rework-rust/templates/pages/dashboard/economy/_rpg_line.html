@@ -1,0 +1,11 @@
+{# One more row of a form of the game: `line`, a `Line` of
+   `pages/dashboard/economy/rpg/lines.rs`. #}
+{% if line.kind == "ingredients" %}
+    {{ <rpg_material form={line.form} text={line.text} at={line.at} /> }}
+{% elif line.kind == "drops" %}
+    {{ <rpg_loot form={line.form} text={line.text} at={line.at} /> }}
+{% elif line.kind == "floors" %}
+    {{ <rpg_floor form={line.form} text={line.text} at={line.at} /> }}
+{% else %}
+    {{ <rpg_choice form={line.form} text={line.text} at={line.at} /> }}
+{% endif %}

@@ -63,6 +63,11 @@ async fn enter(db: &ADb, member: &InGuild, doing: Doing) -> Result<(), Failure> 
     }
 }
 
+/// Lets in who may make a key: the page asks before it reads what was sent.
+pub async fn may_make(db: &ADb, member: &InGuild) -> Result<(), Failure> {
+    enter(db, member, Doing::Writing).await
+}
+
 /// `GET /mcp-keys`: the keys in service, the latest first.
 pub async fn read(
     Extension(engine): Extension<AEngine>,

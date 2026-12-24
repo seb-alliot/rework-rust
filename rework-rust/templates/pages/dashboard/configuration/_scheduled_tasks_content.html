@@ -1,0 +1,167 @@
+{# `schedules`: a `SchedulesPage` of
+   `pages/dashboard/configuration/scheduled_tasks.rs`. What the buttons and the
+   form change: alone when htmx asks. #}
+{% set text = schedules.text %}
+<div id="schedules"
+     data-page-part
+     hx-target="this"
+     hx-swap="outerHTML show:none">
+{% <page_header title={text.schedules_title} description={text.schedules_description}> %}
+{% if schedules.may_manage and schedules.tasks and not schedules.editor %}
+    <div hx-boost="true">{{ <button label={text.schedules_btn_new} href={schedules.address ~ "?new=1"} variant="primary" icon="plus" /> }}</div>
+{% endif %}
+{% </page_header> %}
+<div class="stack">
+    {% if not schedules.may_manage %}
+        {% <section_card flush={true}> %}{{ <empty_state title={text.common_reason_no_permission} icon="lock" /> }}{% </section_card> %}
+    {% elif schedules.tasks is not defined or schedules.tasks is none %}
+        {% <section_card flush={true}> %}{{ <empty_state title={text.common_error_occurred} icon="calendar" /> }}{% </section_card> %}
+    {% else %}
+        {% if schedules.editor %}
+            {% set editor = schedules.editor %}
+            {% set task_form = editor.form %}
+            {% <section_card title={editor.title} icon="calendar"> %}
+            <form class="stack"
+                  method="post"
+                  action="{{ editor.action }}"
+                  hx-post="{{ editor.action }}"
+                  hx-disabled-elt="find button[type=submit]"
+                  data-asks-bot
+                  data-guards>
+                {% form.task_form.runique_form %}
+                {% form.task_form.csrf_token %}
+                {% for error in editor.form.form_errors %}{{ <callout text={error} level="danger" /> }}{% endfor %}
+                <div class="field-pair">
+                    {% <field id="id_task_details-name" label={text.schedules_form_task_name} required={true}> %}<div class="bare-fields">{% form.task_form.name %}</div>{% </field> %}
+                    {% <field id="id_task_details-kind" label={text.schedules_form_action_type}> %}<div class="bare-fields">{% form.task_form.kind %}</div>{% </field> %}
+                </div>
+                <fieldset class="settings-form"
+                          data-when="kind"
+                          data-is="{{ editor.kinds_with_channel }}"
+                          {% if not editor.needs_channel %}hidden disabled{% endif %}>
+                    {% <field id="id_task_details-target_id" label={text.schedules_form_target_channel} required={true}> %}<div class="searchable-select bare-fields">{% form.task_form.target_id %}</div>{% </field> %}
+                </fieldset>
+                <fieldset class="settings-form stack"
+                          data-when="kind"
+                          data-is="SEND_MESSAGE"
+                          {% if not editor.is_message %}hidden disabled{% endif %}>
+                    {% <field id="id_task_details-message" label={text.schx_message}> %}<div class="bare-fields">{% form.task_form.message %}</div>{% </field> %}
+                    <details class="schedule-embed"{% if editor.has_embed %} open{% endif %}>
+                        <summary>{{ text.schx_embed_optional }}</summary>
+                        <div class="stack">
+                            {% <field id="id_task_details-embed_title" label={text.schx_embed_title}> %}<div class="bare-fields">{% form.task_form.embed_title %}</div>{% </field> %}
+                            {% <field id="id_task_details-embed_description" label={text.schx_embed_description}> %}<div class="bare-fields">{% form.task_form.embed_description %}</div>{% </field> %}
+                            <div class="field-pair">
+                                {{ <optional_color color={editor.embed_color} reset={text.pph_color_reset} /> }}
+                                {% <field id="id_task_details-embed_image" label={text.schx_embed_image}> %}<div class="bare-fields">{% form.task_form.embed_image %}</div>{% </field> %}
+                            </div>
+                            <p class="field__hint">{{ text.schx_embed_hint }}</p>
+                        </div>
+                    </details>
+                    {% <settings_row
+                        label={text.schx_allow_mentions}
+                        description={text.schx_allow_mentions_hint}
+                    > %}<div class="bare-fields">{% form.task_form.allow_mentions %}</div>{% </settings_row> %}
+                    {% <settings_row
+                        label={text.schx_run_once}
+                        description={text.schx_run_once_hint}
+                    > %}<div class="bare-fields">{% form.task_form.run_once %}</div>{% </settings_row> %}
+                </fieldset>
+                {% <usual_or_own id="frequency" name="cron" label={text.schedules_form_frequency} options={editor.frequencies} is_own={editor.is_own_cron}> %}
+                {% <field id="id_task_details-cron" label={text.schedules_form_cron_expr}> %}<div class="bare-fields">{% form.task_form.cron %}</div>
+                <p class="field__hint" id="cron-help">{{ text.schedules_form_cron_help }}</p>{% </field> %}
+                {% </usual_or_own> %}
+                <div class="form-buttons" hx-boost="true">
+                    {{ <button
+                        label={text.schedules_btn_cancel}
+                        href={schedules.address}
+                        variant="ghost"
+                    /> }}{{ <button
+                        label={editor.save}
+                        kind="submit"
+                        variant="primary"
+                    /> }}
+                </div>
+            </form>
+            {% </section_card> %}
+        {% endif %}
+        {# Alone when a task is turned on, off or run: what is being written stays. #}
+        <div id="schedule-list" data-page-part>
+            {{ <action_form id="schedule-changes" address={schedules.address} target="#schedule-list" select="#schedule-list" swap="outerHTML show:none" disables="#schedule-list button:not([disabled])" asks_bot={true} hidden={true} /> }}
+            {{ <action_form id="schedule-removal" address={schedules.address} disables="#schedule-list button:not([disabled])" asks_bot={true} hidden={true} /> }}
+            {% if schedules.tasks %}
+                <ul class="schedules">
+                    {% for task in schedules.tasks %}
+                        <li class="schedule">
+                            <header>
+                                <div>
+                                    <h2>{{ task.name }}</h2>
+                                    {{ <badge label={task.kind} tone="primary" /> }}
+                                </div>
+                                <button class="toggle"
+                                        type="submit"
+                                        role="switch"
+                                        aria-checked="{{ task.is_on }}"
+                                        aria-label="{{ task.name }}"
+                                        form="schedule-changes"
+                                        formaction="{{ schedules.address }}/{{ task.id }}/{% if task.is_on %}disable{% else %}enable{% endif %}"></button>
+                            </header>
+                            <ul class="schedule__facts">
+                                <li>
+                                    {{ <icon name="clock" size={14} /> }}<span>{{ task.frequency }}</span>
+                                </li>
+                                {% if task.channel %}
+                                    <li>
+                                        {{ <icon name="hash" size={14} /> }}<span>{{ task.channel }}</span>
+                                    </li>
+                                {% endif %}
+                                <li>
+                                    {{ <icon name="history" size={14} /> }}<span>{{ task.last_run }}</span>
+                                </li>
+                            </ul>
+                            <footer hx-boost="true" hx-swap="outerHTML show:window:top">
+                                <button class="btn btn-ghost btn-sm"
+                                        type="submit"
+                                        form="schedule-changes"
+                                        formaction="{{ schedules.address }}/{{ task.id }}/run"
+                                        {% if not task.is_on %}disabled{% endif %}>
+                                    {{ <icon name="play" size={14} /> }}{{ text.schedules_btn_run }}
+                                </button>
+                                {{ <button
+                                    label={text.schedules_btn_edit}
+                                    href={schedules.address ~ "?edit=" ~ task.id}
+                                    variant="ghost"
+                                    size="sm"
+                                    icon="edit-3"
+                                /> }}
+                                <button class="btn btn-ghost btn-sm btn-icon"
+                                        type="submit"
+                                        form="schedule-removal"
+                                        formaction="{{ schedules.address }}/{{ task.id }}/delete"
+                                        data-confirms-tone="danger"
+                                        data-confirms="{{ task.delete_question }}"
+                                        aria-label="{{ text.schedules_btn_delete }}"
+                                        title="{{ text.schedules_btn_delete }}">
+                                    {{ <icon name="trash-2" size={14} /> }}
+                                </button>
+                            </footer>
+                        </li>
+                    {% endfor %}
+                </ul>
+            {% elif not schedules.editor %}
+                {% <section_card flush={true}> %}{% <empty_state
+                    title={text.schedules_empty_title}
+                    description={text.schedules_empty_desc}
+                    icon="calendar"
+                > %}<div hx-boost="true">{{ <button
+                    label={text.schedules_btn_create}
+                    href={schedules.address ~ "?new=1"}
+                    variant="primary"
+                    icon="plus"
+                    size="sm"
+                /> }}</div>{% </empty_state> %}{% </section_card> %}
+            {% endif %}
+        </div>
+    {% endif %}
+</div>
+</div>

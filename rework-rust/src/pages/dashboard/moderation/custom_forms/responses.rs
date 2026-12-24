@@ -4,19 +4,21 @@ use chrono_tz::Tz;
 use runique::prelude::serde_json::{Map, Value};
 use runique::{
     axum::extract::rejection::{PathRejection, QueryRejection},
+    http::request::Request as Page,
     prelude::*,
 };
 
 use super::{MODULE, PATH, is_form_id, responses_of, statistics::Statistics, texts};
 use crate::common::response::Failure;
 use crate::guild::custom_forms;
-use crate::pages::dashboard::shared::route_answers::{path_with, read_answer};
+use crate::pages::dashboard::shared::route_answers::{path_with, query_in, read_answer};
 use crate::pages::dashboard::{
     layout::page_frame,
     shared::{
         csv_file::CsvFile,
+        htmx_forms::is_from_htmx,
         measures::CountedTab,
-        member_visit::Visit,
+        member_visit::{Visit, render_page},
         page_links::link_to,
         shown_members::{MemberFiles, ShownMember},
         translated_texts::{Texts, date_and_time, text, text_with, texts as read_texts},
@@ -24,10 +26,12 @@ use crate::pages::dashboard::{
 };
 
 const TEMPLATE: &str = "pages/dashboard/moderation/form_responses.html";
+/// What its tabs change, for htmx.
+const PART: &str = "pages/dashboard/moderation/_form_responses_content.html";
 const STATISTICS: &str = "stats";
 /// Shown at once, then at each « load more ».
 const SHOWN: usize = 100;
-/// The most the bot gives at once.
+/// The most the route gives at once.
 const READ: usize = 250;
 /// A question that only heads a part of the form.
 const HEADING: &str = "section_header";
@@ -103,7 +107,9 @@ struct ResponsesPage {
     modules: String,
     title: String,
     forms: String,
-    /// `None` when the bot doesn't answer.
+    /// The tab as it is shown.
+    here: String,
+    /// `None` when they can't be read.
     content: Option<Content>,
     text: Texts,
 }
@@ -155,6 +161,7 @@ pub async fn responses(
     in_path: Result<Path<InPath>, PathRejection>,
     asked: Result<Query<Asked>, QueryRejection>,
     visit: Visit,
+    request: Page,
 ) -> Result<Response, Failure> {
     let Some(InPath { form, tab }) = known(in_path) else {
         return Ok(StatusCode::NOT_FOUND.into_response());
@@ -174,6 +181,12 @@ pub async fn responses(
     };
     let id = visit.guild_id();
     let is_off = state.is_off(MODULE);
+    let address = responses_of(id, &form);
+    let here = if shows_statistics {
+        format!("{address}/{STATISTICS}")
+    } else {
+        address.clone()
+    };
     let (mut title, mut content) = (text("cfr_title"), None);
     if !is_off {
         let responses = async {
@@ -204,7 +217,6 @@ pub async fn responses(
         if let Some(name) = &name {
             title = text_with("cfr_title_named", &[("name", name)]);
         }
-        let address = responses_of(id, &form);
         let files = MemberFiles::of(&visit, &state);
         content = responses.map(|Submissions { submissions, total }| {
             let shown = from + submissions.len();
@@ -259,10 +271,22 @@ pub async fn responses(
         modules: link_to(id, "/modules"),
         title,
         forms: link_to(id, PATH),
+        here,
         content,
         text: read_texts(texts::RESPONSES),
     };
-    Ok(visit.show(TEMPLATE, &shell, "responses", &page).await)
+    let template = if is_from_htmx(&request.headers) {
+        PART
+    } else {
+        TEMPLATE
+    };
+    Ok(render_page(
+        request,
+        template,
+        Some(&shell),
+        "responses",
+        &page,
+    ))
 }
 
 /// `/forms/{form}/responses.csv`: a column for each question, then one for each of
@@ -350,11 +374,15 @@ fn known(in_path: Result<Path<InPath>, PathRejection>) -> Option<InPath> {
 }
 
 async fn read(visit: &Visit, form: &str, from: usize, count: usize) -> Option<Submissions> {
-    let path = format!("/custom-forms/{form}/submissions?limit={count}&offset={from}");
-    visit.ask_bot(&path).await
+    read_answer(async {
+        let part = query_in(&format!("/submissions?limit={count}&offset={from}"))?;
+        let path = path_with("form_id", form)?;
+        custom_forms::submissions::read(visit.engine(), visit.member.clone(), path, part).await
+    })
+    .await
 }
 
-/// All of them; those read until then if the bot stops answering.
+/// All of them; those read until then if the next ones can't be.
 async fn every(visit: &Visit, form: &str) -> Option<Submissions> {
     let mut all = read(visit, form, 0, READ).await?;
     let mut from = all.submissions.len();

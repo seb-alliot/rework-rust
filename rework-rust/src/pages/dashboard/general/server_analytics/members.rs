@@ -12,15 +12,17 @@ use super::{
     chart_card::{
         Card, ChartCard, Metric, SERIES, SERIES_NEUTRAL, ServerTag, relative_delta, written_number,
     },
-    overview::{Ask, read_annotations, read_legacy},
+    overview::{Ask, read_annotations, read_legacy_of_bot},
     time_series::Aggregate,
 };
+use crate::guild::analytics::members_overview;
 use crate::pages::dashboard::shared::{
+    route_answers::{query_in, read_answer},
     shown_members::{MemberFiles, ShownMember},
     translated_texts::{change_in, percent, text, text_with},
 };
 
-/// What the bot answers to `/analytics/members/overview`.
+/// What `/analytics/members/overview` answers.
 #[derive(Deserialize, Default)]
 #[serde(default, rename_all = "camelCase")]
 struct Answer {
@@ -147,7 +149,7 @@ pub struct Members {
     inviters: Vec<InviterRow>,
     compare: bool,
     roles: Vec<Bar>,
-    /// `POST` of the new count of the members.
+    /// Where a new count of the members is asked.
     rescans: String,
 }
 
@@ -219,9 +221,16 @@ pub async fn load(ask: &Ask<'_>, members: &MemberFiles<'_>) -> Option<Members> {
         path.push_str("&includeBots=1");
     }
     let (answer, annotations, legacy) = tokio::join!(
-        ask.visit.ask_bot::<Answer>(&path),
+        read_answer::<Answer>(async {
+            members_overview::read(
+                ask.visit.engine(),
+                ask.visit.member.clone(),
+                query_in(&path)?,
+            )
+            .await
+        }),
         read_annotations(ask),
-        read_legacy(ask),
+        read_legacy_of_bot(ask),
     );
     let answer = answer?;
     let legacy = legacy.as_ref();
@@ -242,7 +251,7 @@ pub async fn load(ask: &Ask<'_>, members: &MemberFiles<'_>) -> Option<Members> {
         member_id: &ask.visit.member.session.user_id,
         may_delete_any: ask.may_delete_any,
         forecast_allowed: false,
-        api: ask.api.clone(),
+        here: ask.here.clone(),
     }
     .draw(None, None);
     let has_tag = legacy.is_some_and(|legacy| legacy.clan_tag.is_some());
@@ -279,7 +288,7 @@ pub async fn load(ask: &Ask<'_>, members: &MemberFiles<'_>) -> Option<Members> {
             .collect(),
         compare: settings.compare,
         roles: legacy.map(roles).unwrap_or_default(),
-        rescans: format!("POST {}/analytics/rescan-members", ask.api),
+        rescans: format!("{}/members/rescan", ask.here),
     })
 }
 

@@ -1,8 +1,12 @@
 //! What the bot answers about the levels.
 use runique::prelude::serde_json::{Map, Value};
-use runique::prelude::*;
+use runique::{http::request::Request as Page, prelude::*};
 
 use super::level_curve::{Gains, LevelCurve, USUAL};
+use crate::formulaires::{
+    leveling::{RoleMultiplier, XpGains},
+    shared::settings_parts::ON,
+};
 
 /// `/leveling`, as the bot answers it.
 #[derive(Deserialize)]
@@ -84,6 +88,81 @@ impl Default for Config {
 }
 
 impl Config {
+    /// What the forms may send, as their fields hold it.
+    fn saved(&self) -> Vec<(&'static str, String)> {
+        let toggled = |is_on: bool| if is_on { ON.to_string() } else { String::new() };
+        let written = |text: &Option<String>| text.clone().unwrap_or_default();
+        vec![
+            ("xpMin", self.xp_min.to_string()),
+            ("xpMax", self.xp_max.to_string()),
+            ("cooldownSeconds", self.cooldown_seconds.to_string()),
+            ("vocalXpPerMin", self.vocal_xp_per_min.to_string()),
+            ("voiceMinMembers", self.voice_min_members.to_string()),
+            ("dailyXpCap", self.daily_xp_cap.to_string()),
+            (
+                "lengthBonusThreshold",
+                self.length_bonus_threshold.to_string(),
+            ),
+            (
+                "lengthBonusMaxMultiplier",
+                self.length_bonus_max_multiplier.to_string(),
+            ),
+            ("voiceRequireUnmuted", toggled(self.voice_require_unmuted)),
+            (
+                "voiceRequireUndeafened",
+                toggled(self.voice_require_undeafened),
+            ),
+            (
+                "voiceIgnoreAfkChannel",
+                toggled(self.voice_ignore_afk_channel),
+            ),
+            ("lengthBonusEnabled", toggled(self.length_bonus_enabled)),
+            (
+                "progressionBlacklistUserIds",
+                self.progression_blacklist_user_ids.join(","),
+            ),
+            (
+                "progressionBlacklistRoleIds",
+                self.progression_blacklist_role_ids.join(","),
+            ),
+            (
+                "progressionBlacklistChannelIds",
+                self.progression_blacklist_channel_ids.join(","),
+            ),
+            ("ignoredChannels", self.ignored_channels.join(",")),
+            ("ignoredRoles", self.ignored_roles.join(",")),
+            (XpGains::MULTIPLIERS, self.multipliers()),
+            ("curveBaseXp", self.curve_base_xp.to_string()),
+            ("curveLinearXp", self.curve_linear_xp.to_string()),
+            ("curveExponent", self.curve_exponent.to_string()),
+            ("maxLevel", self.max_level.to_string()),
+            ("stackRewards", toggled(self.stack_rewards)),
+            ("levelUpChannelId", written(&self.level_up_channel_id)),
+            ("levelUpMessage", written(&self.level_up_message)),
+        ]
+    }
+
+    fn multipliers(&self) -> String {
+        let written = |(role_id, times): (&String, &Value)| {
+            let times = times.as_f64()?;
+            let role_id = role_id.clone();
+            Some(RoleMultiplier { role_id, times }.written())
+        };
+        let saved = self.xp_multipliers.iter().flatten();
+        saved.filter_map(written).collect::<Vec<_>>().join(",")
+    }
+
+    /// The form `F` as the settings are saved, even when the request sends it.
+    pub fn form<F: RuniqueForm>(&self, request: &Page, form_name: &'static str) -> F {
+        let mut form = request.form::<F>(form_name);
+        for (name, saved) in self.saved() {
+            if form.forms().fields().contains_key(name) {
+                form.add_value(name, &saved);
+            }
+        }
+        form
+    }
+
     pub fn gains(&self) -> Gains {
         Gains {
             xp_min: self.xp_min,

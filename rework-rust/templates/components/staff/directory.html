@@ -1,12 +1,13 @@
 {# `directory`: a `Directory` of
    `pages/dashboard/staff/staff_management/directory.rs`. `staff_directory.js` folds the
    poles, and shows them or a single list. #}
-{% component staff_directory(directory, server: string, text) %}
+{% component staff_directory(directory, here: string, text) %}
 <div class="stack staff-directory"
      data-directory
      {% if not directory.has_poles %}data-is-flat{% endif %}
      {% if directory.query %}data-is-searched{% endif %}>
     <form class="staff-toolbar"
+          hx-boost="true"
           action="{{ directory.address }}"
           data-submits-on-change>
         {% if directory.filter != "all" %}<input type="hidden" name="filter" value="{{ directory.filter }}">{% endif %}
@@ -57,14 +58,14 @@
             title={text.sx_no_match_title}
             description={text.sx_no_match_desc}
             icon="search"
-        > %}{{ <button
+        > %}<div hx-boost="true">{{ <button
             label={text.sx_reset_filters}
             href={directory.address}
             size="sm"
             icon="rotate-ccw"
-        /> }}{% </empty_state> %}
+        /> }}</div>{% </empty_state> %}
     {% else %}
-        <table class="table staff-table">
+        <table class="table staff-table" hx-boost="true">
             <thead>
                 <tr>
                     <th scope="col">{{ text.sm_col_member }}</th>
@@ -89,7 +90,7 @@
                             number={loop.index}
                             under={row.under}
                             is_again={row.is_again}
-                            server={server}
+                            here={here}
                             text={text}
                         /> }}
                     {% endif %}
@@ -121,7 +122,7 @@
 </tr>
 {% endcomponent staff_pole_row %}
 {# `person`: a `Person`; `at`: their place in a single list; `number`: the row's. #}
-{% component staff_person_row(person, at: integer, number: integer, under: string, is_again: bool, server: string, text) %}
+{% component staff_person_row(person, at: integer, number: integer, under: string, is_again: bool, here: string, text) %}
 <tr class="staff-person{% if person.suspended %} staff-person--suspended{% endif %}{% if is_again %} staff-person--again{% endif %}"
     data-under="{{ under }}"
     data-at="{{ at }}"
@@ -181,25 +182,27 @@
     </td>
     <td class="staff-person__actions">
         <div>
-            {{ <staff_moves person={person} server={server} text={text} /> }}{{ <staff_menu person={person} id={"member-menu-" ~ number} /> }}
+            {{ <staff_moves person={person} here={here} text={text} /> }}{{ <staff_menu person={person} id={"member-menu-" ~ number} /> }}
         </div>
     </td>
 </tr>
 {% endcomponent staff_person_row %}
 {# To the grade above and to the one under. `is_named`: with their texts. #}
-{% component staff_moves(person, server: string, text, is_named: bool = false) %}
+{% component staff_moves(person, here: string, text, is_named: bool = false) %}
 {% if person.moves %}
-    {% set address = "PATCH " ~ server ~ "/members/" ~ person.id %}
+    {% set address = here ~ "/members/" ~ person.id ~ "/grade" %}
     <button class="btn btn-sm {% if is_named %}btn-primary{% else %}btn-secondary btn-icon{% endif %}"
-            type="button"
-            {% if person.moves.up %} data-writes="{{ address }}" data-body="{{ person.moves.up }}" data-tells-why title="{{ text.sm_title_promote }}"{% else %} disabled title="{{ text.sm_toast_grade_max }}"{% endif %}
+            type="submit"
+            form="staff-grade"
+            {% if person.moves.up %} formaction="{{ address }}/up" name="grade" value="{{ person.moves.up }}" title="{{ text.sm_title_promote }}"{% else %} disabled title="{{ text.sm_toast_grade_max }}"{% endif %}
             {% if not is_named %}aria-label="{{ text.sm_title_promote }} {{ person.name }}"{% endif %}>
         {{ <icon name="chevrons-up" size={15} /> }}
         {% if is_named %}{{ text.sm_title_promote }}{% endif %}
     </button>
     <button class="btn btn-sm btn-secondary{% if not is_named %} btn-icon{% endif %}"
-            type="button"
-            {% if person.moves.down %} data-writes="{{ address }}" data-body="{{ person.moves.down }}" data-tells-why title="{{ text.sm_title_demote }}"{% else %} disabled title="{{ text.sm_toast_grade_min }}"{% endif %}
+            type="submit"
+            form="staff-grade"
+            {% if person.moves.down %} formaction="{{ address }}/down" name="grade" value="{{ person.moves.down }}" title="{{ text.sm_title_demote }}"{% else %} disabled title="{{ text.sm_toast_grade_min }}"{% endif %}
             {% if not is_named %}aria-label="{{ text.sm_title_demote }} {{ person.name }}"{% endif %}>
         {{ <icon name="chevrons-down" size={15} /> }}
         {% if is_named %}{{ text.sm_title_demote }}{% endif %}

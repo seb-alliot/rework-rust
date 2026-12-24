@@ -46,21 +46,31 @@ function scrollToBottom() {
   if (log) log.scrollTop = log.scrollHeight;
 }
 
-// The inbox read again: the same ticket keeps the column it was in.
+/** What is typed in the field, and the name it will be sent under. */
+let draft = '';
+let replyAs = '';
+document.addEventListener('htmx:beforeSwap', ({ detail }) => {
+  if (detail.shouldSwap && detail.requestConfig.elt.matches('[data-composer]')) draft = '';
+});
+
+// The inbox read again, alone or with the rest of the page: the same ticket keeps the
+// column it was in, and the answer being written.
 document.addEventListener('kotbo:replaced', ({ target }) => {
-  if (!target.matches?.(SHELL)) return;
-  if (target.dataset.ticket === ticket) target.dataset.pane = pane;
-  else scrollToBottom();
-  ticket = target.dataset.ticket;
-  pane = target.dataset.pane;
+  const root = target.matches?.(SHELL) ? target : target.querySelector?.(SHELL);
+  if (!root) return;
+  const isSame = root.dataset.ticket === ticket;
+  if (isSame) root.dataset.pane = pane;
+  else draft = replyAs = '';
+  // Drawn by a form of the page: the answer just sent is the last message.
+  if (!isSame || root !== target) scrollToBottom();
+  ticket = root.dataset.ticket;
+  pane = root.dataset.pane;
+  if (replyAs) root.querySelector(`[data-reply-as="${CSS.escape(replyAs)}"]`)?.click();
+  const field = root.querySelector('[data-composer-field]');
+  if (field) field.value = draft;
   prepare();
   immerse();
 });
-
-// A write that leads elsewhere (deleted, sent to the follow-up) leaves the page.
-document.addEventListener('kotbo:written', (event) => {
-  if (event.target.closest?.(`${SHELL} [data-goes-to]`)) event.stopPropagation();
-}, true);
 
 // ── New messages ────────────────────────────────────────
 
@@ -87,6 +97,7 @@ document.addEventListener('kotbo:said', async ({ detail }) => {
 
 function fitField(field) {
   const form = field.form;
+  draft = field.value;
   field.style.height = 'auto';
   field.style.height = `${Math.min(field.scrollHeight, FIELD_MAX)}px`;
   const isTyping = field.value.trim().length > 0;
@@ -113,7 +124,8 @@ document.addEventListener('click', ({ target }) => {
   if (choice) {
     const form = shell()?.querySelector('[data-composer]');
     if (!form) return;
-    const { replyAs, name, avatar, initial, label } = choice.dataset;
+    const { name, avatar, initial, label } = choice.dataset;
+    ({ replyAs } = choice.dataset);
     form.querySelector('[data-composer-profile]').value = replyAs;
     const picture = form.querySelector('[data-composer-avatar]');
     const letter = form.querySelector('[data-composer-initial]');

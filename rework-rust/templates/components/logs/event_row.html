@@ -1,0 +1,57 @@
+{# A kind of event. What the member changes shows at once: the styles follow the
+   switch, `event_routing.js` the channel. #}
+{% component log_event_row(event, usual: string, tests: string, text) %}
+<li data-event="{{ event.words }}"
+    {% if event.has_fallback %} data-has-fallback{% endif %}>
+    <fieldset class="settings-form">
+        <div class="routing__head">
+            <div>
+                <p class="routing__label">
+                    {{ event.label }}
+                    {% if event.is_interactive %}
+                        <span title="{{ text.lg_badge_interactive_hint }}">{{ <badge label={text.lg_badge_interactive} /> }}</span>
+                    {% endif %}
+                    {% if event.is_native %}
+                        <span title="{{ text.lg_badge_native_hint }}">{{ <badge label={text.lg_badge_native} tone="primary" /> }}</span>
+                    {% endif %}
+                </p>
+                <p class="routing__description">{{ event.description }}</p>
+            </div>
+            {{ <toggle name={"enabled_" ~ event.kind} label={event.label} checked={event.is_on} /> }}
+        </div>
+        <div class="routing__channel">
+            {{ <searchable_select
+                id={"channel-" ~ event.kind}
+                name={"channel_" ~ event.kind}
+                options={event.options}
+                value={event.channel}
+                placeholder={usual}
+                show_id={false}
+            /> }}
+            <button class="btn btn-secondary btn-sm"
+                    type="submit"
+                    form="log-tests"
+                    formaction="{{ tests }}"
+                    data-tests
+                    data-save-first="{{ text.lg_test_save_first }}"
+                    data-nowhere="{{ text.lg_route_none }}"
+                    aria-label="{{ event.test_label }}">
+                {{ <icon name="send" size={14} /> }}{{ text.lg_test }}
+            </button>
+            {% if event.module_note %}
+                <p class="routing__note">
+                    {{ <icon name="info" size={14} /> }}{{ event.module_note }}
+                </p>
+            {% endif %}
+            <p class="routing__note routing__note--warning" data-goes-nowhere hidden>
+                {{ <icon name="alert-triangle" size={14} /> }}{{ text.lg_route_none }}
+            </p>
+        </div>
+        {% if event.is_interactive %}
+            <p class="routing__note routing__note--warning routing__off">
+                {{ <icon name="alert-triangle" size={14} /> }}{{ text.lg_interactive_off_warn }}
+            </p>
+        {% endif %}
+    </fieldset>
+</li>
+{% endcomponent log_event_row %}

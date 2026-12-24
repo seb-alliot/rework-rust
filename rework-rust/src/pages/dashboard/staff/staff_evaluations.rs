@@ -1,22 +1,32 @@
 //! `/dashboard/{guild_id}/evaluations`: how each member of the staff worked over
 //! the last 30 days.
 use chrono_tz::Tz;
-use runique::prelude::*;
+use runique::prelude::serde_json::Value;
+use runique::{http::request::Request as Page, prelude::*, success};
 
 use crate::common::response::Failure;
-use crate::guild::staff::evaluations;
-use crate::pages::dashboard::shared::route_answers::read_answer;
+use crate::guild::access::Own;
+use crate::guild::staff::{evaluations, new_evaluations};
+use crate::pages::dashboard::shared::route_answers::{read_answer, read_long_answer};
 use crate::pages::dashboard::{
-    layout::page_frame,
+    layout::page_frame::{self, Shell},
     shared::{
+        htmx_forms::{check_action, is_from_htmx, refused, saying},
         measures::Score,
-        member_visit::Visit,
-        translated_texts::{Texts, day, number, signed, text_with, texts},
+        member_visit::{OwnVisit, Visit, render_page},
+        page_links::link_to,
+        translated_texts::{Texts, day, number, signed, text, text_with, texts},
     },
 };
 
 const TEMPLATE: &str = "pages/dashboard/staff/staff_evaluations.html";
+/// What the button changes, for htmx.
+const PART: &str = "pages/dashboard/staff/_staff_evaluations_content.html";
+/// What the template calls the page.
+const NAME: &str = "evaluations";
 const PATH: &str = "/evaluations";
+/// The days an evaluation looks at.
+const PERIOD_DAYS: i64 = 30;
 const MINUTES_PER_HOUR: f64 = 60.0;
 
 const TEXTS: &[&str] = &[
@@ -77,9 +87,10 @@ struct StaffMember {
     display_name: Option<String>,
 }
 
-/// What `pages/dashboard/staff/staff_evaluations.html` shows.
+/// What `pages/dashboard/staff/_staff_evaluations_content.html` shows.
 #[derive(Serialize)]
 struct EvaluationsPage {
+    address: String,
     /// `None` when the bot doesn't answer.
     content: Option<Content>,
     text: Texts,
@@ -117,20 +128,58 @@ struct PastRow {
 pub async fn evaluations(
     Extension(engine): Extension<AEngine>,
     visit: Visit,
+    request: Page,
 ) -> Result<Response, Failure> {
-    let (shell, answer, zone) = tokio::join!(
-        page_frame::load(&engine, &visit.member, PATH),
-        read_answer::<Answer>(evaluations::read(visit.engine(), visit.member.clone())),
-        visit.timezone(&engine),
-    );
-    let (Some((shell, _)), zone) = (shell?, zone?) else {
+    let Some((shell, page)) = load(&engine, &visit).await? else {
         return Ok(StatusCode::NOT_FOUND.into_response());
     };
+    Ok(render_page(request, TEMPLATE, Some(&shell), NAME, &page))
+}
+
+/// `POST /evaluations/generate`: evaluates the whole staff.
+pub async fn generate(
+    Extension(engine): Extension<AEngine>,
+    OwnVisit(visit): OwnVisit,
+    request: Page,
+) -> Result<Response, Failure> {
+    check_action(&request).await?;
+    let address = link_to(visit.guild_id(), PATH);
+    let member = Own(visit.member.clone());
+    let made = new_evaluations::generate(visit.engine(), member, PERIOD_DAYS);
+    let Some(made) = read_long_answer::<Value>(made).await else {
+        let failure = Failure::refused(StatusCode::BAD_REQUEST, &text("eval_generate_failed"));
+        return Ok(refused(&request, failure, &address).await);
+    };
+    let said = text_with("eval_generated", &[("count", &made["count"].to_string())]);
+    if !is_from_htmx(&request.headers) {
+        success!(request.notices => said);
+        return Ok(Redirect::to(&address).into_response());
+    }
+    let Some((_, page)) = load(&engine, &visit).await? else {
+        return Ok(StatusCode::NOT_FOUND.into_response());
+    };
+    Ok(saying(render_page(request, PART, None, NAME, &page), &said))
+}
+
+/// `None` for a server the database doesn't know.
+async fn load(
+    engine: &AEngine,
+    visit: &Visit,
+) -> Result<Option<(Shell, EvaluationsPage)>, Failure> {
+    let (shell, answer, zone) = tokio::join!(
+        page_frame::load(engine, &visit.member, PATH),
+        read_answer::<Answer>(evaluations::read(visit.engine(), visit.member.clone())),
+        visit.timezone(engine),
+    );
+    let (Some((shell, _)), zone) = (shell?, zone?) else {
+        return Ok(None);
+    };
     let page = EvaluationsPage {
+        address: link_to(visit.guild_id(), PATH),
         content: answer.map(|answer| Content::of(&answer, &zone)),
         text: texts(TEXTS),
     };
-    Ok(visit.show(TEMPLATE, &shell, "evaluations", &page).await)
+    Ok(Some((shell, page)))
 }
 
 impl Content {

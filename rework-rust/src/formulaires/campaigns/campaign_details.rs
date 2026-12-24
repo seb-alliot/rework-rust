@@ -1,73 +1,155 @@
-//! `POST /api/dashboard/guilds/{guild_id}/campaigns` and
-//! `PATCH /api/dashboard/guilds/{guild_id}/campaigns/{campaign_id}`: a campaign
-//! and whom it reaches (`guild::campaigns::changes::create`,
-//! `guild::campaigns::changes::change`). Its steps, rows of `campaign_step`, are
-//! read by the route.
+//! `POST /dashboard/{guild_id}/campaigns/messages/new` and `…/{campaign_id}/save`: a
+//! campaign, whom it reaches and its messages, which are written together
+//! (`guild::campaigns::changes`). `POST /campaigns/audience` reads the audience alone.
 use runique::{
-    prelude::{serde_json::json, *},
+    prelude::{
+        serde_json::{Value, json},
+        *,
+    },
     translation::t,
 };
 
-use crate::{
-    common::sent_values::cut,
-    entities::campaign,
-    formulaires::shared::{leave_labels_to_page, sent_in_camel_case, texts_in},
-};
+use crate::formulaires::shared::settings_parts::{ids_sent, several_ids, written};
 
-/// Each text, and how long it may be.
-const TEXTS: [(&str, usize); 3] = [("name", 120), ("description", 500), ("invite_code", 30)];
-/// The roles and the servers of each list.
-const MOST_IDS: usize = 50;
+/// The messages, by their number, in the order they are written.
+const ORDER: &str = "step";
+const TEXTS: [&str; 5] = [
+    "name",
+    "description",
+    "startAt",
+    "targetGuildIds",
+    "inviteCode",
+];
+const ROLES: [&str; 2] = ["audienceRoleIds", "audienceExcludeRoleIds"];
+const LIMITS: [&str; 3] = [
+    "audienceMinLevel",
+    "audienceMinTenureDays",
+    "audienceInactiveDays",
+];
 
-#[form(
-    schema = campaign,
-    fields = [
-        name, description, start_at, audience_role_ids, audience_exclude_role_ids,
-        audience_min_level, audience_min_tenure_days, audience_inactive_days, target_guild_ids,
-        invite_code
-    ]
-)]
-pub struct CampaignDetails;
+#[derive(Serialize, Debug, Clone)]
+#[serde(transparent)]
+pub struct CampaignDetails {
+    pub form: Forms,
+}
+
+/// A number no message of the form has: `query` holds theirs.
+pub fn free_step(query: &str) -> usize {
+    let taken = query
+        .split('&')
+        .filter_map(|sent| sent.strip_prefix("step=")?.parse::<usize>().ok());
+    taken.fold(0, |free, at| Ord::max(free, at.saturating_add(1)))
+}
 
 impl CampaignDetails {
     pub const NAME: &'static str = "campaign";
+
+    /// What the route reads. `instant`: the date written, on the clock of the server.
+    /// `sent`: everything the form holds, for the messages: there are as many as wanted.
+    pub fn body(&self, sent: &StrMap, instant: impl Fn(&str) -> Value) -> Value {
+        let form = &self.form;
+        let mut body = audience_in(form);
+        for name in ["name", "description", "inviteCode"] {
+            body[name] = json!(written(form, name));
+        }
+        body["startAt"] = match written(form, "startAt") {
+            "" => Value::Null,
+            date => instant(date),
+        };
+        let servers = written(form, "targetGuildIds").split([',', '\n']);
+        let servers: Vec<&str> = servers
+            .map(str::trim)
+            .filter(|server| !server.is_empty())
+            .collect();
+        body["targetGuildIds"] = json!(servers);
+        let steps = ids_sent(form, ORDER);
+        let steps: Vec<Value> = steps.iter().map(|at| step_in(sent, at)).collect();
+        body["steps"] = json!(steps);
+        body
+    }
+}
+
+fn step_in(sent: &StrMap, at: &str) -> Value {
+    let part = |name: &str| sent.get(&format!("step_{at}_{name}"));
+    json!({
+        "offsetMinutes": part("offsetMinutes"),
+        "delivery": part("delivery"),
+        "channelId": part("channelId"),
+        "content": part("content"),
+        // The page doesn't show it, but writing the messages writes it again.
+        "embed": {
+            "title": part("embedTitle"),
+            "description": part("embedDescription"),
+            "color": part("embedColor"),
+            "imageUrl": part("embedImageUrl"),
+        },
+    })
+}
+
+impl FormAccess for CampaignDetails {
+    impl_form_access!();
+
+    // Drawn by the page: its lists keep what is saved, even gone from Discord.
+    fn register_fields(form: &mut Forms) {
+        for name in TEXTS {
+            form.field(&TextField::plaintext(name));
+        }
+        audience(form);
+        several_ids(form, ORDER);
+    }
 }
 
 #[async_trait]
 impl RuniqueForm for CampaignDetails {
-    fn customize(form: &mut Forms) {
-        if let Some(name) = form.field_mut("name") {
-            name.set_required(true, Some(&t("api.campaign_name_missing")));
+    async fn clean(&mut self) -> Result<(), StrMap> {
+        if !written(&self.form, "name").is_empty() {
+            return Ok(());
         }
-        for (name, longest) in TEXTS {
-            form.field_attr(name, "maxlength", &longest.to_string());
-        }
-        leave_labels_to_page(form);
-        sent_in_camel_case::<Self>(form);
+        let why = t("dashboard.camp_name_required").into_owned();
+        Err(StrMap::from([("name".to_string(), why)]))
     }
+}
 
-    async fn clean_field(&mut self, name: &str) -> bool {
-        let sent = self.form.fields()[name].value();
-        let text = TEXTS.into_iter().find(|(text, _)| *text == name);
-        let kept = match (name, text) {
-            (_, Some((_, longest))) => cut(sent, longest).to_string(),
-            _ if sent.is_empty() => return true,
-            ("audience_role_ids" | "audience_exclude_role_ids" | "target_guild_ids", _) => {
-                let ids = texts_in(sent).into_iter();
-                let ids: Vec<String> = ids
-                    .filter(|id| !id.trim().is_empty())
-                    .take(MOST_IDS)
-                    .collect();
-                json!(ids).to_string()
-            }
-            // 0 keeps everyone.
-            ("audience_min_level" | "audience_min_tenure_days" | "audience_inactive_days", _) => {
-                let limit = self.cleaned::<i32>(name).unwrap_or_default();
-                limit.max(0).to_string()
-            }
-            _ => return true,
-        };
-        self.add_value(name, &kept);
-        true
+/// Whom the campaign being written reaches, whatever the rest of its form holds.
+#[derive(Serialize, Debug, Clone)]
+#[serde(transparent)]
+pub struct CampaignAudience {
+    pub form: Forms,
+}
+
+impl CampaignAudience {
+    pub fn body(&self) -> Value {
+        audience_in(&self.form)
     }
+}
+
+impl FormAccess for CampaignAudience {
+    impl_form_access!();
+
+    fn register_fields(form: &mut Forms) {
+        audience(form);
+    }
+}
+
+impl RuniqueForm for CampaignAudience {}
+
+fn audience(form: &mut Forms) {
+    for name in ROLES {
+        several_ids(form, name);
+    }
+    for name in LIMITS {
+        form.field(&TextField::plaintext(name));
+    }
+}
+
+fn audience_in(form: &Forms) -> Value {
+    let mut body = json!({});
+    for name in ROLES {
+        body[name] = json!(ids_sent(form, name));
+    }
+    // An empty one is no limit.
+    for name in LIMITS {
+        body[name] = json!(written(form, name));
+    }
+    body
 }

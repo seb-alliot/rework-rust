@@ -1,7 +1,7 @@
 // What earns prestige points: `components/prestige/gains.html`. Says what the
 // settings give as they change, and draws what a streak adds, day after day.
-const form = document.getElementById('prestige-gains');
-const text = JSON.parse(form.dataset.drawn);
+let form;
+let text;
 const DAYS = 30;
 /** Messages a day of a member who writes regularly, and the XP of one. */
 const MESSAGES = 30;
@@ -63,5 +63,14 @@ function show() {
   for (const place of form.querySelectorAll('[data-shows]')) place.textContent = SHOWS[place.dataset.shows]();
   drawStreak();
 }
-form.addEventListener('input', show);
-show();
+
+function start() {
+  const drawn = document.getElementById('prestige-gains');
+  if (!drawn || drawn === form) return;
+  form = drawn;
+  text = JSON.parse(form.dataset.drawn);
+  form.addEventListener('input', show);
+  show();
+}
+start();
+document.addEventListener('kotbo:added', start);

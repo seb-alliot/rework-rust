@@ -1,14 +1,25 @@
 //! `/dashboard/{guild_id}/security/accounts/{tab}`: the members with two
 //! accounts, as `DoubleAccounts.svelte`. The links already made, the members
 //! the bot suspects, the map of what binds them, the identity check, the
-//! settings, and what Discord's own AutoMod stopped.
+//! settings, and what Discord's own AutoMod stopped. `writes.rs` says what is
+//! written from it.
 mod detections;
 mod links;
 mod network;
 mod settings;
 mod texts;
+mod writes;
 
-use runique::{axum::extract::rejection::PathRejection, prelude::*};
+use runique::{
+    axum::extract::rejection::{PathRejection, QueryRejection},
+    http::request::Request as Page,
+    prelude::*,
+};
+
+pub use self::writes::{
+    change_link, decide_detection, deploy_identity, keep_messages, save_identity, save_settings,
+    scan_members,
+};
 
 use self::{
     detections::{Detection, Detections, Filters, Report},
@@ -16,7 +27,9 @@ use self::{
     network::Network,
     settings::Settings,
 };
+use super::answers::blank;
 use crate::common::response::Failure;
+use crate::formulaires::security::CardSettings;
 use crate::guild::message_logs;
 use crate::pages::dashboard::shared::route_answers::read_answer;
 use crate::pages::dashboard::{
@@ -25,8 +38,9 @@ use crate::pages::dashboard::{
     moderation::discord_logs::automod_triggers::{self, AutomodTriggers},
     shared::{
         form_choices,
+        htmx_forms::{is_from_htmx, leaving_for},
         measures::CountedTab,
-        member_visit::Visit,
+        member_visit::{Visit, render_page},
         page_links::link_to,
         role_rights::RoleRights,
         shown_members::MemberFiles,
@@ -35,6 +49,8 @@ use crate::pages::dashboard::{
 };
 
 const TEMPLATE: &str = "pages/dashboard/security/double_accounts.html";
+/// What stands under its header.
+const PARTS: &str = "pages/dashboard/security/_double_accounts.html";
 const PATH: &str = "/security/accounts";
 const MODULE: &str = "double_accounts";
 
@@ -47,6 +63,32 @@ const TABS: [(&str, &str, &str); 6] = [
     ("config", "da_tab_config", "settings"),
     ("automod", "dam_tab", "shield-alert"),
 ];
+
+/// One of [`TABS`], by its name.
+#[derive(Clone, Copy, PartialEq)]
+struct Tab(&'static str);
+
+impl Tab {
+    const LINKS: Self = Self("links");
+    const CONFIG: Self = Self("config");
+    /// Its script only reads the page as it opens.
+    const VERIFICATION: Self = Self("verification");
+
+    /// The first one for any other name.
+    fn named(name: &str) -> Self {
+        let found = TABS.iter().find(|(tab, ..)| *tab == name);
+        found.map_or(Self::LINKS, |&(tab, ..)| Self(tab))
+    }
+
+    fn address(self, guild_id: &str) -> String {
+        let page = link_to(guild_id, PATH);
+        if self == Self::LINKS {
+            page
+        } else {
+            format!("{page}/{}", self.0)
+        }
+    }
+}
 
 /// The days a scan reaches back, unless one is picked.
 const SCAN_DAYS: u32 = 3;
@@ -67,6 +109,26 @@ pub struct Asked {
     days: Option<String>,
 }
 
+impl Asked {
+    /// What the tab is filtered by, the report left out, as an address holds it.
+    fn query(&self) -> String {
+        let status = [("status", &self.status), ("days", &self.days)];
+        let pairs = status.into_iter().chain(self.filters.pairs());
+        let pairs = pairs.filter_map(|(name, value)| Some((name, value.as_deref()?)));
+        let pairs = pairs.filter(|(_, value)| !value.is_empty());
+        let pairs = pairs.map(|(name, value)| format!("{name}={}", urlencoding::encode(value)));
+        pairs.collect::<Vec<_>>().join("&")
+    }
+
+    /// `here`, the address of the tab, with its filters.
+    fn address(&self, here: &str) -> String {
+        match self.query() {
+            query if query.is_empty() => here.to_string(),
+            query => format!("{here}?{query}"),
+        }
+    }
+}
+
 /// `/detections`.
 #[derive(Deserialize)]
 struct Suspects {
@@ -85,16 +147,18 @@ struct Telemetry {
 /// What `pages/dashboard/security/double_accounts.html` shows.
 #[derive(Serialize)]
 struct DoubleAccountsPage {
+    guild_id: String,
     is_off: bool,
     modules: String,
     tabs: Vec<CountedTab>,
     tab: &'static str,
-    /// The address of the tab, without its query.
+    /// The page, where its buttons are sent.
+    page: String,
+    /// The address of the tab, without its query, and that query.
     here: String,
+    query: String,
     may_moderate: bool,
     scan_days: Vec<ScanDay>,
-    /// What the scan says once done, the answer's counts read in it.
-    scan_done: String,
     /// `None` while unknown: the smart detection reads the kept messages.
     telemetry: Option<bool>,
     links: Option<Links>,
@@ -118,20 +182,29 @@ struct ScanDay {
 pub async fn double_accounts(
     Extension(engine): Extension<AEngine>,
     in_path: Result<Path<InPath>, PathRejection>,
-    Query(asked): Query<Asked>,
+    asked: Result<Query<Asked>, QueryRejection>,
     visit: Visit,
+    request: Page,
 ) -> Result<Response, Failure> {
-    let asked_tab = in_path
-        .ok()
-        .and_then(|Path(InPath { tab })| tab)
-        .unwrap_or_default();
-    let tab = TABS
-        .iter()
-        .map(|(tab, ..)| *tab)
-        .find(|tab| *tab == asked_tab)
-        .unwrap_or("links");
+    let tab = in_path.ok().and_then(|Path(InPath { tab })| tab);
+    let tab = Tab::named(&tab.unwrap_or_default());
+    if tab == Tab::VERIFICATION && is_from_htmx(&request.headers) {
+        return Ok(leaving_for(&request, &tab.address(visit.guild_id())));
+    }
+    let Query(asked) = asked.unwrap_or_default();
+    show(&engine, &visit, request, tab, asked).await
+}
+
+/// The page, or its parts for htmx.
+async fn show(
+    engine: &AEngine,
+    visit: &Visit,
+    mut request: Page,
+    tab: Tab,
+    asked: Asked,
+) -> Result<Response, Failure> {
     let (shell, suspects, telemetry) = tokio::join!(
-        page_frame::load(&engine, &visit.member, PATH),
+        page_frame::load(engine, &visit.member, PATH),
         visit.ask_bot::<Suspects>("/detections"),
         read_answer::<Telemetry>(message_logs::read_state(
             visit.engine(),
@@ -142,37 +215,33 @@ pub async fn double_accounts(
         return Ok(StatusCode::NOT_FOUND.into_response());
     };
     let id = visit.guild_id();
-    let page_address = link_to(id, PATH);
-    let here = if tab == "links" {
-        page_address.clone()
-    } else {
-        format!("{page_address}/{tab}")
-    };
-    let members = MemberFiles::of(&visit, &state);
+    let here = tab.address(id);
+    // The tab with its filters: where the report sends back, and what the buttons keep.
+    let filtered = asked.address(&here);
+    let members = MemberFiles::of(visit, &state);
     let suspects = suspects.map(|suspects| suspects.detections);
     let count = suspects
         .as_ref()
         .filter(|found| !found.is_empty())
         .map(|found| found.len().to_string());
     let mut page = DoubleAccountsPage {
+        guild_id: id.to_string(),
         is_off: state.is_off(MODULE),
         modules: link_to(id, "/modules"),
         tabs: TABS
             .iter()
-            .map(|(each, label, icon)| CountedTab {
+            .map(|&(each, label, icon)| CountedTab {
                 label: text(label),
                 icon,
-                href: if *each == "links" {
-                    page_address.clone()
-                } else {
-                    format!("{page_address}/{each}")
-                },
-                active: *each == tab,
-                count: (*each == "detections").then(|| count.clone()).flatten(),
+                href: Tab(each).address(id),
+                active: each == tab.0,
+                count: (each == "detections").then(|| count.clone()).flatten(),
             })
             .collect(),
-        tab,
+        tab: tab.0,
+        page: link_to(id, PATH),
         here: here.clone(),
+        query: asked.query(),
         may_moderate: visit.member.access.can_manage_settings() || state.may_moderate(MODULE),
         scan_days: (1..=30)
             .map(|day| ScanDay {
@@ -188,9 +257,6 @@ pub async fn double_accounts(
                 picked: day == SCAN_DAYS,
             })
             .collect(),
-        scan_done: text("da_scan_done")
-            .replace("{scanned}", "{scannedCount}")
-            .replace("{flagged}", "{flaggedCount}"),
         telemetry: telemetry.map(|telemetry| telemetry.enabled),
         links: None,
         detections: None,
@@ -202,47 +268,54 @@ pub async fn double_accounts(
         automod: None,
         text: texts(texts::TEXTS),
     };
-    match tab {
+    match tab.0 {
         "links" => {
-            let zone = visit.timezone(&engine).await?;
-            page.links = Links::ask(&visit, &members, asked.status.as_deref(), &here, &zone).await;
+            let zone = visit.timezone(engine).await?;
+            page.links = Links::ask(visit, &members, asked.status.as_deref(), &here, &zone).await;
         }
         "detections" => {
-            let zone = visit.timezone(&engine).await?;
+            let zone = visit.timezone(engine).await?;
             if let Some(suspects) = suspects {
                 if let Some(report) = asked.report.as_deref() {
                     page.report =
-                        Report::ask(&visit, &members, &suspects, report, &here, &zone).await;
+                        Report::ask(visit, &members, &suspects, report, &filtered, &zone).await;
                 }
-                page.detections = Some(Detections::of(suspects, &asked.filters, &members, &here));
+                page.detections = Some(Detections::of(suspects, &asked, &members, &here));
             }
         }
         "network" => page.network = suspects.map(|suspects| Network::of(&suspects)),
         "verification" => {
             let (channels, roles) = tokio::join!(
-                form_choices::text_channels(&visit),
-                form_choices::roles(&visit)
+                form_choices::text_channels(visit),
+                form_choices::roles(visit)
             );
             let lists = Lists {
                 channels: channels.unwrap_or_default(),
                 voice: Vec::new(),
                 roles: roles.unwrap_or_default(),
             };
-            page.identity = Some(Identity::ask(&visit, &lists, true).await);
+            page.identity = Some(Identity::ask(visit, &lists, true).await);
         }
         "config" => {
             let (settings, rights) =
-                tokio::join!(Settings::ask(&visit), RoleRights::ask(&visit, MODULE));
+                tokio::join!(Settings::ask(visit), RoleRights::ask(visit, MODULE));
             page.settings = settings;
             page.rights = rights;
         }
         _ => {
-            let zone = visit.timezone(&engine).await?;
+            let zone = visit.timezone(engine).await?;
             let days = automod_triggers::Asked {
                 days: asked.days.unwrap_or_default(),
             };
-            page.automod = AutomodTriggers::ask_at(&visit, &days, &zone, here).await;
+            page.automod = AutomodTriggers::ask_at(visit, &days, &zone, here).await;
         }
     }
-    Ok(visit.show(TEMPLATE, &shell, "accounts", &page).await)
+    let form = blank::<CardSettings>(&request, CardSettings::NAME);
+    request.context.insert("cards_form", &form);
+    let (template, shell) = if is_from_htmx(&request.headers) {
+        (PARTS, None)
+    } else {
+        (TEMPLATE, Some(&shell))
+    };
+    Ok(render_page(request, template, shell, "accounts", &page))
 }

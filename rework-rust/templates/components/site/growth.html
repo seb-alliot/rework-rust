@@ -1,12 +1,19 @@
 {# What makes the site grow: the vote sites, the best voters and the forum.
-   `growth`: a `Growth` of `pages/dashboard/community/site/growth.rs`; `api`:
-   the site's API; `here`: the address of the tab, which a dialog closes to. #}
-{% component site_growth(growth, api: string, here: string, text) %}
+   `growth`: a `Growth` of `pages/dashboard/community/site/growth.rs`;
+   `address`: where the forms go. Its dialogs are in `growth_dialogs.html`. #}
+{% component site_growth(growth, address: string, text) %}
 {# ── Vote sites ──────────────────────────────────────────────────────────── #}
 {% if growth.votes %}
+    {{ <action_form id="st-vote-deeds" address={address ~ "/votes"} only_htmx={true} asks_bot={true} hidden={true} /> }}
     {% set votes = growth.votes %}
     {% set add -%}
-        <a class="btn btn-secondary btn-sm" href="{{ votes.new_href }}">{{ <icon name="plus" size={15} /> }}{{ text.ste_votes_add }}</a>
+        <a class="btn btn-secondary btn-sm"
+           href="{{ votes.new_href }}"
+           hx-get="{{ votes.new_href }}"
+           hx-target="#site-dialog"
+           hx-select="#site-dialog"
+           hx-swap="outerHTML show:none"
+           hx-replace-url="true">{{ <icon name="plus" size={15} /> }}{{ text.ste_votes_add }}</a>
     {%- endset %}
     {% <section_card title={text.ste_votes_title} description={text.ste_votes_desc} icon="trending-up" actions={add} flush={true}> %}
     {% if votes.is_missing %}
@@ -41,11 +48,11 @@
                                         {{ <icon name="copy" size={15} /> }}
                                     </button>
                                     <button class="btn btn-ghost btn-sm"
-                                            type="button"
-                                            data-writes="POST {{ api }}/votes/{{ site.id }}/secret"
+                                            type="submit"
+                                            form="st-vote-deeds"
+                                            formaction="{{ address }}/votes/{{ site.id }}/secret"
                                             data-confirms-label="{{ text.ste_votes_regenerate }}"
-                                            data-confirms="{{ votes.regenerate_question }}"
-                                            data-tells-why>{{ text.ste_votes_regenerate }}</button>
+                                            data-confirms="{{ votes.regenerate_question }}">{{ text.ste_votes_regenerate }}</button>
                                 </div>
                             </div>
                         {% elif site.lacks_key %}
@@ -54,34 +61,48 @@
                     </div>
                     <div class="st-rows__actions">
                         <button class="toggle"
-                                type="button"
+                                type="submit"
                                 role="switch"
                                 aria-checked="{{ site.is_on }}"
                                 aria-label="{{ text.ste_votes_enabled }}"
-                                data-writes="PATCH {{ api }}/votes/{{ site.id }}"
-                                data-body='{"enabled": {{ not site.is_on }}}'
-                                data-tells-why></button>
+                                form="st-vote-deeds"
+                                formaction="{{ address }}/votes/{{ site.id }}/{% if site.is_on %}off{% else %}on{% endif %}"></button>
                         <button class="btn btn-ghost btn-sm btn-icon"
-                                type="button"
+                                type="submit"
+                                form="st-vote-deeds"
+                                formaction="{{ address }}/votes/order"
+                                name="ids"
+                                value="{{ site.up }}"
                                 aria-label="{{ text.ste_move_up }}"
-                                {% if site.up %} data-writes="POST {{ api }}/votes/reorder" data-body="{{ site.up }}" data-tells-why{% else %} disabled{% endif %}>
+                                {% if not site.up %}disabled{% endif %}>
                             {{ <icon name="arrow-up" size={15} /> }}
                         </button>
                         <button class="btn btn-ghost btn-sm btn-icon"
-                                type="button"
+                                type="submit"
+                                form="st-vote-deeds"
+                                formaction="{{ address }}/votes/order"
+                                name="ids"
+                                value="{{ site.down }}"
                                 aria-label="{{ text.ste_move_down }}"
-                                {% if site.down %} data-writes="POST {{ api }}/votes/reorder" data-body="{{ site.down }}" data-tells-why{% else %} disabled{% endif %}>
+                                {% if not site.down %}disabled{% endif %}>
                             {{ <icon name="arrow-down" size={15} /> }}
                         </button>
                         <a class="btn btn-ghost btn-sm btn-icon"
                            href="{{ site.edit_href }}"
+                           hx-get="{{ site.edit_href }}"
+                           hx-target="#site-dialog"
+                           hx-select="#site-dialog"
+                           hx-swap="outerHTML show:none"
+                           hx-replace-url="true"
                            aria-label="{{ text.ste_votes_edit }}">{{ <icon name="pencil" size={15} /> }}</a>
                         <button class="btn btn-ghost btn-sm btn-icon"
-                                type="button"
+                                type="submit"
+                                form="st-vote-deeds"
+                                formaction="{{ address }}/votes/{{ site.id }}/delete"
                                 aria-label="{{ text.common_delete }}"
-                                data-writes="DELETE {{ api }}/votes/{{ site.id }}"
                                 data-confirms="{{ site.delete_question }}"
-                                data-tells-why>
+                                data-confirms-label="{{ text.common_delete }}"
+                                data-confirms-tone="danger">
                             {{ <icon name="trash-2" size={15} /> }}
                         </button>
                     </div>
@@ -94,7 +115,13 @@
                 title={text.ste_votes_empty}
                 description={text.ste_votes_empty_desc}
                 icon="trending-up"
-            > %}<a class="btn btn-secondary btn-sm" href="{{ votes.new_href }}">{{ text.ste_votes_empty_cta }}</a>{% </empty_state> %}
+            > %}<a class="btn btn-secondary btn-sm"
+                  href="{{ votes.new_href }}"
+                  hx-get="{{ votes.new_href }}"
+                  hx-target="#site-dialog"
+                  hx-select="#site-dialog"
+                  hx-swap="outerHTML show:none"
+                  hx-replace-url="true">{{ text.ste_votes_empty_cta }}</a>{% </empty_state> %}
         </div>
     {% endif %}
     {% </section_card> %}
@@ -118,90 +145,19 @@
         <p class="st-quiet">{{ text.ste_votes_top_empty }}</p>
     {% endif %}
     {% </section_card> %}
-    {% if votes.form %}
-        {% set form = votes.form %}
-        {% set footer -%}
-            <button class="btn btn-ghost" type="button" data-closes>{{ text.common_cancel }}</button>
-            <button class="btn btn-primary" type="submit" form="st-vote-form">{{ text.common_save }}</button>
-        {%- endset %}
-        {% <modal id="st-vote" title={form.title} close_label={text.common_close} footer={footer} closes_to={here}> %}
-        <form class="stack"
-              id="st-vote-form"
-              data-vote-form
-              data-writes="{{ form.writes }}"
-              data-says="{{ text.ste_votes_saved }}"
-              data-goes-to="{{ here }}"
-              data-numbers="cooldownHours"
-              data-tells-why>
-            {% if form.is_new %}
-                {% <field id="st-vote-provider" label={text.ste_votes_provider} hint={form.provider.checked}> %}
-                <select class="input"
-                        id="st-vote-provider"
-                        name="provider"
-                        aria-describedby="st-vote-provider-help">
-                    {% for provider in form.providers %}
-                        <option value="{{ provider.key }}"
-                                data-host="{{ provider.host }}"
-                                data-label="{{ provider.label }}"
-                                data-cooldown="{{ provider.cooldown_hours }}"
-                                data-checked="{{ provider.checked }}"
-                                data-url-hint="{{ provider.url_hint }}"
-                                data-key-label="{{ provider.key_label }}"
-                                {% if provider.key == form.provider.key %}selected{% endif %}>
-                            {{ provider.label }} ({{ provider.host }})
-                        </option>
-                    {% endfor %}
-                </select>
-                {% </field> %}
-            {% endif %}
-            {% <field id="st-vote-url" label={text.ste_votes_url} hint={form.provider.url_hint} required={true}> %}
-            <input class="input"
-                   id="st-vote-url"
-                   type="url"
-                   name="voteUrl"
-                   value="{{ form.vote_url }}"
-                   placeholder="https://{{ form.provider.host }}/…"
-                   aria-describedby="st-vote-url-help"
-                   required>
-            {% </field> %}
-            <div data-vote-key{% if not form.provider.key_label %} hidden{% endif %}>
-                {% <field id="st-vote-key" label={form.provider.key_label} hint={form.key_hint}> %}
-                <input class="input st-code"
-                       id="st-vote-key"
-                       name="verificationKey"
-                       autocomplete="off"
-                       aria-describedby="st-vote-key-help"
-                       {% if not form.provider.key_label %}disabled{% endif %}>
-                {% </field> %}
-            </div>
-            <div class="st-pair">
-                {% <field id="st-vote-label" label={text.ste_votes_label}> %}
-                <input class="input"
-                       id="st-vote-label"
-                       name="label"
-                       maxlength="60"
-                       value="{{ form.label }}"
-                       placeholder="{{ form.provider.label }}">
-                {% </field> %}
-                {% <field id="st-vote-cooldown" label={text.ste_votes_cooldown_label}> %}
-                <input class="input"
-                       id="st-vote-cooldown"
-                       type="number"
-                       name="cooldownHours"
-                       min="1"
-                       max="168"
-                       value="{{ form.cooldown_hours }}">
-                {% </field> %}
-            </div>
-        </form>
-        {% </modal> %}
-    {% endif %}
 {% endif %}
 {# ── Forum ───────────────────────────────────────────────────────────────── #}
 {% set forum = growth.forum %}
+{{ <action_form id="st-forum-deeds" address={address ~ "/forum"} only_htmx={true} asks_bot={true} hidden={true} /> }}
 {% set add -%}
     {% if forum.may_manage %}
-        <a class="btn btn-secondary btn-sm" href="{{ forum.new_href }}">{{ <icon name="plus" size={15} /> }}{{ text.ste_forum_add }}</a>
+        <a class="btn btn-secondary btn-sm"
+           href="{{ forum.new_href }}"
+           hx-get="{{ forum.new_href }}"
+           hx-target="#site-dialog"
+           hx-select="#site-dialog"
+           hx-swap="outerHTML show:none"
+           hx-replace-url="true">{{ <icon name="plus" size={15} /> }}{{ text.ste_forum_add }}</a>
     {% endif %}
 {%- endset %}
 {% <section_card title={text.ste_forum_title} description={text.ste_forum_desc} icon="message-square" actions={add} flush={true}> %}
@@ -224,32 +180,46 @@
                     <div class="st-rows__actions">
                         {% if category.is_mirror %}
                             <button class="btn btn-ghost btn-sm"
-                                    type="button"
-                                    data-writes="POST {{ api }}/forum/categories/{{ category.id }}/import"
-                                    data-says="{{ forum.imported }}"
-                                    data-tells-why>{{ text.ste_forum_reimport }}</button>
+                                    type="submit"
+                                    form="st-forum-deeds"
+                                    formaction="{{ address }}/forum/categories/{{ category.id }}/import">{{ text.ste_forum_reimport }}</button>
                         {% endif %}
                         <button class="btn btn-ghost btn-sm btn-icon"
-                                type="button"
+                                type="submit"
+                                form="st-forum-deeds"
+                                formaction="{{ address }}/forum/categories/order"
+                                name="ids"
+                                value="{{ category.up }}"
                                 aria-label="{{ text.ste_move_up }}"
-                                {% if category.up %} data-writes="POST {{ api }}/forum/categories/reorder" data-body="{{ category.up }}" data-tells-why{% else %} disabled{% endif %}>
+                                {% if not category.up %}disabled{% endif %}>
                             {{ <icon name="arrow-up" size={15} /> }}
                         </button>
                         <button class="btn btn-ghost btn-sm btn-icon"
-                                type="button"
+                                type="submit"
+                                form="st-forum-deeds"
+                                formaction="{{ address }}/forum/categories/order"
+                                name="ids"
+                                value="{{ category.down }}"
                                 aria-label="{{ text.ste_move_down }}"
-                                {% if category.down %} data-writes="POST {{ api }}/forum/categories/reorder" data-body="{{ category.down }}" data-tells-why{% else %} disabled{% endif %}>
+                                {% if not category.down %}disabled{% endif %}>
                             {{ <icon name="arrow-down" size={15} /> }}
                         </button>
                         <a class="btn btn-ghost btn-sm btn-icon"
                            href="{{ category.edit_href }}"
+                           hx-get="{{ category.edit_href }}"
+                           hx-target="#site-dialog"
+                           hx-select="#site-dialog"
+                           hx-swap="outerHTML show:none"
+                           hx-replace-url="true"
                            aria-label="{{ text.ste_forum_edit }}">{{ <icon name="pencil" size={15} /> }}</a>
                         <button class="btn btn-ghost btn-sm btn-icon"
-                                type="button"
+                                type="submit"
+                                form="st-forum-deeds"
+                                formaction="{{ address }}/forum/categories/{{ category.id }}/delete"
                                 aria-label="{{ text.common_delete }}"
-                                data-writes="DELETE {{ api }}/forum/categories/{{ category.id }}"
                                 data-confirms="{{ category.delete_question }}"
-                                data-tells-why>
+                                data-confirms-label="{{ text.common_delete }}"
+                                data-confirms-tone="danger">
                             {{ <icon name="trash-2" size={15} /> }}
                         </button>
                     </div>
@@ -261,7 +231,13 @@
     <div class="st-padded">
         {% <empty_state title={text.ste_forum_empty} description={text.ste_forum_empty_desc} icon="message-square"> %}
         {% if forum.may_manage %}
-            <a class="btn btn-secondary btn-sm" href="{{ forum.new_href }}">{{ text.ste_forum_add }}</a>
+            <a class="btn btn-secondary btn-sm"
+               href="{{ forum.new_href }}"
+               hx-get="{{ forum.new_href }}"
+               hx-target="#site-dialog"
+               hx-select="#site-dialog"
+               hx-swap="outerHTML show:none"
+               hx-replace-url="true">{{ text.ste_forum_add }}</a>
         {% endif %}
         {% </empty_state> %}
     </div>
@@ -283,10 +259,9 @@
                 </div>
                 <div class="st-rows__actions">
                     <button class="btn btn-ghost btn-sm"
-                            type="button"
-                            data-writes="POST {{ api }}/forum/topics/{{ post.topic_id }}/flags"
-                            data-body='{"pinned": {{ not post.is_pinned }}}'
-                            data-tells-why>
+                            type="submit"
+                            form="st-forum-deeds"
+                            formaction="{{ address }}/forum/topics/{{ post.topic_id }}/{% if post.is_pinned %}unpin{% else %}pin{% endif %}">
                         {% if post.is_pinned %}
                             {{ text.ste_forum_unpin }}
                         {% else %}
@@ -294,10 +269,9 @@
                         {% endif %}
                     </button>
                     <button class="btn btn-ghost btn-sm"
-                            type="button"
-                            data-writes="POST {{ api }}/forum/topics/{{ post.topic_id }}/flags"
-                            data-body='{"locked": {{ not post.is_locked }}}'
-                            data-tells-why>
+                            type="submit"
+                            form="st-forum-deeds"
+                            formaction="{{ address }}/forum/topics/{{ post.topic_id }}/{% if post.is_locked %}unlock{% else %}lock{% endif %}">
                         {% if post.is_locked %}
                             {{ text.ste_forum_unlock }}
                         {% else %}
@@ -305,11 +279,13 @@
                         {% endif %}
                     </button>
                     <button class="btn btn-ghost btn-sm btn-icon"
-                            type="button"
+                            type="submit"
+                            form="st-forum-deeds"
+                            formaction="{{ address }}/forum/posts/{{ post.id }}/delete"
                             aria-label="{{ text.common_delete }}"
-                            data-writes="DELETE {{ api }}/forum/posts/{{ post.id }}"
                             data-confirms="{{ forum.post_delete_question }}"
-                            data-tells-why>
+                            data-confirms-label="{{ text.common_delete }}"
+                            data-confirms-tone="danger">
                         {{ <icon name="trash-2" size={15} /> }}
                     </button>
                 </div>
@@ -318,103 +294,4 @@
     </ul>
     {% </section_card> %}
 {% endif %}
-{% if forum.form %}
-    {% set form = forum.form %}
-    {% set footer -%}
-        <button class="btn btn-ghost" type="button" data-closes>{{ text.common_cancel }}</button>
-        <button class="btn btn-primary" type="submit" form="st-category-form">{{ text.common_save }}</button>
-    {%- endset %}
-    {% <modal id="st-category" title={form.title} close_label={text.common_close} footer={footer} closes_to={here}> %}
-    <form class="stack"
-          id="st-category-form"
-          data-category-form
-          data-writes="{{ form.writes }}"
-          data-says="{{ text.ste_forum_saved }}"
-          {% if form.is_new %}data-says-mirror="{{ text.ste_forum_saved_mirror }}"{% endif %}
-          data-goes-to="{{ here }}"
-          data-tells-why>
-        {% <field id="st-category-name" label={text.ste_forum_name} required={true}> %}
-        <input class="input"
-               id="st-category-name"
-               name="name"
-               maxlength="60"
-               value="{{ form.name }}"
-               required>
-        {% </field> %}
-        {% <field
-            id="st-category-about"
-            label={text.ste_forum_description}
-        > %}<textarea class="input" id="st-category-about" name="description" rows="2" maxlength="300">{{ form.description }}</textarea>{% </field> %}
-        <fieldset class="st-modes">
-            <legend class="st-strong">{{ text.ste_forum_mode }}</legend>
-            <label class="st-mode">
-                <input type="radio"
-                       name="mode"
-                       value="SITE"
-                       {% if not form.is_mirror %}checked{% endif %}>
-                <span><strong>{{ text.ste_forum_mode_site }}</strong>
-                    <br>
-                    <span class="st-quiet">{{ text.ste_forum_mode_site_desc }}</span></span>
-                </label>
-                <label class="st-mode">
-                    <input type="radio"
-                           name="mode"
-                           value="MIRROR"
-                           {% if form.is_mirror %}checked{% endif %}>
-                    <span><strong>{{ text.ste_forum_mode_mirror }}</strong>
-                        <br>
-                        <span class="st-quiet">{{ text.ste_forum_mode_mirror_desc }}</span></span>
-                    </label>
-                </fieldset>
-                <div data-mirror-only{% if not form.is_mirror %} hidden{% endif %}>
-                    {% <field id="st-category-channel" label={text.ste_forum_channel} hint={text.ste_forum_channel_hint} required={true}> %}
-                    <select class="input"
-                            id="st-category-channel"
-                            name="channelId"
-                            aria-describedby="st-category-channel-help"
-                            required
-                            data-or-null
-                            {% if not form.is_mirror %}disabled{% endif %}>
-                        <option value=""></option>
-                        {% for channel in form.channels %}
-                            <option value="{{ channel.id }}"
-                                    {% if channel.id == form.channel_id %}selected{% endif %}
-                                    {% if channel.is_closed %}disabled{% endif %}>{{ channel.label }}</option>
-                        {% endfor %}
-                    </select>
-                    {% </field> %}
-                </div>
-                <div class="st-write-roles">
-                    <p class="st-strong">{{ text.ste_forum_write_roles }}</p>
-                    <p class="st-quiet">{{ text.ste_forum_write_roles_hint }}</p>
-                    <div class="st-write-roles__list">
-                        {% for role in form.roles %}
-                            <label class="st-check">
-                                <input type="checkbox"
-                                       name="writeRoleIds"
-                                       value="{{ role.id }}"
-                                       data-listed
-                                       {% if role.is_picked %}checked{% endif %}>
-                                <span {% if role.color %}data-style="color: {{ role.color }};"{% endif %}>@{{ role.name }}</span>
-                            </label>
-                        {% endfor %}
-                        {% for id in form.kept_role_ids %}
-                            <input type="checkbox"
-                                   name="writeRoleIds"
-                                   value="{{ id }}"
-                                   data-listed
-                                   checked
-                                   hidden>
-                        {% endfor %}
-                    </div>
-                </div>
-                <label class="st-check">
-                    <input type="checkbox"
-                           name="staffTopicsOnly"
-                           {% if form.staff_topics_only %}checked{% endif %}>
-                    <span>{{ text.ste_forum_staff_topics_label }}</span>
-                </label>
-            </form>
-            {% </modal> %}
-        {% endif %}
-    {% endcomponent site_growth %}
+{% endcomponent site_growth %}

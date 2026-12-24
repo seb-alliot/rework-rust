@@ -3,6 +3,7 @@ use runique::prelude::serde_json::json;
 use runique::prelude::*;
 
 use super::{FULL_WEIGHT_AT, LEAST_WEIGHT, Loot, Monster};
+use crate::formulaires::economy::role_playing::MOST_LOOT;
 use crate::guild::economy;
 use crate::pages::dashboard::shared::route_answers::read_answer;
 use crate::pages::dashboard::{
@@ -22,14 +23,14 @@ use crate::pages::dashboard::{
     },
 };
 
-/// The bot's own limit.
-const MOST_LOOT: usize = 8;
 const USUAL_RESPAWN: i64 = 2;
 
 #[derive(Serialize)]
 pub struct Form {
     title: String,
-    writes: String,
+    saves: String,
+    /// Gives one more line.
+    adds: String,
     /// What the form leaves out: a part that is off is sent as nothing.
     kept: String,
     closes_to: String,
@@ -138,7 +139,6 @@ impl Form {
         let points = edited.map_or(0, |monster| monster.clan_points);
         let role = edited.and_then(|monster| monster.first_kill_role_id.clone());
         let mut kept = json!({
-            "drops": [],
             "bossRespawnHours": null,
             "clanPoints": points,
             "firstKillCoinReward": 0,
@@ -170,7 +170,8 @@ impl Form {
                 || text("eco_bestiary_modal_create"),
                 |monster| text_with("eco_bestiary_modal_edit", &[("name", &monster.name)]),
             ),
-            writes: format!("POST {}/monsters", known.api),
+            saves: format!("{}/monsters/save", known.home),
+            adds: known.adds("monsters", edited.map(|monster| monster.id.as_str())),
             kept: kept.to_string(),
             closes_to: address.to_owned(),
             name: edited

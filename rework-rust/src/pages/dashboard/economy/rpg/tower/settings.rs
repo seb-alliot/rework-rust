@@ -1,6 +1,7 @@
 //! The settings of the tower, as the bot keeps them. It takes them whole: what a
-//! form leaves out would go back to its usual value.
-use runique::prelude::serde_json::{self, Value};
+//! form leaves out would go back to its usual value, so `writes.rs` puts what is sent
+//! over those that are saved.
+use runique::prelude::serde_json::Value;
 use runique::prelude::*;
 
 #[derive(Clone, Deserialize, Serialize)]
@@ -72,37 +73,7 @@ pub struct Merchant {
     pub potion_heal_percent: i64,
 }
 
-/// A setting changed at once, as `rpg_tower_switch` of
-/// `components/rpg/tower/shared.html` takes it.
-#[derive(Serialize)]
-pub struct Change {
-    pub writes: String,
-    pub body: String,
-    pub is_on: bool,
-}
-
 impl Settings {
-    /// Where they are written.
-    pub fn writes(api: &str) -> String {
-        format!("POST {api}/tower")
-    }
-
-    /// The body that writes them all, once `change` is made.
-    pub fn with(&self, change: impl FnOnce(&mut Self)) -> String {
-        let mut changed = self.clone();
-        change(&mut changed);
-        serde_json::to_string(&changed).unwrap_or_default()
-    }
-
-    /// `is_on`: what the switch shows before `change` is made.
-    pub fn change(&self, api: &str, is_on: bool, change: impl FnOnce(&mut Self)) -> Change {
-        Change {
-            writes: Self::writes(api),
-            body: self.with(change),
-            is_on,
-        }
-    }
-
     pub fn is_compressed(&self) -> bool {
         self.entry_mode != "RESET"
     }

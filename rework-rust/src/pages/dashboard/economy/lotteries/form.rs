@@ -1,20 +1,27 @@
 //! The form of a lottery: new, copied from another, or saved. Once it is open,
 //! only its texts, its date and its look change. The bot checks what it is sent.
+use std::collections::BTreeMap;
+
 use chrono::TimeDelta;
-use runique::prelude::serde_json::json;
+use chrono_tz::Tz;
 use runique::prelude::*;
 
 use super::{
     answer::{Answer, ButtonLook, Item, LONGEST, Lottery, Offer, Price, Prize, SHORTEST, Status},
     labels::Labels,
 };
+use crate::formulaires::{
+    lotteries::{MOST_OFFERS, MOST_PRIZES, OFFERS, PRIZES},
+    shared::page_form::line_start,
+};
 use crate::pages::dashboard::shared::{
-    assignable_roles::Refusal,
     emojis::Emojis,
     form_choices::{Choice, Color, keeping},
     translated_texts::{number, text, text_with},
 };
 
+/// As a field `datetime-local` holds a time.
+pub(super) const FIELD_TIME: &str = "%Y-%m-%dT%H:%M";
 const USUAL_LENGTH: TimeDelta = TimeDelta::days(7);
 const USUAL_TICKETS_PER_MEMBER: i64 = 10;
 const USUAL_PRICE: i64 = 100;
@@ -28,8 +35,8 @@ const USUAL_COLOR: &str = "#5865f2";
 struct Limits {
     title: u32,
     description: u32,
-    offers: u32,
-    prizes: u32,
+    offers: usize,
+    prizes: usize,
     tickets: i64,
     price: i64,
     prize: i64,
@@ -46,8 +53,8 @@ struct Limits {
 const LIMITS: Limits = Limits {
     title: 80,
     description: 1000,
-    offers: 5,
-    prizes: 10,
+    offers: MOST_OFFERS,
+    prizes: MOST_PRIZES,
     tickets: 100,
     price: 1_000_000,
     prize: 10_000_000,
@@ -84,16 +91,23 @@ struct Rules {
     /// In minutes from now.
     shortest: i64,
     longest: i64,
+    bad_date: String,
     too_soon: String,
     too_far: String,
     most_roles: usize,
     too_many_roles: String,
     twice: String,
     two_free: String,
+    too_many_offers: String,
+    too_many_prizes: String,
+    /// Said under a role the bot can't give, by its id. The form is sent all the same.
+    refused_roles: BTreeMap<String, String>,
+    /// The button of an offer that isn't written yet.
+    unnamed_button: String,
 }
 
 impl Rules {
-    fn written() -> Self {
+    fn written(refused_roles: BTreeMap<String, String>) -> Self {
         let up_to = |name: &str, max: i64| text_with(name, &[("max", &number(max))]);
         Self {
             title: up_to("lot_error_title", LIMITS.title.into()),
@@ -111,6 +125,7 @@ impl Rules {
             quantity: up_to("lot_error_quantity", LIMITS.quantity),
             shortest: SHORTEST.num_minutes(),
             longest: LONGEST.num_minutes(),
+            bad_date: text("lot_error_end_date"),
             too_soon: text_with(
                 "lot_error_end_too_soon",
                 &[("min", &SHORTEST.num_minutes().to_string())],
@@ -126,6 +141,10 @@ impl Rules {
             ),
             twice: text("lot_error_offer_duplicate"),
             two_free: text("lot_error_offers_free"),
+            too_many_offers: up_to("lot_error_offers_too_many", MOST_OFFERS as i64),
+            too_many_prizes: up_to("lot_error_prizes_too_many", MOST_PRIZES as i64),
+            refused_roles,
+            unnamed_button: text("reaction_roles_preview_button_default"),
         }
     }
 }
@@ -146,8 +165,9 @@ pub struct Known<'a> {
     /// Every role of the server, for who may take part.
     pub roles: Vec<Choice>,
     pub address: &'a str,
-    pub api: &'a str,
     pub guild_id: &'a str,
+    /// Its end is written on the clock of the server.
+    pub zone: Tz,
 }
 
 /// The lottery the form starts from.
@@ -163,17 +183,18 @@ pub struct Form {
     title: String,
     subtitle: String,
     save: String,
-    /// `POST /api/…` for a new lottery, `PUT /api/…/{id}` for another.
-    writes: String,
-    /// What `data-body` holds before the fields: the lists, if they are sent.
-    body: String,
-    /// Where it leads once saved, or left.
-    after: String,
+    /// Where it is sent.
+    saves: String,
+    /// Where a new line of its lists is asked for: `{adds}/offers/line`.
+    adds: String,
+    is_edited: bool,
     is_open: bool,
 
     name: String,
     description: String,
-    ends_at: DateTime<Utc>,
+    /// `2026-12-24T18:30`, in `zone`.
+    ends_at: String,
+    zone: &'static str,
     quick_dates: Vec<QuickDate>,
     max_per_member: i64,
     max_in_total: Option<i64>,
@@ -191,9 +212,8 @@ pub struct Form {
     prize_kinds: Vec<Kind>,
     items: Vec<Choice>,
     prize_roles: Vec<Choice>,
-    /// Why some of them can't be given.
-    refusals: Vec<String>,
-    economy_advice: Option<String>,
+    advice: Option<Advice>,
+    places: Places,
 
     color: Color,
     image_url: String,
@@ -204,6 +224,35 @@ pub struct Form {
     rules: Rules,
 }
 
+/// Shown while an offer or a prize is of one of the `kinds`.
+#[derive(Serialize)]
+struct Advice {
+    text: String,
+    kinds: &'static str,
+}
+
+/// What names a line of a list, `{n}` being its place.
+#[derive(Serialize)]
+struct Places {
+    offer_remove: String,
+    prize: String,
+    prize_up: String,
+    prize_down: String,
+    prize_remove: String,
+}
+
+impl Places {
+    fn written() -> Self {
+        Self {
+            offer_remove: text_with("lot_offer_remove", &[("index", "{n}")]),
+            prize: text_with("lot_prize_rank", &[("rank", "{n}")]),
+            prize_up: text_with("lot_prize_up", &[("rank", "{n}")]),
+            prize_down: text_with("lot_prize_down", &[("rank", "{n}")]),
+            prize_remove: text_with("lot_prize_remove", &[("rank", "{n}")]),
+        }
+    }
+}
+
 #[derive(Serialize)]
 struct QuickDate {
     days: i64,
@@ -211,8 +260,8 @@ struct QuickDate {
 }
 
 /// A kind of offer or prize that can be added.
-#[derive(Serialize)]
-struct Kind {
+#[derive(Clone, Serialize)]
+pub struct Kind {
     id: &'static str,
     name: String,
     icon: &'static str,
@@ -223,10 +272,13 @@ struct Kind {
     usual_style: &'static str,
 }
 
-/// As `components/lotteries/offer_fields.html` takes it. What doesn't go with
-/// the kind is empty.
+/// As `components/lotteries/form_rows.html` takes it. What doesn't go with the kind is
+/// empty, unless another kind was picked: its fields keep what they held.
 #[derive(Default, Serialize)]
-struct OfferRow {
+pub struct OfferRow {
+    at: usize,
+    /// What the names of its fields start with.
+    start: String,
     kind: &'static str,
     /// The whole offer in words.
     label: String,
@@ -238,9 +290,11 @@ struct OfferRow {
     name: String,
 }
 
-/// As `components/lotteries/prize_fields.html` takes it.
+/// The same for a prize.
 #[derive(Default, Serialize)]
-struct PrizeRow {
+pub struct PrizeRow {
+    at: usize,
+    start: String,
     kind: &'static str,
     label: String,
     coins: Option<i64>,
@@ -320,7 +374,11 @@ impl Form {
                 _ => None,
             })
             .collect();
-        let prize_roles = labels.roles.choices(&given);
+        let prize_roles = role_choices(labels, &given);
+        let refused_roles = prize_roles
+            .iter()
+            .filter_map(|role| Some((role.id.clone(), labels.roles.refusal(&role.id)?.reason())))
+            .collect();
         let look = source
             .and_then(|lottery| lottery.appearance.clone())
             .unwrap_or_default();
@@ -330,34 +388,34 @@ impl Form {
             } else {
                 "lot_create_title"
             }),
-            subtitle: text(if is_open {
-                "lot_editor_locked"
-            } else {
-                "lot_create_subtitle"
-            }),
+            subtitle: edited.map_or_else(
+                || text("lot_create_subtitle"),
+                |lottery| lottery.title.clone(),
+            ),
             save: text(if edited.is_some() {
                 "lot_btn_save"
             } else {
                 "lot_btn_create_draft"
             }),
-            writes: edited.map_or_else(
-                || format!("POST {}", known.api),
-                |lottery| format!("PUT {}/{}", known.api, lottery.id),
+            saves: format!(
+                "{}/save/{}",
+                known.address,
+                edited.map_or("new", |lottery| &lottery.id)
             ),
-            body: if is_open {
-                json!({ "offers": [] })
-            } else {
-                json!({ "offers": [], "prizes": [] })
-            }
-            .to_string(),
-            after: known.address.to_owned(),
+            adds: known.address.to_owned(),
+            is_edited: edited.is_some(),
             is_open,
 
             name: start.title(),
             description: source
                 .map(|lottery| lottery.description.clone())
                 .unwrap_or_default(),
-            ends_at: start.ends_at(Utc::now()),
+            ends_at: start
+                .ends_at(Utc::now())
+                .with_timezone(&known.zone)
+                .format(FIELD_TIME)
+                .to_string(),
+            zone: known.zone.name(),
             quick_dates: QUICK_DAYS
                 .iter()
                 .map(|days| QuickDate {
@@ -383,28 +441,31 @@ impl Form {
             items: items(&known.answer.items, &offers, prizes),
             offers: offers
                 .iter()
-                .map(|offer| OfferRow::of(offer, labels))
+                .enumerate()
+                .map(|(at, offer)| OfferRow::of(at, offer, labels))
                 .collect(),
             offer_kinds: offer_kinds(labels),
             prizes: prizes
                 .iter()
-                .map(|prize| PrizeRow::of(prize, labels))
+                .enumerate()
+                .map(|(at, prize)| PrizeRow::of(at, prize, labels))
                 .collect(),
             prize_kinds: prize_kinds(labels),
-            refusals: labels
-                .roles
-                .refusals(&prize_roles)
-                .into_iter()
-                .map(Refusal::reason)
-                .collect(),
             prize_roles,
-            economy_advice: if !known.answer.economy_enabled {
-                Some(text("lot_advice_economy_off_desc"))
+            advice: if !known.answer.economy_enabled {
+                Some(Advice {
+                    text: text("lot_advice_economy_off_desc"),
+                    kinds: "COINS ITEM",
+                })
             } else if !known.answer.rpg_enabled {
-                Some(text("lot_advice_rpg_off_desc"))
+                Some(Advice {
+                    text: text("lot_advice_rpg_off_desc"),
+                    kinds: "ITEM",
+                })
             } else {
                 None
             },
+            places: Places::written(),
 
             color: Color {
                 name: "appearance.embedColor",
@@ -423,14 +484,76 @@ impl Form {
                 .collect(),
             emojis: Emojis::of(known.guild_id),
             limits: LIMITS,
-            rules: Rules::written(),
+            rules: Rules::written(refused_roles),
         }
     }
 }
 
+impl Form {
+    /// The kind of offer or of prize `id`.
+    pub fn kind(&self, is_offer: bool, id: &str) -> Option<Kind> {
+        let kinds = if is_offer {
+            &self.offer_kinds
+        } else {
+            &self.prize_kinds
+        };
+        kinds.iter().find(|kind| kind.id == id).cloned()
+    }
+
+    /// Offers what a line already holds too, even if it is gone. Empty for nothing.
+    pub fn keep(&mut self, item_id: &str, role_id: &str, labels: &Labels) {
+        if !item_id.is_empty() && !self.items.iter().any(|item| item.id == item_id) {
+            self.items.push(Choice {
+                id: item_id.to_owned(),
+                name: text("lot_item_deleted"),
+            });
+        }
+        if !role_id.is_empty() {
+            self.prize_roles = role_choices(labels, &[role_id]);
+        }
+    }
+}
+
+/// Without the mark of those the bot can't give: the form says why under the one picked.
+fn role_choices(labels: &Labels, saved: &[&str]) -> Vec<Choice> {
+    let mut choices = labels.roles.choices(saved);
+    for choice in &mut choices {
+        if let Some(name) = choice.name.strip_prefix("⚠ ") {
+            choice.name = name.to_owned();
+        }
+    }
+    choices
+}
+
+fn number_in(written: &str) -> Option<i64> {
+    written.parse().ok()
+}
+
 impl OfferRow {
-    fn of(offer: &Offer, labels: &Labels) -> Self {
+    /// The line `at` as the form holds it, `field` being what is written in each.
+    pub fn sent<'a>(at: usize, kind: &Kind, field: impl Fn(&str) -> &'a str) -> Self {
+        Self {
+            at,
+            start: line_start("", OFFERS, at),
+            kind: kind.id,
+            label: String::new(),
+            tickets: number_in(field("tickets")).unwrap_or(1),
+            button: ButtonLook {
+                label: field("button.label").to_owned(),
+                emoji: field("button.emoji").to_owned(),
+                style: field("button.style").to_owned(),
+            },
+            coins: number_in(field("coins")),
+            item_id: field("itemId").to_owned(),
+            quantity: number_in(field("quantity")),
+            name: field("label").to_owned(),
+        }
+    }
+
+    fn of(at: usize, offer: &Offer, labels: &Labels) -> Self {
         let row = Self {
+            at,
+            start: line_start("", OFFERS, at),
             label: labels.offer(offer),
             tickets: offer.tickets,
             button: offer.button.clone().unwrap_or_default(),
@@ -462,8 +585,25 @@ impl OfferRow {
 }
 
 impl PrizeRow {
-    fn of(prize: &Prize, labels: &Labels) -> Self {
+    /// As `OfferRow::sent`.
+    pub fn sent<'a>(at: usize, kind: &Kind, field: impl Fn(&str) -> &'a str) -> Self {
+        Self {
+            at,
+            start: line_start("", PRIZES, at),
+            kind: kind.id,
+            label: String::new(),
+            coins: number_in(field("coins")),
+            item_id: field("itemId").to_owned(),
+            quantity: number_in(field("quantity")),
+            role_id: field("roleId").to_owned(),
+            name: field("label").to_owned(),
+        }
+    }
+
+    fn of(at: usize, prize: &Prize, labels: &Labels) -> Self {
         let row = Self {
+            at,
+            start: line_start("", PRIZES, at),
             label: labels.prize(prize),
             ..Self::default()
         };

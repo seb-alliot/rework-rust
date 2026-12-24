@@ -1,15 +1,13 @@
 // The progressive scales of the settings, as `Sanctions.svelte` edits them:
 // a scale is a flat list of tiers, as the bot applies them; the editor shows the
 // identical tiers that follow each other as one line « × N » (`tierGroups.ts`).
-// Kept in the field `sanctionTables`, sent after the settings by `data-then`.
+// Kept in the field `sanctionTables` of the settings.
 import { asks, notices } from 'kotbo/notices';
 import { downloadSheet } from 'kotbo/xlsx';
 
-const root = document.querySelector('[data-scales]');
-const form = root?.closest('form');
-const kept = form?.querySelector('[data-scales-saved]');
-
-if (root && form && kept) {
+function edit(root) {
+  const form = root.closest('form');
+  const kept = form.querySelector('[data-scales-saved]');
   const words = JSON.parse(root.dataset.words);
   const say = (key, values = {}) => Object.entries(values).reduce((text, [name, value]) => text.replaceAll(`{${name}}`, value), words[key] ?? key);
   const MAX_REPEAT = 50;
@@ -90,7 +88,6 @@ if (root && form && kept) {
 
   function changed() {
     kept.value = JSON.stringify(tables);
-    form.dataset.thenBody = kept.value;
     kept.dispatchEvent(new Event('change', { bubbles: true }));
     draw();
   }
@@ -347,10 +344,9 @@ if (root && form && kept) {
     canvas.toBlob((blob) => blob && save(blob, `${fileName(table)}.png`));
   }
 
-  // The settings are written first, without the scales: `data-then` sends them.
-  form.dataset.thenBody = kept.value;
-  form.addEventListener('kotbo:write', ({ detail }) => {
-    for (const body of detail.bodies) delete body.sanctionTables;
-  });
   draw();
 }
+
+const editThoseOf = (part) => part.querySelectorAll('[data-scales]').forEach(edit);
+editThoseOf(document);
+document.addEventListener('kotbo:added', ({ target }) => editThoseOf(target));

@@ -14,6 +14,7 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
                     .if_not_exists()
                     .col(ColumnDef::new(Alias::new("id")).string().not_null().primary_key())
                     .col(ColumnDef::new(Alias::new("guildId")).string().not_null())
+                    .col(ColumnDef::new(Alias::new("originGuildId")).string().null())
                     .col(ColumnDef::new_with_type(Alias::new("type"), if manager.get_connection().get_database_backend() == sea_orm::DbBackend::Postgres { ColumnType::Enum { name: Alias::new("\"SanctionType\"").into_iden(), variants: vec![Alias::new("WARN").into_iden(), Alias::new("KICK").into_iden(), Alias::new("TIMEOUT").into_iden(), Alias::new("TEMP_BAN").into_iden(), Alias::new("BAN").into_iden(), Alias::new("SOFTBAN").into_iden(), Alias::new("JAIL").into_iden()] } } else { ColumnType::String(Default::default()) }).not_null())
                     .col(ColumnDef::new_with_type(Alias::new("status"), if manager.get_connection().get_database_backend() == sea_orm::DbBackend::Postgres { ColumnType::Enum { name: Alias::new("\"SanctionStatus\"").into_iden(), variants: vec![Alias::new("ACTIVE").into_iden(), Alias::new("RESOLVED").into_iden(), Alias::new("FAILED").into_iden()] } } else { ColumnType::String(Default::default()) }).not_null().default("ACTIVE"))
                     .col(ColumnDef::new(Alias::new("targetUserId")).string().not_null())
@@ -37,6 +38,7 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
                     .col(ColumnDef::new(Alias::new("archivedByUserId")).string().null())
                     .col(ColumnDef::new(Alias::new("archiveReason")).string().null())
                     .col(ColumnDef::new(Alias::new("sanctionTableId")).string().null())
+                    .col(ColumnDef::new(Alias::new("groupId")).string().null())
                     .col(ColumnDef::new(Alias::new("createdAt")).date_time().not_null().default(Expr::current_timestamp()))
                     .col(ColumnDef::new(Alias::new("updatedAt")).date_time().not_null().default(Expr::current_timestamp()))
                     .to_owned()
@@ -145,6 +147,17 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
             )
             .await?;
 
+        manager
+            .create_index(
+                Index::create()
+                    .name("sanctions_guildId_groupId_idx")
+                    .table(Alias::new("sanctions"))
+                    .col(Alias::new("guildId"))
+                    .col(Alias::new("groupId"))
+                    .to_owned(),
+            )
+            .await?;
+
         Ok(())
 }
 
@@ -193,6 +206,10 @@ async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
 
         manager
             .drop_index(Index::drop().name("sanctions_targetUserId_createdAt_idx").table(Alias::new("sanctions")).to_owned())
+            .await?;
+
+        manager
+            .drop_index(Index::drop().name("sanctions_guildId_groupId_idx").table(Alias::new("sanctions")).to_owned())
             .await?;
 
         manager

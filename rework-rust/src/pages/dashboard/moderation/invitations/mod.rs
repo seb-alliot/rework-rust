@@ -7,8 +7,13 @@ mod list;
 mod saved;
 mod sheet;
 mod texts;
+mod writes;
 
-use runique::{axum::extract::rejection::PathRejection, prelude::*};
+use runique::{
+    axum::extract::rejection::PathRejection, http::request::Request as Page, prelude::*,
+};
+
+pub use self::writes::{change_inviter, change_link, suspend_inviter};
 
 use self::{
     list::{Figures, Inviter, InvitesTab, SourcesTab, Suspended, Where},
@@ -16,26 +21,30 @@ use self::{
     sheet::{Opened, Sheet},
 };
 use crate::common::response::Failure;
+use crate::formulaires::members::SuspendedInviter;
 use crate::guild::{analytics::members_overview, members::invitations};
 use crate::pages::dashboard::{
     layout::page_frame,
     shared::{
+        htmx_forms::is_from_htmx,
         measures::CountedTab,
-        member_visit::Visit,
+        member_visit::{Visit, render_page},
         page_links::link_to,
         route_answers::{query_in, read_answer},
         shown_members::MemberFiles,
-        translated_texts::{Texts, number, text, text_with, texts},
+        translated_texts::{Texts, number, text, texts},
     },
 };
 
 const TEMPLATE: &str = "pages/dashboard/moderation/invitations.html";
+/// What its tabs, its filters and its buttons change, for htmx.
+const PART: &str = "pages/dashboard/moderation/_invitations_content.html";
 const PATH: &str = "/invitations";
 const MODULE: &str = "members";
 
-/// The first is at the address of the page itself.
+const FIRST_TAB: &str = "invites";
 const TABS: [(&str, &str, &str); 4] = [
-    ("invites", "iv_tab_invites", "mail-open"),
+    (FIRST_TAB, "iv_tab_invites", "mail-open"),
     ("sources", "iv_tab_sources", "tags"),
     ("top", "iv_tab_top", "crown"),
     ("suspensions", "iv_tab_suspensions", "user-x"),
@@ -80,6 +89,13 @@ impl Asked {
             .collect()
     }
 
+    /// What a button of the tab `tab` adds to its address: the page then comes
+    /// back as it is.
+    fn sent_from(&self, tab: &str) -> String {
+        let tab = ("tab".to_string(), tab.to_string());
+        address("", std::iter::once(tab).chain(self.0.iter().cloned()))
+    }
+
     /// The same address without `keys`.
     pub fn without(&self, here: &str, keys: &[&str]) -> String {
         address(
@@ -110,8 +126,14 @@ struct InvitationsPage {
     modules: String,
     tabs: Vec<CountedTab>,
     tab: &'static str,
+    /// The tab, and the same as it is shown but for the sheet.
     here: String,
-    api: String,
+    refreshed: String,
+    /// The page whatever its tab, before the address of a change; and what its
+    /// buttons then add, those of the sheet leaving it open.
+    address: String,
+    query: String,
+    sheet_query: String,
     /// Moderates the invitations: suspends, purges, deletes, names.
     may_moderate: bool,
     /// The bot didn't answer.
@@ -121,12 +143,8 @@ struct InvitationsPage {
     sources: Option<SourcesTab>,
     top: Vec<Inviter>,
     suspended: Vec<Suspended>,
+    suspends: Option<SuspendedInviter>,
     sheet: Option<Sheet>,
-    /// Said once a purge went through: `{purgedCount}` is read in the answer.
-    purge_done: String,
-    cascade_done: String,
-    cascade_toast: String,
-    source_saved: String,
     text: Texts,
 }
 
@@ -135,35 +153,59 @@ pub async fn invitations(
     in_path: Result<Path<InPath>, PathRejection>,
     Query(asked): Query<Vec<(String, String)>>,
     visit: Visit,
+    request: Page,
 ) -> Result<Response, Failure> {
     let mut asked = Asked(asked);
     let in_path = in_path
         .ok()
         .and_then(|Path(InPath { tab })| tab)
         .unwrap_or_default();
-    let Some((shell, state)) = page_frame::load(&engine, &visit.member, PATH).await? else {
-        return Ok(StatusCode::NOT_FOUND.into_response());
-    };
-    let known = TABS
-        .iter()
-        .map(|(tab, ..)| *tab)
-        .find(|tab| *tab == in_path);
     // `/invitations/{code}`, the old address of a sheet: the links, the sheet open.
-    if known.is_none() && !in_path.is_empty() && asked.one("invite").is_none() {
+    let is_code = !in_path.is_empty() && !TABS.iter().any(|(tab, ..)| *tab == in_path);
+    if is_code && asked.one("invite").is_none() {
         asked.0.push(("invite".to_string(), in_path.clone()));
     }
-    let tab = known.unwrap_or("invites");
+    show(&engine, &visit, request, &in_path, asked, None).await
+}
+
+/// Where the tab `tab` is; the first is at the address of the page itself.
+fn address_of(guild_id: &str, tab: &str) -> String {
+    let page = link_to(guild_id, PATH);
+    if tab == FIRST_TAB {
+        page
+    } else {
+        format!("{page}/{tab}")
+    }
+}
+
+/// The tab named `asked`, or the first.
+fn tab_named(asked: &str) -> &'static str {
+    TABS.iter()
+        .map(|(tab, ..)| *tab)
+        .find(|tab| *tab == asked)
+        .unwrap_or(FIRST_TAB)
+}
+
+/// The page, or its content for htmx. `form`: the suspension that was refused.
+async fn show(
+    engine: &AEngine,
+    visit: &Visit,
+    request: Page,
+    tab: &str,
+    asked: Asked,
+    form: Option<SuspendedInviter>,
+) -> Result<Response, Failure> {
+    let Some((shell, state)) = page_frame::load(engine, &visit.member, PATH).await? else {
+        return Ok(StatusCode::NOT_FOUND.into_response());
+    };
+    let tab = tab_named(tab);
     let id = visit.guild_id();
     let page_address = link_to(id, PATH);
-    let here = if tab == "invites" {
-        page_address.clone()
-    } else {
-        format!("{page_address}/{tab}")
-    };
+    let here = address_of(id, tab);
     let access = visit.member.access;
     let may_moderate = access.can_moderate() || state.may_moderate(MODULE);
-    let members = MemberFiles::of(&visit, &state);
-    let zone = visit.timezone(&engine).await?;
+    let members = MemberFiles::of(visit, &state);
+    let zone = visit.timezone(engine).await?;
     let (listed, overview) = tokio::join!(
         read_answer::<Listed>(invitations::read(visit.engine(), visit.member.clone())),
         async {
@@ -177,10 +219,13 @@ pub async fn invitations(
             .await
         }
     );
-    let api = format!("/api/dashboard/guilds/{id}");
+    // The list keeps nothing of the sheet, which may be closed since.
+    let of_list = Asked(asked.kept(&sheet::KEYS));
+    let query = of_list.sent_from(tab);
     let at = Where {
-        asked: &asked,
-        api: &api,
+        asked: &of_list,
+        address: &page_address,
+        query: &query,
         may_moderate,
         here: &here,
         members: &members,
@@ -189,7 +234,7 @@ pub async fn invitations(
     let sheet = match asked.one("invite") {
         Some(code) if is_invite_code(code) => Some(
             Sheet::ask(
-                &visit,
+                visit,
                 listed.as_ref(),
                 &Opened {
                     code,
@@ -203,13 +248,18 @@ pub async fn invitations(
         ),
         _ => None,
     };
+    let suspends = (tab == "suspensions")
+        .then(|| form.unwrap_or_else(|| request.form(SuspendedInviter::NAME)));
     let mut page = InvitationsPage {
         is_off: state.is_off(MODULE),
         modules: link_to(id, "/modules"),
         tabs: Vec::new(),
         tab,
+        refreshed: of_list.with(&here, &[]),
         here: here.clone(),
-        api: api.clone(),
+        address: page_address.clone(),
+        sheet_query: asked.sent_from(tab),
+        query: query.clone(),
         may_moderate,
         is_missing: listed.is_none(),
         figures: None,
@@ -217,14 +267,8 @@ pub async fn invitations(
         sources: None,
         top: Vec::new(),
         suspended: Vec::new(),
+        suspends,
         sheet,
-        purge_done: text_with("iv_purge_done", &[("count", "{purgedCount}")]),
-        cascade_done: text_with("iv_cascade_done", &[("count", "{purgedCount}")]),
-        cascade_toast: text_with(
-            "iv_cascade_purge_toast",
-            &[("count", "{cascade.purgedCount}")],
-        ),
-        source_saved: text_with("iv_source_saved", &[("name", "{invite.sourceLabel}")]),
         text: texts(texts::TEXTS),
     };
     let counts = listed.as_ref().map(|listed| {
@@ -238,11 +282,7 @@ pub async fn invitations(
         .map(|(each, label, icon)| CountedTab {
             label: text(label),
             icon,
-            href: if *each == "invites" {
-                page_address.clone()
-            } else {
-                format!("{page_address}/{each}")
-            },
+            href: address_of(id, each),
             active: *each == tab,
             count: counts.map(|(invites, sources, top, suspended)| {
                 number(match *each {
@@ -274,7 +314,18 @@ pub async fn invitations(
             _ => page.invites = Some(list::invites_tab(&invites, &at)),
         }
     }
-    Ok(visit.show(TEMPLATE, &shell, "invitations", &page).await)
+    let template = if is_from_htmx(&request.headers) {
+        PART
+    } else {
+        TEMPLATE
+    };
+    Ok(render_page(
+        request,
+        template,
+        Some(&shell),
+        "invitations",
+        &page,
+    ))
 }
 
 /// As the bot checks it: 2 to 20 letters, digits, `_` and `-`.

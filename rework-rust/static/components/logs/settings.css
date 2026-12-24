@@ -1,0 +1,35 @@
+/* The settings of the logs: `components/logs/{display_settings,type_settings}.html`. */
+.logs-settings > * + * { border-top: 1px solid var(--outline-variant); }
+.logs-settings > input[type="hidden"] + * { border-top: 0; }
+.logs-settings__part { padding: 1rem; }
+.logs-settings__part h3 { margin: 0; font-size: 0.875rem; font-weight: 500; }
+.logs-settings__part h3 + p { margin-top: 0.25rem; color: var(--on-surface-variant); font-size: 0.875rem; }
+.logs-settings .channel-select { width: 18rem; max-width: 100%; }
+.logs-settings__fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: 1rem; padding: 1rem; }
+.logs-settings__save { display: flex; justify-content: flex-end; padding: 1rem; }
+.logs-preview { padding: 0.75rem 0.5rem; border-radius: 0.75rem; }
+
+.logs-types { border: 1px solid var(--outline-variant); border-radius: 1.25rem; background: var(--surface-container-lowest); }
+/* Under the bar of the dashboard as the list goes by. */
+.logs-types__bar { position: sticky; z-index: 15; top: var(--app-navbar-height, 0px); display: flex; flex-wrap: wrap; align-items: center; gap: 0.625rem 0.75rem; padding: 0.75rem 1rem; border-bottom: 1px solid var(--outline-variant); border-radius: 1.25rem 1.25rem 0 0; background: var(--surface); }
+.logs-types__bar.is-stuck { border-radius: 0; }
+.logs-types__bar.is-stuck::before { position: absolute; inset: auto -1px 100%; height: 0.75rem; background: var(--surface); content: ""; }
+.logs-types__bar button { background: none; font-family: inherit; cursor: pointer; }
+.logs-types__bar button[aria-current] { background: var(--primary-container-color); }
+.logs-types__search { display: flex; flex: 1 1 14rem; align-items: center; gap: 0.5rem; max-width: 21rem; height: 2.375rem; padding: 0 0.75rem; border: 1px solid var(--outline-variant); border-radius: 0.75rem; background: var(--surface-container); }
+.logs-types__search:focus-within { outline: 2px solid var(--primary-color); outline-offset: 2px; }
+.logs-types__search .icon { flex: none; color: var(--on-surface-variant); }
+.logs-types__search input { flex: 1; min-width: 0; height: 2.25rem; border: 0; outline: 0; background: transparent; color: var(--on-surface); font-family: inherit; font-size: 0.875rem; }
+.logs-types__count { margin-left: auto; color: var(--on-surface-variant); font-size: 0.875rem; }
+.logs-types__family { margin: 0; padding: 0.625rem 1rem 0.5rem; border-top: 1px solid var(--outline-variant); background: var(--surface-container); color: var(--on-surface-variant); font-size: 0.75rem; font-variant-caps: all-small-caps; font-weight: 700; letter-spacing: 0.05em; }
+.logs-types ul { margin: 0; padding: 0; list-style: none; }
+.logs-type { display: flex; flex-wrap: wrap; align-items: center; gap: 0.625rem 1rem; padding: 0.625rem 1rem; border-top: 1px solid var(--outline-variant); }
+.logs-type__text { flex: 1; min-width: 11rem; }
+.logs-type__text label { display: block; font-weight: 600; }
+.logs-type:has(.toggle:not(:checked)) label { color: var(--on-surface-variant); }
+.logs-type__text p { display: flex; flex-wrap: wrap; align-items: center; gap: 0 0.5rem; margin-top: 0.125rem; color: var(--on-surface-variant); font-size: 0.875rem; }
+.logs-type:has(.toggle:checked) [data-off] { display: none; }
+.logs-type__nowhere { color: var(--warning-color); }
+.logs-type__test { display: inline-grid; place-items: center; width: 2.25rem; height: 2.25rem; padding: 0; border: 1px solid var(--outline-variant); border-radius: 50%; background: var(--surface-container); color: var(--on-surface); cursor: pointer; }
+.logs-type__test:disabled { opacity: 0.45; cursor: not-allowed; }
+.logs-type__test:focus-visible { outline: 2px solid var(--primary-color); outline-offset: 2px; }

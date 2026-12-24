@@ -1,6 +1,6 @@
 //! The dialogs of the grades tab, each opened by its address: a grade, a pole,
 //! the import of a Discord role, the clearance levels, a panel listing the staff.
-use runique::prelude::*;
+use runique::prelude::{serde_json::Value, *};
 
 use super::{Asked, clearances::Level, organisation::Pole, roles::Known};
 use crate::guild::staff::list_panels;
@@ -29,6 +29,8 @@ pub struct RoleDialogs {
     /// The server's roles, without their `@`, and its channels.
     roles: Vec<Choice>,
     channels: Vec<Choice>,
+    /// The panel of the page, for who edits: it stays when a dialog is drawn again.
+    emojis: Option<Emojis>,
     grade: Option<GradeForm>,
     pole: Option<PoleForm>,
     import: Option<ImportForm>,
@@ -39,7 +41,8 @@ pub struct RoleDialogs {
 #[derive(Serialize)]
 struct GradeForm {
     title: String,
-    writes: String,
+    /// Where it is sent.
+    address: String,
     is_new: bool,
     submit: String,
     name: String,
@@ -59,7 +62,8 @@ struct GradeForm {
 #[derive(Serialize)]
 struct PoleForm {
     title: String,
-    writes: String,
+    /// Where it is sent.
+    address: String,
     name: String,
     description: String,
     color: String,
@@ -109,13 +113,35 @@ fn separator_name(style: &str, pole: &str) -> String {
     }
 }
 
+/// What an import did: who got the grade, who had it already, and both.
+#[derive(Clone, Copy, Serialize)]
+pub struct Imported {
+    imported: i64,
+    skipped: i64,
+    total: i64,
+}
+
+impl Imported {
+    pub fn of(answer: &Value) -> Self {
+        let count = |name: &str| answer.get(name).and_then(Value::as_i64).unwrap_or_default();
+        Self {
+            imported: count("imported"),
+            skipped: count("skipped"),
+            total: count("total"),
+        }
+    }
+}
+
 #[derive(Serialize)]
 struct ImportForm {
     title: String,
-    writes: String,
+    /// Where it is sent.
+    address: String,
     role: String,
     grade: String,
     grades: Vec<String>,
+    /// Once it is done, in place of its fields.
+    imported: Option<Imported>,
     closes_to: String,
 }
 
@@ -124,7 +150,8 @@ struct LevelsForm {
     levels: Vec<ShownLevel>,
     form_title: String,
     submit: String,
-    writes: String,
+    /// Where it is sent.
+    address: String,
     name: String,
     color: Color,
     rank: String,
@@ -179,7 +206,8 @@ struct PanelRow {
 #[derive(Serialize)]
 struct PanelForm {
     title: String,
-    writes: String,
+    /// Where it is sent.
+    address: String,
     name: String,
     channel: String,
     pole: String,
@@ -217,7 +245,7 @@ impl Panels {
                             .map_or_else(|| text("slp_all_grades"), |pole| pole.name.clone())
                     ),
                     edit: known.address(&[("panel", &panel.id)]),
-                    delete: format!("DELETE {}/list-panels/{}", known.server, panel.id),
+                    delete: format!("{}/panels/{}/delete", known.here, panel.id),
                 })
                 .collect(),
         }
@@ -236,6 +264,7 @@ impl RoleDialogs {
         if !rights.writes_grades {
             return dialogs;
         }
+        dialogs.emojis = Some(Emojis::of(known.guild_id));
         dialogs.grade = asked
             .role
             .as_deref()
@@ -253,7 +282,8 @@ impl RoleDialogs {
                 .collect();
             Some(ImportForm {
                 title: text_with("sm_modal_import_title", &[("name", &pole.name)]),
-                writes: format!("POST {}/hierarchies/{id}/import-roles", known.server),
+                address: format!("{}/poles/{id}/import", known.here),
+                imported: asked.imported,
                 role: pole.discord_role_id.clone().unwrap_or_default(),
                 grade: grades.last().cloned().unwrap_or_default(),
                 grades,
@@ -276,9 +306,9 @@ impl RoleDialogs {
                     } else {
                         "slp_new"
                     }),
-                    writes: panel.map_or_else(
-                        || format!("POST {}/list-panels", known.server),
-                        |panel| format!("PATCH {}/list-panels/{}", known.server, panel.id),
+                    address: panel.map_or_else(
+                        || format!("{}/new/panel", known.here),
+                        |panel| format!("{}/panels/{}", known.here, panel.id),
                     ),
                     name: panel
                         .map_or_else(|| text("slp_default_title"), |panel| panel.title.clone()),
@@ -334,9 +364,9 @@ impl GradeForm {
             } else {
                 "sm_btn_new_role"
             }),
-            writes: edited.map_or_else(
-                || format!("POST {}/roles", known.server),
-                |grade| format!("PATCH {}/roles/{}", known.server, grade.id),
+            address: edited.map_or_else(
+                || format!("{}/new/grade", known.here),
+                |grade| format!("{}/grades/{}", known.here, grade.id),
             ),
             is_new: edited.is_none(),
             submit: text(if edited.is_some() {
@@ -433,9 +463,9 @@ impl PoleForm {
             } else {
                 "sm_btn_new_hierarchy"
             }),
-            writes: edited.map_or_else(
-                || format!("POST {}/hierarchies", known.server),
-                |pole| format!("PATCH {}/hierarchies/{}", known.server, pole.id),
+            address: edited.map_or_else(
+                || format!("{}/new/pole", known.here),
+                |pole| format!("{}/poles/{}", known.here, pole.id),
             ),
             name: edited.map(|pole| pole.name.clone()).unwrap_or_default(),
             description: kept(edited.map(|pole| &pole.description)),
@@ -500,7 +530,7 @@ impl LevelsForm {
                     rank: text_with("sx_clr_rank_value", &[("rank", &level.rank.to_string())]),
                     edit: known.address(&[("levels", &level.id)]),
                     edit_label: text_with("sx_clr_edit", &[("name", &level.name)]),
-                    delete: format!("DELETE {}/clearance-levels/{}", known.server, level.id),
+                    delete: format!("{}/levels/{}/delete", known.here, level.id),
                     delete_label: text_with("sx_clr_delete_title", &[("name", &level.name)]),
                     confirms: format!(
                         "{}\n\n{}",
@@ -518,9 +548,9 @@ impl LevelsForm {
             } else {
                 "sx_clr_create"
             }),
-            writes: editing.map_or_else(
-                || format!("POST {}/clearance-levels", known.server),
-                |level| format!("PATCH {}/clearance-levels/{}", known.server, level.id),
+            address: editing.map_or_else(
+                || format!("{}/new/level", known.here),
+                |level| format!("{}/levels/{}", known.here, level.id),
             ),
             name: editing.map(|level| level.name.clone()).unwrap_or_default(),
             color: Color {

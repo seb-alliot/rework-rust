@@ -1,11 +1,10 @@
 //! Automations: the alerts on a threshold, « tell me when the messages drop
 //! by 30 % », each read as a sentence, with the times they rang; and the
 //! scheduled reports, a weekly or monthly summary sent in a channel or in
-//! private. Each rule and each report is edited in its own dialog, whose form
-//! says what it writes.
+//! private. Each rule and each report is edited in its own dialog.
 use chrono::Datelike;
 use chrono_tz::Tz;
-use runique::prelude::serde_json::{Value, json};
+use runique::prelude::serde_json::Value;
 use runique::prelude::*;
 
 use super::{
@@ -196,9 +195,8 @@ struct RuleShown {
     sentence: String,
     meta: String,
     is_on: bool,
-    /// `PUT …`, what its switch sends beside `enabled`, and `DELETE …`.
-    writes: String,
-    toggled: String,
+    /// Where its switch turns it on or off, and where it is removed.
+    switches: String,
     removes: String,
     form: AlertForm,
 }
@@ -216,7 +214,8 @@ struct AlertForm {
     /// The id of its dialog.
     dialog: String,
     title: String,
-    writes: String,
+    /// Where it is saved.
+    save_to: String,
     name: String,
     metric: String,
     condition: String,
@@ -258,8 +257,8 @@ struct ScheduleShown {
     sections: String,
     meta: String,
     is_on: bool,
-    writes: String,
-    toggled: String,
+    /// Where its switch turns it on or off, where it is removed, and tried.
+    switches: String,
     removes: String,
     tests: String,
     form: ReportForm,
@@ -276,7 +275,8 @@ struct ReportPreset {
 struct ReportForm {
     dialog: String,
     title: String,
-    writes: String,
+    /// Where it is saved.
+    save_to: String,
     frequency: String,
     weekday: String,
     month_day: String,
@@ -285,6 +285,11 @@ struct ReportForm {
     user_ids: Vec<String>,
     sections: Vec<String>,
     is_on: bool,
+}
+
+/// What the switch of a rule or of a report asks for: the other way.
+fn switched(is_on: bool) -> &'static str {
+    if is_on { "disable" } else { "enable" }
 }
 
 fn named(pairs: &[(&str, &str)]) -> Vec<Named> {
@@ -406,11 +411,11 @@ fn told(channels: &[Choice], channel: Option<&str>, members: usize, then: String
     format!("{who} · {then}").trim().to_string()
 }
 
-fn alert_form(dialog: String, title: &str, writes: String, rule: &Rule) -> AlertForm {
+fn alert_form(dialog: String, title: &str, save_to: String, rule: &Rule) -> AlertForm {
     AlertForm {
         dialog,
         title: text(title),
-        writes,
+        save_to,
         name: rule.name.clone(),
         metric: rule.metric.clone(),
         condition: rule.condition.clone(),
@@ -447,13 +452,13 @@ pub async fn alerts(ask: &Ask<'_>, options: &Options) -> Option<Alerts> {
         recipients(ask, options),
     );
     let answer = answer?;
-    let address = format!("{}/analytics/alerts", ask.api);
+    let address = format!("{}/alerts", ask.here);
     let channels = &recipients.channels;
     let rules: Vec<RuleShown> = answer
         .rules
         .iter()
         .map(|rule| {
-            let writes = format!("PUT {address}/{}", urlencoding::encode(&rule.id));
+            let id = urlencoding::encode(&rule.id);
             let last = rule
                 .last_triggered_at
                 .as_deref()
@@ -477,26 +482,14 @@ pub async fn alerts(ask: &Ask<'_>, options: &Options) -> Option<Alerts> {
                     last,
                 ),
                 is_on: rule.enabled,
-                toggled: json!({
-                    "name": rule.name,
-                    "metric": rule.metric,
-                    "condition": rule.condition,
-                    "threshold": rule.threshold,
-                    "window": rule.window,
-                    "channelId": rule.channel_id,
-                    "notifyChannelId": rule.notify_channel_id,
-                    "notifyUserIds": rule.notify_user_ids,
-                    "cooldownHours": rule.cooldown_hours,
-                })
-                .to_string(),
-                removes: format!("DELETE {address}/{}", urlencoding::encode(&rule.id)),
+                switches: format!("{address}/{id}/{}", switched(rule.enabled)),
+                removes: format!("{address}/{id}/delete"),
                 form: alert_form(
                     format!("alert-edit-{}", rule.id),
                     "anx_alert_edit",
-                    writes.clone(),
+                    format!("{address}/save/{id}"),
                     rule,
                 ),
-                writes,
             }
         })
         .collect();
@@ -525,7 +518,7 @@ pub async fn alerts(ask: &Ask<'_>, options: &Options) -> Option<Alerts> {
                 form: alert_form(
                     format!("alert-preset-{at}"),
                     "anx_alert_new",
-                    format!("POST {address}"),
+                    format!("{address}/save/new"),
                     &rule,
                 ),
             }
@@ -556,7 +549,7 @@ pub async fn alerts(ask: &Ask<'_>, options: &Options) -> Option<Alerts> {
         blank: alert_form(
             "alert-new".to_string(),
             "anx_alert_new",
-            format!("POST {address}"),
+            format!("{address}/save/new"),
             &blank_rule(),
         ),
         metrics: named(&METRICS),
@@ -592,11 +585,11 @@ fn section_names(sections: &[String]) -> String {
         .join(", ")
 }
 
-fn report_form(dialog: String, title: &str, writes: String, schedule: &Schedule) -> ReportForm {
+fn report_form(dialog: String, title: &str, save_to: String, schedule: &Schedule) -> ReportForm {
     ReportForm {
         dialog,
         title: text(title),
-        writes,
+        save_to,
         frequency: if schedule.frequency == "monthly" {
             "monthly"
         } else {
@@ -649,7 +642,7 @@ pub async fn reports(ask: &Ask<'_>, options: &Options) -> Option<Reports> {
         recipients(ask, options),
     );
     let answer = answer?;
-    let address = format!("{}/analytics/reports", ask.api);
+    let address = format!("{}/reports", ask.here);
     let channels = &recipients.channels;
     let all: Vec<String> = SECTIONS.iter().map(|(id, _)| String::from(*id)).collect();
     let pick = |ids: &[&str]| ids.iter().map(|id| String::from(*id)).collect::<Vec<_>>();
@@ -683,8 +676,7 @@ pub async fn reports(ask: &Ask<'_>, options: &Options) -> Option<Reports> {
             .schedules
             .iter()
             .map(|schedule| {
-                let one = format!("{address}/{}", urlencoding::encode(&schedule.id));
-                let writes = format!("PUT {one}");
+                let id = urlencoding::encode(&schedule.id);
                 let kind = text(if schedule.frequency == "monthly" {
                     "anx_rep_monthly"
                 } else {
@@ -709,25 +701,15 @@ pub async fn reports(ask: &Ask<'_>, options: &Options) -> Option<Reports> {
                         ),
                     ),
                     is_on: schedule.enabled,
-                    toggled: json!({
-                        "frequency": schedule.frequency,
-                        "weekday": schedule.weekday,
-                        "monthDay": schedule.month_day,
-                        "hour": schedule.hour,
-                        "channelId": schedule.channel_id,
-                        "userIds": schedule.user_ids,
-                        "sections": schedule.sections,
-                    })
-                    .to_string(),
-                    removes: format!("DELETE {one}"),
-                    tests: format!("POST {one}/test"),
+                    switches: format!("{address}/{id}/{}", switched(schedule.enabled)),
+                    removes: format!("{address}/{id}/delete"),
+                    tests: format!("{address}/{id}/test"),
                     form: report_form(
                         format!("report-edit-{}", schedule.id),
                         "anx_rep_edit",
-                        writes.clone(),
+                        format!("{address}/save/{id}"),
                         schedule,
                     ),
-                    writes,
                 }
             })
             .collect(),
@@ -750,7 +732,7 @@ pub async fn reports(ask: &Ask<'_>, options: &Options) -> Option<Reports> {
                     form: report_form(
                         format!("report-preset-{at}"),
                         "anx_rep_new",
-                        format!("POST {address}"),
+                        format!("{address}/save/new"),
                         &schedule,
                     ),
                 }
@@ -759,7 +741,7 @@ pub async fn reports(ask: &Ask<'_>, options: &Options) -> Option<Reports> {
         blank: report_form(
             "report-new".to_string(),
             "anx_rep_new",
-            format!("POST {address}"),
+            format!("{address}/save/new"),
             &blank_schedule(),
         ),
         // As the form lists them: Monday first, Sunday last.

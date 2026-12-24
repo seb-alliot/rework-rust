@@ -1,6 +1,6 @@
 {# The articles, in the order of the rules: `ordered_rows.js` moves them, and
    `article_dialog.js` fills the dialog from the button that opens it. #}
-{% component regulation_articles(rules, server: string, may_manage: bool, text) %}
+{% component regulation_articles(rules, address: string, may_manage: bool, text, @csrf_token: string) %}
 <div class="regulation-articles__header">
     <div>
         <h2>{{ text.regulation_articles_header }}</h2>
@@ -17,12 +17,28 @@
     {% endif %}
     {% </empty_state> %}{% </section_card> %}
 {% else %}
+    {% if may_manage %}
+        {# Moved articles are already in their place: only a refusal draws them again. #}
+        <form id="regulation-order"
+              method="post"
+              hx-post="{{ address }}/articles/order"
+              hx-sync="this:queue all"
+              hidden>
+            <input type="hidden" name="runique_form" value="articles_order">
+            {% csrf %}
+        </form>
+        {{ <action_form id="regulation-deeds" address={address ~ "/articles"} only_htmx={true} hidden={true} /> }}
+    {% endif %}
     <ol class="regulation-articles"
-        {% if may_manage %}data-order="PATCH {{ server }}/regulation/articles/reorder" data-order-name="articleIds"{% endif %}>
+        {% if may_manage %}data-order-form="regulation-order"{% endif %}>
         {% for article in rules.articles %}
-            {% set writes = server ~ "/regulation/articles/" ~ article.id %}
+            {% set deeds = address ~ "/articles/" ~ article.id %}
             <li data-id="{{ article.id }}" data-name="{{ article.draft.title }}">
                 {% if may_manage %}
+                    <input type="hidden"
+                           name="articleIds"
+                           value="{{ article.id }}"
+                           form="regulation-order">
                     <span class="regulation-articles__grip"
                           draggable="true"
                           aria-hidden="true"
@@ -50,13 +66,12 @@
                 {% if may_manage %}
                     <span class="regulation-articles__actions">
                         <button class="toggle"
-                                type="button"
+                                type="submit"
+                                form="regulation-deeds"
+                                formaction="{{ deeds }}/{% if article.is_on %}hide{% else %}show{% endif %}"
                                 role="switch"
                                 aria-checked="{{ article.is_on }}"
-                                aria-label="{{ text.regulation_article_visible_toggle }}"
-                                data-writes="PATCH {{ writes }}"
-                                data-body='{"enabled": {{ not article.is_on }}}'
-                                data-tells-why></button>
+                                aria-label="{{ text.regulation_article_visible_toggle }}"></button>
                         <button class="btn btn-ghost btn-sm btn-icon"
                                 type="button"
                                 data-shifts="-1"
@@ -72,10 +87,10 @@
                             {{ <icon name="arrow-down" size={15} /> }}
                         </button>
                         <button class="btn btn-ghost btn-sm btn-icon"
-                                type="button"
-                                data-writes="DELETE {{ writes }}"
+                                type="submit"
+                                form="regulation-deeds"
+                                formaction="{{ deeds }}/remove"
                                 data-confirms="{{ article.delete_question }}"
-                                data-tells-why
                                 aria-label="{{ text.common_delete }}">
                             {{ <icon name="trash" size={15} /> }}
                         </button>
@@ -86,20 +101,26 @@
     </ol>
 {% endif %}
 {% endcomponent regulation_articles %}
-{# A new article, or one to change. The emojis are in it: a panel out of an
-   open dialog can't be used. #}
-{% component regulation_article_dialog(server: string, emojis, lang: string, text) %}
+{# A new article, or one to change: `article_dialog.js` gives its button where to send
+   it. The emojis are in it: a panel out of an open dialog can't be used. Both stay
+   out of what the page draws again. #}
+{% component regulation_article_dialog(address: string, emojis, lang: string, text, @csrf_token: string) %}
 {% <modal id="regulation-article" title={text.regulation_modal_title_add} close_label={text.common_close} size="lg"> %}
 <form class="stack"
-      data-changes-parts
-      data-tells-why
-      data-writes="POST {{ server }}/regulation/articles"
-      data-api="{{ server }}/regulation/articles"
+      method="post"
+      action="{{ address }}/articles/new"
+      hx-post="{{ address }}/articles/new"
+      hx-target="#regulation"
+      hx-swap="outerHTML show:none"
+      hx-disabled-elt="find button[type=submit]"
+      data-api="{{ address }}/articles"
       data-title-new="{{ text.regulation_modal_title_add }}"
       data-title-edit="{{ text.regulation_modal_title_edit }}"
       data-submit-new="{{ text.regulation_save_create_btn }}"
       data-submit-edit="{{ text.regulation_save_edit_btn }}"
       data-needed="{{ text.regulation_title_desc_required }}">
+    <input type="hidden" name="runique_form" value="article">
+    {% csrf %}
     <div class="regulation-draft__line">
         {% <field id="article-title" label={text.regulation_field_title_label} required={true}> %}
         <input class="input"

@@ -1,13 +1,19 @@
 {# The widget tab. `widget`: a `Widget` of
-   `pages/dashboard/general/user_settings/widget.rs`. `widget.js` runs its
-   buttons and writes the member's token where it is shown. #}
-{% component user_widget(widget, text, api: string) %}
+   `pages/dashboard/general/user_settings/widget.rs`. `widget.js` writes the member's
+   token where it is shown and copies it. `here`: the address of the page. #}
+{% component user_widget(widget, text, here: string) %}
 <div class="us-widget"
      data-widget
-     data-api="{{ api }}"
      data-token="{{ widget.token }}"
      data-said="{{ widget.said | json_encode }}"
      {% if widget.is_active %}data-active{% endif %}>
+    {{ <action_form
+        id="widget-deeds"
+        address={here ~ "/widget"}
+        only_htmx={true}
+        asks_bot={true}
+        disables="[form=widget-deeds]"
+        hidden={true} /> }}
     <div class="us-widget__stats">
         {% if widget.is_active %}
             {{ <stat
@@ -28,20 +34,21 @@
         {% <section_card title={text.pwp_actions} icon="zap"> %}
         <div class="us-widget__actions">
             {% if widget.is_active %}
-                <button class="btn btn-primary btn-md" type="button" data-does="refresh">
+                <button class="btn btn-primary btn-md" type="submit" form="widget-deeds" formaction="{{ here }}/widget/refresh">
                     {{ <icon name="refresh-cw" size={15} /> }}{{ text.pwp_refresh_mine }}
                 </button>
-                <button class="btn btn-danger btn-md" type="button" data-does="deactivate">
+                <button class="btn btn-danger btn-md" type="submit" form="widget-deeds" formaction="{{ here }}/widget/deactivate">
                     {{ <icon name="x" size={15} /> }}{{ text.pwp_disable }}
                 </button>
             {% else %}
-                <button class="btn btn-primary btn-md" type="button" data-does="activate">
+                <button class="btn btn-primary btn-md" type="submit" form="widget-deeds" formaction="{{ here }}/widget/activate">
                     {{ <icon name="check" size={15} /> }}{{ text.pwp_enable }}
                 </button>
             {% endif %}
             <button class="btn btn-secondary btn-md"
-                    type="button"
-                    data-does="refresh-all">
+                    type="submit"
+                    form="widget-deeds"
+                    formaction="{{ here }}/widget/refresh-all">
                 {{ <icon name="refresh-cw" size={15} /> }}{{ text.pwp_refresh_all }}
             </button>
         </div>
@@ -107,10 +114,11 @@
                                     data-copies="token"
                                     data-label="{{ text.pwp_copy }}">{{ text.pwp_copy }}</button>
                             <button class="btn btn-secondary btn-sm btn-icon"
-                                    type="button"
+                                    type="submit"
+                                    form="widget-deeds"
+                                    formaction="{{ here }}/widget/rotate-token"
                                     aria-label="{{ text.pwp_rotate_token }}"
-                                    title="{{ text.pwp_rotate_token }}"
-                                    data-renews-token>{{ <icon name="refresh-cw" size={15} /> }}</button>
+                                    title="{{ text.pwp_rotate_token }}">{{ <icon name="refresh-cw" size={15} /> }}</button>
                         </div>
                         <p class="us-note">{{ text.pwp_token_hint }}</p>
                     </div>

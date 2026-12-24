@@ -1,0 +1,183 @@
+{# The dialogs of the growth of a site, which their address opens: a vote site and a
+   category of the forum. `vote`: a `VoteForm`, `category`: a `CategoryForm` of
+   `pages/dashboard/community/site/growth.rs`; `address`: where the forms go;
+   `here`: the address of the tab, which they close to. #}
+{% component site_vote_dialog(vote, address: string, here: string, text, @csrf_token: string) %}
+{% set form = vote %}
+{% set footer -%}
+    <button class="btn btn-ghost" type="button" data-closes>{{ text.common_cancel }}</button>
+    <button class="btn btn-primary" type="submit" form="st-vote-form">{{ text.common_save }}</button>
+{%- endset %}
+{% <modal id="st-vote" title={form.title} close_label={text.common_close} footer={footer} closes_to={here}> %}
+<form class="stack"
+      id="st-vote-form"
+      method="post"
+      action="{{ address }}{{ form.path }}"
+      hx-post="{{ address }}{{ form.path }}"
+      hx-disabled-elt="#st-vote [type=submit]"
+      data-asks-bot
+      data-vote-form>
+    <input type="hidden" name="runique_form" value="vote_site">
+    {% csrf %}
+    {% if form.is_new %}
+        {% <field id="st-vote-provider" label={text.ste_votes_provider} hint={form.provider.checked}> %}
+        <select class="input"
+                id="st-vote-provider"
+                name="provider"
+                aria-describedby="st-vote-provider-help">
+            {% for provider in form.providers %}
+                <option value="{{ provider.key }}"
+                        data-host="{{ provider.host }}"
+                        data-label="{{ provider.label }}"
+                        data-cooldown="{{ provider.cooldown_hours }}"
+                        data-checked="{{ provider.checked }}"
+                        data-url-hint="{{ provider.url_hint }}"
+                        data-key-label="{{ provider.key_label }}"
+                        {% if provider.key == form.provider.key %}selected{% endif %}>
+                    {{ provider.label }} ({{ provider.host }})
+                </option>
+            {% endfor %}
+        </select>
+        {% </field> %}
+    {% endif %}
+    {% <field id="st-vote-url" label={text.ste_votes_url} hint={form.provider.url_hint} required={true}> %}
+    <input class="input"
+           id="st-vote-url"
+           type="url"
+           name="voteUrl"
+           value="{{ form.vote_url }}"
+           placeholder="https://{{ form.provider.host }}/…"
+           aria-describedby="st-vote-url-help"
+           required>
+    {% </field> %}
+    <div data-vote-key{% if not form.provider.key_label %} hidden{% endif %}>
+        {% <field id="st-vote-key" label={form.provider.key_label} hint={form.key_hint}> %}
+        <input class="input st-code"
+               id="st-vote-key"
+               name="verificationKey"
+               autocomplete="off"
+               aria-describedby="st-vote-key-help"
+               {% if not form.provider.key_label %}disabled{% endif %}>
+        {% </field> %}
+    </div>
+    <div class="st-pair">
+        {% <field id="st-vote-label" label={text.ste_votes_label}> %}
+        <input class="input"
+               id="st-vote-label"
+               name="label"
+               maxlength="60"
+               value="{{ form.label }}"
+               placeholder="{{ form.provider.label }}">
+        {% </field> %}
+        {% <field id="st-vote-cooldown" label={text.ste_votes_cooldown_label}> %}
+        <input class="input"
+               id="st-vote-cooldown"
+               type="number"
+               name="cooldownHours"
+               min="1"
+               max="168"
+               value="{{ form.cooldown_hours }}">
+        {% </field> %}
+    </div>
+</form>
+{% </modal> %}
+{% endcomponent site_vote_dialog %}
+{% component site_category_dialog(category, address: string, here: string, text, @csrf_token: string) %}
+{% set form = category %}
+{% set footer -%}
+    <button class="btn btn-ghost" type="button" data-closes>{{ text.common_cancel }}</button>
+    <button class="btn btn-primary" type="submit" form="st-category-form">{{ text.common_save }}</button>
+{%- endset %}
+{% <modal id="st-category" title={form.title} close_label={text.common_close} footer={footer} closes_to={here}> %}
+<form class="stack"
+      id="st-category-form"
+      method="post"
+      action="{{ address }}{{ form.path }}"
+      hx-post="{{ address }}{{ form.path }}"
+      hx-disabled-elt="#st-category [type=submit]"
+      data-asks-bot>
+    <input type="hidden" name="runique_form" value="forum_category">
+    {% csrf %}
+    {% <field id="st-category-name" label={text.ste_forum_name} required={true}> %}
+    <input class="input"
+           id="st-category-name"
+           name="name"
+           maxlength="60"
+           value="{{ form.name }}"
+           required>
+    {% </field> %}
+    {% <field
+        id="st-category-about"
+        label={text.ste_forum_description}
+    > %}<textarea class="input" id="st-category-about" name="description" rows="2" maxlength="300">{{ form.description }}</textarea>{% </field> %}
+    <fieldset class="st-modes">
+        <legend class="st-strong">{{ text.ste_forum_mode }}</legend>
+        <label class="st-mode">
+            <input type="radio"
+                   name="mode"
+                   value="SITE"
+                   {% if not form.is_mirror %}checked{% endif %}>
+            <span><strong>{{ text.ste_forum_mode_site }}</strong>
+                <br>
+                <span class="st-quiet">{{ text.ste_forum_mode_site_desc }}</span></span>
+            </label>
+            <label class="st-mode">
+                <input type="radio"
+                       name="mode"
+                       value="MIRROR"
+                       {% if form.is_mirror %}checked{% endif %}>
+                <span><strong>{{ text.ste_forum_mode_mirror }}</strong>
+                    <br>
+                    <span class="st-quiet">{{ text.ste_forum_mode_mirror_desc }}</span></span>
+                </label>
+            </fieldset>
+            <fieldset class="st-mirror"
+                      data-when="mode"
+                      data-is="MIRROR"
+                      {% if not form.is_mirror %}hidden disabled{% endif %}>
+                {% <field id="st-category-channel" label={text.ste_forum_channel} hint={text.ste_forum_channel_hint} required={true}> %}
+                <select class="input"
+                        id="st-category-channel"
+                        name="channelId"
+                        aria-describedby="st-category-channel-help"
+                        required>
+                    <option value=""></option>
+                    {% for channel in form.channels %}
+                        <option value="{{ channel.id }}"
+                                {% if channel.id == form.channel_id %}selected{% endif %}
+                                {% if channel.is_closed %}disabled{% endif %}>{{ channel.label }}</option>
+                    {% endfor %}
+                </select>
+                {% </field> %}
+            </fieldset>
+            <div class="st-write-roles">
+                <p class="st-strong">{{ text.ste_forum_write_roles }}</p>
+                <p class="st-quiet">{{ text.ste_forum_write_roles_hint }}</p>
+                <div class="st-write-roles__list">
+                    {% for role in form.roles %}
+                        <label class="st-check">
+                            <input type="checkbox"
+                                   name="writeRoleIds"
+                                   value="{{ role.id }}"
+                                   {% if role.is_picked %}checked{% endif %}>
+                            <span {% if role.color %}data-style="color: {{ role.color }};"{% endif %}>@{{ role.name }}</span>
+                        </label>
+                    {% endfor %}
+                    {% for id in form.kept_role_ids %}
+                        <input type="checkbox"
+                               name="writeRoleIds"
+                               value="{{ id }}"
+                               checked
+                               hidden>
+                    {% endfor %}
+                </div>
+            </div>
+            <label class="st-check">
+                <input type="checkbox"
+                       name="staffTopicsOnly"
+                       {% if form.staff_topics_only %}checked{% endif %}>
+                <span>{{ text.ste_forum_staff_topics_label }}</span>
+            </label>
+</form>
+{% </modal> %}
+{% endcomponent site_category_dialog %}

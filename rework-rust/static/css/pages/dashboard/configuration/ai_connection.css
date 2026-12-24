@@ -40,6 +40,8 @@
 .ai-code--block { display: block; }
 .ai-direct { display: grid; gap: 0.5rem; }
 .ai-direct__made { display: grid; gap: 0.25rem; }
+.ai-direct__busy, .ai-direct.htmx-request .ai-direct__idle { display: none; }
+.ai-direct.htmx-request .ai-direct__busy { display: inline; }
 .ai-rights { display: grid; gap: 0.375rem; }
 @media (min-width: 640px) { .ai-rights, .ai-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .ai-presets { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 .ai-right { padding: 0.5rem 0.75rem; border: 1px solid var(--outline-variant); border-radius: 0.5rem; background: var(--surface-container-lowest, var(--surface)); }
@@ -80,8 +82,7 @@
 .ai-done { width: 100%; justify-content: center; }
 .ai-created { display: grid; gap: 1rem; }
 .ai-highlight .copy-row__value { border-color: color-mix(in srgb, var(--primary-color) 40%, transparent); color: var(--primary-color); }
-[data-created-direct] { display: grid; gap: 0.375rem; }
-[data-created-direct][hidden] { display: none; }
+.ai-created__direct { display: grid; gap: 0.375rem; }
 
 .ai-help { display: grid; gap: 1.25rem; }
 .ai-assistants { display: grid; gap: 0.5rem; }

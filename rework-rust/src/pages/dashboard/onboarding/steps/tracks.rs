@@ -8,7 +8,7 @@ use crate::{
     pages::dashboard::{
         layout::page_frame,
         onboarding::{
-            PATH,
+            ADDRESS, PATH,
             preview_text::example_pieces,
             screen_frame::Frame,
             track_list::{GROUPS, TRACKS, Track},
@@ -16,6 +16,7 @@ use crate::{
         shared::{
             discord_text::Piece,
             member_visit::Visit,
+            page_links::link_to,
             route_answers::read_answer,
             translated_texts::{Texts, text, text_with, texts},
         },
@@ -82,6 +83,7 @@ const SAID: &[&str] = &[
 
 #[derive(Serialize)]
 struct TracksScreen {
+    address: String,
     frame: Frame,
     title: String,
     /// Empty without an id to invite the bot with.
@@ -91,10 +93,18 @@ struct TracksScreen {
     language: String,
     timezones: Vec<Timezone>,
     timezone: String,
+    saved: Saved,
     express: Vec<TrackCard>,
     groups: Vec<TrackGroup>,
     said: Texts,
     text: Texts,
+}
+
+/// What the server has, empty when it couldn't be read: nothing is written then.
+#[derive(Serialize)]
+struct Saved {
+    language: String,
+    timezone: String,
 }
 
 /// An option of `segmented`.
@@ -159,8 +169,17 @@ pub async fn part(engine: &AEngine, visit: Visit) -> Result<Response, Failure> {
         || text("obx_rc_your_server"),
         |(shell, _)| shell.server_name().to_owned(),
     );
-    let timezone = timezone.map_or_else(|| USUAL_TIMEZONE.to_owned(), |read| read.timezone);
+    let saved = Saved {
+        language: language.map(|read| read.locale).unwrap_or_default(),
+        timezone: timezone.map(|read| read.timezone).unwrap_or_default(),
+    };
+    let or_usual = |saved: &str, usual: &str| match saved {
+        "" => usual.to_owned(),
+        _ => saved.to_owned(),
+    };
+    let timezone = or_usual(&saved.timezone, USUAL_TIMEZONE);
     let screen = TracksScreen {
+        address: link_to(visit.guild_id(), ADDRESS),
         frame: Frame::shared_by(&["tracks", "kind"]),
         title: text_with("obx_wc_title", &[("server", &server)]),
         invite: invite_url(visit.guild_id()),
@@ -181,9 +200,10 @@ pub async fn part(engine: &AEngine, visit: Visit) -> Result<Response, Failure> {
                 label: label.to_owned(),
             })
             .collect(),
-        language: language.map_or_else(|| USUAL_LANGUAGE.to_owned(), |read| read.locale),
+        language: or_usual(&saved.language, USUAL_LANGUAGE),
         timezones: timezones(&timezone),
         timezone,
+        saved,
         express: TRACKS
             .iter()
             .filter(|track| EXPRESS.contains(&track.key))

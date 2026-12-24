@@ -16,6 +16,7 @@ use super::{
 };
 use crate::guild::absences;
 use crate::guild::access::Own;
+use crate::guild::analytics::period_summary;
 use crate::guild::home::widgets;
 use crate::guild::staff::meetings;
 use crate::guild::staff_server::linked_servers;
@@ -142,7 +143,14 @@ pub async fn load(from: &Sources<'_>, items: &[Item]) -> Result<Vec<Block>, Fail
         sections,
         when(
             shows("liveStats") || shows("moderation"),
-            visit.ask_bot::<Analytics>("/analytics?period=7"),
+            read_answer::<Analytics>(async {
+                period_summary::read(
+                    visit.engine(),
+                    visit.member.clone(),
+                    query_in("/analytics?period=7")?,
+                )
+                .await
+            }),
         ),
         when(
             shows("analytics"),

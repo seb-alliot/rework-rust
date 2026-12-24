@@ -1,10 +1,13 @@
 {# An exclusive choice. Native radios keep it keyboard-accessible and submit
    the selected value with a form. `options`: `{value, label, icon, title}`.
-   `unsent`: it only changes what the form shows. #}
-{% component segmented(name: string, label: string, options, value: string, stretch: bool = false, disabled: bool = false, unsent: bool = false) %}
-<fieldset class="segmented{% if stretch %} segmented--stretch{% endif %}"
+   `unsent`: it only changes what the form shows. `slides`: the mark slides to the choice,
+   as `LogSegmented.svelte`, up to eight of them. #}
+{% component segmented(name: string, label: string, options, value: string, stretch: bool = false, disabled: bool = false, unsent: bool = false, slides: bool = false) %}
+<fieldset class="segmented{% if stretch %} segmented--stretch{% endif %}{% if slides %} segmented--sliding{% endif %}"
+          {% if slides %}data-style="--n: {{ options | length }};"{% endif %}
           {% if disabled %}disabled{% endif %}>
     <legend class="segmented__legend">{{ label }}</legend>
+    {% if slides %}<span class="segmented__thumb" aria-hidden="true"></span>{% endif %}
     {% for option in options %}
         <label class="segmented__option">
             <input class="segmented__input"

@@ -46,4 +46,7 @@ document.addEventListener('invalid', (event) => {
   say(event.target);
   if (!event.target.offsetParent) placeOf(event.target)?.scrollIntoView({ block: 'center' });
 }, { capture: true });
-document.querySelectorAll('form[data-live-errors]').forEach(sayAll);
+const sayAllIn = (within) => within.querySelectorAll('form[data-live-errors]').forEach(sayAll);
+sayAllIn(document);
+// A part of the page drawn again.
+document.addEventListener('kotbo:replaced', ({ target }) => sayAllIn(target));

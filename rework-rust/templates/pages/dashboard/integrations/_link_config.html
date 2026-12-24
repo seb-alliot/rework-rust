@@ -1,0 +1,165 @@
+{# `config`: a `Config` of `pages/dashboard/integrations/linked_channels/mod.rs`, inside its
+   window: what is written there draws it again, the window staying open. `text`: that of
+   the window. #}
+<div class="link-form"
+     id="link-config"
+     hx-target="this"
+     hx-swap="outerHTML show:none">
+    <form id="link-content"
+          method="post"
+          action="{{ config.address }}"
+          hx-post="{{ config.address }}"
+          hx-target="#integration-feedback"
+          hx-swap="innerHTML"
+          hx-disabled-elt="#link-config button[form=link-content]"
+          data-asks-bot
+          hidden>
+        <input type="hidden" name="runique_form" value="link_content">
+        {% csrf %}
+    </form>
+    {{ <action_form id="member-deeds" address={config.address} only_htmx={true} asks_bot={true} hidden={true} disables="[form='member-deeds']" /> }}
+    {% <field id="link-name" label={text.channel_links_group_name_label}> %}
+    <input class="input"
+           id="link-name"
+           name="name"
+           form="link-content"
+           value="{{ config.name }}"
+           placeholder="{{ text.channel_links_group_name_ph }}">
+    {% </field> %}
+    <div>
+        <p class="field__label">{{ text.channel_links_members_heading }}</p>
+        <ul class="link-members link-members--edited">
+            {% for member in config.members %}
+                {% set of_member = config.address ~ "/members/" ~ member.id %}
+                <li data-place="{{ member.place }}">
+                    {{ <linked_server icon_url={member.icon_url or ""} name={member.server} channel={member.channel} /> }}
+                    <div class="link-actions">
+                        <form method="post"
+                              action="{{ of_member }}/mode"
+                              hx-post="{{ of_member }}/mode"
+                              data-asks-bot
+                              data-submits-on-change>
+                            <input type="hidden" name="runique_form" value="member">
+                            {% csrf %}
+                            <select class="input"
+                                    id="mode-{{ member.id }}"
+                                    name="mode"
+                                    aria-label="{{ text.channel_links_field_member_mode }}">
+                                {% for option in member.modes %}
+                                    <option value="{{ option.value }}"{% if option.picked %} selected{% endif %}>{{ option.label }}</option>
+                                {% endfor %}
+                            </select>
+                        </form>
+                        <form method="post"
+                              action="{{ of_member }}/relayMode"
+                              hx-post="{{ of_member }}/relayMode"
+                              data-asks-bot
+                              data-submits-on-change>
+                            <input type="hidden" name="runique_form" value="member">
+                            {% csrf %}
+                            <select class="input"
+                                    id="relayMode-{{ member.id }}"
+                                    name="relayMode"
+                                    title="{{ text.channel_links_field_relay_mode }}"
+                                    aria-label="{{ text.channel_links_field_relay_mode }}">
+                                {% for option in member.written %}
+                                    <option value="{{ option.value }}"{% if option.picked %} selected{% endif %}>{{ option.label }}</option>
+                                {% endfor %}
+                            </select>
+                        </form>
+                        <form method="post"
+                              action="{{ of_member }}/enabled"
+                              hx-post="{{ of_member }}/enabled"
+                              data-asks-bot
+                              data-submits-on-change>
+                            <input type="hidden" name="runique_form" value="link_switch">
+                            {% csrf %}
+                            {{ <toggle name="enabled" label={member.server ~ " " ~ member.channel} checked={member.is_on} /> }}
+                        </form>
+                        <button class="btn btn-ghost btn-sm btn-icon link-actions__delete"
+                                type="submit"
+                                form="member-deeds"
+                                formaction="{{ of_member }}/remove"
+                                aria-label="{{ text.channel_links_remove_member_tooltip }}"
+                                title="{{ text.channel_links_remove_member_tooltip }}">
+                            {{ <icon name="trash-2" size={14} /> }}
+                        </button>
+                    </div>
+                    {% for warning in member.warnings %}<p class="link-warning">{{ warning }}</p>{% endfor %}
+                </li>
+            {% endfor %}
+        </ul>
+        {% if config.is_smallest %}<p class="link-notice">{{ text.channel_links_last_members_notice }}</p>{% endif %}
+        {% if config.servers is none %}<p class="field__error">{{ text.channel_links_load_guilds_error }}</p>{% endif %}
+        {# `link_targets.js` offers the channels of the picked server that aren't linked yet. #}
+        <form class="link-add"
+              id="link-addition"
+              method="post"
+              action="{{ config.address }}/members"
+              hx-post="{{ config.address }}/members"
+              hx-target="#link-config"
+              hx-disabled-elt="find button[type=submit]"
+              aria-label="{{ text.channel_links_add_member_heading }}"
+              {% if config.keeps_addition %}hx-preserve="true"{% endif %}
+              data-asks-bot
+              data-link-addition>
+            <input type="hidden" name="runique_form" value="new_member">
+            {% csrf %}
+            <p class="field__label">{{ text.channel_links_add_member_heading }}</p>
+            <div class="link-pair">
+                <select class="input" name="guildId" aria-label="{{ text.channel_links_add_server }}">
+                    <option value="">{{ text.channel_links_select_guild_ph }}</option>
+                    {% if config.servers %}
+                        {% for server in config.servers %}<option value="{{ server.id }}">{{ server.name }}</option>{% endfor %}
+                    {% endif %}
+                </select>
+                <select class="input" name="channelId" aria-label="{{ text.channel_links_add_channel }}" disabled>
+                    <option value="">{{ text.channel_links_select_channel_ph }}</option>
+                    {% if config.servers %}
+                        {% for server in config.servers %}
+                            {% for channel in server.channels %}<option value="{{ channel.id }}" data-server="{{ server.id }}">{{ channel.name }}</option>{% endfor %}
+                        {% endfor %}
+                    {% endif %}
+                </select>
+            </div>
+            <div class="link-add__end">
+                <select class="input" name="mode" aria-label="{{ text.channel_links_field_member_mode }}">
+                    {% for option in config.modes %}
+                        <option value="{{ option.value }}"{% if option.picked %} selected{% endif %}>{{ option.label }}</option>
+                    {% endfor %}
+                </select>
+                <button class="btn btn-primary btn-md"
+                        type="submit"
+                        data-no-server="{{ text.common_reason_fill_field }}"
+                        data-no-channel="{{ text.common_reason_pick_channel }}">{{ text.channel_links_add_member_btn }}</button>
+            </div>
+        </form>
+    </div>
+    <div>
+        <p class="field__label">{{ text.channel_links_relayed_content_heading }}</p>
+        <div class="link-relays">
+            {% for relay in config.relays %}
+                <label>
+                    {{ relay.label }}{{ <toggle name={relay.name} label={relay.label} checked={relay.is_on} form="link-content" /> }}
+                </label>
+            {% endfor %}
+        </div>
+        <p class="link-notice"
+           data-copies-kept="yes"
+           {% if not config.keeps_copies %}hidden{% endif %}>{{ text.channel_links_storage_notice_on }}</p>
+        <p class="link-notice link-notice--good"
+           data-copies-kept="no"
+           {% if config.keeps_copies %}hidden{% endif %}>{{ text.channel_links_storage_notice_off }}</p>
+    </div>
+    <div class="link-invite">
+        <p class="field__label">{{ text.channel_links_invite_section_title }}</p>
+        <p class="field__hint">{{ text.channel_links_invite_section_desc }}</p>
+        {# An invitation made there stays when the rest is drawn again. #}
+        <div id="link-invitation" hx-preserve="true">
+            {% <action_form address={config.address ~ "/invite"} asks_bot={true} target="#link-invitation" swap="innerHTML" disables="find button"> %}
+            <button class="btn btn-secondary btn-md btn-full" type="submit">{{ <icon name="link" size={14} /> }}{{ text.channel_links_generate_invite_btn }}</button>
+            {% </action_form> %}
+        </div>
+    </div>
+    <button class="btn btn-primary btn-md btn-full" type="submit" form="link-content">{{ text.common_save }}</button>
+</div>

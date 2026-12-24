@@ -1,9 +1,7 @@
 // What the anti-raid shows as it is filled, beyond `settings_cards.js`:
 //   <p data-age-warning>             shown while the age asked of an account is a
 //                                    year or more
-// The simulation of a quarantine, whose answer shows how many members it would
-// touch, then the button that applies it; and the images dropped on Kotbo
-// Vision, made smaller here, then sent one by one.
+// And the images dropped on Kotbo Vision, made smaller here, then sent one by one.
 import { notices } from 'kotbo/notices';
 import { send } from 'kotbo/send';
 
@@ -26,24 +24,8 @@ function follow() {
 
 document.addEventListener('input', follow);
 document.addEventListener('change', follow);
+document.addEventListener('kotbo:added', follow);
 follow();
-
-// The simulation: how many the quarantine would touch.
-for (const part of document.querySelectorAll('[data-quarantine]')) {
-  const preview = part.querySelector('[data-preview]');
-  const apply = part.querySelector('[data-applies]');
-  part.addEventListener('kotbo:written', (event) => {
-    if (event.target === apply) return;
-    event.preventDefault();
-    const count = String(event.detail.answer?.result?.targets?.length ?? 0);
-    const counted = (text) => text.replaceAll('{count}', count);
-    preview.textContent = counted(preview.dataset.preview);
-    preview.hidden = false;
-    apply.hidden = false;
-    apply.disabled = count === '0';
-    apply.dataset.confirms = `${counted(apply.dataset.confirmTitle)}\n\n${apply.dataset.confirmText}`;
-  });
-}
 
 // Kotbo Vision: the print of an image resists its resizing.
 function smaller(file, unreadable) {
@@ -90,20 +72,27 @@ async function upload(drop, files) {
     done += 1;
   }
   notices.success(filled(summary, total));
-  location.reload();
+  const part = '#raid-vision';
+  window.htmx.ajax('GET', location.href, { target: part, select: part, swap: 'outerHTML show:none' });
 }
 
-for (const drop of document.querySelectorAll('[data-vision-drop]')) {
-  const input = drop.querySelector('input');
-  input.addEventListener('change', () => upload(drop, input.files));
-  drop.addEventListener('dragover', (event) => {
-    event.preventDefault();
-    drop.classList.add('is-over');
-  });
-  drop.addEventListener('dragleave', () => drop.classList.remove('is-over'));
-  drop.addEventListener('drop', (event) => {
-    event.preventDefault();
-    drop.classList.remove('is-over');
-    upload(drop, event.dataTransfer?.files);
-  });
-}
+const dropIn = ({ target }) => target.closest?.('[data-vision-drop]');
+
+document.addEventListener('change', (event) => {
+  const drop = dropIn(event);
+  if (drop) upload(drop, event.target.files);
+});
+document.addEventListener('dragover', (event) => {
+  const drop = dropIn(event);
+  if (!drop) return;
+  event.preventDefault();
+  drop.classList.add('is-over');
+});
+document.addEventListener('dragleave', (event) => dropIn(event)?.classList.remove('is-over'));
+document.addEventListener('drop', (event) => {
+  const drop = dropIn(event);
+  if (!drop) return;
+  event.preventDefault();
+  drop.classList.remove('is-over');
+  upload(drop, event.dataTransfer?.files);
+});

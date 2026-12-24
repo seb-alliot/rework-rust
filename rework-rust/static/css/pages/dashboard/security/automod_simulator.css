@@ -29,9 +29,14 @@
 .sim-tops { display: grid; gap: 1rem; }
 @media (min-width: 48rem) { .sim-tops { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 
-.sim-tabs { display: flex; gap: 0.25rem; margin-bottom: 0.75rem; border-bottom: 1px solid color-mix(in srgb, var(--outline-variant) 40%, transparent); }
-.sim-tab { display: inline-flex; align-items: center; gap: 0.375rem; padding: 0.5rem 0.75rem; border: 0; border-bottom: 2px solid transparent; background: none; color: var(--on-surface-variant); font-size: 0.8125rem; cursor: pointer; }
-.sim-tab[aria-selected="true"] { border-bottom-color: var(--primary-color); color: var(--on-surface); }
+.sim-tabs { display: flex; gap: 0.25rem; margin: 0 0 0.75rem; padding: 0; border: 0; border-bottom: 1px solid color-mix(in srgb, var(--outline-variant) 40%, transparent); }
+.sim-tab { position: relative; display: inline-flex; align-items: center; gap: 0.375rem; padding: 0.5rem 0.75rem; border: 0; border-bottom: 2px solid transparent; background: none; color: var(--on-surface-variant); font-size: 0.8125rem; cursor: pointer; }
+.sim-tab:has(:checked) { border-bottom-color: var(--primary-color); color: var(--on-surface); }
+.sim-tab:has(:focus-visible) { outline: 2px solid var(--primary-color); outline-offset: -2px; }
+.sim-lists:has([value="added"]:checked) .sim-list:not(.sim-list--added),
+.sim-lists:has([value="removed"]:checked) .sim-list:not(.sim-list--removed),
+.sim-list--added:not(.sim-lists:has([value="added"]:checked) *),
+.sim-list--removed:not(.sim-lists:has([value="removed"]:checked) *) { display: none; }
 .sim-tab__badge { padding: 0 0.375rem; border-radius: 999px; background: var(--surface-container-high); font-size: 0.6875rem; font-variant-numeric: tabular-nums; }
 .sim-empty { padding: 2rem 1rem; text-align: center; }
 .sim-empty__title { color: var(--on-surface); font-size: 0.875rem; font-weight: 500; }

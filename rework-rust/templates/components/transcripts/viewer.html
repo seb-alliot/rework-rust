@@ -1,0 +1,149 @@
+{# A transcript, read, and written in once it is a copy: put in the `asked_dialog` of the
+   page. An original stays as it is, a copy is made of it. `transcript`: `address`, which
+   takes its writes; `title`; `subtitle`, `tl_viewer_sub` filled; `may_write`;
+   `is_editable`, for a copy; `is_unread`, when it couldn't be; `notes`; `gap`,
+   `tl_gap_banner` filled, or none; `entries`, those of `transcript_entries`, or
+   `messages`, those of `discord_conversation`, 400 at most, for an original of messages;
+   `deletion`, `tl_delete_title` filled; `copy`, that of `transcript_copy`; `share`, that of
+   `transcript_share`. `token`: what `set token` captured of the csrf tag. #}
+{% component transcript_viewer(transcript, text, token = "") %}
+{% set footer -%}
+    {% if not transcript.is_unread %}
+        <button class="btn btn-secondary btn-md" type="button" data-opens="transcript-share-dialog" aria-haspopup="dialog">{{ <icon name="share-2" size={15} /> }}{{ text.tl_share }}</button>
+        {% if transcript.may_write %}
+            <form method="post" action="{{ transcript.address }}/delete" hx-post="{{ transcript.address }}/delete" hx-target="#asked-dialog" hx-swap="innerHTML">
+                {{ token }}
+                <button class="btn btn-danger btn-md"
+                        type="submit"
+                        data-confirms="{{ transcript.deletion }}&#10;&#10;{{ text.tl_delete_desc }}"
+                        data-confirms-label="{{ text.common_delete }}"
+                        data-confirms-tone="danger">{{ <icon name="trash" size={15} /> }}{{ text.common_delete }}</button>
+            </form>
+        {% endif %}
+    {% endif %}
+{%- endset %}
+{% <modal id="transcript-dialog" title={transcript.title or text.tl_untitled} description={transcript.subtitle or ""} close_label={text.common_close} size="xl" footer={footer}> %}
+{% if transcript.is_unread %}
+    {% <callout text={text.tl_err_load} level="danger"> %}
+    <button class="btn btn-secondary btn-sm" type="button" hx-get="{{ transcript.address }}" hx-target="#asked-dialog" hx-swap="innerHTML">{{ text.common_retry }}</button>
+    {% </callout> %}
+{% else %}
+    <div class="transcript-viewer">
+        <div class="transcript-viewer__read">
+            {% if transcript.may_write and not transcript.is_editable %}
+                {% <callout text={text.tl_original_readonly} icon="lock"> %}
+                <form method="post" action="{{ transcript.address }}/copy" hx-post="{{ transcript.address }}/copy" hx-target="#asked-dialog" hx-swap="innerHTML" hx-disabled-elt="find button[type=submit]" data-saved="{{ text.tl_ok_copied }}">
+                    {{ token }}
+                    <button class="btn btn-primary btn-sm" type="submit">{{ <icon name="copy" size={15} /> }}{{ text.tl_make_editable_copy }}</button>
+                </form>
+                {% </callout> %}
+            {% endif %}
+            {% if transcript.gap %}{{ <callout text={transcript.gap} level="warning" icon="clock" /> }}{% endif %}
+            {% if transcript.notes and not transcript.is_editable %}<p class="transcript-viewer__notes">{{ transcript.notes }}</p>{% endif %}
+            {% if transcript.messages is defined and transcript.messages is not none %}
+                <div class="transcript-viewer__log" role="log" aria-label="{{ text.tl_entries_label }}" tabindex="0">
+                    {% if transcript.messages %}
+                        {{ <discord_conversation messages={transcript.messages} text={text} /> }}
+                    {% else %}
+                        <p>{{ text.tl_no_entries }}</p>
+                    {% endif %}
+                </div>
+            {% else %}
+                {{ <transcript_entries entries={transcript.entries} text={text} token={token} /> }}
+            {% endif %}
+        </div>
+        <aside class="transcript-viewer__aside">
+            {% if transcript.is_editable %}{{ <transcript_edit transcript={transcript} text={text} token={token} /> }}{% endif %}
+            {% if transcript.may_write %}{{ <transcript_copy address={transcript.address} copy={transcript.copy} text={text} token={token} /> }}{% endif %}
+        </aside>
+    </div>
+    {{ <transcript_share share={transcript.share} may_write={transcript.may_write} text={text} token={token} /> }}
+{% endif %}
+{% </modal> %}
+{% endcomponent transcript_viewer %}
+{# The title and the note of a copy, shown again alone once saved. #}
+{% component transcript_edit(transcript, text, token = "") %}
+<form class="transcript-panel"
+      id="transcript-edit"
+      method="post"
+      action="{{ transcript.address }}"
+      hx-post="{{ transcript.address }}"
+      hx-target="this"
+      hx-swap="outerHTML show:none"
+      hx-disabled-elt="find button[type=submit]"
+      aria-label="{{ text.tl_edit_panel }}"
+      data-transcript-edit="{{ text.tl_untitled }}">
+    {{ token }}
+    <h3>{{ text.tl_edit_panel }}</h3>
+    {% <field id="transcript-edit-title" label={text.tl_title_label}> %}
+    <input class="input" id="transcript-edit-title" name="title" maxlength="120" value="{{ transcript.title }}">
+    {% </field> %}
+    {% <field id="transcript-edit-notes" label={text.tl_notes_label} hint={text.tl_notes_hint}> %}
+    <textarea class="input" id="transcript-edit-notes" name="notes" rows="4" maxlength="2000" aria-describedby="transcript-edit-notes-help">{{ transcript.notes }}</textarea>
+    {% </field> %}
+    <button class="btn btn-primary btn-md" type="submit" disabled>{{ <icon name="check" size={15} /> }}{{ text.common_save }}</button>
+</form>
+{% endcomponent transcript_edit %}
+{# Another copy, over a period or around an entry picked in the list; what was removed,
+   masked and renamed in this one is taken over. `address`: that of the transcript.
+   `copy`: `title`, `tl_copy_title_default` filled; `from` and `to`, instants;
+   `purged_before`, an instant, and `gap`, `tl_gap_banner` filled, or none; `may_resync`,
+   for a copy of logs, which answers with the `transcript_viewer`. #}
+{% component transcript_copy(address: string, copy, text, token = "") %}
+{% set modes = [{"value": "window", "label": text.tl_mode_window}, {"value": "anchor", "label": text.tl_mode_anchor}] %}
+<form class="transcript-panel"
+      id="transcript-copy"
+      method="post"
+      action="{{ address }}/copy"
+      hx-post="{{ address }}/copy"
+      hx-target="#asked-dialog"
+      hx-swap="innerHTML"
+      hx-disabled-elt="find button[type=submit]"
+      aria-label="{{ text.tl_copy_panel }}"
+      data-saved="{{ text.tl_ok_copied }}"
+      data-transcript-window
+      data-transcript-copy
+      {% if copy.purged_before %}data-purged-before="{{ copy.purged_before }}"{% endif %}>
+    {{ token }}
+    <input type="hidden" name="zone">
+    <h3>{{ text.tl_copy_panel }}</h3>
+    {% if copy.gap %}{{ <callout text={copy.gap} level="warning" icon="clock" /> }}{% endif %}
+    {% <field id="transcript-copy-title" label={text.tl_title_label}> %}
+    <input class="input" id="transcript-copy-title" name="title" maxlength="120" value="{{ copy.title }}">
+    {% </field> %}
+    {{ <segmented name="mode" label={text.tl_window_mode} options={modes} value="window" stretch={true} /> }}
+    <fieldset class="transcript-panel__mode" data-when="mode" data-is="window">
+        <div class="transcript-form__pair">
+            {% <field id="transcript-copy-from" label={text.tl_from}> %}
+            <input class="input" id="transcript-copy-from" type="datetime-local" name="from" data-instant="{{ copy.from }}" required>
+            {% </field> %}
+            {% <field id="transcript-copy-to" label={text.tl_to}> %}
+            <input class="input" id="transcript-copy-to" type="datetime-local" name="to" data-instant="{{ copy.to }}" required>
+            {% </field> %}
+        </div>
+        <p class="transcript-panel__purged" data-reaches-purged hidden>{{ text.tl_window_reaches_purged }}</p>
+    </fieldset>
+    <fieldset class="transcript-panel__mode" data-when="mode" data-is="anchor" hidden disabled>
+        <input type="hidden" name="anchor">
+        <p class="transcript-panel__anchor">
+            <span data-anchor="{{ text.tl_anchor_is }}" data-no-anchor="{{ text.tl_anchor_none }}">{{ text.tl_anchor_none }}</span>
+            <button class="btn btn-ghost btn-sm" type="button" data-clears-anchor hidden>{{ text.tl_anchor_clear }}</button>
+        </p>
+        <div class="transcript-form__pair">
+            {% <field id="transcript-copy-before" label={text.tl_before}> %}
+            <input class="input" id="transcript-copy-before" type="number" name="before" min="0" max="1000" value="10" required>
+            {% </field> %}
+            {% <field id="transcript-copy-after" label={text.tl_after}> %}
+            <input class="input" id="transcript-copy-after" type="number" name="after" min="0" max="1000" value="10" required>
+            {% </field> %}
+        </div>
+    </fieldset>
+    <div class="transcript-form__switch"><span>{{ text.tl_include_deleted }}</span>{{ <toggle name="include_deleted" label={text.tl_include_deleted} checked={true} /> }}</div>
+    <div class="transcript-panel__buttons">
+        <button class="btn btn-primary btn-md" type="submit" data-needs-window>{{ <icon name="copy" size={15} /> }}{{ text.tl_create_copy }}</button>
+        {% if copy.may_resync %}
+            <button class="btn btn-secondary btn-md" type="submit" formnovalidate formaction="{{ address }}/resync" hx-post="{{ address }}/resync">{{ <icon name="refresh-cw" size={15} /> }}{{ text.tl_resync }}</button>
+        {% endif %}
+    </div>
+</form>
+{% endcomponent transcript_copy %}

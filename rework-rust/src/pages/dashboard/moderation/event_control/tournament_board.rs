@@ -1,7 +1,6 @@
 //! The board of a tournament: its groups, its trees and its finals laid out in
 //! one drawing. Every colour is written in it: the image exported from the
 //! page is the drawing itself, which reads no style sheet.
-use runique::prelude::serde_json::json;
 use runique::prelude::*;
 
 use super::answer::{Entrant, Match, Stage, Tournament};
@@ -79,7 +78,7 @@ enum Shape {
 /// A match of a tree.
 #[derive(Serialize)]
 struct Drawn {
-    /// What its dialog needs, in JSON; `None` when its score can't be given.
+    /// Its place in the address of its dialog; `None` when its score can't be given.
     scored: Option<String>,
     label: String,
     is_faded: bool,
@@ -439,26 +438,10 @@ impl Drawn {
         };
         let (first, second) = (name(&played.player1), name(&played.player2));
         let number = played.number.to_string();
-        let is_ready = played.player1.is_some()
-            && played.player2.is_some()
-            && !matches!(played.status.as_str(), "waiting" | "bye");
         Self {
-            scored: is_ready.then(|| {
-                json!({
-                    "stage": played.stage,
-                    "round": played.round,
-                    "position": played.position,
-                    "number": played.number,
-                    "bestOf": played.best_of,
-                    "first": first,
-                    "second": second,
-                    "score1": played.score1,
-                    "score2": played.score2,
-                    "sets": played.sets,
-                    "isPlayed": played.is_played(),
-                })
-                .to_string()
-            }),
+            scored: played
+                .is_ready()
+                .then(|| format!("{}/{}/{}", played.stage, played.round, played.position)),
             label: text_with(
                 "tn_match_aria",
                 &[("number", &number), ("a", &first), ("b", &second)],

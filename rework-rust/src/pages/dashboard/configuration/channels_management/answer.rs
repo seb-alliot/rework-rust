@@ -30,7 +30,8 @@ pub struct Answer {
     pub temp_voice_name_template: Option<String>,
     pub temp_voice_required_role_id: Option<String>,
     pub temp_voice_defaults: Policy,
-    pub temp_voice_generators: Vec<Generator>,
+    /// Kept whole too: a row of the list is changed in it.
+    pub temp_voice_generators: Vec<Value>,
     pub temp_voice_access_request: AccessRequest,
     pub temp_voice_mod_permissions: ModPermissions,
     pub honeypot_enabled: bool,

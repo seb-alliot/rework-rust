@@ -1,4 +1,5 @@
 //! What the bot posts for the server.
+pub(super) mod answers;
 pub mod embed_builder;
 pub mod message_campaigns;
 pub mod news;

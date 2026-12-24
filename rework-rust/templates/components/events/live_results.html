@@ -110,7 +110,7 @@
 {% endcomponent event_players %}
 {% component event_results(results, text) %}
 {% if results.tabs %}
-    {{ <page_tabs label={text.evc_tabs_label} tabs={results.tabs} /> }}
+    <div hx-boost="true">{{ <page_tabs label={text.evc_tabs_label} tabs={results.tabs} /> }}</div>
 {% endif %}
 {% if results.shown == "challenges" %}
     {{ <event_challenges challenges={results.challenges} text={text} /> }}

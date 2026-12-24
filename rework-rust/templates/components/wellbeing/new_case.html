@@ -1,8 +1,8 @@
 {# The window a case is opened from. `offered`: a `NewCase` of
    `pages/dashboard/staff/wellbeing/new_case.rs`. `api`: the address of the cell
-   on the server. `new_case.js` opens it from any `data-new-case` button, which
+   on the server, `here` that of the page. `new_case.js` opens it from any `data-new-case` button, which
    may name who it is about and the distress signal it starts from. #}
-{% component wb_new_case(offered, api: string, text) %}
+{% component wb_new_case(offered, api: string, here: string, text, @csrf_token: string) %}
 {% set footer -%}
     <button class="btn btn-ghost" type="button" data-closes>{{ text.common_cancel }}</button>
     <button class="btn btn-primary" type="submit" form="wb-new-form">{{ text.wb_create }}</button>
@@ -12,10 +12,20 @@
       id="wb-new-form"
       data-api="{{ api }}"
       data-viewer="{{ offered.viewer }}"
-      data-created="{{ text.toast_wb_file_created }}"
-      data-failed="{{ text.toast_wb_create_failed }}"
       data-suggested="{{ text.wb_assignee_suggested }}"
-      data-not-suggested="{{ text.wb_assignee_hint }}">
+      data-not-suggested="{{ text.wb_assignee_hint }}"
+      method="post"
+      action="{{ here }}/cases/new"
+      hx-post="{{ here }}/cases/new"
+      hx-sync="this:drop"
+      hx-disabled-elt="[form=wb-new-form]"
+      data-asks-bot>
+    <input type="hidden" name="runique_form" value="case_opening">
+    {% csrf %}
+    <input type="hidden" name="signalId">
+    <input type="hidden" name="category">
+    <input type="hidden" name="severity" value="NORMAL">
+    <div data-picked-tags hidden></div>
     <div data-signal-note hidden>
         {{ <callout text={text.wb_new_from_signal} level="info" /> }}
     </div>
@@ -29,7 +39,6 @@
             name="subjectUserId"
             text={text}
             placeholder={text.wb_member_ph}
-            unsent={true}
         /> }}{% </field> %}
         <p class="field__error" data-is-self role="alert" hidden>{{ text.wb_subject_self_error }}</p>
     </div>
@@ -130,7 +139,7 @@
                 {% for shortcut in offered.shortcuts %}
                     <button class="btn btn-ghost btn-sm"
                             type="button"
-                            data-looked-at-in="{{ shortcut.days }}">{{ shortcut.label }}</button>
+                            data-looked-at="{{ shortcut.date }}">{{ shortcut.label }}</button>
                 {% endfor %}
             </div>
         </div>

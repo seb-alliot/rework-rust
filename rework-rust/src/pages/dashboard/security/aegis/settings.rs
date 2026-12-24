@@ -9,7 +9,8 @@ use crate::pages::dashboard::{
         when,
     },
     shared::{
-        form_choices::{Choice, keeping},
+        form_choices::{self, Choice, keeping},
+        member_visit::Visit,
         translated_texts::text,
     },
 };
@@ -89,7 +90,26 @@ struct Preset {
 }
 
 impl Settings {
-    pub fn of(config: &Config, channels: &[Choice], places: &[Choice], roles: &[Choice]) -> Self {
+    /// `config`, with the places its fields offer.
+    pub async fn load(visit: &Visit, config: &Config) -> Self {
+        let (channels, places, roles) = tokio::join!(
+            form_choices::text_channels(visit),
+            form_choices::categories_and_channels(visit),
+            form_choices::roles(visit),
+        );
+        Self::of(
+            config,
+            &channels.unwrap_or_default(),
+            &places.unwrap_or_default(),
+            &roles.unwrap_or_default(),
+        )
+    }
+
+    pub fn cards(&self) -> [&Card; 3] {
+        [&self.action, &self.scope, &self.exempt]
+    }
+
+    fn of(config: &Config, channels: &[Choice], places: &[Choice], roles: &[Choice]) -> Self {
         let review = settings_cards::whole(config, "reviewThreshold").unwrap_or(80);
         let auto = settings_cards::whole(config, "autoThreshold").unwrap_or(95);
         let preset = PRESETS
@@ -325,7 +345,13 @@ fn module(
     card
 }
 
-pub fn modules(config: &Config, channels: &[Choice]) -> Vec<Card> {
+/// The modules drawn from AegisAI, with the channels they offer.
+pub async fn load_modules(visit: &Visit, config: &Config) -> Vec<Card> {
+    let channels = form_choices::text_channels(visit).await;
+    modules(config, &channels.unwrap_or_default())
+}
+
+fn modules(config: &Config, channels: &[Choice]) -> Vec<Card> {
     let mut distress_channel = place(
         config,
         "distressChannelId",

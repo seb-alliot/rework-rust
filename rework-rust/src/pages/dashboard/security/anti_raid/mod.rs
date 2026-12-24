@@ -1,15 +1,24 @@
 //! `/dashboard/{guild_id}/security/anti-raid/{tab}`: what guards the server
 //! against raids, as `AntiRaid.svelte`. Each tab saves its own settings; what
 //! acts at once (Shield, the switches of emergency, the queues, Vision) is
-//! written from its button.
+//! written from its button (`actions.rs`, `vision_actions.rs`).
+mod actions;
 mod queues;
 mod settings;
 mod shield;
 mod texts;
 mod vision;
+mod vision_actions;
 
-use runique::prelude::serde_json::json;
-use runique::{axum::extract::rejection::PathRejection, prelude::*};
+use runique::{
+    axum::extract::rejection::QueryRejection, http::request::Request as Page, prelude::*,
+};
+
+pub use self::actions::{
+    create_shield_status, decide_invite, decide_report, provision_jail, publish_shield_panel,
+    quarantine, set_shield_level, switch_emergency,
+};
+pub use self::vision_actions::{change_image, change_list, create_list, judge_image};
 
 use self::{
     queues::{InviteRequests, Jailed, Jails, LineageAnswer, Queues, Reports},
@@ -17,8 +26,12 @@ use self::{
     shield::{Emergency, Shield, Waiting},
     vision::{Blocks, Images, Panel, UPLOAD_BATCH},
 };
-use super::settings_cards::{self, Card, Config};
+use super::{
+    answers::{blank, done},
+    settings_cards::{self, Card, Config, read_sent, written},
+};
 use crate::common::{format::is_discord_id, response::Failure};
+use crate::formulaires::security::{CardSettings, ShieldPanel};
 use crate::guild::access::Own;
 use crate::guild::raid_protection;
 use crate::guild::raid_protection::invite_lineage;
@@ -28,15 +41,18 @@ use crate::pages::dashboard::shared::route_answers::{path_with, query_in, read_a
 use crate::pages::dashboard::{
     layout::page_frame,
     shared::{
-        form_choices::{self, keeping},
+        form_choices::{self, Choice, keeping},
+        htmx_forms::{is_from_htmx, refused, saved},
         measures::CountedTab,
-        member_visit::Visit,
+        member_visit::{OwnVisit, Visit, render_page},
         page_links::link_to,
-        translated_texts::{Texts, text, text_with, texts},
+        translated_texts::{Texts, text, texts},
     },
 };
 
 const TEMPLATE: &str = "pages/dashboard/security/anti_raid.html";
+/// What is under the header of the page, which its tabs and its forms bring back.
+const PARTS: &str = "pages/dashboard/security/_anti_raid.html";
 const PATH: &str = "/security/anti-raid";
 const MODULE: &str = "raid_protection";
 
@@ -51,17 +67,47 @@ const TABS: [(&str, &str, &str); 7] = [
     ("queues", "arx_tab_queues", "inbox"),
 ];
 
-#[derive(Deserialize)]
-pub struct InPath {
-    tab: Option<String>,
-}
-
-#[derive(Default, Deserialize)]
+#[derive(Clone, Default, Deserialize)]
 pub struct Asked {
     /// `queues`: the member whose invites are traced.
     user: Option<String>,
     /// `vision`: the list opened, `server` for the server's catalog.
     list: Option<String>,
+}
+
+impl Asked {
+    /// The same as a button of the page sends it back.
+    fn sent(request: &Page) -> Self {
+        let sent = |name: &str| {
+            let sent = request.prisme.checked_data()?.get(name)?;
+            Some(sent.clone()).filter(|value| !value.is_empty())
+        };
+        Self {
+            user: sent("user"),
+            list: sent("list"),
+        }
+        .checked()
+    }
+
+    /// Without what can't be a member or a list.
+    fn checked(self) -> Self {
+        let user = self.user.map(|user| user.trim().to_string());
+        let may_be_id = |c: char| c.is_ascii_alphanumeric() || c == '-' || c == '_';
+        Self {
+            user: user.filter(|user| is_discord_id(user)),
+            list: self.list.filter(|list| list.chars().all(may_be_id)),
+        }
+    }
+
+    /// The address of `tab` with it.
+    fn address(&self, guild_id: &str, tab: &str) -> String {
+        let here = link_to(guild_id, &format!("{PATH}/{tab}"));
+        match (&self.user, &self.list) {
+            (Some(user), _) => format!("{here}?user={user}"),
+            (_, Some(list)) => format!("{here}?list={list}"),
+            _ => here,
+        }
+    }
 }
 
 /// `/raid-protection`.
@@ -88,8 +134,17 @@ struct AntiRaidPage {
     modules: String,
     tabs: Vec<CountedTab>,
     tab: &'static str,
-    /// The address of the tab, without its query.
+    /// The page, where its buttons are sent, and the address of the tab.
+    page: String,
     here: String,
+    /// The same with what it was asked, where its settings are sent.
+    address: String,
+    guild_id: String,
+    /// The part the buttons that act at once bring back.
+    acting: &'static str,
+    /// What the tab was asked, which its buttons send back.
+    user: String,
+    list: String,
     /// `None` when the bot doesn't answer.
     content: Option<Content>,
     text: Texts,
@@ -108,52 +163,172 @@ struct Content {
     upload_batch: usize,
     /// `jail`: those in it, and what the button of the jail does.
     jailed: Vec<Jailed>,
-    jail_body: String,
     jail_button: String,
-    jail_says: String,
     simulator: String,
+}
+
+/// The settings, and the places their cards offer.
+struct Saved {
+    answer: Answer,
+    /// The channels of the server.
+    offered: Vec<Choice>,
+    /// The same with those that are saved but gone from Discord, as the two below.
+    channels: Vec<Choice>,
+    voice_channels: Vec<Choice>,
+    roles: Vec<Choice>,
+}
+
+impl Saved {
+    /// `None` when the bot doesn't answer.
+    async fn read(visit: &Visit) -> Option<Self> {
+        let (answer, channels, voice_channels, roles) = tokio::join!(
+            read_answer::<Answer>(raid_protection::settings::read(
+                visit.engine(),
+                Own(visit.member.clone())
+            )),
+            form_choices::text_channels(visit),
+            form_choices::voice_channels(visit),
+            form_choices::roles(visit),
+        );
+        let answer = answer?;
+        let with_saved = |choices: Vec<Choice>, names: &[&str]| {
+            let ids: Vec<Option<String>> = names
+                .iter()
+                .map(|name| Some(written(&answer.config, name)).filter(|id| !id.is_empty()))
+                .collect();
+            keeping(choices, &ids.iter().collect::<Vec<_>>(), "")
+        };
+        let offered = channels.unwrap_or_default();
+        let channels = with_saved(
+            offered.clone(),
+            &[
+                "antiRaidAlertChannelId",
+                "accountAgeAlertChannelId",
+                "captchaChannelId",
+                "captchaLogChannelId",
+                "scamFilterAlertChannelId",
+                "reportsChannelId",
+                "inviteAlertChannelId",
+                "visionReviewChannelId",
+                "jailChannelId",
+            ],
+        );
+        let voice_channels = with_saved(
+            voice_channels.unwrap_or_default(),
+            &["captchaVoiceChannelId"],
+        );
+        let roles = with_saved(
+            roles.unwrap_or_default(),
+            &[
+                "captchaUnverifiedRoleId",
+                "captchaVerifiedRoleId",
+                "jailRoleId",
+            ],
+        );
+        Some(Self {
+            answer,
+            offered,
+            channels,
+            voice_channels,
+            roles,
+        })
+    }
+
+    /// The settings `tab` saves.
+    fn cards(&self, tab: &str) -> Vec<Card> {
+        let config = &self.answer.config;
+        let places = Places {
+            channels: &self.channels,
+            voice_channels: &self.voice_channels,
+            roles: &self.roles,
+        };
+        let mut cards = match tab {
+            "captcha" => settings::captcha(config, &places),
+            "scams" => settings::scams(config, &places),
+            "vision" => settings::vision(config, &places),
+            "jail" => vec![settings::jail(config, &places)],
+            "invites" => settings::invites(config, &places),
+            "queues" => Vec::new(),
+            _ => settings::detection(config, &places),
+        };
+        settings_cards::settle(&mut cards, config);
+        cards
+    }
+}
+
+/// The tab the address names, the first one for a name it doesn't know.
+fn tab_of(request: &Page) -> &'static str {
+    let asked = request.get_path("tab").unwrap_or_default();
+    TABS.iter()
+        .map(|(tab, ..)| *tab)
+        .find(|tab| *tab == asked)
+        .unwrap_or("detection")
 }
 
 pub async fn anti_raid(
     Extension(engine): Extension<AEngine>,
-    in_path: Result<Path<InPath>, PathRejection>,
-    Query(asked): Query<Asked>,
+    asked: Result<Query<Asked>, QueryRejection>,
     visit: Visit,
+    request: Page,
 ) -> Result<Response, Failure> {
-    let asked_tab = in_path
-        .ok()
-        .and_then(|Path(InPath { tab })| tab)
-        .unwrap_or_default();
-    let tab = TABS
-        .iter()
-        .map(|(tab, ..)| *tab)
-        .find(|tab| *tab == asked_tab)
-        .unwrap_or("detection");
-    let user = asked
-        .user
-        .map(|user| user.trim().to_string())
-        .filter(|user| is_discord_id(user))
-        .unwrap_or_default();
-    let list = asked.list.filter(|list| {
-        list == "server"
-            || list
-                .chars()
-                .all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_')
-    });
+    let Query(asked) = asked.unwrap_or_default();
+    let tab = tab_of(&request);
+    show(&engine, &visit, request, tab, asked.checked(), None).await
+}
+
+/// `POST` on a tab: its settings.
+pub async fn save_settings(
+    Extension(engine): Extension<AEngine>,
+    asked: Result<Query<Asked>, QueryRejection>,
+    OwnVisit(visit): OwnVisit,
+    request: Page,
+) -> Result<Response, Failure> {
+    raid_protection::settings::check_write(&engine.db, &visit.member).await?;
+    let Query(asked) = asked.unwrap_or_default();
+    let asked = asked.checked();
+    let tab = tab_of(&request);
+    let page = asked.address(visit.guild_id(), tab);
+    if let Err(why) = write(&engine, &visit, &request, tab).await {
+        return Ok(refused(&request, why, &page).await);
+    }
+    if !is_from_htmx(&request.headers) {
+        return Ok(done(&request, Some("ba_config_saved"), &page).await);
+    }
+    let parts = show(&engine, &visit, request, tab, asked, None).await?;
+    Ok(saved(parts))
+}
+
+async fn write(engine: &AEngine, visit: &Visit, request: &Page, tab: &str) -> Result<(), Failure> {
+    let Some(settings) = Saved::read(visit).await else {
+        let why = text("arx_config_unavailable");
+        return Err(Failure::refused(StatusCode::BAD_GATEWAY, &why));
+    };
+    let sent = read_sent(request, &settings.cards(tab), Vec::new()).await?;
+    raid_protection::settings::change(engine, &visit.member, sent).await?;
+    Ok(())
+}
+
+/// The page, or its parts for htmx. `touched`: how many members the quarantine
+/// just simulated would touch.
+async fn show(
+    engine: &AEngine,
+    visit: &Visit,
+    mut request: Page,
+    tab: &'static str,
+    asked: Asked,
+    touched: Option<usize>,
+) -> Result<Response, Failure> {
+    let address = asked.address(visit.guild_id(), tab);
+    let user = asked.user.unwrap_or_default();
+    let list = asked.list;
     let images_path = list
         .as_ref()
         .map(|list| format!("/raid-protection/vision/images?list={list}"));
     let is_vision = tab == "vision";
-    let (shell, zone, answer, places, voice_channels, roles, reports, requests, jails) = tokio::join!(
-        page_frame::load(&engine, &visit.member, PATH),
-        visit.timezone(&engine),
-        read_answer::<Answer>(raid_protection::settings::read(
-            visit.engine(),
-            Own(visit.member.clone())
-        )),
-        form_choices::text_channels(&visit),
-        form_choices::voice_channels(&visit),
-        form_choices::roles(&visit),
+    let (shell, zone, settings, reports, requests, jails) = tokio::join!(
+        page_frame::load(engine, &visit.member, PATH),
+        visit.timezone(engine),
+        Saved::read(visit),
         read_answer::<Reports>(async {
             raid_protection::reports::read(
                 visit.engine(),
@@ -241,145 +416,64 @@ pub async fn anti_raid(
     let jails = jails.map(|jails| jails.jails).unwrap_or_default();
     let names = {
         let ids: Vec<&str> = jails.iter().map(|jail| jail.user_id.as_str()).collect();
-        form_choices::members(&visit, &ids).await
+        form_choices::members(visit, &ids).await
     };
     let jailed_count = jails.len();
     let queues = Queues::of(
         reports.map(|answer| answer.reports).unwrap_or_default(),
         requests.map(|answer| answer.requests).unwrap_or_default(),
-        user,
+        user.clone(),
         lineage,
-        places.as_deref().unwrap_or_default(),
+        touched,
+        settings
+            .as_ref()
+            .map_or(&[][..], |settings| settings.offered.as_slice()),
     );
     let waiting = queues.waiting();
 
-    let content = answer.map(|answer| {
-        let config = answer.config;
-        let saved = |name: &str| {
-            config
-                .get(name)
-                .and_then(|value| value.as_str())
-                .map(str::to_string)
-        };
-        let channel_ids: Vec<Option<String>> = [
-            "antiRaidAlertChannelId",
-            "accountAgeAlertChannelId",
-            "captchaChannelId",
-            "captchaLogChannelId",
-            "scamFilterAlertChannelId",
-            "reportsChannelId",
-            "inviteAlertChannelId",
-            "visionReviewChannelId",
-            "jailChannelId",
-        ]
-        .into_iter()
-        .map(saved)
-        .collect();
-        let role_ids: Vec<Option<String>> = [
-            "captchaUnverifiedRoleId",
-            "captchaVerifiedRoleId",
-            "jailRoleId",
-        ]
-        .into_iter()
-        .map(saved)
-        .collect();
-        let channels = keeping(
-            places.clone().unwrap_or_default(),
-            &channel_ids.iter().collect::<Vec<_>>(),
-            "",
-        );
-        let voice = keeping(
-            voice_channels.clone().unwrap_or_default(),
-            &[&saved("captchaVoiceChannelId")],
-            "",
-        );
-        let roles = keeping(
-            roles.clone().unwrap_or_default(),
-            &role_ids.iter().collect::<Vec<_>>(),
-            "",
-        );
-        let places = Places {
-            channels: &channels,
-            voice_channels: &voice,
-            roles: &roles,
-        };
-        let has_jail_role = config
-            .get("jailRoleId")
-            .and_then(|value| value.as_str())
-            .is_some_and(|role| !role.is_empty());
-        let has_jail_channel = config
-            .get("jailChannelId")
-            .and_then(|value| value.as_str())
-            .is_some_and(|channel| !channel.is_empty());
-        let mut cards = match tab {
-            "captcha" => settings::captcha(&config, &places),
-            "scams" => settings::scams(&config, &places),
-            "vision" => settings::vision(&config, &places),
-            "jail" => vec![settings::jail(&config, &places)],
-            "invites" => settings::invites(&config, &places),
-            "queues" => Vec::new(),
-            _ => settings::detection(&config, &places),
-        };
-        settings_cards::settle(&mut cards, &config);
+    let content = settings.map(|settings| {
+        let cards = settings.cards(tab);
+        let config = &settings.answer.config;
         let is_detection = tab == "detection";
+        let stats = settings.answer.report_stats.as_ref();
+        let waiting = Waiting {
+            reports: stats.map_or(0, |stats| stats.pending),
+            invites: settings.answer.pending_invites,
+            scam_images: settings.answer.scam_image_count,
+        };
+        let jailed = if tab == "jail" {
+            let jails = jails.into_iter().map(|jail| {
+                let name = names.get(&jail.user_id).map_or_else(
+                    || jail.user_id.clone(),
+                    |member| member.display_name.clone(),
+                );
+                Jailed::of(jail, name, &zone)
+            });
+            jails.collect()
+        } else {
+            Vec::new()
+        };
         Content {
             may_manage,
             cards,
-            shield: is_detection.then(|| Shield::of(&config, &channels)),
-            emergency: is_detection.then(|| {
-                Emergency::of(
-                    &config,
-                    Waiting {
-                        reports: answer.report_stats.map_or(0, |stats| stats.pending),
-                        invites: answer.pending_invites,
-                        scam_images: answer.scam_image_count,
-                    },
-                )
-            }),
-            queues: None,
+            shield: is_detection.then(|| Shield::of(config, &settings.channels)),
+            emergency: is_detection.then(|| Emergency::of(config, waiting)),
+            queues: (tab == "queues").then_some(queues),
             vision_failed: is_vision && overview.is_none(),
-            vision: None,
-            upload_batch: UPLOAD_BATCH,
-            jailed: Vec::new(),
-            jail_body: json!({ "createChannel": !has_jail_channel }).to_string(),
-            jail_button: text(if has_jail_role {
-                "arx_jail_repair"
-            } else {
-                "arx_jail_create"
+            vision: overview.map(|overview| {
+                let opened = list.clone().map(|list| (list, images));
+                Panel::of(overview, blocks, opened, &here, &settings.offered)
             }),
-            jail_says: text_with("ar_jail_role_ready", &[("count", "{channelsUpdated}")]),
+            upload_batch: UPLOAD_BATCH,
+            jailed,
+            jail_button: text(if written(config, "jailRoleId").is_empty() {
+                "arx_jail_create"
+            } else {
+                "arx_jail_repair"
+            }),
             simulator: format!("{}?rule=scam", link_to(id, "/security/filters/simulator")),
         }
     });
-    let mut content = content.map(|mut content| {
-        if tab == "jail" {
-            content.jailed = jails
-                .into_iter()
-                .map(|jail| {
-                    let name = names.get(&jail.user_id).map_or_else(
-                        || jail.user_id.clone(),
-                        |member| member.display_name.clone(),
-                    );
-                    Jailed::of(jail, name, &zone)
-                })
-                .collect();
-        }
-        content
-    });
-    if let Some(content) = content.as_mut() {
-        if tab == "queues" {
-            content.queues = Some(queues);
-        }
-        if let Some(overview) = overview {
-            content.vision = Some(Panel::of(
-                overview,
-                blocks,
-                list.map(|list| (list, images)),
-                &here,
-                places.as_deref().unwrap_or_default(),
-            ));
-        }
-    }
 
     let page = AntiRaidPage {
         is_off: state.is_off(MODULE),
@@ -403,9 +497,28 @@ pub async fn anti_raid(
             })
             .collect(),
         tab,
+        page: link_to(id, PATH),
         here,
+        address,
+        guild_id: id.to_string(),
+        acting: match tab {
+            "detection" => "#raid-now",
+            "vision" => "#raid-vision",
+            _ => "#anti-raid",
+        },
+        user,
+        list: list.unwrap_or_default(),
         content,
         text: texts(texts::TEXTS),
     };
-    Ok(visit.show(TEMPLATE, &shell, "raid", &page).await)
+    let cards_form = blank::<CardSettings>(&request, CardSettings::NAME);
+    let shield_form = blank::<ShieldPanel>(&request, ShieldPanel::NAME);
+    request.context.insert("cards_form", &cards_form);
+    request.context.insert("shield_form", &shield_form);
+    let (template, shell) = if is_from_htmx(&request.headers) {
+        (PARTS, None)
+    } else {
+        (TEMPLATE, Some(&shell))
+    };
+    Ok(render_page(request, template, shell, "raid", &page))
 }

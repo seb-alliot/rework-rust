@@ -1,10 +1,10 @@
 // The page of the recruitment. The list, its filters and the open candidature
 // are in the address: `live_parts.js` reads the parts again, this script asks
-// for them when a filter changes or a key moves along the list. It also saves
-// the notes when their field is left, shapes what the dialogs send, and shows
-// the key and the script of a form of Google.
+// for them when a filter changes or a key moves along the list. What is written
+// draws the whole page again (`swapped_forms.js`). It also says where the notes
+// are, which are saved when their field is left, and shows the script of a form of
+// Google.
 import { notices } from 'kotbo/notices';
-import { send } from 'kotbo/send';
 import { show } from 'kotbo/live-parts';
 
 const SEARCH_WAIT = 250;
@@ -53,7 +53,8 @@ function showOpenRow() {
 showOpenRow();
 
 document.addEventListener('kotbo:replaced', ({ target }) => {
-  if (target.id !== 'rc-board') return;
+  if (target.id === 'recruitment') sayKeys();
+  else if (target.id !== 'rc-board') return;
   // A link of the part may have dropped the filters.
   const asked = new URLSearchParams(location.search);
   for (const field of filters()) if (field !== document.activeElement) field.value = asked.get(field.name) ?? '';
@@ -84,23 +85,19 @@ document.addEventListener('keydown', (event) => {
 });
 
 // The notes, saved when their field is left.
-const sayUnder = (field, text) => {
-  if (field.isConnected) document.getElementById(`${field.id}-help`).textContent = text;
+const sayUnder = (form, text) => {
+  document.getElementById(`${form.elements.notes.id}-help`).textContent = text;
 };
 document.addEventListener('input', ({ target }) => {
-  if (target.matches('[data-notes]')) sayUnder(target, target.dataset.hint);
+  const form = target.closest('form[data-notes]');
+  if (form) sayUnder(form, form.dataset.hint);
 });
-document.addEventListener('change', async ({ target }) => {
-  if (!target.matches('[data-notes]') || target.readOnly) return;
-  const { notes: writes, status, saving, saved, hint } = target.dataset;
-  sayUnder(target, saving);
-  try {
-    await send(...writes.split(' ', 2), { action: 'status_update', status, notes: target.value });
-    sayUnder(target, saved);
-  } catch ({ reason }) {
-    sayUnder(target, hint);
-    notices.error((typeof reason === 'string' && reason) || document.body.dataset.saveFailed);
-  }
+document.addEventListener('htmx:beforeRequest', ({ target }) => {
+  if (target.matches('form[data-notes]')) sayUnder(target, target.dataset.saving);
+});
+document.addEventListener('htmx:afterRequest', ({ target, detail }) => {
+  if (!target.matches('form[data-notes]') || !target.isConnected) return;
+  sayUnder(target, detail.successful ? target.dataset.written : target.dataset.hint);
 });
 
 // The grades are those of the hierarchy picked, the lowest one first.
@@ -114,58 +111,26 @@ document.addEventListener('change', ({ target }) => {
   document.getElementById('rc-grade-field').hidden = !target.value;
 });
 
-// What the dialogs send. The event doesn't bubble: it is caught on its way down.
-document.addEventListener('kotbo:write', ({ target, detail }) => {
-  const [body] = detail.bodies;
-  for (const field of target.querySelectorAll('[data-trimmed]')) body[field.name] = field.value.trim();
-  if (target.id === 'rc-accept-form') {
-    // The tutor is a second write, once the candidature is accepted.
-    const { tutorUserId } = body;
-    delete body.tutorUserId;
-    if (tutorUserId) detail.bodies.push({ action: 'assign_tutor', tutorUserId });
-  }
-  if (target.id === 'rc-new-form-form') {
-    body.structure = {
-      title: body.name,
-      description: target.elements.description.value,
-      type: 'google',
-      fields: JSON.parse(target.dataset.firstQuestions),
-    };
-  }
-}, { capture: true });
-
 // The keys made since the page opened: the server never gives them again.
 const fresh = new Map();
 
-function showKey(form, key) {
-  if (!key) return;
-  fresh.set(form, key);
-  document.getElementById('rc-key-code').textContent = key;
-  document.getElementById('rc-key').showModal();
-}
-
-document.addEventListener('kotbo:written', ({ target, detail: { answer } }) => {
-  if (target.id === 'rc-new-form-form') {
-    target.closest('dialog').close();
-    target.reset();
-    showKey(answer?.form?.id, answer?.apiKey?.key || answer?.apiKey);
-  } else if (target.dataset?.keyOf) showKey(target.dataset.keyOf, answer?.apiKey);
-  // A decision that leaves the candidature as it was leaves its part too.
-  else target.closest?.('#rc-board dialog')?.close();
-});
-
 // A click around the key doesn't close it: it is shown once.
-document.getElementById('rc-key')?.addEventListener('click', (event) => {
-  if (event.target === event.currentTarget) event.stopPropagation();
-});
+document.addEventListener('click', (event) => {
+  if (event.target.id === 'rc-key') event.stopPropagation();
+}, { capture: true });
 
-// The script of a form, with its key when it was made here.
-const saveStep = document.querySelector('[data-save-step]');
-if (saveStep) {
+// The key just made, and the shortcut that saves the script on this computer.
+function sayKeys() {
+  const made = document.querySelector('[data-key-of]');
+  if (made) fresh.set(made.dataset.keyOf, document.getElementById('rc-key-code').textContent);
+  const saveStep = document.querySelector('[data-save-step]');
+  if (!saveStep) return;
   const isApple = /Mac|iPhone|iPad|iPod/.test(navigator.platform || navigator.userAgent);
   saveStep.textContent = saveStep.dataset.saveStep.replace('{mod}', isApple ? '⌘' : 'Ctrl');
 }
+sayKeys();
 
+// The script of a form, with its key when it was made here.
 document.addEventListener('click', async ({ target }) => {
   const button = target.closest('button[data-script]');
   if (!button) return;

@@ -1,17 +1,29 @@
 {# The guilds of the players. `guilds`: a `GuildsTab` of
    `pages/dashboard/economy/rpg/guilds.rs`. #}
-{% component rpg_guilds(guilds, address: string, may_manage: bool, text) %}
+{% component rpg_guilds(guilds, address: string, may_manage: bool, text, @action_form: map) %}
 {% <section_card title={text.eco_guilds_title} description={text.eco_guilds_desc} icon="shield"> %}
 <div class="stack">
-    <form class="rpg-search" role="search" action="{{ address }}">
+    <form class="rpg-search"
+          role="search"
+          action="{{ address }}"
+          hx-get="{{ address }}"
+          hx-target="#guild-list"
+          hx-select="#guild-list"
+          hx-swap="outerHTML show:none"
+          hx-trigger="input changed delay:250ms from:#guild-search, submit"
+          hx-replace-url="true">
         <input class="input"
+               id="guild-search"
                type="search"
                name="q"
                value="{{ guilds.search }}"
                placeholder="{{ text.eco_guilds_search_ph }}"
                aria-label="{{ text.eco_guilds_search_ph }}">
-        {{ <button label={text.common_search} kind="submit" icon="search" icon_only={true} /> }}
+        <noscript>
+            {{ <button label={text.common_search} kind="submit" icon="search" icon_only={true} /> }}
+        </noscript>
     </form>
+    <div class="stack" id="guild-list">
     {% if not guilds.guilds %}{{ <empty_state title={text.eco_guilds_empty} icon="shield" /> }}{% endif %}
     <ul class="rpg-guilds">
         {% for guild in guilds.guilds %}
@@ -48,12 +60,12 @@
                                             <small>{{ member.progress }}</small></span>
                                         {% if may_manage and not member.is_owner %}
                                             <button class="btn btn-ghost btn-sm btn-icon"
-                                                    type="button"
-                                                    data-writes="{{ member.kicks }}"
+                                                    type="submit"
+                                                    form="rpg-action"
+                                                    formaction="{{ member.kicks }}"
                                                     data-confirms-label="{{ text.eco_guilds_kick_btn }}"
                                                     data-confirms-tone="danger"
                                                     data-confirms="{{ member.question }}"
-                                                    data-tells-why
                                                     aria-label="{{ text.eco_guilds_kick_btn }}"
                                                     title="{{ text.eco_guilds_kick_btn }}">
                                                 {{ <icon name="user-minus" size={14} /> }}
@@ -81,7 +93,7 @@
                     </div>
                 </details>
                 {% if may_manage %}
-                    <span class="rpg-actions">{{ <button label={text.eco_btn_edit} href={guild.edit} variant="ghost" size="sm" icon="edit-3" /> }}
+                    <span class="rpg-actions" hx-boost="true">{{ <button label={text.eco_btn_edit} href={guild.edit} variant="ghost" size="sm" icon="edit-3" /> }}
                         <button class="btn btn-ghost btn-sm"
                                 type="button"
                                 data-opens="dissolve-{{ guild.id }}"
@@ -93,24 +105,25 @@
             </li>
         {% endfor %}
     </ul>
+    {% if may_manage %}
+        {% for guild in guilds.guilds %}
+            {{ <rpg_guild_dissolves id={guild.id} dissolves={guild.dissolves} text={text} /> }}
+        {% endfor %}
+    {% endif %}
+    </div>
 </div>
 {% </section_card> %}
-{% if may_manage %}
-    {% for guild in guilds.guilds %}
-        {{ <rpg_guild_dissolves id={guild.id} dissolves={guild.dissolves} text={text} /> }}
-    {% endfor %}
-{% endif %}
 {% endcomponent rpg_guilds %}
 {# The name of the guild is written first. #}
-{% component rpg_guild_dissolves(id: string, dissolves, text) %}
+{% component rpg_guild_dissolves(id: string, dissolves, text, @action_form: map) %}
 {% set field = "dissolve-word-" ~ id %}
 {% <modal id={"dissolve-" ~ id} title={dissolves.question} close_label={text.common_close} size="sm"> %}
-<form class="stack" data-writes="{{ dissolves.writes }}" data-tells-why>
+<div data-feedback="dissolve-form-{{ id }}" hidden></div>
+{% <action_form address={dissolves.address} id={"dissolve-form-" ~ id} class="stack"> %}
     <p>{{ dissolves.explains }}</p>
     {% <field id={field} label={dissolves.word_label}> %}
     <input class="input"
            id="{{ field }}"
-           data-unsent
            required
            pattern="{{ dissolves.pattern }}"
            autocomplete="off">
@@ -119,17 +132,14 @@
         <button class="btn btn-ghost" type="button" data-closes>{{ text.eco_btn_cancel }}</button>
         {{ <button label={text.eco_guilds_dissolve_btn} kind="submit" variant="danger" /> }}
     </div>
-</form>
+{% </action_form> %}
 {% </modal> %}
 {% endcomponent rpg_guild_dissolves %}
-{% component rpg_guild_form(form, address: string, text) %}
-<form class="stack"
-      data-writes="{{ form.writes }}"
-      data-goes-to="{{ address }}"
-      data-tells-why
-      data-guards
-      data-live-errors>
-    {% <section_card title={text.eco_guilds_modal_edit} icon="shield"> %}
+{% component rpg_guild_form(form, address: string, text, @csrf_token: string) %}
+{% <modal id="edits-guild-form" title={text.eco_guilds_modal_edit} close_label={text.common_close} size="md" closes_to={address}> %}
+<div data-feedback="guild-form" hidden></div>
+{% <sent_form name="player_guild_details" address={form.saves} id="guild-form" checks={true}> %}
+    {% <section_card> %}
     <div class="stack">
         <div class="rpg-named">
             <div class="field">
@@ -155,7 +165,6 @@
                        id="guild-treasury"
                        type="number"
                        name="treasury"
-                       data-number
                        required
                        min="0"
                        value="{{ form.treasury }}">
@@ -164,6 +173,7 @@
             </div>
         </div>
         {% </section_card> %}
-        {{ <rpg_form_end address={address} text={text} /> }}
-    </form>
+        {{ <rpg_form_end text={text} /> }}
+    {% </sent_form> %}
+{% </modal> %}
 {% endcomponent rpg_guild_form %}

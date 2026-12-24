@@ -7,8 +7,8 @@
 //   [data-cell][data-day]                      a day of a month, which has none
 //   [data-moves], [data-todo], [data-grip]     what moves
 import { notices } from 'kotbo/notices';
+import { sendForm } from 'kotbo/planning-forms';
 import { runLater } from 'kotbo/undo';
-import { send } from 'kotbo/send';
 import { instantIn } from 'kotbo/zoned-time';
 
 const MINUTE = 60_000;
@@ -81,8 +81,8 @@ let gesture;
 export const isDragging = () => Boolean(gesture?.hasMoved);
 
 /** `adds(track, from, until)`: hours were drawn. `asks(link)`: what to remove
-    with a meeting has to be asked. `written()`: something was written. */
-export function followPointer({ zone, texts, adds, asks, written }) {
+    with a meeting has to be asked. */
+export function followPointer({ zone, texts, adds, asks }) {
   function clashesWith(track, key, from, until) {
     const titles = [...track.querySelectorAll(EXCLUSIVE)]
       .filter(({ dataset }) => dataset.item !== key && Number(dataset.from) < until && from < Number(dataset.until))
@@ -90,21 +90,14 @@ export function followPointer({ zone, texts, adds, asks, written }) {
     return titles.length ? texts.clash.replace('{titles}', () => titles.join(', ')) : '';
   }
 
-  async function write(declared, body, moving) {
-    try {
-      await send(...declared.split(' ', 2), body);
-      written();
-    } catch ({ reason }) {
-      clearMarks();
-      moving?.classList.remove('is-moving');
-      notices.error(reason || texts.move);
-    }
+  /** `fields`: the hours, on the server's clock, and whose it becomes. */
+  async function write(address, fields, moving) {
+    if (await sendForm('plan-moves', address, fields)) return;
+    clearMarks();
+    moving?.classList.remove('is-moving');
   }
 
-  const bodyOf = (moves, start, minutes) => {
-    const at = (time) => instantIn(zone, time).toISOString();
-    return moves.kind === 'task' ? { dueDate: at(start) } : { scheduledAt: at(start), endedAt: at(writtenAt(start, minutes)) };
-  };
+  const hoursFrom = (start, minutes) => ({ start, end: writtenAt(start, minutes) });
 
   /* Each kind of gesture: `show` follows the pointer, `drop` does it. */
   function drawing(track, event) {
@@ -135,7 +128,7 @@ export function followPointer({ zone, texts, adds, asks, written }) {
       },
       drop() {
         if (end === until) return false;
-        return write(moves.writes, bodyOf(moves, moves.start, moves.minutes + end - until), block);
+        return write(moves.sends, hoursFrom(moves.start, moves.minutes + end - until), block);
       },
     };
   }
@@ -151,14 +144,7 @@ export function followPointer({ zone, texts, adds, asks, written }) {
       seconds: REMOVAL_SECONDS,
       apply: () => { for (const copy of copies) copy.hidden = true; },
       async commit() {
-        try {
-          if (moves.removal === 'back') await send(...moves.writes.split(' ', 2), { dueDate: null });
-          else await send('DELETE', moves.writes.split(' ')[1]);
-        } catch (error) {
-          notices.error(error.reason || document.body.dataset.saveFailed);
-          throw error;
-        }
-        written();
+        if (!await sendForm('plan-deeds', moves.removes)) throw new Error(moves.removes);
       },
       revert: () => { for (const copy of copies) copy.hidden = false; },
     });
@@ -217,7 +203,7 @@ export function followPointer({ zone, texts, adds, asks, written }) {
           notices.error(texts.past);
           return false;
         }
-        return write(moves.writes, { ...bodyOf(moves, place.start, moves.minutes), ...(changesHands ? { assigneeId: person } : {}) }, block);
+        return write(moves.sends, { ...hoursFrom(place.start, moves.minutes), ...(changesHands ? { assigneeId: person } : {}) }, block);
       },
       end() {
         zoneBeside.hidden = true;
@@ -248,9 +234,9 @@ export function followPointer({ zone, texts, adds, asks, written }) {
   }
 
   /** Puts a task without a day at `minutes` of `track`. */
-  function placeTodo(writes, track, minutes, todo) {
+  function placeTodo(address, track, minutes, todo) {
     const { day, person } = track.dataset;
-    return write(writes, { dueDate: instantIn(zone, writtenAt(day, minutes)).toISOString(), ...(person ? { assigneeId: person } : {}) }, todo);
+    return write(address, { start: writtenAt(day, minutes), ...(person ? { assigneeId: person } : {}) }, todo);
   }
 
   function gestureFrom(event) {

@@ -1,6 +1,8 @@
 {# `gains`: a `GainsTab` of `pages/dashboard/leveling/prestige/gains.rs`;
    `gains.js` writes what `data-shows` asks and draws the streak. #}
-{% component prestige_gains(gains, api: string, may_manage: bool, retiered: string, text) %}
+{% component prestige_gains(gains, address: string, may_manage: bool, text) %}
+{% set gains_form = gains.form %}
+{% set has_streaks = gains_form.fields.streakEnabled.value == "true" %}
 <div class="prestige-figures">
     {% for figure in gains.figures %}
         {{ <metric_card label={figure.label} value={figure.value} icon={figure.icon} tone_class={"prestige-tone--" ~ figure.tone} /> }}
@@ -8,13 +10,16 @@
 </div>
 <form class="stack"
       id="prestige-gains"
-      data-writes="PATCH {{ api }}/config"
-      data-saved="{{ gains.saved | json_encode }}"
-      data-says-if="retiered"
-      data-says="{{ retiered }}"
-      data-tells-why
+      method="post"
+      action="{{ address }}/gains"
+      hx-post="{{ address }}/gains"
+      hx-disabled-elt="find .save-bar button[type=submit]"
+      data-saved="{{ text.prg_saved }}"
       data-guards
       data-drawn="{{ gains.drawn | json_encode }}">
+    {% form.gains_form.runique_form %}
+    {% form.gains_form.csrf_token %}
+    {% for error in gains_form.form_errors %}{{ <callout text={error} level="danger" /> }}{% endfor %}
     <fieldset class="stack settings-form"
               {% if not may_manage %}disabled{% endif %}>
         {% set modes -%}
@@ -50,10 +55,10 @@
                       data-is="advanced"
                       data-stays-sent
                       hidden>
-                {{ <prestige_number id="rp-per-xp" name="rpPerXp" label={text.prg_field_rp_per_xp} value={gains.rp_per_xp} max="10" step={gains.rp_step} /> }}
-{{ <prestige_number id="reaction-rp" name="reactionRp" label={text.prg_field_reaction_rp} value={gains.reaction_rp | str} max="100" /> }}
-{{ <prestige_number id="reaction-cap" name="reactionDailyCap" label={text.prg_field_reaction_cap} value={gains.reaction_daily_cap | str} max="500" /> }}
-{{ <prestige_number id="daily-cap" name="dailyRpCap" label={text.prg_field_daily_cap} value={gains.daily_rp_cap | str} /> }}
+                {{ <prestige_number form={gains_form} name="rpPerXp" label={text.prg_field_rp_per_xp} max="10" step={gains.rp_step} /> }}
+{{ <prestige_number form={gains_form} name="reactionRp" label={text.prg_field_reaction_rp} /> }}
+{{ <prestige_number form={gains_form} name="reactionDailyCap" label={text.prg_field_reaction_cap} /> }}
+{{ <prestige_number form={gains_form} name="dailyRpCap" label={text.prg_field_daily_cap} /> }}
 </fieldset>
 <p class="level-note">
 {{ <icon name="info" size={13} /> }}<span>{{ text.prg_gains_inherits_levels }}</span>
@@ -61,20 +66,16 @@
 </div>
 {% </section_card> %}
 {% set modes -%}
-<div data-when="streakEnabled" data-is="*"{% if not gains.has_streaks %} hidden{% endif %}>
+<div data-when="streakEnabled" data-is="*"{% if not has_streaks %} hidden{% endif %}>
 {{ <mode_switch name="streak-mode" remembers="kotbo_ranked_streak_mode" text={text} /> }}
 </div>
 {%- endset %}
 {% <section_card title={text.prg_section_streaks} description={text.prg_section_streaks_hint} icon="activity" actions={modes}> %}
 <div class="stack">
 <div class="settings-list">
-{% <settings_row label={text.prg_field_streak_enabled}> %}{{ <toggle
-    name="streakEnabled"
-    label={text.prg_field_streak_enabled}
-    checked={gains.has_streaks}
-/> }}{% </settings_row> %}
+{% <settings_row label={text.prg_field_streak_enabled}> %}<div class="bare-fields">{% form.gains_form.streakEnabled %}</div>{% </settings_row> %}
 </div>
-<fieldset class="settings-form stack" data-when="streakEnabled" data-is="*" data-stays-sent{% if not gains.has_streaks %} hidden{% endif %}>
+<fieldset class="settings-form stack" data-when="streakEnabled" data-is="*" data-stays-sent{% if not has_streaks %} hidden{% endif %}>
 <fieldset class="settings-form stack" data-when="streak-mode" data-is="simple" data-stays-sent>
 {{ <step_slider id="streak-level" label={text.prg_streak_level_label} slider={gains.streaks} compares="streakBonusPerDay" only_if="streakEnabled" /> }}
 <div class="level-tiles">
@@ -96,24 +97,11 @@
 </div>
 </fieldset>
 <fieldset class="settings-form prestige-fields" data-when="streak-mode" data-is="advanced" data-stays-sent hidden>
-{{ <prestige_number
-    id="streak-bonus"
-    name="streakBonusPerDay"
-    label={text.prg_field_streak_bonus}
-    value={gains.streak_bonus | str}
-    max="100"
-    percent={true}
-/> }}
-{{ <prestige_number id="streak-most" name="streakMaxBonus" label={text.prg_field_streak_max} value={gains.streak_most | str} max="500" percent={true} /> }}
-{{ <prestige_number id="streak-grace" name="streakGraceDays" label={text.prg_field_streak_grace} value={gains.streak_grace_days | str} max="7" /> }}
-{{ <prestige_number
-    id="streak-weekly"
-    name="streakWeeklyFreezes"
-    label={text.prg_field_streak_weekly_freezes}
-    value={gains.streak_weekly_freezes | str}
-    max="7"
-/> }}
-{{ <prestige_number id="streak-kept" name="streakMaxFreezes" label={text.prg_field_streak_max_freezes} value={gains.streak_max_freezes | str} max="14" /> }}
+{{ <prestige_number form={gains_form} name="streakBonusPerDay" label={text.prg_field_streak_bonus} /> }}
+{{ <prestige_number form={gains_form} name="streakMaxBonus" label={text.prg_field_streak_max} /> }}
+{{ <prestige_number form={gains_form} name="streakGraceDays" label={text.prg_field_streak_grace} /> }}
+{{ <prestige_number form={gains_form} name="streakWeeklyFreezes" label={text.prg_field_streak_weekly_freezes} /> }}
+{{ <prestige_number form={gains_form} name="streakMaxFreezes" label={text.prg_field_streak_max_freezes} /> }}
 </fieldset>
 <div class="level-chart">
 <div class="prestige-chart__head">

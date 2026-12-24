@@ -3,32 +3,58 @@
 //! list (`guild::doing_lists::create`, `guild::doing_lists::change`). The route
 //! finds a free key, and writes the first steps (`columns`).
 use runique::{
-    prelude::{serde_json::json, *},
+    prelude::{
+        serde_json::{Value, json},
+        *,
+    },
     translation::t,
 };
 
 use crate::{
     common::sent_values::cut,
     entities::doing_list,
-    formulaires::shared::{leave_labels_to_page, refuse, texts_kept_in},
+    formulaires::shared::{
+        leave_labels_to_page, refuse,
+        settings_parts::{id_sent, ids_sent, several_ids, written},
+    },
 };
 
 /// Each text, and how long it may be.
 const TEXTS: [(&str, usize); 3] = [("name", 80), ("key", 10), ("description", 500)];
-/// The modules whose elements a list may pin once it is linked to them.
-const MODULES: [&str; 2] = ["suggestions", "tickets"];
+/// The modules whose elements a list may pin once it is linked to them. One unlinked
+/// keeps its elements already pinned: what is followed isn't lost, no more is added.
+const MODULES: &str = "modules";
 
-#[form(schema = doing_list, fields = [name, key, description, modules])]
+#[form(schema = doing_list, fields = [name, key, description])]
 pub struct ListDetails;
 
 impl ListDetails {
-    /// `save` changes the list of the address, `{list_id}`, when there is one.
     pub const NAME: &'static str = "list";
+
+    /// What the route reads. Without a key, it draws one from the name of a new list,
+    /// and leaves that of the others.
+    pub fn body(&self) -> Value {
+        let form = &self.form;
+        let mut body = json!({
+            "name": written(form, "name"),
+            "description": id_sent(form, "description"),
+            MODULES: ids_sent(form, MODULES),
+        });
+        let key = written(form, "key");
+        if !key.is_empty() {
+            body["key"] = json!(key);
+        }
+        body
+    }
 }
 
 #[async_trait]
 impl RuniqueForm for ListDetails {
     fn customize(form: &mut Forms) {
+        for (name, _) in TEXTS {
+            form.field(&TextField::plaintext(name));
+        }
+        several_ids(form, MODULES);
         if let Some(name) = form.field_mut("name") {
             name.set_required(true, Some(&t("api.list_name_missing")));
         }
@@ -52,12 +78,6 @@ impl RuniqueForm for ListDetails {
                 key
             }
             (_, Some((_, longest))) => cut(sent, longest).to_string(),
-            // A module unlinked keeps its elements already pinned: what is followed
-            // isn't lost, no more is added.
-            ("modules", _) => {
-                let modules = texts_kept_in(sent, |module| MODULES.contains(&module));
-                json!(modules.unwrap_or_default()).to_string()
-            }
             _ => return true,
         };
         self.add_value(name, &kept);

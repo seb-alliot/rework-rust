@@ -48,7 +48,7 @@ function remembered(key) {
   try { return localStorage.getItem(key); } catch { return null; }
 }
 
-for (const box of document.querySelectorAll('[data-remembers]')) {
+function recall(box) {
   const { remembers } = box.dataset;
   const radios = [...box.querySelectorAll('input')];
   const { form, name } = radios[0];
@@ -60,4 +60,11 @@ for (const box of document.querySelectorAll('[data-remembers]')) {
     try { localStorage.setItem(remembers, target.value); } catch { /* The mode is only not kept. */ }
   });
 }
-for (const form of document.forms) if (slidersOf(form).length) follow(form);
+
+function start(within) {
+  within.querySelectorAll('[data-remembers]').forEach(recall);
+  for (const form of within.querySelectorAll('form')) if (slidersOf(form).length) follow(form);
+}
+start(document);
+// A part of the page drawn again.
+document.addEventListener('kotbo:added', ({ target }) => start(target));

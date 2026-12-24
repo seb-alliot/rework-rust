@@ -2,15 +2,22 @@
 use runique::prelude::serde_json::{self, Map, Value, json};
 use runique::prelude::*;
 
-use super::answer;
+use super::{
+    PATH, answer,
+    rows::{RowState, Which, keys, rows_in},
+};
+use crate::formulaires::channels_management::COUNTED;
 use crate::pages::dashboard::shared::{
     form_choices::{self, Choice, SelectOption, keeping},
     member_visit::Visit,
+    page_links::link_to,
     translated_texts::{text, text_with},
 };
 
 const COUNT: &str = "{count}";
 const GOAL: &str = "{goal}";
+/// The counters of the server's own, in the settings of all.
+pub const OWN: &str = "customStats";
 
 /// Their key, the texts of their label and of an example of name, their usual
 /// name.
@@ -53,20 +60,6 @@ const COUNTERS: [(&str, &str, &str, &str); 6] = [
     ),
 ];
 
-/// What a counter of the server's own counts.
-const KINDS: [(&str, &str); 10] = [
-    ("members", "cm_opt_members_total"),
-    ("bots", "cm_opt_bots_total"),
-    ("online", "cm_opt_members_online"),
-    ("voice", "cm_opt_members_voice"),
-    ("role", "cm_opt_specific_role"),
-    ("channels", "cm_opt_channels_total"),
-    ("categories", "cm_opt_categories_total"),
-    ("activity", "cm_opt_activity_24h"),
-    ("boosts", "cm_opt_server_boosts"),
-    ("goal", "cm_opt_member_goal"),
-];
-
 #[derive(Serialize)]
 pub struct Counters {
     is_on: bool,
@@ -76,8 +69,8 @@ pub struct Counters {
     roles: Vec<Choice>,
     counters: Vec<Counter>,
     own: Vec<OwnCounter>,
-    /// What one the member adds starts with.
-    new: OwnCounter,
+    /// Where one more comes from, and where they are changed.
+    list: String,
     /// What the page sends besides its fields, or it would be lost.
     kept: String,
     count_hint: String,
@@ -100,9 +93,12 @@ struct Counter {
     role_id: Option<String>,
 }
 
+/// One of the server's own, in a form of its own.
 #[derive(Deserialize, Serialize)]
 #[serde(default, rename_all(deserialize = "camelCase"))]
-struct OwnCounter {
+pub struct OwnCounter {
+    #[serde(skip_deserializing)]
+    state: RowState,
     enabled: bool,
     #[serde(rename(deserialize = "type"))]
     kind: String,
@@ -119,6 +115,7 @@ struct OwnCounter {
 impl Default for OwnCounter {
     fn default() -> Self {
         Self {
+            state: RowState::default(),
             enabled: true,
             kind: "members".to_string(),
             channel_id: None,
@@ -132,8 +129,14 @@ impl Default for OwnCounter {
 }
 
 impl OwnCounter {
-    fn with_kinds(mut self) -> Self {
-        self.kinds = KINDS
+    fn of(saved: &Value, state: RowState) -> Self {
+        let counter: Self = serde_json::from_value(saved.clone()).unwrap_or_default();
+        counter.drawn(state)
+    }
+
+    fn drawn(mut self, state: RowState) -> Self {
+        self.state = state;
+        self.kinds = COUNTED
             .iter()
             .map(|(value, name)| SelectOption::of(value, name, *value == self.kind))
             .collect();
@@ -150,10 +153,13 @@ pub async fn load(visit: &Visit) -> Option<Counters> {
     );
     let answer = answer?;
     let mut saved = answer.stats_config.unwrap_or_default();
-    let own: Vec<OwnCounter> = saved
-        .remove("customStats")
-        .and_then(|own| serde_json::from_value(own).ok())
-        .unwrap_or_default();
+    let list = own_address(visit);
+    let own = rows_in(&saved.remove(OWN).unwrap_or_default());
+    let own: Vec<OwnCounter> = own
+        .iter()
+        .zip(keys(&own))
+        .map(|(row, key)| OwnCounter::of(row, RowState::of(&list, &key)))
+        .collect();
     let category_id = id_in(&saved, "categoryId");
     let counters: Vec<Counter> = COUNTERS
         .iter()
@@ -175,10 +181,7 @@ pub async fn load(visit: &Visit) -> Option<Counters> {
             role_id: id_in(&saved, "roleTargetId").filter(|_| *key == "role"),
         })
         .collect();
-    // The bot makes a channel for each empty one, even for a counter turned off.
-    saved.retain(|name, value| {
-        !name.ends_with("ChannelId") || value.as_str().is_some_and(|id| !id.is_empty())
-    });
+    leave_empty_channels(&mut saved);
     let voices_saved: Vec<_> = counters
         .iter()
         .map(|counter| &counter.channel_id)
@@ -195,10 +198,10 @@ pub async fn load(visit: &Visit) -> Option<Counters> {
         voices: keeping(voices.unwrap_or_default(), &voices_saved, ""),
         roles: keeping(roles.unwrap_or_default(), &roles_saved, ""),
         category_id,
-        kept: json!({ "statsConfig": saved, "statsConfig.customStats": [] }).to_string(),
+        kept: json!({ "statsConfig": saved }).to_string(),
         counters,
-        own: own.into_iter().map(OwnCounter::with_kinds).collect(),
-        new: OwnCounter::default().with_kinds(),
+        own,
+        list,
         count_hint: text_with("cm_count_placeholder_hint", &[("code", COUNT)]),
         goal_hint: text_with("cm_goal_placeholder_hint", &[("code", GOAL)]),
         name_example: text_with("cm_template_name_placeholder", &[("count", COUNT)]),
@@ -207,6 +210,30 @@ pub async fn load(visit: &Visit) -> Option<Counters> {
             &[("count", COUNT), ("goal", GOAL)],
         ),
     })
+}
+
+/// Where the counters of the server's own are changed.
+pub fn own_address(visit: &Visit) -> String {
+    link_to(visit.guild_id(), &format!("{PATH}/stats/own"))
+}
+
+/// The bot makes a channel for each empty one, even for a counter turned off.
+pub fn leave_empty_channels(settings: &mut Map<String, Value>) {
+    settings.retain(|name, value| {
+        !name.ends_with("ChannelId") || value.as_str().is_some_and(|id| !id.is_empty())
+    });
+}
+
+/// One of the server's own, and what it is drawn with.
+pub async fn one(visit: &Visit, which: Which) -> Option<(OwnCounter, Counters)> {
+    let mut counters = load(visit).await?;
+    let own = match which {
+        Which::New => OwnCounter::default().drawn(RowState::added(&counters.list)),
+        Which::At(at) if at < counters.own.len() => counters.own.swap_remove(at),
+        Which::At(_) => return None,
+        Which::Sent(row, state) => OwnCounter::of(&row, state),
+    };
+    Some((own, counters))
 }
 
 /// An id left empty is none.

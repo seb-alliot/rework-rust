@@ -1,83 +1,45 @@
-// The profile of a member: the manager's note and the resignation are sent
-// trimmed and refused when blank, the form of a resignation and the one of an
-// API key open on their button, and a new key is shown once, above the list
-// `live_parts.js` reads again.
-import { notices } from 'kotbo/notices';
-import 'kotbo/live-parts';
+// The profile of a member: the manager's note and the resignation are refused when
+// blank, the form of a resignation and the one of an API key open on their button.
+// The page may be drawn again by htmx: nothing is kept of its elements.
+const at = (id) => document.getElementById(id);
 
-/** Refuses a form whose field `name` is blank, before anything is written. */
-function needs(form, name) {
-  form?.addEventListener('submit', (event) => {
-    const field = form.elements[name];
-    if (field.value.trim()) return;
-    event.preventDefault();
-    event.stopPropagation();
-    field.focus();
-  }, true);
+// A form whose field `data-needs` is blank, before anything is written.
+document.addEventListener('submit', (event) => {
+  const field = event.target.elements[event.target.dataset.needs];
+  if (!field || field.value.trim()) return;
+  event.preventDefault();
+  event.stopPropagation();
+  field.focus();
+}, { capture: true });
+
+/** The form of the resignation, instead of the button that asks for it. */
+function openResignation(isOpen) {
+  at('pf-resign').hidden = !isOpen;
+  at('btn-open-resignation').hidden = isOpen;
+  if (isOpen) at('resignation-reason').focus();
 }
 
-/** Sends the texts of `names` without the blanks around them. */
-function trims(form, names) {
-  form?.addEventListener('kotbo:write', ({ detail }) => {
-    for (const body of detail.bodies) {
-      for (const name of names) if (typeof body[name] === 'string') body[name] = body[name].trim();
-    }
-  });
+/** The form of a new key; its button then closes it. */
+function openKeyForm(opener, isOpen) {
+  at('pf-key-form').hidden = !isOpen;
+  opener.textContent = isOpen ? opener.dataset.close : opener.dataset.open;
+  opener.classList.toggle('btn-primary', !isOpen);
+  opener.classList.toggle('btn-ghost', isOpen);
 }
 
-const note = document.getElementById('pf-note-form');
-needs(note, 'content');
-trims(note, ['content', 'title']);
+document.addEventListener('click', ({ target }) => {
+  const button = target.closest('button');
+  if (button?.id === 'btn-open-resignation') openResignation(true);
+  else if (button?.id === 'pf-resign-cancel') {
+    at('resignation-reason').value = '';
+    at('pf-resign-count').textContent = '0';
+    openResignation(false);
+  } else if (button?.id === 'pf-key-open') {
+    at('pf-new-key').hidden = true;
+    openKeyForm(button, at('pf-key-form').hidden);
+  }
+});
 
-// The resignation.
-const resignation = document.getElementById('pf-resign');
-const asksToResign = document.getElementById('btn-open-resignation');
-needs(resignation, 'reason');
-trims(resignation, ['reason']);
-if (resignation) {
-  const reason = resignation.elements.reason;
-  const count = document.getElementById('pf-resign-count');
-  const open = (isOpen) => {
-    resignation.hidden = !isOpen;
-    asksToResign.hidden = isOpen;
-    if (isOpen) reason.focus();
-  };
-  asksToResign.addEventListener('click', () => open(true));
-  document.getElementById('pf-resign-cancel').addEventListener('click', () => {
-    reason.value = '';
-    count.textContent = '0';
-    open(false);
-  });
-  reason.addEventListener('input', () => { count.textContent = reason.value.length; });
-}
-
-// The API keys.
-const keyForm = document.getElementById('pf-key-form');
-if (keyForm) {
-  const opener = document.getElementById('pf-key-open');
-  const fresh = document.getElementById('pf-new-key');
-  const open = (isOpen) => {
-    keyForm.hidden = !isOpen;
-    opener.textContent = isOpen ? opener.dataset.close : opener.dataset.open;
-    opener.classList.toggle('btn-primary', !isOpen);
-    opener.classList.toggle('btn-ghost', isOpen);
-  };
-  opener.addEventListener('click', () => {
-    fresh.hidden = true;
-    open(keyForm.hidden);
-  });
-  keyForm.addEventListener('submit', (event) => {
-    if (keyForm.querySelector('[name="permissions"]:checked')) return;
-    event.preventDefault();
-    event.stopPropagation();
-    notices.error(keyForm.dataset.needsRight);
-  }, true);
-  keyForm.addEventListener('kotbo:written', ({ detail }) => {
-    const key = detail.answer?.fullKey;
-    if (!key) return;
-    document.getElementById('pf-new-key-value').textContent = key;
-    fresh.hidden = false;
-    keyForm.reset();
-    open(false);
-  });
-}
+document.addEventListener('input', ({ target }) => {
+  if (target.id === 'resignation-reason') at('pf-resign-count').textContent = target.value.length;
+});

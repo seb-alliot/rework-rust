@@ -18,7 +18,7 @@
 /* One of a list that grows. */
 .own-item { min-width: 0; margin: 0; padding: 1rem; border: 1px solid var(--outline-variant); border-radius: 0.75rem; background: var(--surface-container-low); }
 .own-item > header { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; }
-.own-item > header .btn { margin-left: auto; }
+.own-item > header .btn, .own-item > header > .line { margin-left: auto; }
 .policy { padding-top: 1rem; border-top: 1px solid var(--outline-variant); }
 
 /* Channel by channel */

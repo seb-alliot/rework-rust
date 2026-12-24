@@ -1,6 +1,6 @@
 {# `task`: a `TaskLine` of `pages/dashboard/general/home/todo_list.rs`. #}
 {% component todo_task(task) %}
-<li>
+<li class="todo__line">
     <a class="todo__task" href="{{ task.href }}">
         <span class="todo__icon todo__icon--{{ task.tone }}">{{ <icon name={task.icon} size={18} /> }}<span class="todo__count">{{ task.count }}</span></span>
         <span class="todo__text">
@@ -16,5 +16,6 @@
         </span>
         {{ <icon name="chevron-right" /> }}
     </a>
+    {{ <menu id={task.menu_id} label={task.menu_label} items={task.menu} /> }}
 </li>
 {% endcomponent todo_task %}

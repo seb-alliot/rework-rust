@@ -14,11 +14,20 @@ mod summary;
 mod tabs;
 mod texts;
 mod trend;
+mod wellbeing;
+mod writes;
 
 use chrono_tz::Tz;
 use runique::{
-    axum::extract::rejection::{PathRejection, QueryRejection},
-    prelude::*,
+    axum::extract::rejection::PathRejection, http::request::Request as Page, prelude::*,
+};
+
+pub use self::{
+    wellbeing::{add_note, open_case, open_notes},
+    writes::{
+        OpenedCase, adjust_reputation, ask_verification, change_report, link_account, moderate,
+        reset_reputation, unlink_account, write_note,
+    },
 };
 
 use self::{
@@ -32,9 +41,10 @@ use self::{
     sanctions::SanctionsTab,
     summary::SummaryTab,
     tabs::{Group, LayoutAnswer, Tab, Tabs},
+    wellbeing::Wellbeing,
 };
 use super::member_sheet::case_file::{CaseFile, Profile};
-use crate::guild::{access::Own, members::sheet_layout, wellbeing};
+use crate::guild::{access::Own, members::sheet_layout, wellbeing::status};
 use crate::pages::dashboard::shared::route_answers::read_answer;
 use crate::{
     common::{format::is_discord_id, response::Failure},
@@ -45,7 +55,8 @@ use crate::{
         },
         layout::page_frame::{self, Overview},
         shared::{
-            member_visit::Visit,
+            htmx_forms::{is_from_htmx, leaving_for},
+            member_visit::{Visit, render_page},
             page_links::link_to,
             shown_members::MemberFiles,
             translated_texts::{Texts, text, texts},
@@ -55,6 +66,8 @@ use crate::{
 };
 
 const TEMPLATE: &str = "pages/dashboard/moderation/member_case.html";
+/// The file alone, without its page.
+const PART: &str = "pages/dashboard/moderation/_member_case_content.html";
 const PATH: &str = "/members";
 const WELLBEING: &str = "wellbeing";
 
@@ -140,6 +153,8 @@ struct CasePage {
     /// `None` when the bot doesn't know them, or doesn't answer.
     content: Option<Content>,
     is_unknown: bool,
+    /// Its tabs then open in the window, and its reports out of it.
+    is_in_window: bool,
     text: Texts,
 }
 
@@ -181,33 +196,41 @@ struct CellRights {
     can_write_cases: bool,
 }
 
-/// What `member_wellbeing.js` draws the follow-up with: it reads the cases itself,
-/// each reading being traced.
-#[derive(Serialize)]
-struct Wellbeing {
-    /// Under an emergency access, it is only read.
-    may_write: bool,
-    /// Their own file: a note there would be hidden from who writes it.
-    is_own: bool,
-    cell: String,
-    statuses: HashMap<&'static str, String>,
-}
-
 pub async fn member_case(
     Extension(engine): Extension<AEngine>,
     in_path: Result<Path<InPath>, PathRejection>,
-    asked: Result<Query<Asked>, QueryRejection>,
     visit: Visit,
+    request: Page,
 ) -> Result<Response, Failure> {
     let (id, tab) = match in_path {
         Ok(Path(InPath { user_id, tab })) if is_discord_id(&user_id) => (user_id, tab),
         _ => return Ok(StatusCode::NOT_FOUND.into_response()),
     };
-    let Query(asked) = asked.unwrap_or_default();
+    let asked = request.query().unwrap_or_default();
+    show(&engine, &visit, request, id, tab, asked).await
+}
+
+/// Whether the window of `sheet_window.js` asks, over another page: what it draws
+/// again has no name, and it takes the whole page.
+fn is_in_window(headers: &HeaderMap) -> bool {
+    is_from_htmx(headers) && !headers.contains_key("hx-target")
+}
+
+/// The file, or its part when a tab of the page or a write asks for it.
+async fn show(
+    engine: &AEngine,
+    visit: &Visit,
+    request: Page,
+    id: String,
+    tab: Option<String>,
+    asked: Asked,
+) -> Result<Response, Failure> {
+    let is_in_window = is_in_window(&request.headers);
+    let is_part = is_from_htmx(&request.headers) && !is_in_window;
     let file_path = format!("{PATH}/{id}");
     let (shell, zone, file, layout) = tokio::join!(
-        page_frame::load(&engine, &visit.member, PATH),
-        visit.timezone(&engine),
+        page_frame::load(engine, &visit.member, PATH),
+        visit.timezone(engine),
         visit.ask_bot_or_why::<CaseFile>(&file_path),
         read_answer::<LayoutAnswer>(sheet_layout::read(
             visit.engine(),
@@ -230,9 +253,9 @@ pub async fn member_case(
     let content = match &file {
         None => None,
         Some(file) => {
-            let files = MemberFiles::of(&visit, &state);
+            let files = MemberFiles::of(visit, &state);
             let case = Case {
-                visit: &visit,
+                visit,
                 state: &state,
                 file,
                 files: &files,
@@ -242,9 +265,17 @@ pub async fn member_case(
                 here: &here,
                 may_moderate: state.may_settle("members", visit.member.access),
             };
-            Some(case.content(&engine, tab.as_deref(), asked, layout).await?)
+            Some(case.content(engine, tab.as_deref(), asked, layout).await?)
         }
     };
+    // The scripts and the styles of the staff's tab only come with its page, which
+    // also says why there is no file.
+    let opened = content.as_ref().map(|content| content.tab);
+    let was_staff = OpenedCase::of(visit, &request).is_some_and(|case| case.is_staff());
+    if is_part && opened.is_none_or(|tab| tab == Tab::Staff.id() && !was_staff) {
+        let tab = opened.map(|tab| format!("/{tab}")).unwrap_or_default();
+        return Ok(leaving_for(&request, &format!("{here}{tab}")));
+    }
     let page = CasePage {
         api: format!("/api/dashboard/guilds/{}", visit.guild_id()),
         sheet,
@@ -252,10 +283,12 @@ pub async fn member_case(
         name,
         content,
         is_unknown,
+        is_in_window,
         text: texts(texts::TEXTS),
         id,
     };
-    Ok(visit.show(TEMPLATE, &shell, "page", &page).await)
+    let template = if is_part { PART } else { TEMPLATE };
+    Ok(render_page(request, template, Some(&shell), "page", &page))
 }
 
 impl Case<'_> {
@@ -270,11 +303,7 @@ impl Case<'_> {
         let cell = if self.state.is_off(WELLBEING) {
             None
         } else {
-            read_answer::<CellRights>(wellbeing::status::read(
-                visit.engine(),
-                visit.member.clone(),
-            ))
-            .await
+            read_answer::<CellRights>(status::read(visit.engine(), visit.member.clone())).await
         };
         let cell = cell.unwrap_or_default();
         let is_staff = StaffFile::is_open(visit, self.state)
@@ -347,22 +376,7 @@ impl Case<'_> {
             Tab::Linked => content.linked = Some(LinkedAccounts::of(self)),
             Tab::Notes => {}
             Tab::Wellbeing => {
-                content.wellbeing = Some(Wellbeing {
-                    may_write: cell.can_write_cases,
-                    is_own: visit.member.session.user_id == self.id,
-                    cell: link_to(
-                        visit.guild_id(),
-                        &format!("/{WELLBEING}?profile={}", self.id),
-                    ),
-                    statuses: [
-                        ("OPEN", "wb_status_open"),
-                        ("MONITORING", "wb_status_monitoring"),
-                        ("CLOSED", "wb_status_closed"),
-                    ]
-                    .into_iter()
-                    .map(|(status, name)| (status, text(name)))
-                    .collect(),
-                });
+                content.wellbeing = Some(Wellbeing::ask(self, cell.can_write_cases).await);
             }
             Tab::Staff => {
                 content.staff =

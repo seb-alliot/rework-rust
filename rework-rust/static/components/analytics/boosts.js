@@ -2,7 +2,11 @@
 // and the boosts still missing for it.
 const BOOSTS_PER_NITRO = 2;
 
-for (const calculator of document.querySelectorAll('[data-boost-calculator]')) {
+const dressed = new WeakSet();
+
+function dress(calculator) {
+  if (dressed.has(calculator)) return;
+  dressed.add(calculator);
   const boosts = Number(calculator.dataset.boosts);
   const result = calculator.querySelector('[data-boost-result]');
   const boxes = [...calculator.querySelectorAll('input[type="checkbox"]')];
@@ -27,3 +31,7 @@ for (const calculator of document.querySelectorAll('[data-boost-calculator]')) {
   calculator.addEventListener('change', count);
   count();
 }
+
+const dressAll = (within) => within.querySelectorAll('[data-boost-calculator]').forEach(dress);
+dressAll(document);
+document.addEventListener('kotbo:added', ({ target }) => dressAll(target));

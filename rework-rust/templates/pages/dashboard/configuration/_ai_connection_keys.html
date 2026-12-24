@@ -1,0 +1,116 @@
+{# `connection`: a `ConnectionPage` of `pages/dashboard/configuration/ai_connection/mod.rs`.
+   The keys: alone when htmx asks, or beside the dialog once one is made. #}
+{% set text = connection.text %}
+<div id="ai-keys"
+     data-page-part
+     {% if connection.is_beside %}hx-swap-oob="true"{% endif %}
+     hx-target="this"
+     hx-swap="outerHTML show:none">
+    {{ <action_form id="ai-key-changes" address={connection.address} disables="#ai-keys button" saved={text.mcp_toast_key_revoked} hidden={true} /> }}
+    {% <section_card title={text.mcp_keys_section_title} icon="key" flush={true}> %}
+    {% if connection.is_missing %}
+        {% <empty_state
+            title={text.mcp_toast_err_load_keys}
+            icon="alert-triangle"
+        > %}<a class="btn btn-secondary btn-sm"
+             href="{{ connection.address }}"
+             hx-get="{{ connection.address }}">{{ <icon
+            name="refresh-cw"
+            size={15}
+        /> }}{{ text.common_retry }}</a>{% </empty_state> %}
+    {% elif not connection.keys %}
+        {% <empty_state title={text.mcp_empty_title} description={text.mcp_empty_desc} icon="key"> %}
+        <a class="btn btn-primary btn-sm"
+           href="{{ connection.address }}?new=1"
+           hx-get="{{ connection.address }}?new=1"
+           hx-target="#ai-dialog"
+           hx-swap="innerHTML show:none"
+           hx-replace-url="true">
+            {{ <icon name="plus" size={15} /> }}{{ text.mcp_btn_new_key }}
+        </a>
+        {% </empty_state> %}
+    {% else %}
+        {% for key in connection.keys %}
+            <details class="ai-key" {% if key.link %}open{% endif %}>
+                <summary class="ai-key__row">
+                    <span class="ai-key__dot"></span>
+                    <div class="ai-key__main">
+                        <p class="ai-key__name">
+                            {{ key.name }}
+                            {% if key.is_orphan %}
+                                <span class="ai-orphan" title="{{ text.mcp_key_orphan_hint }}">{{ text.mcp_key_orphan }}</span>
+                            {% endif %}
+                        </p>
+                        <p class="ai-small">{{ key.last_used }}</p>
+                        <div class="ai-chips">
+                            {% for permission in key.permissions %}
+                                <span class="ai-chip{% if permission.is_write %} ai-chip--write{% endif %}">{{ permission.label }}</span>
+                            {% endfor %}
+                        </div>
+                    </div>
+                    <div class="ai-key__ends">
+                        <button class="btn btn-ghost btn-sm btn-icon"
+                                type="submit"
+                                form="ai-key-changes"
+                                formaction="{{ connection.address }}/keys/{{ key.id }}/delete"
+                                aria-label="{{ text.mcp_btn_revoke }}"
+                                title="{{ text.mcp_btn_revoke }}"
+                                data-confirms-label="{{ text.mcp_delete_modal_confirm }}"
+                                data-confirms-tone="danger"
+                                data-confirms="{{ key.delete_confirm }}">
+                            {{ <icon name="trash-2" size={14} /> }}
+                        </button>
+                        <span class="ai-key__chevron">{{ <icon name="chevron-down" size={14} /> }}</span>
+                    </div>
+                </summary>
+                <div class="ai-key__sheet">
+                    <div class="ai-stack ai-stack--tight">
+                        <p class="ai-label">{{ text.mcp_client_id_label }}</p>
+                        {{ <copy_row value={key.id} copy={text.mcp_btn_copy} copied={text.mcp_btn_copied} /> }}
+                    </div>
+                    <div class="ai-stack ai-stack--tight">
+                        <p class="ai-label">
+                            {{ text.mcp_client_secret_label }} <span class="ai-normal">{{ text.mcp_client_secret_hint }}</span>
+                        </p>
+                        <code class="ai-code ai-code--block">{{ key.display_key }}</code>
+                    </div>
+                    <div class="ai-stack ai-stack--tight">
+                        <p class="ai-label">{{ text.mcp_endpoint_url_label }}</p>
+                        {{ <copy_row value={connection.endpoint} copy={text.mcp_btn_copy} copied={text.mcp_btn_copied} /> }}
+                    </div>
+                    {% if key.link %}
+                        {{ <ai_direct_link link={key.link} text={text} /> }}
+                    {% else %}
+                        <form class="ai-direct"
+                              method="get"
+                              action="{{ connection.address }}"
+                              hx-get="{{ connection.address }}"
+                              hx-target="this"
+                              hx-swap="outerHTML show:none"
+                              hx-disabled-elt="find button">
+                            <input type="hidden" name="direct" value="{{ key.id }}">
+                            {% <callout text={text.mcp_direct_url_desc} level="warning" title={text.mcp_direct_url_title}> %}
+                            <button class="btn btn-secondary btn-sm" type="submit">
+                                <span class="ai-direct__idle">{{ text.mcp_btn_generate }}</span>
+                                <span class="ai-direct__busy">{{ text.mcp_btn_generating }}</span>
+                            </button>
+                            {% </callout> %}
+                        </form>
+                    {% endif %}
+                    <div class="ai-stack">
+                        <p class="ai-label">{{ text.mcp_permissions_label }}</p>
+                        <ul class="ai-rights">
+                            {% for permission in key.permissions %}
+                                <li class="ai-right{% if permission.is_write %} ai-right--write{% endif %}">
+                                    <p class="ai-right__name">{{ permission.label }}</p>
+                                    <p class="ai-small">{{ permission.description }}</p>
+                                </li>
+                            {% endfor %}
+                        </ul>
+                    </div>
+                </div>
+            </details>
+        {% endfor %}
+    {% endif %}
+    {% </section_card> %}
+</div>

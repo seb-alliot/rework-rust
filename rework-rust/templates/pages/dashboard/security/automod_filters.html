@@ -23,7 +23,6 @@
 {% block content %}
     {% set text = filters.text %}
     {% set content = filters.content %}
-    {% set api = "/api/dashboard/guilds/" ~ shell.guild_id ~ "/automod" %}
     {{ <page_header title={text.am_page_title} description={text.am_page_description} /> }}
     <div class="stack">
         {{ <page_tabs label={text.am_page_title} tabs={filters.tabs} /> }}
@@ -38,35 +37,7 @@
                 size={15}
             /> }}{{ text.common_retry }}</a>{% </empty_state> %}{% </section_card> %}
         {% else %}
-            {% set tab = content.tab %}
-            <form class="stack"
-                  data-writes="PATCH {{ api }}"
-                  data-says-if="!syncWarning"
-                  data-says="{{ text.am_toast_saved }}"
-                  data-warns-if="syncWarning"
-                  data-warning="{syncWarning}"
-                  data-warning-tone="error"
-                  data-tells-why
-                  data-guards>
-                <fieldset class="stack settings-form"
-                          {% if not content.may_manage %}disabled{% endif %}>
-                    {% if tab.columns | length > 1 %}
-                        <div class="sc-columns sc-columns--{{ tab.columns | length }}">
-                            {% for column in tab.columns %}
-                                <div class="stack">
-                                    {% for card in column %}{{ <settings_card card={card} test={text.sim_test_button} /> }}{% endfor %}
-                                </div>
-                            {% endfor %}
-                        </div>
-                    {% else %}
-                        {% for column in tab.columns %}
-                            {% for card in column %}{{ <settings_card card={card} test={text.sim_test_button} /> }}{% endfor %}
-                        {% endfor %}
-                    {% endif %}
-                    {% for card in tab.below %}{{ <settings_card card={card} /> }}{% endfor %}
-                </fieldset>
-                {{ <save_bar label={text.common_save} refused={text.common_reason_no_permission} may_save={content.may_manage} /> }}
-            </form>
+            {% include "pages/dashboard/security/_automod_filters.html" %}
         {% endif %}
     </div>
 {% endblock content %}

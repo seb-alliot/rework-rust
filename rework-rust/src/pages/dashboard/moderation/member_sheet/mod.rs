@@ -10,8 +10,7 @@ mod texts;
 mod timeline;
 
 use runique::{
-    axum::extract::rejection::{PathRejection, QueryRejection},
-    prelude::*,
+    axum::extract::rejection::PathRejection, http::request::Request as Page, prelude::*,
 };
 
 use self::{
@@ -29,8 +28,9 @@ use crate::{
         general::server_analytics::member_curve,
         layout::page_frame,
         shared::{
+            htmx_forms::{is_from_htmx, leaving_for},
             measures::PageTab,
-            member_visit::Visit,
+            member_visit::{Visit, render_page},
             page_links::link_to,
             shown_members::{MemberFiles, ShownMember},
             translated_texts::{Texts, text, texts},
@@ -39,6 +39,8 @@ use crate::{
 };
 
 const TEMPLATE: &str = "pages/dashboard/moderation/member_sheet.html";
+/// The section picked alone.
+const PART: &str = "pages/dashboard/moderation/_member_sheet_content.html";
 /// The timeline alone, to add under the one already shown.
 const TIMELINE_PART: &str = "pages/dashboard/moderation/member_sheet_timeline.html";
 const PATH: &str = "/members";
@@ -130,14 +132,14 @@ struct TimelinePart {
 pub async fn member_sheet(
     Extension(engine): Extension<AEngine>,
     in_path: Result<Path<InPath>, PathRejection>,
-    asked: Result<Query<Asked>, QueryRejection>,
     visit: Visit,
+    request: Page,
 ) -> Result<Response, Failure> {
     let user_id = match in_path {
         Ok(Path(InPath { user_id })) if is_discord_id(&user_id) => user_id,
         _ => return Ok(StatusCode::NOT_FOUND.into_response()),
     };
-    let Query(asked) = asked.unwrap_or_default();
+    let asked: Asked = request.query().unwrap_or_default();
     let here = link_to(visit.guild_id(), &format!("{PATH}/{user_id}"));
     if asked.part.is_some() {
         let zone = visit.timezone(&engine).await?;
@@ -246,7 +248,16 @@ pub async fn member_sheet(
         why_not,
         text: texts(texts::TEXTS),
     };
-    Ok(visit.show(TEMPLATE, &shell, "page", &page).await)
+    let template = match (&page.sheet, is_from_htmx(&request.headers)) {
+        (Some(_), true) => PART,
+        // The page says why there is no sheet.
+        (None, true) => {
+            let address = format!("{here}?section={section}");
+            return Ok(leaving_for(&request, &address));
+        }
+        _ => TEMPLATE,
+    };
+    Ok(render_page(request, template, Some(&shell), "page", &page))
 }
 
 fn shown_account(account: &LinkedAccount, files: &MemberFiles<'_>) -> ShownAccount {

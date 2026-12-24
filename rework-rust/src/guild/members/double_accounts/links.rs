@@ -1,12 +1,12 @@
-//! `/linked-accounts`: the links between accounts, which those who moderate
-//! read, confirm, reject and remove.
+//! `/linked-accounts`: the links between accounts, which those who moderate read;
+//! the page of the double accounts confirms, rejects and removes them.
 use runique::prelude::serde_json::{Value, json};
 use runique::{prelude::*, translation::t, utils::aliases::ADb};
 
-use super::{Doing, enter, refused};
+use super::{Doing, enter};
 use crate::{
     cache::shared_with_bot::forget_server_at_once,
-    common::{format::iso_date, request::JsonBody, response::Failure},
+    common::{format::iso_date, response::Failure},
     discord::server,
     entities::{
         linked_account::{ActiveModel, Column, Entity, LinkedAccountStatus, Model},
@@ -22,11 +22,6 @@ use crate::{
 
 const JOURNAL: &str = "Membres";
 
-#[derive(Deserialize)]
-pub struct LinkInPath {
-    id: String,
-}
-
 /// [`enter`], then refuses those in the staff who don't moderate: the links
 /// aren't theirs to read or change.
 async fn enter_as_moderator(db: &ADb, member: &InGuild, doing: Doing) -> Result<(), Failure> {
@@ -36,6 +31,16 @@ async fn enter_as_moderator(db: &ADb, member: &InGuild, doing: Doing) -> Result<
     } else {
         Err(Failure::refused(StatusCode::FORBIDDEN, &t("api.forbidden")))
     }
+}
+
+/// Refuses those who may not confirm or reject a link.
+pub async fn check_link_decision(db: &ADb, member: &InGuild) -> Result<(), Failure> {
+    enter_as_moderator(db, member, Doing::Writing).await
+}
+
+/// Refuses those who may not remove a link.
+pub async fn check_link_removal(db: &ADb, member: &InGuild) -> Result<(), Failure> {
+    enter_as_moderator(db, member, Doing::Removing).await
 }
 
 fn row(link: &Model) -> Value {
@@ -140,33 +145,28 @@ pub async fn read(
     Ok(Json(json!({ "data": links, "total": total, "page": page, "limit": size })).into_response())
 }
 
-/// `PATCH /linked-accounts/{id}`: `{ status }`. A confirmed link is told to
-/// both accounts.
+/// Confirms the link `id`, or rejects it. A confirmed link is told to both
+/// accounts. Whoever calls it has gone through [`check_link_decision`].
 pub async fn decide(
-    Extension(engine): Extension<AEngine>,
-    Own(member): Own,
-    Path(LinkInPath { id }): Path<LinkInPath>,
-    JsonBody(body): JsonBody,
-) -> Result<Response, Failure> {
+    engine: &AEngine,
+    member: &InGuild,
+    id: &str,
+    is_confirmed: bool,
+) -> Result<(), Failure> {
     let db = &engine.db;
-    enter_as_moderator(db, &member, Doing::Writing).await?;
     let data_id = data_server(db, &member.guild_id).await;
-
-    let status = match body.get("status") {
-        None | Some(Value::Null) => return Err(refused("api.link_status_missing")),
-        Some(Value::String(sent)) if sent.is_empty() => {
-            return Err(refused("api.link_status_missing"));
-        }
-        Some(sent) => status_in(sent).ok_or_else(|| refused("api.link_status_invalid"))?,
+    let status = if is_confirmed {
+        LinkedAccountStatus::Validated
+    } else {
+        LinkedAccountStatus::Rejected
     };
-    let link = of_server(db, &data_id, &id).await?;
+    let link = of_server(db, &data_id, id).await?;
     let (first, second) = (link.user1_id.clone(), link.user2_id.clone());
 
     let mut decided: ActiveModel = link.into();
     decided.status = Set(status.clone());
-    let decided = decided.update(db).await?;
+    decided.update(db).await?;
 
-    let is_confirmed = status == LinkedAccountStatus::Validated;
     let entry = journal::Entry {
         module: JOURNAL,
         action: if is_confirmed {
@@ -181,7 +181,7 @@ pub async fn decide(
         kind: "Settings",
         channel_id: None,
     };
-    journal::note_about(db, &member, entry, accounts_of(&first, &second)).await;
+    journal::note_about(db, member, entry, accounts_of(&first, &second)).await;
     if is_confirmed {
         let told = Told {
             kind: &sending::ACCOUNTS_LINKED,
@@ -189,23 +189,19 @@ pub async fn decide(
             outcome: "reliés",
             severity: Severity::Success,
         };
-        tell_both(db, &member, [first.as_str(), second.as_str()], told).await;
+        tell_both(db, member, [first.as_str(), second.as_str()], told).await;
     }
-    forget_server_at_once(&engine, &member.guild_id).await;
-    Ok(Json(row(&decided)).into_response())
+    forget_server_at_once(engine, &member.guild_id).await;
+    Ok(())
 }
 
-/// `DELETE /linked-accounts/{id}`: both accounts are told.
-pub async fn remove(
-    Extension(engine): Extension<AEngine>,
-    Own(member): Own,
-    Path(LinkInPath { id }): Path<LinkInPath>,
-) -> Result<Response, Failure> {
+/// Removes the link `id`: both accounts are told. Whoever calls it has gone
+/// through [`check_link_removal`].
+pub async fn remove(engine: &AEngine, member: &InGuild, id: &str) -> Result<(), Failure> {
     let db = &engine.db;
-    enter_as_moderator(db, &member, Doing::Removing).await?;
     let data_id = data_server(db, &member.guild_id).await;
 
-    let link = of_server(db, &data_id, &id).await?;
+    let link = of_server(db, &data_id, id).await?;
     let (first, second) = (link.user1_id, link.user2_id);
 
     Entity::delete_many()
@@ -220,25 +216,16 @@ pub async fn remove(
         kind: "Settings",
         channel_id: None,
     };
-    journal::note_about(db, &member, entry, accounts_of(&first, &second)).await;
+    journal::note_about(db, member, entry, accounts_of(&first, &second)).await;
     let told = Told {
         kind: &sending::ACCOUNTS_UNLINKED,
         title: "Comptes déliés",
         outcome: "séparés",
         severity: Severity::Warning,
     };
-    tell_both(db, &member, [first.as_str(), second.as_str()], told).await;
-    forget_server_at_once(&engine, &member.guild_id).await;
-    Ok(Json(json!({ "success": true })).into_response())
-}
-
-/// The status `sent` names; `None` for anything else.
-fn status_in(sent: &Value) -> Option<LinkedAccountStatus> {
-    use LinkedAccountStatus::{Pending, Rejected, Validated};
-    let sent = sent.as_str()?;
-    [Validated, Rejected, Pending]
-        .into_iter()
-        .find(|status| status.db_value() == sent)
+    tell_both(db, member, [first.as_str(), second.as_str()], told).await;
+    forget_server_at_once(engine, &member.guild_id).await;
+    Ok(())
 }
 
 /// The link `id` of the server. Another server's isn't found: it could be

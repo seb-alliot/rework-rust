@@ -1,8 +1,13 @@
 //! A row of the database as the bot writes it when it answers with all of it:
 //! each column under its own name, the dates as a browser writes them.
-use runique::prelude::serde_json::{Map, Value, json};
-use runique::prelude::*;
-use sea_orm::{IdenStatic, Iterable, Value as Stored, sea_query::OptionEnum};
+use runique::{
+    prelude::{
+        serde_json::{self, Map, Value, json},
+        *,
+    },
+    serde::de::DeserializeOwned,
+};
+use sea_orm::{IdenStatic, IntoActiveModel, Iterable, Value as Stored, sea_query::OptionEnum};
 
 use super::format::iso_date;
 
@@ -13,6 +18,40 @@ pub fn whole_row<M: ModelTrait>(row: &M) -> Value {
         .map(|column| (column.as_str().to_string(), shown(row.get(column))))
         .collect();
     Value::Object(fields)
+}
+
+/// `row` with `changes`, a column by its name in the database: it writes those
+/// columns and no other. An error when a value isn't one of its column.
+pub fn changed_row<M>(
+    row: &M,
+    changes: &Map<String, Value>,
+) -> serde_json::Result<<M::Entity as EntityTrait>::ActiveModel>
+where
+    M: ModelTrait
+        + IntoActiveModel<<M::Entity as EntityTrait>::ActiveModel>
+        + Serialize
+        + DeserializeOwned,
+{
+    let columns: Vec<_> = <M::Entity as EntityTrait>::Column::iter()
+        .filter(|column| changes.contains_key(column.as_str()))
+        .collect();
+    let mut whole = serde_json::to_value(row)?;
+    for column in &columns {
+        // The database says `alertChannelId` where the row says `alert_channel_id`.
+        let mut name = String::new();
+        for letter in column.as_str().chars() {
+            if letter.is_ascii_uppercase() {
+                name.push('_');
+            }
+            name.push(letter.to_ascii_lowercase());
+        }
+        whole[name] = changes[column.as_str()].clone();
+    }
+    let mut row = serde_json::from_value::<M>(whole)?.into_active_model();
+    for column in columns {
+        row.reset(column);
+    }
+    Ok(row)
 }
 
 fn shown(stored: Stored) -> Value {

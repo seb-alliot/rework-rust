@@ -8,9 +8,13 @@ mod form;
 mod rules;
 mod saved;
 mod texts;
+mod writes;
 
-use runique::{axum::extract::rejection::QueryRejection, prelude::*};
+use runique::{
+    axum::extract::rejection::QueryRejection, http::request::Request as Page, prelude::*,
+};
 
+pub use self::writes::{change_menu, new_button, publish};
 use self::{
     cards::Card,
     form::{Form, Source},
@@ -29,7 +33,8 @@ use crate::{
         shared::{
             emojis::Emojis,
             form_choices,
-            member_visit::Visit,
+            htmx_forms::is_from_htmx,
+            member_visit::{Visit, render_page},
             page_links::{link_to, query_of},
             route_answers::{path_with, read_answer},
             translated_texts::{Texts, number, text, text_with, texts},
@@ -38,6 +43,8 @@ use crate::{
 };
 
 const TEMPLATE: &str = "pages/dashboard/community/reaction_roles.html";
+/// What the forms change.
+const PART: &str = "pages/dashboard/community/_reaction_roles_content.html";
 const PATH: &str = "/reaction-roles";
 const MODULE: &str = "reaction_roles";
 /// The workflows give a role on an emoji reaction: this page only has buttons.
@@ -79,7 +86,6 @@ struct ReactionRolesPage {
     is_off: bool,
     modules: String,
     may_manage: bool,
-    api: String,
     here: String,
     heading: String,
     /// None when it can't be read.
@@ -105,10 +111,21 @@ pub async fn reaction_roles(
     Extension(engine): Extension<AEngine>,
     asked: Result<Query<Asked>, QueryRejection>,
     visit: Visit,
+    request: Page,
 ) -> Result<Response, Failure> {
     let Query(asked) = asked.unwrap_or_default();
+    show(&engine, &visit, request, &asked).await
+}
+
+/// The whole page, or its part alone when htmx asks.
+async fn show(
+    engine: &AEngine,
+    visit: &Visit,
+    request: Page,
+    asked: &Asked,
+) -> Result<Response, Failure> {
     let (shell, answer, server) = tokio::join!(
-        page_frame::load(&engine, &visit.member, PATH),
+        page_frame::load(engine, &visit.member, PATH),
         read_answer::<MenusAnswer>(menus::read(visit.engine(), visit.member.clone())),
         server::server(visit.guild_id()),
     );
@@ -119,7 +136,6 @@ pub async fn reaction_roles(
     let manages = visit.member.access.can_manage_settings();
     let may_manage = manages || state.may_configure(MODULE);
     let here = link_to(id, PATH);
-    let api = format!("/api/dashboard/guilds/{id}{PATH}");
     let server = server.ok();
     let server = server.as_ref().and_then(|server| server.as_ref().as_ref());
     let mut answer = answer;
@@ -165,7 +181,7 @@ pub async fn reaction_roles(
     };
     let form = source
         .filter(|_| may_manage && menus.is_some())
-        .map(|source| form::form(&source, &known, &api));
+        .map(|source| form::form(&source, &known, &here));
     let page = ReactionRolesPage {
         is_off: state.is_off(MODULE),
         modules: link_to(id, "/modules"),
@@ -195,13 +211,17 @@ pub async fn reaction_roles(
         new_href: format!("{here}?new=1"),
         workflows: (manages || state.may_configure(WORKFLOWS))
             .then(|| link_to(id, "/triggers?template=reaction-role")),
-        emojis: form.is_some().then(|| Emojis::of(id)),
+        emojis: may_manage.then(|| Emojis::of(id)),
         form,
-        api,
         here,
         text: texts(texts::TEXTS),
     };
-    Ok(visit.show(TEMPLATE, &shell, "roles", &page).await)
+    let (template, shell) = if is_from_htmx(&request.headers) {
+        (PART, None)
+    } else {
+        (TEMPLATE, Some(&shell))
+    };
+    Ok(render_page(request, template, shell, "roles", &page))
 }
 
 /// The roles the staff may pick, the highest first: neither the one everybody

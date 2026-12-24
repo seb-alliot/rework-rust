@@ -38,7 +38,6 @@
 {% block content %}
     <div class="home"
          data-home
-         data-api="{{ home.studio.api }}"
          data-layout="{{ home.studio.layout }}"
          data-usual="{{ home.studio.usual }}"
          data-says="{{ home.studio.says | json_encode }}">
@@ -47,7 +46,7 @@
                 <img class="home__picture" src="{{ home.picture.src }}" alt="">
                 <div data-while-reading>
                     <h1>{{ home.greeting }}</h1>
-                    <p>{{ home.summary }}</p>
+                    <p id="home-summary">{{ home.summary }}</p>
                 </div>
                 <div data-while-editing hidden>
                     <h1>{{ home.text.home_edit_title }}</h1>
@@ -72,12 +71,7 @@
                        rel="noopener noreferrer">{{ home.picture.credit }}</a>
                 </div>
             </header>
-            <div class="home__todo">
-                {% <section_card title={home.text.home_todo_title} icon="list-checks"> %}
-                {{ <todo_list todo={home.todo} text={home.text} /> }}
-                {% </section_card> %}
-                {% if home.todo and home.todo.setup %}{{ <setup_card setup={home.todo.setup} text={home.text} /> }}{% endif %}
-            </div>
+            {% include "pages/dashboard/general/_home_todo.html" %}
         </div>
         {% if home.agenda %}{{ <wellbeing_agenda agenda={home.agenda} privacy={home.text.wb_agenda_privacy} /> }}{% endif %}
         <div class="section-card home__no-block"
@@ -89,8 +83,50 @@
                     data-does="starts-layout-empty">{{ <icon name="plus" size={15} /> }}{{ home.text.home_add_module }}</button>
         </div>
         <div class="home-blocks" data-blocks>
-            {% for block in home.blocks %}{{ <home_block block={block} api={home.studio.api} text={home.text} /> }}{% endfor %}
+            {% for block in home.blocks %}{{ <home_block block={block} here={home.studio.here} text={home.text} /> }}{% endfor %}
         </div>
+        {# Sent by what the blocks and the dialogs hold, which names them. #}
+        {{ <action_form
+            id="home-todo-change"
+            address={home.studio.here}
+            only_htmx={true}
+            target="#home-todo"
+            swap="outerHTML show:none"
+            hidden={true}
+        /> }}
+        {{ <action_form
+            id="home-presets-change"
+            address={home.studio.here}
+            only_htmx={true}
+            target="#home-kept"
+            swap="outerHTML"
+            disables="[form=home-presets-change]"
+            hidden={true}
+        /> }}
+        {% if home.studio.shared %}
+            {{ <action_form
+                id="home-shared"
+                address={home.studio.here ~ "/presets/shared/" ~ home.studio.shared}
+                target="#home-kept"
+                swap="outerHTML"
+                hidden={true}
+            /> }}
+        {% endif %}
+        <form id="home-layout"
+              method="post"
+              action="{{ home.studio.here }}/layout/save"
+              hx-post="{{ home.studio.here }}/layout/save"
+              hx-swap="none"
+              hx-disabled-elt="[data-does=saves-layout], [data-does=resets-layout]"
+              hidden>
+            <input type="hidden" name="runique_form" value="home_layout">
+            {% csrf %}
+            <input type="hidden" name="layout">
+        </form>
+        <form id="home-server" hidden>
+            <input type="hidden" name="runique_form" value="guild">
+            {% csrf %}
+        </form>
         {{ <home_studio studio={home.studio} text={home.text} /> }}
     </div>
 {% endblock content %}

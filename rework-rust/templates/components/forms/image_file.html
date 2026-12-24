@@ -1,6 +1,9 @@
 {# An image sent as it is, `data:image/…`, or `null` without one; left out of what
-   the form sends until it changes. `image_file.js` reads the file. #}
-{% component image_file(id: string, name: string, label: string, alt: string, empty: string, pick: string, change: string, remove: string, hint: string, value = none) %}
+   the form sends until it changes. `image_file.js` reads the file.
+   `if_changed`: the form is sent as it is, and leaves it out by itself.
+   `file`: the name the file is sent under, in a form that sends files; the field then
+   holds its type, or `null`: `Sent::Picture` of `formulaires/shared/page_form.rs`. #}
+{% component image_file(id: string, name: string, label: string, alt: string, empty: string, pick: string, change: string, remove: string, hint: string, value = none, if_changed: bool = false, file: string = "") %}
 <div class="field image-file"
      data-image-file
      data-pick="{{ pick }}"
@@ -11,6 +14,7 @@
            value="{{ value | json_encode }}"
            data-json
            data-if-changed
+           {% if if_changed %}disabled{% endif %}
            hidden>
     <div class="image-file__line">
         <span class="image-file__frame">
@@ -21,7 +25,7 @@
                    id="{{ id }}"
                    type="file"
                    accept="image/*"
-                   data-unsent
+                   {% if file %}name="{{ file }}"{% else %}data-unsent{% endif %}
                    aria-describedby="{{ id }}-help">
             <span>{{ pick }}</span>
         </label>

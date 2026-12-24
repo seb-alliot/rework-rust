@@ -19,6 +19,7 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
                     .col(ColumnDef::new_with_type(Alias::new("status"), if manager.get_connection().get_database_backend() == sea_orm::DbBackend::Postgres { ColumnType::Enum { name: Alias::new("\"TaskStatus\"").into_iden(), variants: vec![Alias::new("PENDING").into_iden(), Alias::new("IN_PROGRESS").into_iden(), Alias::new("COMPLETED").into_iden()] } } else { ColumnType::String(Default::default()) }).not_null().default("PENDING"))
                     .col(ColumnDef::new_with_type(Alias::new("priority"), if manager.get_connection().get_database_backend() == sea_orm::DbBackend::Postgres { ColumnType::Enum { name: Alias::new("\"TaskPriority\"").into_iden(), variants: vec![Alias::new("LOW").into_iden(), Alias::new("MEDIUM").into_iden(), Alias::new("HIGH").into_iden()] } } else { ColumnType::String(Default::default()) }).not_null().default("MEDIUM"))
                     .col(ColumnDef::new(Alias::new("dueDate")).date_time().null())
+                    .col(ColumnDef::new(Alias::new("durationMinutes")).integer().null())
                     .col(ColumnDef::new(Alias::new("assigneeId")).string().not_null())
                     .col(ColumnDef::new(Alias::new("creatorId")).string().not_null())
                     .col(ColumnDef::new(Alias::new("createdAt")).date_time().not_null().default(Expr::current_timestamp()))

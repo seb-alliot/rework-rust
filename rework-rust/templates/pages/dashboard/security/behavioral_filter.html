@@ -22,7 +22,6 @@
 {% block content %}
     {% set text = behavioral.text %}
     {% set content = behavioral.content %}
-    {% set api = "/api/dashboard/guilds/" ~ shell.guild_id ~ "/raid-protection/spam" %}
     {{ <page_header title={text.am_page_title} description={text.am_page_description} /> }}
     <div class="stack">
         {{ <page_tabs label={text.am_page_title} tabs={behavioral.tabs} /> }}
@@ -37,134 +36,7 @@
                 size={15}
             /> }}{{ text.common_retry }}</a>{% </empty_state> %}{% </section_card> %}
         {% else %}
-            <header class="spam-intro">
-                <h2>{{ text.asp_title }}</h2>
-                <p>{{ text.asp_intro }}</p>
-            </header>
-            <form class="stack"
-                  data-writes="PATCH {{ api }}"
-                  data-says="{{ text.ba_config_saved }}"
-                  data-tells-why
-                  data-guards>
-                <fieldset class="stack settings-form"
-                          {% if not content.may_manage %}disabled{% endif %}>
-                    {{ <settings_card card={content.activation} /> }}
-                    {% set tiers = content.tiers %}
-                    {% <section_card title={text.asp_tiers_title} description={text.asp_tiers_desc} icon="sliders"> %}
-                    {% if tiers.bands %}
-                        <div class="spam-chart" data-spam-chart>
-                            <div class="spam-bars">
-                                {% for band in tiers.bands %}
-                                    <div class="spam-band"
-                                         data-from="{{ band.from }}"
-                                         data-count="{{ band.count }}">
-                                        <span class="spam-band__count">{{ band.count }}</span>
-                                        <div class="spam-band__bar spam-tier--{{ band.tier }}"
-                                             data-style="{{ band.height }}"
-                                             title="{{ band.tooltip }}"></div>
-                                        <span class="spam-band__from">{{ band.from }}</span>
-                                    </div>
-                                {% endfor %}
-                            </div>
-                            <div class="spam-projection">
-                                {% for tile in tiers.projection %}
-                                    <div class="spam-projection__tile spam-projection--{{ tile.tier }}">
-                                        <b data-projected="{{ tile.tier }}">{{ tile.count }}</b><span>{{ tile.label }}</span>
-                                    </div>
-                                {% endfor %}
-                            </div>
-                            <p class="spam-note">{{ tiers.total }}</p>
-                        </div>
-                    {% else %}
-                        <p class="spam-note">{{ text.asp_no_evaluation }}</p>
-                    {% endif %}
-                    <div class="spam-sliders">
-                        {% for slider in tiers.sliders %}
-                            <div class="spam-slider spam-slider--{{ slider.tier }}">
-                                <div class="spam-slider__head">
-                                    <label for="{{ slider.name }}">{{ slider.label }}</label>
-                                    <output for="{{ slider.name }}" data-shows="{{ slider.name }}">{{ slider.value }}</output>
-                                </div>
-                                <input class="sc-range"
-                                       id="{{ slider.name }}"
-                                       type="range"
-                                       name="{{ slider.name }}"
-                                       min="0"
-                                       max="101"
-                                       value="{{ slider.value }}"
-                                       data-number
-                                       data-tier="{{ slider.tier }}">
-                                <p class="spam-note">{{ slider.help }}</p>
-                            </div>
-                        {% endfor %}
-                    </div>
-                    {% </section_card> %}
-                    {{ <settings_card card={content.signals} /> }}
-                    {{ <settings_card card={content.exemptions} /> }}
-                </fieldset>
-                {{ <save_bar label={text.common_save} refused={text.common_reason_no_permission} may_save={content.may_manage} /> }}
-            </form>
-            {% set review = content.review %}
-            {% set pending -%}
-                <form class="spam-pending" data-submits-on-change>
-                    <input type="hidden" name="shown" value="1">
-                    <label>
-                        <input type="checkbox"
-                               name="pending"
-                               value="1"
-                               {% if review.pending_only %}checked{% endif %}>
-                        {{ text.asp_pending_only }}
-                    </label>
-                </form>
-            {%- endset %}
-            {% <section_card title={text.asp_review_title} description={text.asp_review_desc} icon="scale" actions={pending}> %}
-            {% if review.labels_needed %}
-                <p class="spam-needed">
-                    <b>{{ review.labels_needed }}</b> {{ text.asp_labels_needed_desc }}
-                </p>
-            {% endif %}
-            {% if not review.samples %}
-                {{ <empty_state title={text.asp_no_detection} description={review.empty} icon="shield-check" /> }}
-            {% else %}
-                <div class="spam-samples">
-                    {% for sample in review.samples %}
-                        <article class="spam-sample">
-                            <div class="spam-sample__body">
-                                <div class="spam-sample__head">
-                                    <span class="spam-score spam-score--{{ sample.tone }}">{{ sample.score }}</span>
-                                    <span class="spam-sample__where"><code>{{ sample.user_id }}</code> {{ text.asp_sample_in }} <b>{{ sample.channel }}</b></span>
-                                    {% if sample.shadow %}<span class="spam-tag spam-tag--shadow">{{ text.asp_sample_shadow }}</span>{% endif %}
-                                    {% if sample.judged %}<span class="spam-tag spam-tag--{{ sample.judged }}">{{ sample.judged_label }}</span>{% endif %}
-                                    <span class="spam-sample__ago">{{ sample.ago }}</span>
-                                </div>
-                                {% if sample.preview %}<p class="spam-sample__preview">{{ sample.preview }}</p>{% endif %}
-                                {% if sample.signals %}
-                                    <div class="spam-sample__signals">
-                                        {% for signal in sample.signals %}<span>{{ signal.name }} <small>{{ signal.score }}</small></span>{% endfor %}
-                                    </div>
-                                {% endif %}
-                            </div>
-                            {% if not sample.judged and content.may_manage %}
-                                <div class="spam-sample__decide">
-                                    <button class="spam-decide spam-decide--true"
-                                            type="button"
-                                            data-writes="POST {{ api }}/samples/{{ sample.id }}/decision"
-                                            data-body='{"truePositive": true}'
-                                            data-says="{{ text.asp_marked_true_positive }}"
-                                            data-tells-why>{{ text.asp_btn_true_positive }}</button>
-                                    <button class="spam-decide spam-decide--false"
-                                            type="button"
-                                            data-writes="POST {{ api }}/samples/{{ sample.id }}/decision"
-                                            data-body='{"truePositive": false}'
-                                            data-says="{{ text.asp_marked_false_positive }}"
-                                            data-tells-why>{{ text.asp_btn_false_positive }}</button>
-                                </div>
-                            {% endif %}
-                        </article>
-                    {% endfor %}
-                </div>
-            {% endif %}
-            {% </section_card> %}
+            {% include "pages/dashboard/security/_behavioral_filter.html" %}
         {% endif %}
     </div>
 {% endblock content %}

@@ -1,21 +1,21 @@
 {# Where the rules go, and the button that sends them there. `rules`: a `Rules`
-   of `pages/dashboard/communication/regulation/articles.rs`. The list of the
-   channels stays out of what is read again: its search would be lost. #}
-{% component regulation_publication(rules, server: string, may_manage: bool, text) %}
+   of `pages/dashboard/communication/regulation/articles.rs`. `address`: the page. #}
+{% component regulation_publication(rules, address: string, may_manage: bool, text, @csrf_token: string) %}
 <section class="regulation-publication"
          aria-label="{{ text.regulation_pub_channel_label }}">
-    <div class="regulation-publication__state"
-         id="regulation-state"
-         data-live-part>
+    <div class="regulation-publication__state">
         <p class="regulation-publication__status{% if rules.is_published %} is-published{% endif %}">{{ rules.status }}</p>
         <p class="field__hint">{{ text.regulation_staff_notice_hint }}</p>
     </div>
     {% if may_manage %}
         <form class="regulation-publication__channel"
-              data-writes="PATCH {{ server }}/settings"
-              data-nulls="regulationChannelId"
+              method="post"
+              action="{{ address }}/publication/channel"
+              hx-post="{{ address }}/publication/channel"
               data-submits-on-change
-              data-tells-why>
+              hx-sync="this:replace">
+            <input type="hidden" name="runique_form" value="regulation_channel">
+            {% csrf %}
             {% <field
                 id="regulation-channel"
                 label={text.regulation_pub_channel_label}
@@ -30,20 +30,18 @@
                 clear_label={text.member_search_clear}
             /> }}{% </field> %}
         </form>
-        <div id="regulation-publish" data-live-part>
-            <button class="btn btn-primary"
-                    type="button"
-                    data-writes="POST {{ server }}/regulation/publish"
-                    data-tells-why
-                    data-says="{% if rules.is_published %}{{ text.regulation_republished }}{% else %}{{ text.regulation_published }}{% endif %}"
-                    {% if rules.unready %}disabled title="{{ rules.unready }}"{% endif %}>
-                {% if rules.is_published %}
-                    {{ <icon name="refresh-cw" size={15} /> }}{{ text.regulation_btn_republish }}
-                {% else %}
-                    {{ <icon name="megaphone" size={15} /> }}{{ text.regulation_btn_publish }}
-                {% endif %}
-            </button>
-        </div>
+        {% <action_form address={address ~ "/publication/publish"} asks_bot={true} disables="find button"> %}
+        <button class="btn btn-primary"
+                type="submit"
+                {% if rules.is_published %}name="again" value="1"{% endif %}
+                {% if rules.unready %}disabled title="{{ rules.unready }}"{% endif %}>
+            {% if rules.is_published %}
+                {{ <icon name="refresh-cw" size={15} /> }}{{ text.regulation_btn_republish }}
+            {% else %}
+                {{ <icon name="megaphone" size={15} /> }}{{ text.regulation_btn_publish }}
+            {% endif %}
+        </button>
+        {% </action_form> %}
     {% endif %}
 </section>
 {% endcomponent regulation_publication %}

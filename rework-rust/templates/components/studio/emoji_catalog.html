@@ -1,0 +1,85 @@
+{# Every emoji of Discord and those of the server: a click copies one. `emojis`: those of
+   `forms/emojis`, which the page then holds nowhere else. #}
+{% component studio_emoji_catalog(emojis, lang: string, text) %}
+<section class="section-card studio-catalog" data-emoji-catalog="{{ text.studio_emoji_copied }}">
+    <p>{{ text.studio_emojis_hint }}</p>
+    <div class="studio-catalog__panel">{{ <emojis emojis={emojis} lang={lang} inline={true} /> }}</div>
+</section>
+{% endcomponent studio_emoji_catalog %}
+{# The emojis of the server; the rows made by the studio are put together again, to be
+   copied in one go. `library`: `slots`, `studio_lib_slots` filled; `can_delete`; `roles`,
+   `{id, name}`; `role_icon_address`, which puts an image on a role; `groups`, `{prefix,
+   block, tiles}`, `block` what is copied, a tile `{id, name, url}`; `singles`, `{id, name,
+   url, mention, is_animated}`; each of both with `deletion`, `{title, text}`,
+   `studio_delete_title` and `studio_delete_desc` filled; `delete_address`, which takes the
+   ids as `emojis` and answers with this component. #}
+{% component studio_emoji_library(library, text, token = "") %}
+{% set said = {"copied": text.studio_copied, "role_done": text.studio_role_done, "unrendered": text.studio_render_failed} %}
+<div class="studio-library"
+     id="studio-library"
+     hx-target="this"
+     hx-swap="outerHTML show:none"
+     data-page-part
+     data-emoji-library="{{ library.role_icon_address }}"
+     data-texts="{{ said | json_encode }}">
+    {% if not library.groups and not library.singles %}
+        {{ <empty_state title={text.studio_lib_empty} description={text.studio_lib_empty_desc} /> }}
+    {% else %}
+        {% if library.slots %}<p class="studio-library__slots">{{ library.slots }}</p>{% endif %}
+        <label class="studio-field studio-library__role">
+            <span>{{ text.studio_pick_role }}</span>
+            <select class="input" id="studio-library-role" data-role>
+                <option value="">—</option>
+                {% for role in library.roles %}<option value="{{ role.id }}">{{ role.name }}</option>{% endfor %}
+            </select>
+        </label>
+        {% if library.groups %}
+            {% <section_card title={text.studio_lib_groups}> %}
+            <ul class="studio-library__groups">
+                {% for group in library.groups %}
+                    <li>
+                        <div class="studio-row studio-row--low">
+                            {% for tile in group.tiles %}<img src="{{ tile.url }}" alt="{{ tile.name }}" loading="lazy" crossorigin="anonymous">{% endfor %}
+                        </div>
+                        <form method="post" action="{{ library.delete_address }}" hx-post="{{ library.delete_address }}" hx-disabled-elt="#studio-library button[type=submit]">
+                            {{ token }}
+                            {% for tile in group.tiles %}<input type="hidden" name="emojis" value="{{ tile.id }}">{% endfor %}
+                            <span>{{ group.prefix }}</span>
+                            <button class="btn btn-secondary btn-sm" type="button" data-copies-text="{{ group.block }}">{{ <icon name="copy" size={15} /> }}{{ text.studio_copy }}</button>
+                            {{ <studio_emoji_deletion deletion={group.deletion} label={text.studio_delete_group} may={library.can_delete} is_row={true} text={text} /> }}
+                        </form>
+                    </li>
+                {% endfor %}
+            </ul>
+            {% </section_card> %}
+        {% endif %}
+        {% if library.singles %}
+            {% <section_card title={text.studio_lib_singles}> %}
+            <ul class="studio-library__singles">
+                {% for emoji in library.singles %}
+                    <li>
+                        <form method="post" action="{{ library.delete_address }}" hx-post="{{ library.delete_address }}" hx-disabled-elt="#studio-library button[type=submit]">
+                            {{ token }}
+                            <input type="hidden" name="emojis" value="{{ emoji.id }}">
+                            <img src="{{ emoji.url }}" alt="" loading="lazy" crossorigin="anonymous">
+                            <span>{{ emoji.name }}</span>
+                            <button class="btn btn-ghost btn-sm" type="button" data-copies-text="{{ emoji.mention }}">{{ <icon name="copy" size={15} /> }}{{ text.studio_copy_one }}</button>
+                            <button class="btn btn-ghost btn-sm" type="button" data-puts-on-role="{{ emoji.url }}" {% if emoji.is_animated %}data-moves{% endif %} disabled>{{ text.studio_use_role }}</button>
+                            {{ <studio_emoji_deletion deletion={emoji.deletion} label="✕" may={library.can_delete} text={text} /> }}
+                        </form>
+                    </li>
+                {% endfor %}
+            </ul>
+            {% </section_card> %}
+        {% endif %}
+    {% endif %}
+</div>
+{% endcomponent studio_emoji_library %}
+{% component studio_emoji_deletion(deletion, label: string, may: bool, text, is_row: bool = false) %}
+<button class="btn {% if is_row %}btn-danger{% else %}btn-ghost{% endif %} btn-sm"
+        type="submit"
+        {% if not is_row %}aria-label="{{ text.common_delete }}"{% endif %}
+        data-confirms="{{ deletion.title }}&#10;&#10;{{ deletion.text }}"
+        data-confirms-tone="danger"
+        {% if not may %}disabled{% endif %}>{{ label }}</button>
+{% endcomponent studio_emoji_deletion %}

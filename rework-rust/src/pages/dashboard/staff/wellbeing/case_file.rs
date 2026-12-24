@@ -11,6 +11,7 @@ use crate::pages::dashboard::shared::{
     form_choices,
     member_visit::Visit,
     menu_items::MenuItem,
+    page_links::link_to,
     shown_members::{MemberFiles, ShownMember},
     translated_texts::{day, text, text_with},
 };
@@ -24,6 +25,10 @@ const ERASED_SOON: chrono::Duration = chrono::Duration::days(7);
 #[derive(Serialize)]
 pub struct CaseFile {
     id: String,
+    /// Where what is written about it goes.
+    here: String,
+    /// The timezone of the server, for the dates of the printed copy.
+    zone: &'static str,
     title: String,
     status: Pill,
     severity: Pill,
@@ -164,6 +169,8 @@ impl CaseFile {
         };
         let category = labels::category(custom, &case.category);
         let created = day(&case.created_at, zone);
+        let here = link_to(visit.guild_id(), "/wellbeing");
+        let here = format!("{here}/cases/{}", urlencoding::encode(&case.id));
         Self {
             id: case.id.clone(),
             title: case.title.clone(),
@@ -191,7 +198,7 @@ impl CaseFile {
             may_write,
             sends_resources: may_write && *has_resources && case.subject_user_id.is_some(),
             menu: if may_write {
-                menu(case.subject_user_id.as_deref(), files)
+                menu(case.subject_user_id.as_deref(), files, &here)
             } else {
                 Vec::new()
             },
@@ -238,13 +245,15 @@ impl CaseFile {
             }),
             summary: opened.item.summary.clone(),
             content: Content::of(&opened.item, &held),
+            zone: zone.name(),
+            here,
         }
     }
 }
 
 /// The file of the member the case is about, for who may open it, a copy to
 /// print, and the bin.
-fn menu(subject: Option<&str>, files: &MemberFiles<'_>) -> Vec<MenuItem> {
+fn menu(subject: Option<&str>, files: &MemberFiles<'_>, here: &str) -> Vec<MenuItem> {
     let member = subject
         .and_then(|id| files.show(id, None, None).file)
         .map(|href| MenuItem {
@@ -265,7 +274,14 @@ fn menu(subject: Option<&str>, files: &MemberFiles<'_>) -> Vec<MenuItem> {
         label: text("wb_delete_case"),
         description: text("wb_delete_case_warn"),
         icon: "trash",
-        step: "delete",
+        sends: format!("{here}/delete"),
+        form: "wb-case-deeds",
+        confirms: format!(
+            "{}\n{}",
+            text("wb_delete_case_q"),
+            text("wb_delete_case_warn")
+        ),
+        tone: "danger",
         ..MenuItem::default()
     };
     member.into_iter().chain([print, delete]).collect()

@@ -1,12 +1,10 @@
-// The planning: it is drawn again in place when its period or its view changes,
-// after a write and when something changes on the server. The page is loaded
-// whole only for its dialogs.
+// The planning: it is drawn again in place when its period or its view changes and
+// when something changes on the server; htmx draws it after a write. The page is
+// loaded whole only for its dialogs.
 import { followChanges } from 'kotbo/live';
-import { notices } from 'kotbo/notices';
 import { isDragging, drawGhost, followPointer, slotAt, writtenAt } from 'kotbo/planning-drag';
-import { askRemoval, closeBubble, openBubble } from 'kotbo/planning-bubble';
-import { draftOf, fillDraft, prepareForms, saveDraft, takeDraft, withDates } from 'kotbo/planning-forms';
-import { send } from 'kotbo/send';
+import { askRemoval, closeWritten, keepWaiting, openBubble } from 'kotbo/planning-bubble';
+import { draftOf, fillDraft, prepareForms, saveDraft, sendForm, takeDraft, withDates } from 'kotbo/planning-forms';
 import { applyComputedStyles } from 'kotbo/styles';
 import { isWaiting, runLater } from 'kotbo/undo';
 
@@ -29,7 +27,7 @@ const LATER_KEY = 'kotbo.planning.snoozed';
 const SCROLL_KEY = 'kotbo.planning.scroll';
 
 let page = document.querySelector('.plan');
-const { zone, api } = page.dataset;
+const { zone } = page.dataset;
 const texts = JSON.parse(page.dataset.texts);
 document.body.dataset.undoLabel = texts.cancel;
 
@@ -117,7 +115,8 @@ function showInvite() {
 setInterval(showInvite, MINUTE / 2);
 
 function putOff(later) {
-  const { planInvite: id, starts, reminders, reminder, laterText } = inviteOf().dataset;
+  const { planInvite: id, starts, laterText } = inviteOf().dataset;
+  const reminders = document.getElementById('plan-reminds').getAttribute('hx-post');
   const startsAt = Date.parse(starts);
   const now = Date.now();
   const wanted = later === 'before' ? startsAt - 15 * MINUTE : now + Number(later) * MINUTE;
@@ -132,12 +131,7 @@ function putOff(later) {
     text: laterText.replace('{time}', new Intl.DateTimeFormat(lang, { hour: '2-digit', minute: '2-digit', timeZone: zone }).format(at)),
     apply: () => keep([[id, at]]),
     async commit() {
-      try {
-        await send('POST', reminders, { ...JSON.parse(reminder), targetTime: new Date(at).toISOString() });
-      } catch (error) {
-        notices.error(error.reason || document.body.dataset.saveFailed);
-        throw error;
-      }
+      if (!await sendForm('plan-reminds', reminders, { targetTime: new Date(at).toISOString() })) throw new Error(reminders);
     },
     revert: () => keep([]),
   });
@@ -163,6 +157,11 @@ function prepare() {
   if (phone.matches) sideOf().popover = 'auto';
   else sideOf().removeAttribute('popover');
   scrollBack();
+}
+
+function dress() {
+  applyComputedStyles(page);
+  prepare();
 }
 
 const isBusy = () => Boolean(isDragging() || isWaiting() || document.querySelector('dialog[open], :popover-open:not(.undo)') || document.activeElement?.closest('.plan :is(input, textarea, select)'));
@@ -191,10 +190,11 @@ async function draw(address, { isAsked = false } = {}) {
   const focused = page.contains(document.activeElement) ? document.activeElement : undefined;
   const hadSide = sideOf().matches(':popover-open');
   keepScroll();
+  keepWaiting(page);
   page.replaceWith(next);
   page = next;
-  applyComputedStyles(page);
-  prepare();
+  page.dispatchEvent(new Event('kotbo:added', { bubbles: true }));
+  dress();
   const poster = document.querySelector('[data-poster]');
   if (poster) poster.dataset.month = whole.querySelector('[data-poster]')?.dataset.month ?? poster.dataset.month;
   if (hadSide && phone.matches) sideOf().showPopover();
@@ -230,7 +230,6 @@ const pointer = followPointer({
   texts,
   adds,
   asks: askRemoval,
-  written: () => draw(location.href, { isAsked: true }),
 });
 
 /** The hours from `from` to `until` of `track` are for something new. */
@@ -262,7 +261,7 @@ document.addEventListener('click', (event) => {
   const arms = target.closest('[data-arms]');
   if (arms) {
     const todo = arms.closest('li').querySelector('[data-todo]');
-    arm({ writes: todo.dataset.todo, title: todo.querySelector('b').textContent });
+    arm({ address: todo.dataset.todo, title: todo.querySelector('b').textContent });
     if (sideOf().matches(':popover-open')) sideOf().hidePopover();
     // The day has the hours to tap.
     if (!page.querySelector('.plan-week')) [...page.querySelectorAll('.plan-bar__views--phone a')][0].click();
@@ -279,9 +278,9 @@ document.addEventListener('click', (event) => {
   if (!track || closes) return;
   const at = slotAt(track, event);
   if (!armed) return adds(track, at, at + SLOT);
-  const { writes } = armed;
+  const { address } = armed;
   arm();
-  pointer.placeTodo(writes, track, at);
+  pointer.placeTodo(address, track, at);
 });
 
 /* The search, the day to go to and what is shown are forms. */
@@ -296,22 +295,32 @@ document.addEventListener('submit', (event) => {
 });
 addEventListener('popstate', () => draw(location.href, { isAsked: true }));
 
-/* A write shows at once, without the page being loaded again. */
-document.addEventListener('kotbo:written', (event) => {
-  const dialog = event.target.closest?.('dialog');
-  const { goesTo } = event.detail;
-  // The dialog itself has to show it.
-  if (dialog?.open && !goesTo) return;
-  event.preventDefault();
-  dialog?.close();
-  closeBubble();
-  if (goesTo) history.replaceState(null, '', goesTo);
-  draw(location.href, { isAsked: true });
+/* A write draws the planning again, and what is open over it. */
+let hadSide = false;
+document.addEventListener('htmx:beforeSwap', ({ detail }) => {
+  if (detail.target !== page || !detail.shouldSwap) return;
+  // What was being drawn is out of date.
+  drawn += 1;
+  hadSide = sideOf().matches(':popover-open');
+  keepScroll();
+  keepWaiting(page);
 });
-for (const dialog of document.querySelectorAll('dialog[data-closes-to]')) {
+document.addEventListener('htmx:afterSwap', ({ target }) => {
+  if (target.id !== 'plan') return;
+  page = target;
+  dress();
+  if (hadSide && phone.matches) sideOf().showPopover();
+});
+document.addEventListener('htmx:afterRequest', ({ target, detail }) => {
+  if (!detail.successful || !target.closest?.('#planning')) return;
+  closeWritten();
+  // The buttons that waited are sent.
+  if (target.id === 'plan-deeds') for (const button of target.querySelectorAll('button:not([aria-busy])')) button.remove();
+});
+document.addEventListener('close', ({ target }) => {
   // Its fields have the names of those of the bubble.
-  dialog.addEventListener('close', () => dialog.remove());
-}
+  if (target.matches('dialog[data-closes-to]')) target.remove();
+}, { capture: true });
 
 /* ← → and N. */
 document.addEventListener('keydown', (event) => {
@@ -335,15 +344,6 @@ document.addEventListener('touchend', ({ changedTouches: [end] }) => {
   touched = undefined;
   if (isSwipe) page.querySelector(`[data-key="${across < 0 ? 'ArrowRight' : 'ArrowLeft'}"]`).click();
 }, { passive: true });
-
-/* What goes with a meeting that is deleted. */
-document.addEventListener('change', ({ target }) => {
-  const dialog = target.closest('#plan-delete');
-  if (!dialog) return;
-  const button = dialog.querySelector('[data-plan-deletes]');
-  const boxes = [...dialog.querySelectorAll('[data-with]')];
-  button.dataset.writes = `${button.dataset.planDeletes}?${new URLSearchParams(boxes.map(({ dataset, checked }) => [dataset.with, checked]))}`;
-});
 
 /* The form the page opened with. */
 const whole = document.getElementById('plan-new');

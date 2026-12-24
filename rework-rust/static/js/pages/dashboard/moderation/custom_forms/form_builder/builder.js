@@ -1,7 +1,6 @@
 // The form under edit. What it holds is kept here, saved two seconds after each
 // change; `questions.js` draws a question, `preview.js` the form as it is answered.
 import { notices } from 'kotbo/notices';
-import { send } from 'kotbo/send';
 import { changeIn, drawParts, drawQuestion, writeIn } from 'kotbo/form-questions';
 import { hidePreview, numbered, showPreview } from 'kotbo/form-preview';
 
@@ -32,19 +31,22 @@ const questionOf = (id) => form.fields.find((question) => question.id === id);
 
 let timer = 0;
 let isFailed = false;
-let writing = Promise.resolve();
+/** Asked with the button: what fails is then said over the page too. */
+let isSaid = false;
 const state = part('.form-builder__state');
 const button = part('[data-does="save"]');
+const sent = document.getElementById('form-content');
 
-function contentOf() {
+function fillSent() {
   const { name, description, headerColor, sections, fields, theme, customCss } = form;
-  return {
+  const content = {
     name,
     description,
-    structure: { ...structure, title: name, description, headerColor, sections, fields },
-    theme: Object.keys(theme).length ? theme : null,
-    customCss: customCss.trim() || null,
+    structure: JSON.stringify({ ...structure, title: name, description, headerColor, sections, fields }),
+    theme: Object.keys(theme).length ? JSON.stringify(theme) : '',
+    custom_css: customCss,
   };
+  for (const [key, value] of Object.entries(content)) sent.elements[key].value = value;
 }
 
 function setSaving(isOn) {
@@ -52,24 +54,41 @@ function setSaving(isOn) {
   button.querySelector('span').textContent = isOn ? words.fb_saving : words.fb_save;
 }
 
+// htmx sends one after the other, the last one winning (`hx-sync`).
 function save(isAsked) {
   clearTimeout(timer);
   timer = 0;
-  const content = contentOf();
+  isSaid = isAsked;
   setSaving(true);
-  // One after the other: the bot keeps the last.
-  writing = writing.then(() => send('PATCH', root.dataset.address, content)).then(() => {
-    isFailed = false;
-    state.textContent = words.fb_saved_toast;
-  }).catch(({ reason }) => {
-    isFailed = true;
-    const why = (typeof reason === 'string' && reason) || document.body.dataset.saveFailed;
-    state.textContent = why;
-    if (isAsked) notices.error(why);
-  }).finally(() => {
-    state.classList.toggle('is-failed', isFailed);
-    setSaving(false);
-  });
+  fillSent();
+  sent.requestSubmit();
+}
+
+function whyOf({ responseText }) {
+  try {
+    return JSON.parse(responseText).error;
+  } catch {
+    return '';
+  }
+}
+
+sent?.addEventListener('htmx:afterRequest', ({ detail: { successful, xhr } }) => {
+  isFailed = !successful;
+  state.textContent = isFailed ? whyOf(xhr) || document.body.dataset.saveFailed : words.fb_saved_toast;
+  if (isFailed && isSaid) notices.error(state.textContent);
+  state.classList.toggle('is-failed', isFailed);
+  setSaving(false);
+});
+// Said above: not by `swapped_forms.js`, for what is saved by itself.
+for (const type of ['htmx:responseError', 'htmx:sendError']) sent?.addEventListener(type, (event) => event.stopPropagation());
+
+/** The page being left: only a request of this kind outlives it. */
+function saveLeaving() {
+  clearTimeout(timer);
+  timer = 0;
+  const body = new FormData(sent);
+  const headers = { 'X-CSRF-Token': sent.elements.csrf_token.value, 'HX-Request': 'true' };
+  fetch(sent.action, { method: 'POST', body, headers, keepalive: true }).catch(() => {});
 }
 
 function changed() {
@@ -79,8 +98,12 @@ function changed() {
 }
 
 addEventListener('beforeunload', (event) => {
-  const isLarge = timer && JSON.stringify(contentOf()).length > LARGEST_LEFT;
-  if (timer) save(false);
+  let isLarge = false;
+  if (timer) {
+    fillSent();
+    isLarge = [...new FormData(sent).values()].join('').length > LARGEST_LEFT;
+    saveLeaving();
+  }
   if (isFailed || isLarge) event.preventDefault();
 });
 

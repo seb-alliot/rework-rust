@@ -2,10 +2,10 @@
    `pages/dashboard/staff/staff_management/roles_forms.rs`. `roles_tab.js`
 names a grade after its Discord role and keeps the pole's preview. #}
 {# `dialogs`: a `RoleDialogs`. #}
-{% component staff_role_dialogs(dialogs, server: string, lang: string, text) %}
+{% component staff_role_dialogs(dialogs, text, @csrf_token: string) %}
 {% if dialogs.grade %}{{ <staff_grade_form form={dialogs.grade} roles={dialogs.roles} text={text} /> }}{% endif %}
 {% if dialogs.pole %}
-    {{ <staff_pole_form form={dialogs.pole} roles={dialogs.roles} lang={lang} text={text} /> }}
+    {{ <staff_pole_form form={dialogs.pole} roles={dialogs.roles} text={text} /> }}
 {% endif %}
 {% if dialogs.import %}{{ <staff_import_form form={dialogs.import} roles={dialogs.roles} text={text} /> }}{% endif %}
 {% if dialogs.levels %}{{ <staff_levels_form form={dialogs.levels} text={text} /> }}{% endif %}
@@ -13,17 +13,19 @@ names a grade after its Discord role and keeps the pole's preview. #}
     {{ <staff_panel_form form={dialogs.panel} channels={dialogs.channels} text={text} /> }}
 {% endif %}
 {% endcomponent staff_role_dialogs %}
-{% component staff_grade_form(form, roles, text) %}
+{% component staff_grade_form(form, roles, text, @csrf_token: string) %}
 {% <modal id="grade-form" title={form.title} description={text.sx_role_modal_sub} close_label={text.common_close} closes_to={form.closes_to}> %}
 <form class="stack"
-      data-writes="{{ form.writes }}"
-      data-numbers="level"
-      {% if form.is_new %} data-omits="discordRoleId hierarchyId clearanceLevelId"{% else %} data-nulls="discordRoleId hierarchyId clearanceLevelId color"{% endif %}
-      data-tells-why
+      method="post"
+      action="{{ form.address }}"
+      hx-post="{{ form.address }}"
+      hx-disabled-elt="find button[type=submit]"
       data-grade-form
       data-taken="{{ form.taken | json_encode }}"
       data-is-new="{{ form.is_new }}"
       data-exists-text="{{ text.sx_toast_role_exists }}">
+    <input type="hidden" name="runique_form" value="staff_grade">
+    {% csrf %}
     {% <field
         id="grade-role"
         label={text.sm_field_linked_discord_role}
@@ -100,18 +102,22 @@ names a grade after its Discord role and keeps the pole's preview. #}
 </form>
 {% </modal> %}
 {% endcomponent staff_grade_form %}
-{% component staff_pole_form(form, roles, lang: string, text) %}
+{% component staff_pole_form(form, roles, text, @csrf_token: string) %}
 {% <modal id="pole-form" title={form.title} description={text.sx_hierarchy_modal_sub} close_label={text.common_close} closes_to={form.closes_to}> %}
 <form class="stack"
-      data-writes="{{ form.writes }}"
-      data-nulls="description icon discordRoleId poleRoleId responsableUserId parentHierarchyId"
-      data-tells-why
+      method="post"
+      action="{{ form.address }}"
+      hx-post="{{ form.address }}"
+      data-asks-bot
+      hx-disabled-elt="find button[type=submit]"
       data-pole-form
-      data-made-separator="{{ form.made_separator }}"
       data-suggest-text="{{ text.sx_sep_suggest }}"
       data-creates-text="{{ text.sx_pole_role_create }}"
       data-empty-name="{{ text.sm_placeholder_hierarchy_name }}"
       data-empty-description="{{ text.sx_preview }}">
+    <input type="hidden" name="runique_form" value="staff_pole">
+    {% csrf %}
+    <input type="hidden" name="madeSeparatorId" value="{{ form.made_separator }}">
     <div class="staff-pole-preview" data-preview>
         <span data-preview-icon>{{ <hierarchy_icon
             icon={form.shown_icon}
@@ -198,8 +204,7 @@ names a grade after its Discord role and keeps the pole's preview. #}
 <select class="input"
         id="pole-separator"
         name="separatorStyle"
-        aria-describedby="pole-separator-help"
-        data-unsent>
+        aria-describedby="pole-separator-help">
     <option value="">{{ text.sx_sep_none }}</option>
     <option value="role"{% if form.separator == "role" %} selected{% endif %}>{{ text.sx_sep_existing }}</option>
     {% for separator in form.separators %}
@@ -216,7 +221,7 @@ names a grade after its Discord role and keeps the pole's preview. #}
 <div data-separator-role
      {% if form.separator != "role" %}hidden{% endif %}>
     {% <field id="pole-separator-role" label={text.sx_sep_role}> %}
-    <select class="input" id="pole-separator-role" data-unsent>
+    <select class="input" id="pole-separator-role" name="separatorRoleId">
         <option value="">{{ text.sm_none_option }}</option>
         {% for role in roles %}
             <option value="{{ role.id }}"
@@ -251,26 +256,36 @@ names a grade after its Discord role and keeps the pole's preview. #}
 </div>
 </form>
 {% </modal> %}
-{{ <emojis emojis={form.emojis} lang={lang} /> }}
 {% endcomponent staff_pole_form %}
-{% component staff_import_form(form, roles, text) %}
+{% component staff_import_form(form, roles, text, @csrf_token: string) %}
 {% <modal id="import-form" title={form.title} description={text.sx_import_desc} close_label={text.common_close} closes_to={form.closes_to}> %}
-<form class="stack"
-      data-writes="{{ form.writes }}"
-      data-tells-why
-      data-import-form>
-    <div class="staff-import-result" data-result hidden>
-        <div class="is-success">
-            <b data-count="imported">0</b><small>{{ text.sx_import_added }}</small>
+{% if form.imported %}
+    <div class="stack">
+        <div class="staff-import-result">
+            <div class="is-success">
+                <b>{{ form.imported.imported }}</b><small>{{ text.sx_import_added }}</small>
+            </div>
+            <div>
+                <b>{{ form.imported.skipped }}</b><small>{{ text.sx_import_skipped }}</small>
+            </div>
+            <div>
+                <b>{{ form.imported.total }}</b><small>{{ text.sx_import_total }}</small>
+            </div>
         </div>
-        <div>
-            <b data-count="skipped">0</b><small>{{ text.sx_import_skipped }}</small>
-        </div>
-        <div>
-            <b data-count="total">0</b><small>{{ text.sx_import_total }}</small>
+        <div class="form-buttons">
+            <a class="btn btn-secondary" href="{{ form.closes_to }}" data-closes>{{ text.common_close }}</a>
         </div>
     </div>
-    <div class="stack" data-asks>
+{% else %}
+<form class="stack"
+      method="post"
+      action="{{ form.address }}"
+      hx-post="{{ form.address }}"
+      data-asks-bot
+      hx-disabled-elt="find button[type=submit]">
+    <input type="hidden" name="runique_form" value="staff_import">
+    {% csrf %}
+    <div class="stack">
         {% <field id="import-role" label={text.sm_field_import_role}> %}
         <select class="input" id="import-role" name="discordRoleId" required>
             <option value="">{{ text.sm_option_choose_role }}</option>
@@ -290,19 +305,18 @@ names a grade after its Discord role and keeps the pole's preview. #}
         {% </field> %}
     </div>
     <div class="form-buttons">
-        <a class="btn btn-ghost"
-           href="{{ form.closes_to }}"
-           data-done-label="{{ text.common_close }}">{{ text.common_cancel }}</a>
+        <a class="btn btn-ghost" href="{{ form.closes_to }}" data-closes>{{ text.common_cancel }}</a>
         <button class="btn btn-primary" type="submit">
             {{ <icon name="download" size={15} /> }}{{ text.sm_btn_launch_import }}
         </button>
     </div>
 </form>
+{% endif %}
 {% </modal> %}
 {% endcomponent staff_import_form %}
-{% component staff_levels_form(form, text) %}
+{% component staff_levels_form(form, text, @csrf_token: string) %}
 {% <modal id="levels-form" title={text.sx_clr_title} description={text.sx_clr_subtitle} close_label={text.common_close} closes_to={form.closes_to}> %}
-<div class="stack">
+<div class="stack" hx-boost="true">
     {% if form.levels %}
         <ul class="staff-levels">
             {% for level in form.levels %}
@@ -314,10 +328,11 @@ names a grade after its Discord role and keeps the pole's preview. #}
    aria-label="{{ level.edit_label }}"
    title="{{ level.edit_label }}">{{ <icon name="pencil" size={15} /> }}</a>
                     <button class="btn btn-danger btn-sm btn-icon"
-                            type="button"
-                            data-writes="{{ level.delete }}"
+                            type="submit"
+                            form="staff-deeds"
+                            formaction="{{ level.delete }}"
+                            data-confirms-tone="danger"
                             data-confirms="{{ level.confirms }}"
-                            data-tells-why
                             aria-label="{{ level.delete_label }}"
                             title="{{ level.delete_label }}">
                         {{ <icon name="trash" size={15} /> }}
@@ -329,10 +344,12 @@ names a grade after its Discord role and keeps the pole's preview. #}
         <p class="staff-levels__empty">{{ text.sx_clr_empty }}</p>
     {% endif %}
     <form class="stack staff-levels__form"
-          data-writes="{{ form.writes }}"
-          data-nulls="color"
-          data-tells-why
-          data-level-form>
+          method="post"
+          action="{{ form.address }}"
+          hx-post="{{ form.address }}"
+          hx-disabled-elt="find button[type=submit]">
+        <input type="hidden" name="runique_form" value="staff_level">
+        {% csrf %}
         <p class="field__label">{{ form.form_title }}</p>
         {% <field id="level-name" label={text.sx_clr_name} required={true}> %}
         <input class="input"
@@ -355,8 +372,7 @@ names a grade after its Discord role and keeps the pole's preview. #}
                    min="0"
                    max="1000"
                    value="{{ form.rank }}"
-                   aria-describedby="level-rank-help"
-                   data-number>
+                   aria-describedby="level-rank-help">
             {% </field> %}
         </div>
         <div class="form-buttons">
@@ -367,12 +383,16 @@ names a grade after its Discord role and keeps the pole's preview. #}
 </div>
 {% </modal> %}
 {% endcomponent staff_levels_form %}
-{% component staff_panel_form(form, channels, text) %}
+{% component staff_panel_form(form, channels, text, @csrf_token: string) %}
 {% <modal id="panel-form" title={form.title} close_label={text.common_close} closes_to={form.closes_to}> %}
 <form class="stack"
-      data-writes="{{ form.writes }}"
-      data-nulls="hierarchyId"
-      data-tells-why>
+      method="post"
+      action="{{ form.address }}"
+      hx-post="{{ form.address }}"
+      data-asks-bot
+      hx-disabled-elt="find button[type=submit]">
+    <input type="hidden" name="runique_form" value="staff_panel">
+    {% csrf %}
     {% <field id="panel-title" label={text.rpan_field_title}> %}
     <input class="input"
            id="panel-title"

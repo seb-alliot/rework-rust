@@ -1,0 +1,81 @@
+{# How much happened, by day, by week or by month: a part picked narrows the list.
+   `activity`: `label`, `lgj_activity_label` filled; `total`, `unit`, `people`
+   (`lgj_n_people` filled), `comparison`, "+12 % vs …" or `lgj_no_comparison`, `peak`,
+   `lgj_peak_at` or `lgj_peak` filled, or none; `period`, that of `logs_period`; `parts`, a
+   list of `{label, short, tip, count, bar, address, is_on}`: `short` for a phone, `bar` on
+   100, `address` picking it, or letting it go. #}
+{% component logs_activity(activity, text) %}
+<section class="logs-activity logs-feed__line" aria-label="{{ activity.label }}">
+    <div class="logs-activity__total" role="status" aria-live="polite">
+        <p><b>{{ activity.total }}</b><span>{{ activity.unit }}<span class="logs-wide"> · {{ activity.people }}</span></span></p>
+        <p>{{ activity.comparison }}{% if activity.peak %}<span class="logs-wide"> · {{ activity.peak }}</span>{% endif %}</p>
+    </div>
+    {{ <logs_period period={activity.period} total={activity.total} text={text} /> }}
+    <div class="logs-activity__scroll" role="group" aria-label="{{ text.lgj_filter_by_bucket }}" data-logs-strip>
+        {% set picked = -1 %}
+        {% for part in activity.parts %}{% if part.is_on %}{% set_global picked = loop.index0 %}{% endif %}{% endfor %}
+        {# Its `id` lets the mark slide as htmx draws it again. #}
+        <div class="logs-activity__parts{% if activity.parts | length > 8 %} logs-activity__parts--many{% endif %}{% if picked == -1 %} logs-activity__parts--whole{% endif %}"
+             id="logs-activity-parts"
+             data-style="--parts: {{ activity.parts | length }}; --n: {{ activity.parts | length }}; --i: {% if picked == -1 %}0{% else %}{{ picked }}{% endif %};">
+            <span class="segmented__thumb" aria-hidden="true"></span>
+            {% for part in activity.parts %}
+                <a href="{{ part.address }}"
+                   hx-get="{{ part.address }}"
+                   aria-label="{{ part.tip }}"
+                   data-tip="{{ part.tip }}"
+                   data-tip-pos="{% if loop.first %}start{% elif loop.last %}end{% endif %}"
+                   {% if part.is_on %}aria-current="true"{% endif %}>
+                    <span class="logs-activity__name"><span class="logs-wide">{{ part.label }}</span><span class="logs-narrow">{{ part.short }}</span></span>
+                    <b>{{ part.count }}</b>
+                    <span class="logs-activity__bar"><i data-style="width: {{ part.bar }}%;"></i></span>
+                </a>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+{% endcomponent logs_activity %}
+{# `period`: `label`; `is_whole`, no part of it being picked; `whole_address`, letting the
+   part go; `choices`, a list of `{label, hint, address, is_on}`; `is_custom`; `address`,
+   the page, with `state`, `{name, value}`, the rest of what it takes; `from` and `to`, days
+   (`2026-12-24`) or none; `oldest` and `today`, the days it stays within. #}
+{% component logs_period(period, total, text) %}
+<span class="logs-period{% if period.is_whole %} logs-period--whole{% endif %}">
+    <a href="{{ period.whole_address }}"
+       hx-get="{{ period.whole_address }}"
+       data-tip="{{ text.lgj_all_period_tip }}"
+       data-tip-pos="start"
+       {% if period.is_whole %}aria-current="true"{% endif %}><span>{{ period.label }}</span><b>{{ total }}</b></a>
+    <i aria-hidden="true"></i>
+    <button type="button"
+            popovertarget="logs-period-menu"
+            aria-haspopup="menu"
+            aria-label="{{ text.lgj_period_change }}"
+            data-tip="{{ text.lgj_period_change }}"
+            data-tip-pos="b"><span class="logs-narrow">{{ period.label }}</span>{{ <icon name="chevron-down" size={16} /> }}</button>
+</span>
+<div class="menu logs-menu bottom-sheet" id="logs-period-menu" popover aria-label="{{ text.lgj_period_menu }}" data-bottom-sheet="half">
+    {{ <bottom_sheet_head sheet="logs-period-menu" title={text.lgj_period_menu} text={text} /> }}
+    <div class="bottom-sheet__body">
+        <div data-period-choices>
+            {% for choice in period.choices %}
+                <a class="menu__item" href="{{ choice.address }}" hx-get="{{ choice.address }}" {% if choice.is_on %}aria-current="true"{% endif %}>
+                    <i class="logs-views__mark" aria-hidden="true">{% if choice.is_on %}✓{% endif %}</i>
+                    <span>{{ choice.label }}</span>
+                    <small>{{ choice.hint }}</small>
+                </a>
+            {% endfor %}
+            <button class="menu__item" type="button" {% if period.is_custom %}aria-current="true"{% endif %} data-picks-range>
+                <i class="logs-views__mark" aria-hidden="true">{% if period.is_custom %}✓{% endif %}</i>
+                <span>{{ text.lgj_period_custom }}</span>
+                <small>{% if period.is_custom %}{{ period.label }}{% else %}{{ text.lgj_dates }}{% endif %}</small>
+            </button>
+        </div>
+        <form method="get" action="{{ period.address }}" hx-get="{{ period.address }}" data-logs-range hidden>
+            {% for field in period.state %}<input type="hidden" name="{{ field.name }}" value="{{ field.value }}">{% endfor %}
+            <input type="hidden" name="p" value="custom">
+            {{ <date_range oldest={period.oldest} today={period.today} from={period.from or ""} to={period.to or ""} text={text} /> }}
+        </form>
+    </div>
+</div>
+{% endcomponent logs_period %}

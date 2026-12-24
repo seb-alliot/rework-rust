@@ -24,10 +24,28 @@ model! {
         start_time: timestamp [nullable],
         end_time: timestamp [nullable],
         created_at: timestamp [auto_now],
+
+        // messages | ticket | logs. Originals never change: copies are edited.
+        kind: text [default: "messages"],
+        // Original this one is a copy of, always the root of the chain.
+        source_id: text [nullable],
+        title: text [nullable],
+        // `TranscriptNotes` (@kotbo/shared)
+        notes: json_binary [nullable],
+        created_by_id: text [nullable],
+        updated_at: timestamp [auto_now_update],
+        // Raised by each change, for the ETag served.
+        revision: int [default: 1],
+        // Secret token of the public link /t/<token> (null = no link).
+        share_token: text [nullable, unique],
+        share_expires_at: timestamp [nullable],
+        share_require_login: bool [default: false],
     },
     meta: {
         indexes: [
             (guild_id, created_at) as "transcripts_guildId_createdAt_idx",
+            (guild_id, kind, created_at) as "transcripts_guildId_kind_createdAt_idx",
+            (source_id) as "transcripts_sourceId_idx",
         ],
     },
 }

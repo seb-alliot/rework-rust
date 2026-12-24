@@ -1,13 +1,52 @@
 /* The game channels: `pages/dashboard/community/game_channels.html`. */
 .fun-figures { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); gap: 1rem; }
-.fun-games, .fun-confessions, .fun-riddles, .fun-given ul { margin: 0; padding: 0; list-style: none; }
-.fun-games li { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; padding: 0.875rem 1.25rem; font-size: 0.875rem; }
-.fun-games li + li, .fun-riddles li + li { border-top: 1px solid var(--outline-variant); }
-.fun-games li > .icon { flex: none; color: var(--primary-color); }
+.fun-games, .fun-cards, .fun-confessions, .fun-riddles, .fun-given ul { margin: 0; padding: 0; list-style: none; }
+.fun-games { display: grid; gap: 0.75rem; }
+.fun-games li { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; padding: 1rem; border: 1px solid var(--outline-variant); border-radius: 0.75rem; font-size: 0.875rem; }
 .fun-games li > div { flex: 1 1 14rem; min-width: 0; }
-.fun-games b { font-weight: 600; }
-.fun-games__facts { display: flex; flex-wrap: wrap; gap: 0.25rem 0.75rem; color: var(--on-surface-variant); font-size: 0.75rem; }
-.fun-games summary, .fun-given summary { cursor: pointer; }
+.fun-games p > span { color: var(--on-surface-variant); }
+.fun-games b { color: var(--on-surface); font-weight: 600; }
+.fun-games__facts { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.375rem; color: var(--on-surface-variant); font-size: 0.75rem; }
+.fun-games__clue { color: var(--on-surface); font-size: 1.125rem; line-height: 1; }
+.fun-games__facts:has([data-reveals][aria-pressed="false"]) .fun-secret__shown,
+.fun-games__facts:has([data-reveals][aria-pressed="true"]) .fun-secret__hidden,
+[data-reveals][aria-pressed="false"] .icon:last-child, [data-reveals][aria-pressed="true"] .icon:first-child { display: none; }
+
+/* What tells a game from another, in the same colour everywhere. */
+.fun-icon { --tone: var(--primary-color); display: flex; flex: none; align-items: center; justify-content: center; width: 2.25rem; height: 2.25rem; border-radius: 0.5rem; background: color-mix(in srgb, var(--tone) 10%, transparent); color: var(--tone); }
+.fun-icon--counting { --tone: var(--warning-color); }
+.fun-icon--guess { --tone: var(--success-color); }
+.fun-icon--wordchain { --tone: #0ea5e9; }
+.fun-icon--emojiriddle { --tone: var(--error-color); }
+.fun-icon--oneword { --tone: #a855f7; }
+.fun-icon--neversay { --tone: #f97316; }
+.fun-icon--emojionly { --tone: #14b8a6; }
+.fun-icon--imageofday { --tone: #ec4899; }
+
+.fun-cards { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.75rem; }
+@media (min-width: 640px) { .fun-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.fun-card { display: flex; align-items: center; gap: 0.75rem; padding: 1rem; border: 1px solid var(--outline-variant); border-radius: 0.75rem; }
+.fun-card > div { flex: 1; min-width: 0; font-size: 0.875rem; font-weight: 600; }
+.fun-card__channel { overflow: hidden; color: var(--on-surface-variant); font-size: 0.75rem; font-weight: 400; text-overflow: ellipsis; white-space: nowrap; }
+.fun-card--on { border-color: color-mix(in srgb, var(--success-color) 30%, transparent); background: color-mix(in srgb, var(--success-color) 5%, transparent); }
+.fun-card--on .fun-card__channel { color: var(--success-color); }
+.fun-game__rule { color: var(--on-surface-variant); font-size: 0.875rem; }
+/* The list of the channels goes over the edges of its window. */
+#fun-settings .modal:has(.search-select__list:not([hidden])) { overflow: visible; }
+
+/* What runs: beside the tabs on a large screen, in a window otherwise. */
+.fun-status { display: none; }
+@media (min-width: 1024px) {
+  .fun-status { display: block; }
+  .fun-status-opener { display: none; }
+}
+.fun-status__list { display: grid; gap: 0.5rem; margin: 0; font-size: 0.875rem; }
+.fun-status__list > div { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; }
+.fun-status__list dt { overflow: hidden; color: var(--on-surface-variant); text-overflow: ellipsis; white-space: nowrap; }
+.fun-status__list dd { margin: 0; overflow: hidden; font-weight: 600; text-align: right; text-overflow: ellipsis; white-space: nowrap; }
+.fun-status__list .fun-status__off { color: var(--on-surface-variant); }
+.fun-status__list .fun-status__rules { padding-top: 0.5rem; border-top: 1px solid var(--outline-variant); }
+
 .fun-confessions { display: grid; gap: 0.75rem; }
 .fun-confessions li { padding: 0.875rem 1rem; border: 1px solid var(--outline-variant); border-radius: 0.75rem; }
 .fun-confessions p { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; color: var(--on-surface-variant); font-size: 0.75rem; }
@@ -15,6 +54,7 @@
 .fun-confessions blockquote { margin: 0.5rem 0 0; font-size: 0.875rem; overflow-wrap: anywhere; white-space: pre-wrap; }
 .fun-confessions__deleted { opacity: 0.6; }
 .fun-confessions__deleted blockquote { text-decoration: line-through; }
+.fun-riddles li + li { border-top: 1px solid var(--outline-variant); }
 .fun-riddles li { display: flex; align-items: center; gap: 0.75rem; padding: 0.625rem 0; }
 .fun-riddles__clue { flex: none; font-size: 1.375rem; line-height: 1; }
 .fun-riddles__answers { display: flex; flex: 1; flex-wrap: wrap; gap: 0.375rem; min-width: 0; font-size: 0.75rem; }
@@ -22,3 +62,16 @@
 .fun-given { font-size: 0.8125rem; }
 .fun-given ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr)); gap: 0.5rem; margin-top: 0.75rem; }
 .fun-given li { display: flex; align-items: center; gap: 0.75rem; min-width: 0; color: var(--on-surface-variant); }
+.fun-given li { padding: 0.5rem 0.75rem; border-radius: 0.5rem; background: color-mix(in srgb, var(--surface-container-high) 20%, transparent); }
+.fun-riddles__count { color: var(--on-surface-variant); font-size: 0.75rem; font-weight: 500; }
+.fun-riddles__remove { color: var(--error-color); }
+/* Removed, unless it is cancelled in time. */
+.fun-riddles li:has([data-undo][aria-busy="true"]) { display: none; }
+#fun-given-riddles .settings-row { padding: 0; }
+.fun-riddle-form { display: grid; gap: 1rem; padding: 1rem; border: 1px solid var(--outline-variant); border-radius: 0.75rem; background: color-mix(in srgb, var(--surface-container-high) 20%, transparent); }
+.fun-riddle-form .form-buttons { grid-column: 1 / -1; }
+@media (min-width: 768px) { .fun-riddle-form { grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); } }
+/* What the open form replaces, and the row it changes. */
+.fun-riddles-card:has(#fun-riddle) [data-without-riddle-form] { display: none; }
+.fun-riddles-card:has(#fun-riddle) .fun-riddles__edited { opacity: 0.6; }
+.fun-riddles-card:has(#fun-given-riddles .toggle:not(:checked)) .fun-given ul { opacity: 0.5; }

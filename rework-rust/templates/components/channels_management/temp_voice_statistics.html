@@ -1,0 +1,50 @@
+{# How the temporary voice channels are used. `statistics`: `period`
+   (`cm_tv_stats_period` filled), `created`, `creators`, `average` ("-" without one) and
+   `voice` ("1 h 05"), already written; `per_day`: a `Chart` of
+   `pages/dashboard/shared/charts.rs`, with bars; `top`: a list of `{member, value_label,
+   percent}`, `member` being a `ShownMember`; `categories`: the items of a `bar_list`;
+   `is_empty`. Nothing at all when they couldn't be read. #}
+{% component temp_voice_statistics(text, statistics = "") %}
+<section class="temp-voice-statistics">
+    {% if not statistics %}
+        <p role="alert">{{ text.cm_tv_stats_error }}</p>
+    {% else %}
+        <p>{{ statistics.period }}</p>
+        <div class="temp-voice-statistics__figures">
+            {{ <kpi_tile label={text.cm_tv_stats_created} value={statistics.created} /> }}
+            {{ <kpi_tile label={text.cm_tv_stats_creators} value={statistics.creators} /> }}
+            {{ <kpi_tile label={text.cm_tv_stats_avg} value={statistics.average} /> }}
+            {{ <kpi_tile label={text.cm_tv_stats_voice} value={statistics.voice} /> }}
+        </div>
+        {% if statistics.is_empty %}
+            <p>{{ text.cm_tv_stats_empty }}</p>
+        {% else %}
+            <div class="temp-voice-statistics__part">
+                <h3>{{ text.cm_tv_stats_per_day }}</h3>
+                {{ <series_chart chart={statistics.per_day} /> }}
+            </div>
+            <div class="temp-voice-statistics__pair">
+                <div class="temp-voice-statistics__part">
+                    <h3>{{ text.cm_tv_stats_top }}</h3>
+                    <ul class="analytics-bar-list">
+                        {% for creator in statistics.top %}
+                            <li class="analytics-bar-list__item">
+                                <div class="analytics-bar-list__heading">
+                                    {{ <linked_user member={creator.member} /> }}
+                                    <span class="analytics-bar-list__value">{{ creator.value_label }}</span>
+                                </div>
+                                <span class="analytics-bar-list__track"><span class="analytics-bar-list__fill"
+      data-style="width: {{ creator.percent }}%; background: var(--series-1);"></span></span>
+                            </li>
+                        {% endfor %}
+                    </ul>
+                </div>
+                <div class="temp-voice-statistics__part">
+                    <h3>{{ text.cm_tv_stats_categories }}</h3>
+                    {{ <bar_list items={statistics.categories} /> }}
+                </div>
+            </div>
+        {% endif %}
+    {% endif %}
+</section>
+{% endcomponent temp_voice_statistics %}

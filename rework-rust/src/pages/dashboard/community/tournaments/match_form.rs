@@ -4,7 +4,7 @@ use runique::prelude::*;
 
 use super::{
     answer::{Match, MatchKind, MatchStatus},
-    labels::{match_number, text_of},
+    labels::{in_time_field, match_number, text_of},
     phase_board::{Label, Painter},
     results::{DuelSide, duel_sides},
 };
@@ -44,8 +44,8 @@ struct LobbyPlace {
 }
 
 impl MatchForm {
-    /// `api`: that of the tournament; `None` for a match nobody plays.
-    pub fn of(played: &Match, painter: &Painter, api: &str, close: &str) -> Option<Self> {
+    /// `address`: where what changes the tournament is sent; `None` for a match nobody plays.
+    pub fn of(played: &Match, painter: &Painter, address: &str, close: &str) -> Option<Self> {
         if played.status == MatchStatus::Bye {
             return None;
         }
@@ -70,21 +70,21 @@ impl MatchForm {
                 played.forfeit.then(|| text("trn_result_forfeit_hint"))
             },
             duel: if is_known && is_duel {
-                duel_sides(played, painter, Some(api))
+                duel_sides(played, painter, Some(address))
             } else {
                 Vec::new()
             },
-            results: format!("{api}/results/{}", played.path()),
+            results: format!("{address}/results/{}", played.path()),
             lobby: if is_known && !is_duel {
                 lobby(played, painter)
             } else {
                 Vec::new()
             },
             may_clear: played.status == MatchStatus::Done && !played.forfeit,
-            schedule: format!("{api}/schedule/{}", played.path()),
+            schedule: format!("{address}/schedule/{}", played.path()),
             starts_at: schedule
                 .and_then(|schedule| schedule.starts_at)
-                .map(|date| date.to_rfc3339())
+                .map(|date| in_time_field(&date, painter.zone()))
                 .unwrap_or_default(),
             place: schedule
                 .map(|schedule| schedule.place.clone())

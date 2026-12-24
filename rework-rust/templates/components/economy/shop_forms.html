@@ -1,11 +1,30 @@
 {# What the shop sells, and its codes: an `OfferForm` and a `CodeForm` of
    `pages/dashboard/economy/server_economy/shop.rs`. #}
-{% component shop_offer_form(form, text) %}
-<form class="stack"
-      data-writes="{{ form.writes }}"
-      data-goes-to="{{ form.closes_to }}"
-      data-tells-why
-      data-live-errors>
+{# In the foot of the dialog of `form`, its id. #}
+{% component shop_form_end(form: string, text) %}
+<button class="btn btn-ghost" type="button" data-closes>{{ text.common_cancel }}</button>
+{{ <button label={text.common_save} kind="submit" variant="primary" form={form} /> }}
+{% endcomponent shop_form_end %}
+{# Boxes under one name. `boxes`: those that have an `id`, a `name` and maybe a `color`. #}
+{% component shop_boxes(name: string, label: string, hint: string, boxes, picked) %}
+<fieldset class="shop-boxes">
+    <legend>{{ label }}</legend>
+    <p class="field__hint">{{ hint }}</p>
+    <div>
+        {% for box in boxes %}
+            <label>
+                <input type="checkbox"
+                       name="{{ name }}"
+                       value="{{ box.id }}"
+                       {% if box.id in picked %}checked{% endif %}>
+                <span {% if box.color is defined and box.color %}data-style="color: {{ box.color }};"{% endif %}>{{ box.name }}</span>
+            </label>
+        {% endfor %}
+    </div>
+</fieldset>
+{% endcomponent shop_boxes %}
+{% component shop_offer_form(form, text, @csrf_token: string) %}
+{% <sent_form name="offer_details" address={form.saves} id="shop-offer-form" checks={true}> %}
     <div class="stack">
         {{ <options id="offer-kind" name="kind" label={text.ste_shop_kind} options={form.kinds} /> }}
         {% for hint in form.hints %}
@@ -32,7 +51,6 @@
                id="offer-price"
                type="number"
                name="price"
-               data-number
                required
                min="0"
                value="{{ form.price }}">
@@ -61,7 +79,6 @@
                id="offer-duration"
                type="number"
                name="durationDays"
-               data-number
                min="1"
                max="365"
                value="{{ form.duration }}"
@@ -72,7 +89,6 @@
                id="offer-period"
                type="number"
                name="durationDays"
-               data-number
                required
                min="1"
                max="365"
@@ -97,7 +113,6 @@
                id="offer-quantity"
                type="number"
                name="quantity"
-               data-number
                required
                min="1"
                max="1000"
@@ -110,7 +125,6 @@
            id="offer-xp"
            type="number"
            name="quantity"
-           data-number
            required
            min="1"
            max="1000000"
@@ -142,7 +156,6 @@
                    id="offer-stock"
                    type="number"
                    name="stock"
-                   data-number
                    min="0"
                    value="{{ form.stock }}"
                    aria-describedby="offer-stock-help">
@@ -152,7 +165,6 @@
                    id="offer-limit"
                    type="number"
                    name="perMemberLimit"
-                   data-number
                    min="1"
                    value="{{ form.per_member }}"
                    aria-describedby="offer-limit-help">
@@ -162,41 +174,27 @@
                    id="offer-level"
                    type="number"
                    name="minLevel"
-                   data-number
                    required
                    min="0"
                    max="1000"
                    value="{{ form.min_level }}">
             {% </field> %}
         </div>
-        {% <field
-            id="offer-required"
-            label={text.ste_shop_required_roles}
-            hint={text.ste_shop_required_roles_hint}
-        > %}{{ <multi_select
-            id="offer-required"
-            name="requiredRoleIds"
-            options={form.all_roles}
-            values={form.required_roles}
-            placeholder={text.eco_bm_select_role}
-            described_by="offer-required-help"
-        /> }}{% </field> %}
+        {{ <shop_boxes name="requiredRoleIds" label={text.ste_shop_required_roles} hint={text.ste_shop_required_roles_hint} boxes={form.all_roles} picked={form.required_roles} /> }}
         {% <shop_kind kinds="ROLE ITEM XP SUBSCRIPTION" kind={form.kind}> %}
+        <input type="hidden" name="shown" value="requiresApproval">
         <label>
             {{ text.ste_shop_requires_approval }}{{ <toggle name="requiresApproval" label={text.ste_shop_requires_approval} checked={form.needs_approval} /> }}
         </label>
         {% </shop_kind> %}
         {% <shop_kind kinds="ROLE ITEM XP CUSTOM" kind={form.kind}> %}
+        <input type="hidden" name="shown" value="giftable">
         <label>
             {{ text.ste_shop_giftable }}{{ <toggle name="giftable" label={text.ste_shop_giftable} checked={form.is_giftable} /> }}
         </label>
         {% </shop_kind> %}
     </fieldset>
-    <div class="form-buttons">
-        <button class="btn btn-ghost" type="button" data-closes>{{ text.common_cancel }}</button>
-        {{ <button label={text.common_save} kind="submit" variant="primary" /> }}
-    </div>
-</form>
+{% </sent_form> %}
 {% endcomponent shop_offer_form %}
 {# The fields of some kinds of offers only. #}
 {% component shop_kind(kinds: string, kind: string) %}
@@ -221,14 +219,8 @@
     {% endfor %}
 </select>
 {% endcomponent shop_choice %}
-{% component shop_code_form(form, text) %}
-<form class="stack"
-      data-writes="{{ form.writes }}"
-      data-body='{"percentOff": null, "amountOff": null}'
-      data-nulls="expiresAt"
-      data-goes-to="{{ form.closes_to }}"
-      data-tells-why
-      data-live-errors>
+{% component shop_code_form(form, text, @csrf_token: string) %}
+{% <sent_form name="code_details" address={form.saves} id="shop-code-form" checks={true}> %}
     {% <field id="code-name" label={text.ste_shop_code} hint={text.ste_shop_code_hint} required={true}> %}
     <input class="input"
            id="code-name"
@@ -242,49 +234,27 @@
     {% </field> %}
     <div class="field-pair">
         {% <field id="code-mode" label={text.ste_shop_code_kind}> %}
-        <select class="input" id="code-mode" name="mode" data-unsent>
+        <select class="input" id="code-mode" name="mode">
             {% for mode in form.modes %}
                 <option value="{{ mode.value }}"{% if mode.picked %} selected{% endif %}>{{ mode.label }}</option>
             {% endfor %}
         </select>
         {% </field> %}
-        <fieldset class="settings-form"
-                  data-when="mode"
-                  data-is="percent"
-                  {% if form.is_amount %}hidden disabled{% endif %}>
-            {% <field id="code-percent" label={text.ste_shop_code_value} required={true}> %}
-            <input class="input"
-                   id="code-percent"
-                   type="number"
-                   name="percentOff"
-                   data-number
-                   required
-                   min="1"
-                   max="100"
-                   value="{{ form.percent }}">
-            {% </field> %}
-        </fieldset>
-        <fieldset class="settings-form"
-                  data-when="mode"
-                  data-is="amount"
-                  {% if not form.is_amount %}hidden disabled{% endif %}>
-            {% <field id="code-amount" label={text.ste_shop_code_value} required={true}> %}
-            <input class="input"
-                   id="code-amount"
-                   type="number"
-                   name="amountOff"
-                   data-number
-                   required
-                   min="1"
-                   value="{{ form.amount }}">
-            {% </field> %}
-        </fieldset>
+        {% <field id="code-value" label={text.ste_shop_code_value} required={true}> %}
+        <input class="input"
+               id="code-value"
+               type="number"
+               name="value"
+               required
+               min="1"
+               data-most-percent="100"
+               value="{{ form.value }}">
+        {% </field> %}
         {% <field id="code-uses" label={text.ste_shop_code_max_uses} hint={text.ste_shop_unlimited_hint}> %}
         <input class="input"
                id="code-uses"
                type="number"
                name="maxUses"
-               data-number
                min="1"
                value="{{ form.max_uses }}"
                aria-describedby="code-uses-help">
@@ -294,27 +264,13 @@
                id="code-end"
                type="date"
                name="expiresAt"
-               data-sent-at="23:59:59"
-               {% if form.expires_at %}data-instant="{{ form.expires_at }}"{% endif %}>
+               value="{{ form.expires_at }}">
         {% </field> %}
     </div>
     {% if form.offers %}
-        {% <field
-            id="code-offers"
-            label={text.ste_shop_code_scope}
-            hint={text.ste_shop_code_scope_hint}
-        > %}{{ <multi_select
-            id="code-offers"
-            name="offerIds"
-            options={form.offers}
-            values={form.picked}
-            described_by="code-offers-help"
-        /> }}{% </field> %}
+        <input type="hidden" name="shown" value="offerIds">
+        {{ <shop_boxes name="offerIds" label={text.ste_shop_code_scope} hint={text.ste_shop_code_scope_hint} boxes={form.offers} picked={form.picked} /> }}
     {% endif %}
     <p class="field__hint">{{ text.ste_shop_code_once }}</p>
-    <div class="form-buttons">
-        <button class="btn btn-ghost" type="button" data-closes>{{ text.common_cancel }}</button>
-        {{ <button label={text.common_save} kind="submit" variant="primary" /> }}
-    </div>
-</form>
+{% </sent_form> %}
 {% endcomponent shop_code_form %}

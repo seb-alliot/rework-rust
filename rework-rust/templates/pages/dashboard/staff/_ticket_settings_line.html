@@ -1,0 +1,8 @@
+{# `line`: a `Line` of `pages/dashboard/staff/tickets/lines.rs`, added to the settings. #}
+{% if line.kind %}
+    {{ <tkc_kind kind={line.kind} settings={line.settings} here={line.here} text={line.text} /> }}
+{% elif line.question %}
+    {{ <tkc_question question={line.question} list={line.list} settings={line.settings} text={line.text} /> }}
+{% elif line.profile %}
+    {{ <tkc_profile profile={line.profile} text={line.text} /> }}
+{% endif %}

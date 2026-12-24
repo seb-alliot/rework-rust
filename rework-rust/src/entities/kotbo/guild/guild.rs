@@ -45,6 +45,8 @@ model! {
         instance_id: Pk [nullable],
 
         config_channel_id: text [nullable],
+        // Writing style wanted by the guild, given to the AIs plugged in over MCP.
+        mcp_tone: text [nullable],
         regulation_channel_id: text [nullable],
         regulation_message_id: text [nullable],
         // Le règlement peut dépasser les limites de taille d'un message Discord : il est
@@ -71,9 +73,13 @@ model! {
         test_staff_role_id: text [nullable],
         // Donné à la sortie du staff, retiré au retour
         former_staff_role_id: text [nullable],
+        // "On duty" role set by /duty and the duty panel.
+        on_duty_role_id: text [nullable],
 
         recruitment_category_id: text [nullable],
         recruitment_log_channel_id: text [nullable],
+        // Automatic rejection rules (null = defaults).
+        recruitment_auto_reject: json_binary [nullable],
 
         digest_enabled: bool [default: false],
         digest_frequency: choice [enum(DigestFrequency), default: "DAILY"],
@@ -120,6 +126,14 @@ model! {
         log_channel_id: text [nullable],
         // Salons dont l'activité ne doit générer aucun log avancé (messages, vocal).
         log_ignored_channel_ids: array(text) [nullable, default: []],
+        // default | framed | compact
+        log_format: text [default: "default"],
+        // Channel per log family: { "messages": "<id>" }; missing = log channel.
+        log_category_channels: json_binary [default: "{}"],
+        // Copies the attachments of a deleted message into its log.
+        log_attachment_copy: bool [default: false],
+        // Hours messages are remembered for the deletion and edition logs.
+        log_message_cache_hours: int [default: 2],
 
         youtube_enabled: bool [default: false],
         youtube_channel_id: text [nullable],
@@ -441,8 +455,27 @@ model! {
         // Le premier message d'un staff dans un ticket OPEN vaut prise en charge :
         // evite l'oubli du bouton « Prendre en charge » avant d'intervenir.
         ticket_auto_claim_on_reply: bool [default: false],
+        // A new ticket goes to the least loaded staff member, absent ones excluded.
+        ticket_auto_assign_enabled: bool [default: false],
         ticket_inactivity_enabled: bool [default: false],
         ticket_inactivity_hours: int [default: 24],
+        // Closes the ticket this many hours after the reminder without an answer.
+        ticket_inactivity_close_enabled: bool [default: false],
+        ticket_inactivity_close_hours: int [default: 24],
+        // [{ day, from, to }] in `timezone` (null = no opening hours).
+        ticket_support_hours: json_binary [nullable],
+        // NOTICE | BLOCK
+        ticket_out_of_hours_mode: text [default: "NOTICE"],
+        // Empty = default message of the bot.
+        ticket_out_of_hours_message: text [default: ""],
+        // Summary and draft by AI: the content goes to the model provider.
+        ticket_ai_enabled: bool [default: false],
+        // Encrypted API key of the guild, never sent back to the dashboard.
+        ticket_ai_api_key_enc: text [nullable],
+        // Answers a new ticket from the knowledge base; needs the key of the guild.
+        ticket_ai_auto_reply_enabled: bool [default: false],
+        // Suggests knowledge base articles before a ticket is opened.
+        ticket_kb_suggest_enabled: bool [default: false],
         ticket_inactivity_message: text [default: "Bonjour {user}, votre ticket est inactif depuis un moment. N'hésitez pas à y répondre si vous avez toujours besoin d'aide !"],
         // Pendant de l'inactivité côté staff : le membre attend une réponse depuis
         // `ticketStaffReminderMinutes`, le bot relance le staff dans le ticket.
@@ -475,6 +508,8 @@ model! {
         ticket_approval_enabled: bool [default: false],
         // Salon où atterrissent les demandes à valider. Vide = salon de logs tickets.
         ticket_approval_channel_id: text [nullable],
+        // Staff members who must approve a request before it opens (1 to 3).
+        ticket_approvals_required: int [default: 1],
         // ── Quotas tickets ────────────────────────────────────────────────────────
         // Chaque quota s'active independamment ; desactive, il n'impose aucune
         // limite. Un type de ticket peut surcharger les valeurs via `ticketTypes`
@@ -505,6 +540,9 @@ model! {
         // de réception n'affiche alors ni compte à rebours ni dépassement.
         ticket_sla_first_response_minutes: int [nullable],
         ticket_sla_resolution_hours: int [nullable],
+        // Warns the managers near the deadline, then once it is passed.
+        ticket_sla_alerts_enabled: bool [default: false],
+        ticket_sla_escalate_priority: bool [default: true],
 
         // Avertissement d'enregistrement, montré au membre (lui seul) avant la
         // création de son ticket : conservation, transcription à la fermeture,
@@ -519,10 +557,18 @@ model! {
         ticket_archive_category_id: text [nullable],
         // L'auteur garde-t-il l'accès en lecture à son ticket une fois archivé ?
         ticket_archive_keep_opener_view: bool [default: false],
+        // How far the transcript goes: DELETION | CLOSE
+        ticket_transcript_end: text [default: "DELETION"],
+        // Leaves out what was posted while the ticket was closed.
+        ticket_transcript_skip_closed: bool [default: false],
+        ticket_transcript_dm_opener: bool [default: true],
+        ticket_transcript_dm_staff: bool [default: true],
         // Panneau « Mes anciens tickets » sous l'embed d'ouverture : le membre y
         // retrouve ses tickets clos, leur transcription, et peut demander une
         // réouverture ou la suppression définitive.
         ticket_history_panel_enabled: bool [default: true],
+        // Lists the ticket types under the text of the opening panel.
+        ticket_panel_show_types: bool [default: true],
         // Le membre peut-il demander lui-même la réouverture d'un de ses tickets ?
         ticket_self_reopen_enabled: bool [default: true],
         // Le membre peut-il supprimer définitivement l'un de ses anciens tickets ?
@@ -555,6 +601,8 @@ model! {
         message_logging_retention_days: int [default: 90],
         message_logging_ignored_channels: array(text) [nullable, default: []],
         message_logging_status: json_binary [nullable],
+        // Deleted and edited messages kept 30 minutes in memory for /snipe.
+        message_cache_enabled: bool [default: false],
 
         // Mise en place guidée du serveur : une seule fois par serveur, l'horodatage
         // faisant foi. Un administrateur du bot peut le remettre à null pour rouvrir
@@ -598,6 +646,9 @@ model! {
         honeypot_notice_message_id: text [nullable],
         honeypot_show_count: bool [default: false],
         honeypot_catch_count: int [default: 0],
+        // Warning written by the guild (null = default text).
+        honeypot_notice_title: text [nullable],
+        honeypot_notice_desc: text [nullable],
 
         // Backup system
 
@@ -735,8 +786,10 @@ model! {
         has_many: AegisDetection via guild_id as aegis_detections,
         has_many: AegisHourlyStat via guild_id as aegis_hourly_stats,
         has_many: AegisMemberDailyStat via guild_id as aegis_member_daily_stats,
+        has_many: AegisTopicDailyStat via guild_id as aegis_topic_daily_stats,
         has_many: GuildDailyStat via guild_id as guild_daily_stats,
         has_many: ChannelDailyStat via guild_id as channel_daily_stats,
+        has_many: GuildChannelRecord via guild_id as channel_records,
         has_many: GuildWordStat via guild_id as word_stats,
         has_many: MessageContentDailyStat via guild_id as message_content_daily_stats,
         has_many: ContentItemDailyStat via guild_id as content_item_daily_stats,
@@ -779,6 +832,7 @@ model! {
         has_many: Campaign via guild_id as campaigns,
         has_one: ChannelHealthConfig via guild_id as channel_health_config,
         has_many: ChannelHealthAlert via guild_id as channel_health_alerts,
+        has_many: ChannelHealthArchive via guild_id as channel_health_archives,
         has_many: ChannelLink via source_guild_id as channel_links_as_source,
         has_many: ChannelLink via target_guild_id as channel_links_as_target,
         has_many: ChannelLinkInvite via guild_id as channel_link_invites,
@@ -812,6 +866,7 @@ model! {
         has_one: CustomBotConfig via guild_id as custom_bot_config,
         has_one: DashboardSettings via guild_id as dashboard_settings,
         has_many: DashboardAuditLog via guild_id as dashboard_audit_logs,
+        has_many: LogSavedView via guild_id as log_saved_views,
         has_many: Notification via guild_id as notifications,
         has_many: DashboardFeatureConfig via guild_id as dashboard_feature_configs,
         has_many: MemberCaseLayout via guild_id as member_case_layouts,
@@ -847,6 +902,9 @@ model! {
         has_many: RpgFish via guild_id as rpg_fish,
         has_many: RpgFishBookReward via guild_id as rpg_fish_book_rewards,
         has_many: RpgDungeon via guild_id as rpg_dungeons,
+        has_one: ArchipelagoConfig via guild_id as archipelago_config,
+        has_many: ArchipelagoSea via guild_id as archipelago_seas,
+        has_many: ArchipelagoPurse via guild_id as archipelago_purses,
         has_many: Event via guild_id as events,
         has_many: CustomForm via guild_id as custom_forms,
         has_many: CustomFormSubmission via guild_id as custom_form_submissions,
@@ -855,6 +913,7 @@ model! {
         has_many: GuildRegulationArticle via guild_id as regulation_articles,
         has_many: MemberProfile via guild_id as member_profiles,
         has_one: WelcomeConfig via guild_id as welcome_config,
+        has_many: WelcomeMessage via guild_id as welcome_messages,
         has_one: WelcomeThreadConfig via guild_id as welcome_thread_config,
         has_many: GuildLogEventConfig via guild_id as log_event_configs,
         has_many: TempVoiceChannel via guild_id as temp_voice_channels,
@@ -863,6 +922,8 @@ model! {
         has_many: MemberLevel via guild_id as member_levels,
         has_many: LevelRoleReward via guild_id as level_role_rewards,
         has_one: LevelConfig via guild_id as level_config,
+        has_many: ActivityRole via guild_id as activity_roles,
+        has_many: XpBoost via guild_id as xp_boosts,
         has_many: AutoLeaderboard via guild_id as auto_leaderboards,
         has_many: Lottery via guild_id as lotteries,
         has_many: MarketplaceListing via guild_id as marketplace_listings,
@@ -872,6 +933,7 @@ model! {
         has_many: MessageLog via guild_id as message_logs,
         has_many: CodePoliceRule via guild_id as code_police_rules,
         has_many: LinkedAccount via guild_id as linked_accounts,
+        has_many: LinkedAccountPrimary via guild_id as linked_account_primaries,
         has_many: Sanction via guild_id as sanctions,
         has_many: BanHygieneRecord via guild_id as ban_hygiene_records,
         has_many: SanctionTable via guild_id as sanction_tables,
@@ -881,6 +943,8 @@ model! {
         has_many: OutgoingWebhook via guild_id as outgoing_webhooks,
         has_many: StaffTask via guild_id as staff_tasks,
         has_many: StaffCall via guild_id as staff_calls,
+        has_many: DatePoll via guild_id as date_polls,
+        has_many: StaffAvailability via guild_id as staff_availabilities,
         has_one: CallPermissionConfig via guild_id as call_permission_config,
         has_many: StaffReminder via guild_id as reminders,
         has_many: PulseSnapshot via guild_id as pulse_snapshots,
@@ -899,6 +963,9 @@ model! {
         has_many: ScamTextSample via guild_id as scam_text_samples,
         has_many: InviteApprovalRequest via guild_id as invite_approval_requests,
         has_many: MemberReport via guild_id as member_reports,
+        has_many: ReportIncident via guild_id as report_incidents,
+        has_many: ReportReporterFlag via guild_id as report_reporter_flags,
+        has_one: ModTransparencyConfig via guild_id as mod_transparency_config,
         has_many: ChannelLockdown via guild_id as channel_lockdowns,
         has_one: RankedConfig via guild_id as ranked_config,
         has_many: RankedMember via guild_id as ranked_members,
@@ -942,6 +1009,9 @@ model! {
         has_many: Ticket via guild_id as tickets,
         has_many: TicketBlacklist via guild_id as ticket_blacklist,
         has_many: TicketMacro via guild_id as ticket_macros,
+        has_many: TicketKbArticle via guild_id as ticket_kb_articles,
+        has_one: TicketTranscriptStorage via guild_id as ticket_transcript_storage,
+        has_one: TicketGithubIntegration via guild_id as ticket_github_integration,
         has_many: TicketStaffSignature via guild_id as ticket_staff_signatures,
         has_many: Tournament via guild_id as tournaments,
         has_one: RpgTowerConfig via guild_id as rpg_tower_config,

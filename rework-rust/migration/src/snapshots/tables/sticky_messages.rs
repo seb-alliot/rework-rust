@@ -30,6 +30,7 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
                     .col(ColumnDef::new(Alias::new("messageThreshold")).integer().not_null().default(5))
                     .col(ColumnDef::new(Alias::new("cooldownSeconds")).integer().not_null().default(10))
                     .col(ColumnDef::new(Alias::new("idleRepostMinutes")).integer().not_null().default(0))
+                    .col(ColumnDef::new(Alias::new("expiresAt")).date_time().null())
                     .col(ColumnDef::new(Alias::new("lastMessageId")).string().null())
                     .col(ColumnDef::new(Alias::new("lastPostedAt")).date_time().null())
                     .col(ColumnDef::new(Alias::new("createdAt")).date_time().not_null().default(Expr::current_timestamp()))

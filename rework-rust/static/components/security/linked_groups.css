@@ -1,0 +1,6 @@
+.linked-groups { display: grid; gap: 1.5rem; }
+.linked-groups__none { color: var(--on-surface-variant); font-size: 0.75rem; }
+.linked-groups__account { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; padding: 0.75rem 1rem; }
+.linked-groups__account button { padding: 0; border: 0; background: none; color: var(--primary-color); font: inherit; font-size: 0.75rem; font-weight: 500; cursor: pointer; }
+.linked-groups__account button:hover { text-decoration: underline; }
+.linked-groups__account button:disabled { opacity: 0.5; cursor: not-allowed; }

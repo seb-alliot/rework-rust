@@ -1,31 +1,30 @@
 // What the staff makes of a suggestion, the first time or again: one dialog,
 // filled from the card it is opened from.
-const dialog = document.getElementById('suggestion-decision');
-const form = dialog.querySelector('form');
-const part = (name) => dialog.querySelector(`[data-part="${name}"]`);
-const title = document.getElementById('suggestion-decision-title');
-const said = JSON.parse(dialog.dataset.said);
-const needsComment = dialog.dataset.needsComment !== undefined;
-const { longest } = part('count').dataset;
-const { status, responseText: comment } = form.elements;
-const submit = part('submit');
+let dialog;
+let form;
+let said;
 let opened;
 
+const part = (name) => dialog.querySelector(`[data-part="${name}"]`);
+
 function refusal(isReopening) {
+  const { status, responseText: comment } = form.elements;
   const written = comment.value.trim();
-  if (needsComment && !isReopening && !written) return said.required;
-  if (written.length > Number(longest)) return said.tooLong;
+  if (dialog.dataset.needsComment !== undefined && !isReopening && !written) return said.required;
+  if (written.length > Number(part('count').dataset.longest)) return said.tooLong;
   return status.value === opened.status && written === (opened.response ?? '').trim() ? said.unchanged : '';
 }
 
 function check() {
+  const { status, responseText: comment } = form.elements;
+  const submit = part('submit');
   const isReopening = status.value === 'PENDING';
   const refused = refusal(isReopening);
   part('reopens').hidden = !isReopening;
   part('comment').hidden = isReopening;
   // Reopened, a suggestion has no answer any more.
   part('comment').disabled = isReopening;
-  part('count').textContent = `${comment.value.trim().length} / ${longest}`;
+  part('count').textContent = `${comment.value.trim().length} / ${part('count').dataset.longest}`;
   submit.disabled = Boolean(refused);
   submit.title = refused;
   submit.classList.toggle('btn-danger', status.value === 'REJECTED');
@@ -33,13 +32,12 @@ function check() {
   submit.querySelector('span').textContent = isReopening ? said.reopen : said.submit;
 }
 
-document.addEventListener('click', ({ target }) => {
-  const button = target.closest('[data-decides]');
-  if (!button) return;
-  opened = JSON.parse(button.dataset.decides);
+function open(suggestion) {
+  opened = suggestion;
+  const { status, responseText: comment } = form.elements;
   const isPending = opened.status === 'PENDING';
-  form.dataset.writes = `POST ${dialog.dataset.api}/${opened.id}/resolve`;
-  title.textContent = isPending ? said.title : said.revise;
+  part('submit').setAttribute('formaction', `${dialog.dataset.items}/${opened.id}/decide`);
+  document.getElementById('suggestion-decision-title').textContent = isPending ? said.title : said.revise;
   part('about').textContent = opened.about;
   part('content').textContent = opened.content;
   form.querySelector('[name="status"][value="PENDING"]').closest('label').hidden = isPending;
@@ -47,5 +45,22 @@ document.addEventListener('click', ({ target }) => {
   comment.value = opened.response ?? '';
   check();
   dialog.showModal();
+}
+
+/** The page is drawn again after each decision, its dialog too. */
+function connect() {
+  const found = document.getElementById('suggestion-decision');
+  if (found === dialog) return;
+  dialog = found;
+  if (!dialog) return;
+  form = dialog.querySelector('form');
+  said = JSON.parse(dialog.dataset.said);
+  form.addEventListener('input', check);
+}
+
+document.addEventListener('click', ({ target }) => {
+  const button = target.closest('[data-decides]');
+  if (button) open(JSON.parse(button.dataset.decides));
 });
-form.addEventListener('input', check);
+document.addEventListener('kotbo:replaced', connect);
+connect();

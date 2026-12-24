@@ -21,7 +21,7 @@ document.addEventListener('click', ({ target }) => {
   const button = target.closest('[data-opens="regulation-article"]');
   if (!button) return;
   const article = JSON.parse(button.dataset.article ?? 'null');
-  form.dataset.writes = article ? `PATCH ${api}/${article.id}` : `POST ${api}`;
+  submit.formAction = `${api}/${article?.id ?? 'new'}`;
   heading.textContent = article ? titleEdit : titleNew;
   submit.textContent = article ? submitEdit : submitNew;
   title.value = article?.title ?? '';
@@ -31,6 +31,7 @@ document.addEventListener('click', ({ target }) => {
   draw();
 });
 form.addEventListener('input', draw);
-form.addEventListener('kotbo:written', () => dialog.close());
+// Saved: the server says so.
+form.addEventListener('kotbo:says', () => dialog.close());
 // An article has one emoji: the one picked takes the place of the other.
 form.querySelector('.emoji-field__button').addEventListener('click', () => emoji.setSelectionRange(0, emoji.value.length));

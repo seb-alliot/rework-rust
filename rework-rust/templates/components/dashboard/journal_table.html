@@ -1,19 +1,29 @@
-{# `table`: a `JournalTable` of `pages/dashboard/moderation/journal_table/mod.rs`. #}
+{# `table`: a `JournalTable` of `pages/dashboard/moderation/journal_table/mod.rs`.
+   In a part of the page that htmx replaces (`data-page-part`). #}
 {% component journal_table(table) %}
 <div class="stack">
-    <form class="log-filters" role="search" data-submits-on-change>
+    <form class="log-filters"
+          role="search"
+          action="{{ table.address }}"
+          hx-get="{{ table.address }}"
+          hx-replace-url="true"
+          hx-trigger="submit, input changed delay:300ms from:find input[type=search]"
+          hx-sync="this:replace"
+          hx-boost="true"
+          data-submits-on-change>
         <input type="hidden" name="sort" value="{{ table.sort }}">
         <input type="hidden" name="order" value="{{ table.order }}">
         <input class="input log-filters__text"
+               id="journal-search"
                type="search"
                name="q"
                value="{{ table.query }}"
                placeholder="{{ table.search }}"
                aria-label="{{ table.search_label }}">
-        {% for select in table.selects %}{{ <filter_select select={select} /> }}{% endfor %}
+        {% for select in table.selects %}{{ <filter_select select={select} id={"journal-" ~ select.name} /> }}{% endfor %}
         <p>{{ table.count }}</p>
-        {% if table.reset %}
-            {{ <button label={table.reset_label} href={table.reset} icon="rotate-ccw" size="sm" variant="ghost" /> }}
+        {% if table.is_filtered %}
+            {{ <button label={table.reset_label} href={table.address} icon="rotate-ccw" size="sm" variant="ghost" /> }}
         {% endif %}
     </form>
     {% <section_card flush={true}> %}
@@ -26,7 +36,7 @@
              aria-label="{{ table.title }}">
             <table class="table log">
                 <thead>
-                    <tr>
+                    <tr hx-boost="true">
                         {% for column in table.columns %}
                             {% if loop.last %}<th scope="col">{{ table.details_label }}</th>{% endif %}
                             <th scope="col" aria-sort="{{ column.sorted }}">

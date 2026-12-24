@@ -3,7 +3,7 @@
 {% component rpg_adventures(adventures, address: string, may_manage: bool, text) %}
 {% set actions -%}
     {% if may_manage %}
-        {{ <button label={text.eco_events_new_btn} href={address ~ "?new=1"} variant="primary" size="sm" icon="plus" /> }}
+        <div hx-boost="true">{{ <button label={text.eco_events_new_btn} href={address ~ "?new=1"} variant="primary" size="sm" icon="plus" /> }}</div>
     {% endif %}
 {%- endset %}
 {% <section_card title={text.eco_events_title} description={text.eco_events_desc} icon="compass" actions={actions}> %}
@@ -18,7 +18,7 @@
                     <small>{{ event.origin }}</small>
                 </div>
                 {% if may_manage and event.switches %}
-                    {{ <rpg_switch writes={event.switches} name="enabled" is_on={event.is_on} label={text.eco_events_toggle_aria} /> }}
+                    {{ <rpg_switch address={event.switches} is_on={event.is_on} label={text.eco_events_toggle_aria} /> }}
                 {% endif %}
             </header>
             <p>{{ event.description }}</p>
@@ -38,16 +38,16 @@
                 <small>{{ text.eco_events_disabled_hint }}</small>
             {% endif %}
             {% if may_manage %}
-                <footer>
+                <footer hx-boost="true">
                     {{ <button label={event.edit_label} href={event.edit} variant="ghost" size="sm" icon="edit-3" /> }}
                     {% if event.delete %}
                         <button class="btn btn-ghost btn-sm"
-                                type="button"
-                                data-writes="{{ event.delete.writes }}"
+                                type="submit"
+                                form="rpg-action"
+                                formaction="{{ event.delete.address }}"
                                 data-confirms-label="{{ event.delete.confirm_label }}"
                                 data-confirms-tone="{{ event.delete.tone }}"
-                                data-confirms="{{ event.delete.question }}"
-                                data-tells-why>
+                                data-confirms="{{ event.delete.question }}">
                             {{ <icon name={event.delete.icon} size={15} /> }}{{ event.delete.label }}
                         </button>
                     {% endif %}
@@ -58,15 +58,12 @@
 </ul>
 {% </section_card> %}
 {% endcomponent rpg_adventures %}
-{% component rpg_adventure_form(form, address: string, text) %}
-<form class="stack"
-      data-writes="{{ form.writes }}"
-      data-body="{{ form.kept }}"
-      data-goes-to="{{ address }}"
-      data-tells-why
-      data-guards
-      data-live-errors>
-    {% <section_card title={form.heading} icon="compass"> %}
+{% component rpg_adventure_form(form, address: string, text, @csrf_token: string) %}
+{% <modal id="edits-event-form" title={form.heading} close_label={text.common_close} size="lg" closes_to={address}> %}
+<div data-feedback="event-form" hidden></div>
+{% <sent_form name="adventure_details" address={form.saves} id="event-form" checks={true}> %}
+    <input type="hidden" name="kept" value="{{ form.kept }}">
+    {% <section_card> %}
     <div class="stack">
         <div class="rpg-named">
             <div class="field">
@@ -99,10 +96,12 @@
              data-rows
              data-least="1"
              data-most="{{ form.limits.choices_max }}">
+            <input type="hidden" name="choices" value="" data-listed>
             {% for choice in form.choices %}
                 {{ <rpg_choice
                     form={form}
                     text={text}
+                    at={loop.index0}
                     label={choice.text}
                     health={choice.hp_effect}
                     coins={choice.coin_effect}
@@ -111,24 +110,22 @@
                     title={choice.title_id or ""}
                 /> }}
             {% endfor %}
-            {% if not form.choices %}{{ <rpg_choice form={form} text={text} /> }}{% endif %}
-            <template>{{ <rpg_choice form={form} text={text} /> }}</template>
-            <p>
-                <button class="btn btn-secondary btn-sm" type="button" data-adds>
-                    {{ <icon name="plus" size={14} /> }}{{ text.eco_events_add_choice }}
-                </button>
-            </p>
+            {% if not form.choices %}{{ <rpg_choice form={form} text={text} at={0} /> }}{% endif %}
+            {{ <rpg_adds address={form.adds} label={text.eco_events_add_choice} /> }}
         </div>
         {% </section_card> %}
-        {{ <rpg_form_end address={address} text={text} /> }}
-    </form>
+        {{ <rpg_form_end text={text} /> }}
+    {% </sent_form> %}
+{% </modal> %}
 {% endcomponent rpg_adventure_form %}
 {# What the bot accepts: `rpgAdventureEventPolicy.ts`. #}
-{% component rpg_choice(form, text, label: string = "", health: integer = 0, coins: integer = 0, xp: integer = 10, level: integer = 0, title: string = "") %}
-<fieldset class="rpg-row rpg-row--choice" data-row data-item="choices">
+{% component rpg_choice(form, text, at: integer, label: string = "", health: integer = 0, coins: integer = 0, xp: integer = 10, level: integer = 0, title: string = "") %}
+{% set start = "choices_" ~ at ~ "_" %}
+<fieldset class="rpg-row rpg-row--choice" data-row>
+    <input type="hidden" name="choices" value="{{ at }}" data-listed>
     <header>
         <input class="input"
-               name="text"
+               name="{{ start }}text"
                required
                pattern=".*\S.*"
                maxlength="{{ form.limits.choice_text_max }}"
@@ -142,8 +139,7 @@
             <span class="field__label">{{ text.eco_events_field_hp }}</span>
             <input class="input"
                    type="number"
-                   name="hpEffect"
-                   data-number
+                   name="{{ start }}hpEffect"
                    required
                    min="-1000"
                    max="1000"
@@ -153,8 +149,7 @@
             <span class="field__label">{{ text.eco_events_field_coins }}</span>
             <input class="input"
                    type="number"
-                   name="coinEffect"
-                   data-number
+                   name="{{ start }}coinEffect"
                    required
                    min="-100000"
                    max="100000"
@@ -164,8 +159,7 @@
             <span class="field__label">XP</span>
             <input class="input"
                    type="number"
-                   name="xpEffect"
-                   data-number
+                   name="{{ start }}xpEffect"
                    required
                    min="0"
                    max="100000"
@@ -175,8 +169,7 @@
             <span class="field__label">{{ text.eco_events_field_min_level }}</span>
             <input class="input"
                    type="number"
-                   name="minLevel"
-                   data-number
+                   name="{{ start }}minLevel"
                    required
                    min="0"
                    max="1000"
@@ -185,7 +178,7 @@
         <div class="field">
             <span class="field__label">{{ text.eco_events_field_reward_title }}</span>
             <select class="input"
-                    name="titleId"
+                    name="{{ start }}titleId"
                     aria-label="{{ text.eco_events_field_reward_title }}">
                 <option value="">{{ form.no_title }}</option>
                 {% for one in form.titles %}

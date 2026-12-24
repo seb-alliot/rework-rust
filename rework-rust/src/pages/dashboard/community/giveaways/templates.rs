@@ -5,27 +5,13 @@ use runique::prelude::*;
 
 use super::contests::channel_name;
 use super::saved::{Preset, Template};
-use crate::pages::dashboard::shared::{
-    form_choices::Choice,
-    translated_texts::{date_and_time, text_with},
+use crate::{
+    formulaires::giveaways::LOOK,
+    pages::dashboard::shared::{
+        form_choices::Choice,
+        translated_texts::{date_and_time, text_with},
+    },
 };
-
-/// What a contest may keep of the look for itself. The answers to a click and
-/// the refusals stay rules of the server.
-pub const LOOK: [&str; 12] = [
-    "embedColorActive",
-    "embedColorPending",
-    "embedColorEnded",
-    "embedColorValidated",
-    "titleTemplate",
-    "descriptionTemplate",
-    "footerTemplate",
-    "thumbnailUrl",
-    "imageUrl",
-    "joinButtonLabel",
-    "joinButtonEmoji",
-    "joinButtonStyle",
-];
 
 /// The prize of a template made from saved settings, which waits for a real
 /// one. `giv_tpl_config_prize` in every language of the dashboard: the template

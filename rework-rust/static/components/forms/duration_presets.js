@@ -10,7 +10,7 @@ function written(minutes) {
   }).filter(Boolean).join(' ');
 }
 
-for (const group of document.querySelectorAll('[data-presets-of]')) {
+function dress(group) {
   const { presets, presetsOf, minutes } = group.dataset;
   const field = group.closest('form').elements[presetsOf];
   const buttons = presets.split(' ').map((preset) => {
@@ -30,3 +30,10 @@ for (const group of document.querySelectorAll('[data-presets-of]')) {
   field.addEventListener('input', follow);
   follow();
 }
+
+function dressAll(within) {
+  for (const group of within.querySelectorAll('[data-presets-of]')) if (!group.querySelector('button')) dress(group);
+}
+dressAll(document);
+// A part drawn again by the server.
+document.addEventListener('kotbo:added', ({ target }) => dressAll(target));

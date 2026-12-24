@@ -1,10 +1,12 @@
-//! `POST /api/dashboard/guilds/{guild_id}/tutoring/periods/{period_id}/logs`:
-//! what an apprentice did (`guild::tutoring::tutoring_changes::add_log`, which
-//! gives `period_id`).
+//! `POST /dashboard/{guild_id}/tutoring/{view}/logs`: what an apprentice did
+//! (`guild::tutoring::tutoring_changes::add_log`).
+use runique::prelude::serde_json::{Value, json};
 use runique::{prelude::*, translation::t};
 
 use crate::{
-    common::sent_values::cut, entities::tutoring_log, formulaires::shared::leave_labels_to_page,
+    common::sent_values::cut,
+    entities::tutoring_log,
+    formulaires::shared::{leave_labels_to_page, settings_parts::written},
 };
 
 const LONGEST_ENTRY: usize = 4000;
@@ -14,12 +16,16 @@ pub struct LogbookEntry;
 
 impl LogbookEntry {
     pub const NAME: &'static str = "log";
+
+    pub fn body(&self) -> Value {
+        json!({ "content": written(&self.form, "content") })
+    }
 }
 
 #[async_trait]
 impl RuniqueForm for LogbookEntry {
     fn customize(form: &mut Forms) {
-        let mut content = TextField::textarea("content").rows(3);
+        let mut content = TextField::plaintext("content").rows(3);
         content.set_required(true, Some(t("api.tutoring_log_empty").as_ref()));
         form.field(&content);
         leave_labels_to_page(form);

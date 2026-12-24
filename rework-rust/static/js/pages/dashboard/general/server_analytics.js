@@ -21,7 +21,6 @@ const keep = (key, value) => {
 
 // Coming from another page to a bare address: the settings kept last time.
 const page = location.pathname.replace(/\/analytics(\/.*)?$/, '/analytics');
-const params = new URLSearchParams(location.search);
 const fromInside = document.referrer && new URL(document.referrer).pathname.startsWith(page);
 if (!location.search && !fromInside) {
   const view = read(VIEW_KEY);
@@ -35,6 +34,11 @@ if (!location.search && !fromInside) {
   if (chart.forecast) kept.set('forecast', '1');
   if ([...kept].length > 0) location.replace(`${location.pathname}?${kept}`);
 } else {
+  keepShown();
+}
+
+function keepShown() {
+  const params = new URLSearchParams(location.search);
   const period = params.get('period') ?? '30';
   keep(VIEW_KEY, { period: period === 'custom' ? '30' : period, compare: params.get('compare') !== '0' });
   keep(CHART_KEY, {
@@ -50,13 +54,33 @@ document.addEventListener('click', ({ target }) => {
   const toggle = target.closest('[data-toggles-note]');
   if (!toggle) return;
   const card = toggle.closest('.chart-card');
-  const form = card.querySelector('.chart-card__note');
-  form.hidden = !form.hidden;
-  card.querySelector('.chart-card__add-note')?.setAttribute('aria-expanded', String(!form.hidden));
-  if (!form.hidden) form.elements.label.focus();
+  const note = card.querySelector('.chart-card__note');
+  note.hidden = !note.hidden;
+  card.querySelector('.chart-card__add-note')?.setAttribute('aria-expanded', String(!note.hidden));
+  if (!note.hidden) note.querySelector('[name="label"]').focus();
 });
 
-// On a phone, the views of a category are picked in a list.
+// On a phone, the views of a category are picked in a list: as their tabs are.
 document.addEventListener('change', ({ target }) => {
-  if (target.matches('[data-goes-to-option]')) location.assign(target.value);
+  if (!target.matches('[data-goes-to-option]')) return;
+  const tabs = [...document.querySelectorAll('#analytics .anx-block__head a')];
+  const tab = tabs.find((link) => link.getAttribute('href') === target.value);
+  if (tab) tab.click();
+  else location.assign(target.value);
+});
+
+// The views take each other's place; a link to another page opens it whole.
+document.addEventListener('htmx:confirm', (event) => {
+  const { verb, path, elt } = event.detail;
+  if (verb !== 'get' || !elt.matches('#analytics a')) return;
+  const { pathname } = new URL(path, location.href);
+  const isView = pathname.startsWith(page) && /^(\/[^/]+)?\/?$/.test(pathname.slice(page.length));
+  if (isView) return;
+  event.preventDefault();
+  location.assign(path);
+});
+
+// Another view, or another period: kept as it was when the page opened.
+document.addEventListener('kotbo:added', ({ target }) => {
+  if (target.id === 'analytics') keepShown();
 });

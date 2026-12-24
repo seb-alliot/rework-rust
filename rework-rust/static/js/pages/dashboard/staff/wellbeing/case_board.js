@@ -2,9 +2,7 @@
 // card dragged to another column moves the case as its file would; in a step
 // it keeps its status. The cell adds, renames and removes its steps. With the
 // keyboard, the file of a case offers the same choices.
-import { asks, notices } from 'kotbo/notices';
-import { send } from 'kotbo/send';
-import { ask, asked, boardCases, caseOf, change, showAs, showsBoard } from './case_list.js';
+import { ask, asked, boardCases, caseOf, change, refresh, showAs, showsBoard } from './case_list.js';
 import { askWhyClosed, open, openedCase, pane, readAgain } from './open_case.js';
 
 const VIEW = 'kotbo:wellbeing:view';
@@ -14,17 +12,13 @@ const both = document.getElementById('wb-cases');
 const views = document.querySelector('.wb-views__switch');
 const search = board.querySelector('[data-board-search]');
 const tag = board.querySelector('[data-board-tag]');
-const { api, updateFailed, removes, removesLabel } = board.dataset;
+const { here } = board.dataset;
+const moves = document.getElementById('wb-board-move');
 const mayWrite = 'mayWrite' in board.dataset;
 
 let dragged = null;
-let isBusy = false;
 
 const columns = () => [...board.querySelectorAll('[data-column]')];
-/** The steps of the cell, as the bot takes them. */
-const stages = () => [...board.querySelectorAll('[data-stage-column]')].map((column) => ({ id: column.dataset.stageColumn, label: column.getAttribute('aria-label') }));
-const tellWhy = (error) => notices.error((typeof error.reason === 'string' && error.reason) || updateFailed);
-
 /** The column a case is in: its step if the cell still has it and the case isn't closed, else its status. */
 function columnOf(row) {
   const { status, stage } = row.dataset;
@@ -62,25 +56,23 @@ function draw() {
   }
 }
 
-/** One write at a time from the columns; a refusal is said with the bot's words. */
-async function write(work) {
-  if (isBusy) return;
-  isBusy = true;
-  try {
-    await work();
-  } catch (error) {
-    tellWhy(error);
-  } finally {
-    isBusy = false;
-  }
+/** Changes a case, opened or not. */
+function patch(id, body) {
+  moves.querySelector('[data-changes]').replaceChildren(...Object.entries(body).map(([name, value]) => Object.assign(document.createElement('input'), { type: 'hidden', name, value })));
+  const sends = moves.querySelector('button');
+  sends.setAttribute('formaction', `${here}/cases/${encodeURIComponent(id)}/change`);
+  sends.click();
 }
 
-/** Changes a case, opened or not. */
-const patch = (id, body) => write(async () => {
-  const { item } = await send('PATCH', `${api}/cases/${encodeURIComponent(id)}`, body);
-  if (id === openedCase()) readAgain();
-  else change(id, item, board.querySelector(`[data-status-column="${CSS.escape(item.status)}"] .badge`).cloneNode(true));
+// Said by the server after each write on a case. One that isn't opened isn't read
+// again: it would be written down as an opening.
+document.addEventListener('wb:case-changed', ({ detail }) => {
+  if (detail.id === openedCase()) readAgain();
+  else change(detail.id, detail, board.querySelector(`[data-status-column="${CSS.escape(detail.status)}"] .badge`).cloneNode(true));
 });
+
+// The columns were drawn again; the cases of a step taken away are back under their status.
+document.addEventListener('wb:steps-changed', refresh);
 
 /**
  * A step keeps the status, and opens a closed case again; a column of a status
@@ -92,22 +84,16 @@ function move(id, column) {
   const { status, stage } = row.dataset;
   const { stageColumn, statusColumn } = column.dataset;
   if (stageColumn) return void patch(id, { stage: stageColumn, ...(status === 'CLOSED' ? { status: 'OPEN' } : {}) });
-  if (statusColumn === 'CLOSED') return void askWhyClosed((closedReason) => patch(id, { status: 'CLOSED', closedReason }));
-  patch(id, { ...(status === statusColumn ? {} : { status: statusColumn }), ...(stage ? { stage: null } : {}) });
+  if (statusColumn === 'CLOSED') return void askWhyClosed(`${here}/cases/${encodeURIComponent(id)}`);
+  patch(id, { ...(status === statusColumn ? {} : { status: statusColumn }), ...(stage ? { stage: '' } : {}) });
 }
-
-/** Saves the steps; the page is read again, with the cases of a removed step back under their status. */
-const saveStages = (kept) => write(async () => {
-  await send('PUT', `${api}/board-columns`, { columns: kept });
-  location.reload();
-});
 
 /** The name of a step being changed, or as it reads. */
 function rename(column, isRenamed) {
   column.querySelector('[data-stage-renamed]').hidden = !isRenamed;
   column.querySelector('[data-column-name]').hidden = isRenamed;
   column.querySelector('.wb-column__tools').hidden = isRenamed;
-  if (isRenamed) column.querySelector('[data-stage-renamed] input').focus();
+  if (isRenamed) column.querySelector('[data-stage-renamed] [name="label"]').focus();
 }
 
 /** The form of a new step, or the button that leads to it. */
@@ -121,12 +107,6 @@ function writeNew(isWritten) {
 
 const STEPS = {
   'stage-rename': (button) => rename(button.closest('[data-column]'), true),
-  async 'stage-remove'(button) {
-    const removed = button.closest('[data-column]');
-    const question = removes.replace('{name}', removed.getAttribute('aria-label'));
-    if (!await asks(question, { confirmLabel: removesLabel, tone: 'danger' })) return;
-    saveStages(stages().filter((stage) => stage.id !== removed.dataset.stageColumn));
-  },
   'stage-new': () => writeNew(true),
   'stage-new-leave': () => writeNew(false),
 };
@@ -148,15 +128,13 @@ board.addEventListener('click', ({ target }) => {
   if (picked) open(picked.dataset.card);
 });
 
+// A name of spaces isn't sent.
 board.addEventListener('submit', (event) => {
+  const label = event.target.elements.label;
+  if (!label || label.value.trim()) return;
   event.preventDefault();
-  const form = event.target;
-  const label = form.elements.label.value.trim();
-  if (!label) return;
-  if ('stageNew' in form.dataset) return void saveStages([...stages(), { label }]);
-  const renamed = form.closest('[data-column]').dataset.stageColumn;
-  saveStages(stages().map((stage) => (stage.id === renamed ? { id: renamed, label } : stage)));
-});
+  event.stopPropagation();
+}, { capture: true });
 
 const askAgain = () => ask(search.value, tag?.value ?? '');
 search.addEventListener('input', askAgain);
@@ -198,6 +176,7 @@ board.addEventListener('drop', (event) => {
 });
 
 document.getElementById('wb-list').addEventListener('wb:drawn', draw);
+board.addEventListener('kotbo:added', draw);
 pane.addEventListener('wb:case-picked', () => {
   for (const each of board.querySelectorAll('[data-card]')) {
     if (each.dataset.card === openedCase()) each.setAttribute('aria-current', 'true');

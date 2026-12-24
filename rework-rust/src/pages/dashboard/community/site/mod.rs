@@ -17,9 +17,21 @@ mod settings;
 mod texts;
 mod themes;
 pub(crate) mod traffic;
+mod writes;
 
-use runique::{axum::extract::rejection::PathRejection, prelude::*};
+use runique::{
+    axum::extract::rejection::{PathRejection, QueryRejection},
+    http::request::Request as Page,
+    prelude::*,
+};
 
+pub use self::writes::{
+    add_category, add_page, add_vote_site, change_agent, change_category, change_comment,
+    change_page, change_state, change_template, change_topic, change_vote_site, compose, create,
+    delete_image, delete_post, new_menu_entry, order_categories, order_pages, order_vote_sites,
+    run_automatic, save_automatic, save_look, save_menu, save_profile, save_settings,
+    settle_category, settle_template, settle_vote_site, share_template,
+};
 use self::{
     appearance::Appearance,
     content::Content,
@@ -39,8 +51,9 @@ use crate::guild::community_site::{
 use crate::pages::dashboard::{
     layout::page_frame,
     shared::{
+        htmx_forms::is_from_htmx,
         measures::PageTab,
-        member_visit::Visit,
+        member_visit::{Visit, render_page},
         page_links::link_to,
         route_answers::read_answer,
         translated_texts::{Texts, text, text_with, texts},
@@ -48,6 +61,8 @@ use crate::pages::dashboard::{
 };
 
 const TEMPLATE: &str = "pages/dashboard/community/site.html";
+/// What the tabs and the forms change: alone when htmx asks.
+const PART: &str = "pages/dashboard/community/_site_content.html";
 const PATH: &str = "/site";
 const MODULE: &str = "site";
 
@@ -112,14 +127,12 @@ pub struct InPath {
     tab: Option<String>,
 }
 
-#[derive(Deserialize)]
+#[derive(Default, Deserialize)]
 pub struct Asked {
     /// The period of the traffic, in days.
     days: Option<String>,
     /// The curve of the traffic: `views` or `visitors`.
     metric: Option<String>,
-    /// Set by the script once composing the site failed: the member makes it.
-    wizard: Option<String>,
     /// The pages searched in the content.
     q: Option<String>,
     /// The comments shown: `PENDING`, `VISIBLE` or `HIDDEN`.
@@ -136,16 +149,37 @@ pub struct Asked {
     forum: Option<String>,
 }
 
+impl Asked {
+    /// The templates of the gallery.
+    fn of_gallery() -> Self {
+        Self {
+            gallery: Some("1".to_string()),
+            ..Self::default()
+        }
+    }
+}
+
+/// The server has no site yet.
+#[derive(Clone, Copy, PartialEq)]
+enum Making {
+    /// Kotbo composes it from the server.
+    Composed,
+    /// Composing it failed: the member makes it.
+    ByHand,
+}
+
 /// What `pages/dashboard/community/site.html` shows.
 #[derive(Serialize)]
 struct SitePage {
     is_off: bool,
     modules: String,
-    /// `missing`: the site can't be read; `composing`: the script asks the bot
+    /// `missing`: the site can't be read; `composing`: the page asks the bot
     /// for a site made from the server; `wizard`: the member makes it; `none`:
     /// no site, and the member can't make one; `shown`.
     state: &'static str,
     api: String,
+    /// Where the forms go.
+    address: String,
     here: String,
     /// What to say when the bot refuses a write, by its code.
     reasons: String,
@@ -171,6 +205,8 @@ struct SitePage {
 #[derive(Serialize)]
 struct Agent {
     site_id: String,
+    /// The clock of the server, whose times it says.
+    zone: String,
     may_manage: bool,
     /// `{key}`, `{time}` and `{name}` are filled by the script.
     active: String,
@@ -197,15 +233,33 @@ struct Kind {
 pub async fn site(
     Extension(engine): Extension<AEngine>,
     in_path: Result<Path<InPath>, PathRejection>,
-    Query(asked): Query<Asked>,
+    asked: Result<Query<Asked>, QueryRejection>,
     visit: Visit,
+    request: Page,
 ) -> Result<Response, Failure> {
-    let segment = in_path
-        .ok()
-        .and_then(|Path(InPath { tab })| tab)
-        .unwrap_or_default();
-    let Some((shell, frame)) = page_frame::load(&engine, &visit.member, PATH).await? else {
+    let in_path = in_path.ok().and_then(|Path(InPath { tab })| tab);
+    let segment = in_path.unwrap_or_default();
+    let Query(asked) = asked.unwrap_or_default();
+    show(&engine, &visit, request, &segment, &asked, Making::Composed).await
+}
+
+/// The tab of the page at `segment`, or its part for htmx; `making`: how a server
+/// without a site gets one.
+async fn show(
+    engine: &AEngine,
+    visit: &Visit,
+    request: Page,
+    segment: &str,
+    asked: &Asked,
+    making: Making,
+) -> Result<Response, Failure> {
+    let Some((shell, frame)) = page_frame::load(engine, &visit.member, PATH).await? else {
         return Ok(StatusCode::NOT_FOUND.into_response());
+    };
+    let (template, shell) = if is_from_htmx(&request.headers) {
+        (PART, None)
+    } else {
+        (TEMPLATE, Some(&shell))
     };
     let id = visit.guild_id();
     let api = format!("/api/site-admin/{id}");
@@ -217,6 +271,7 @@ pub async fn site(
         modules: link_to(id, "/modules"),
         state: "missing",
         api: api.clone(),
+        address: page_address.clone(),
         here: page_address.clone(),
         reasons: reasons::reasons(),
         tabs: Vec::new(),
@@ -236,20 +291,21 @@ pub async fn site(
     };
     let Some(state) = state else {
         page.is_off = frame.is_off(MODULE);
-        return Ok(visit.show(TEMPLATE, &shell, "site", &page).await);
+        return Ok(render_page(request, template, shell, "site", &page));
     };
     let Some(site) = &state.site else {
         page.state = if !state.rights.manage {
             "none"
-        } else if asked.wizard.is_some() {
+        } else if making == Making::ByHand {
             page.wizard = Some(wizard(&state));
             "wizard"
         } else {
             "composing"
         };
-        return Ok(visit.show(TEMPLATE, &shell, "site", &page).await);
+        return Ok(render_page(request, template, shell, "site", &page));
     };
-    let tab = shown_tab(&segment, &state);
+    let tab = shown_tab(segment, &state);
+    let zone = visit.timezone(engine).await?;
     page.state = "shown";
     page.tab = tab;
     page.here = if tab == TABS[0].0 {
@@ -280,6 +336,7 @@ pub async fn site(
     });
     page.agent = Some(Agent {
         site_id: site.id.clone(),
+        zone: zone.name().to_string(),
         may_manage: state.rights.manage,
         active: text_with("ste_agent_active_title", &[("key", "{key}")]),
         since: text_with("ste_agent_active_since", &[("time", "{time}")]),
@@ -298,7 +355,6 @@ pub async fn site(
             Some("visitors") => "visitors",
             _ => "views",
         };
-        let zone = visit.timezone(&engine).await?;
         let (profile, report) = tokio::join!(
             read_answer::<StaffProfileAnswer>(staff_profile::read(visit.engine(), member.clone())),
             async {
@@ -318,9 +374,8 @@ pub async fn site(
         }
     }
     if tab == "contenu"
-        && let Some(view) = content::view_of(&segment, &state)
+        && let Some(view) = content::view_of(segment, &state)
     {
-        let zone = visit.timezone(&engine).await?;
         let asked_of = content::Asked {
             search: asked.q.as_deref().unwrap_or_default(),
             guild_id: id,
@@ -345,7 +400,6 @@ pub async fn site(
         page.content = Some(shown);
     }
     if tab == "apparence" {
-        let zone = visit.timezone(&engine).await?;
         let listed =
             read_answer::<AssetsAnswer>(images::read(visit.engine(), member.clone())).await;
         let assets = listed.map(|answer| answer.assets).unwrap_or_default();
@@ -354,7 +408,6 @@ pub async fn site(
         ));
     }
     if tab == "croissance" {
-        let zone = visit.timezone(&engine).await?;
         let may_manage = state.rights.manage;
         let (votes_path, forum_path, catalog_path) = (
             format!("{api}/votes"),
@@ -385,7 +438,6 @@ pub async fn site(
             roles: catalog.map(|answer| answer.roles).unwrap_or_default(),
         };
         let asked_of = growth::Asked {
-            api: &api,
             vote: asked.vote.as_deref(),
             category: asked.forum.as_deref(),
         };
@@ -397,7 +449,7 @@ pub async fn site(
     if tab == "reglages" {
         let path = format!("{api}/catalog");
         let catalog = visit.ask_bot_at::<CatalogAnswer>(&path).await;
-        page.settings = Some(settings::settings(&state, site, catalog, &page_address));
+        page.settings = Some(settings::settings(&state, site, catalog));
     }
     if let Some(opened) = asked.gallery.as_deref() {
         let asked_of = gallery::Asked {
@@ -414,7 +466,7 @@ pub async fn site(
             state.rights.manage,
         ));
     }
-    Ok(visit.show(TEMPLATE, &shell, "site", &page).await)
+    Ok(render_page(request, template, shell, "site", &page))
 }
 
 /// The tab of the address, an old one leading to the one that holds it now;

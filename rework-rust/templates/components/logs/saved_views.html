@@ -1,0 +1,89 @@
+{# The views of the logs, kept under a name. `views`: `label`, that of the one shown,
+   `lgj_view_unsaved` or `lgj_view_all`; `is_modified`; `groups`, a list of `{title,
+   items}`, those of the member then those of the team; an item: `{name, address, is_on,
+   is_linked, owner, link, link_label, link_copied}`, `owner` when it isn't theirs, `link`
+   its whole address, the two others being `lgj_copy_view_link_named` and
+   `lgj_view_link_copied` filled; `new_address`, which answers with `log_view_creation`;
+   `update`, `{address, label, saved}`, `lgj_view_update` and `lgj_view_updated` filled, for
+   a modified view of theirs; `link`, the whole address of what is shown. #}
+{% component logs_views_menu(views, clear_address: string, text, token = "") %}
+<button class="logs-pill"
+        type="button"
+        popovertarget="logs-views"
+        aria-haspopup="menu"
+        data-tip="{{ text.lgj_views_tip }}"
+        data-tip-pos="b">
+    {{ <icon name="bookmark" size={16} /> }}
+    <span class="logs-views__name">{{ views.label }}</span>
+    {% if views.is_modified %}<span class="logs-tag logs-tag--warning">{{ text.lgj_view_modified }}</span>{% endif %}
+    {{ <icon name="chevron-down" size={16} /> }}
+</button>
+<div class="menu logs-menu logs-views bottom-sheet" id="logs-views" popover role="menu" aria-label="{{ text.lgj_views_menu }}" data-bottom-sheet="half">
+    {{ <bottom_sheet_head sheet="logs-views" title={text.lgj_views_menu} text={text} /> }}
+    <div class="bottom-sheet__body">
+    {% for group in views.groups %}
+        <span class="logs-menu__title">{{ group.title }}</span>
+        {% for view in group.items %}
+            <div class="logs-views__view">
+                <a class="menu__item" role="menuitemradio" aria-checked="{{ view.is_on }}" href="{{ view.address }}" hx-get="{{ view.address }}">
+                    <i class="logs-views__mark" aria-hidden="true">{% if view.is_on %}✓{% endif %}</i>
+                    <span>{{ view.name }}</span>
+                    {% if view.is_linked %}<em class="logs-tag">{{ text.lgj_vis_link }}</em>{% endif %}
+                    {% if view.owner %}<small>{{ view.owner }}</small>{% endif %}
+                </a>
+                <button class="menu__item logs-views__copy" type="button" role="menuitem" aria-label="{{ view.link_label }}" title="{{ text.lgj_copy_link }}" data-copies-link="{{ view.link }}" data-says="{{ view.link_copied }}" data-fails="{{ text.lgj_copy_failed }}">{{ <icon name="link" size={15} /> }}</button>
+            </div>
+        {% endfor %}
+    {% endfor %}
+    <div class="logs-views__actions">
+        <button class="menu__item" type="button" role="menuitem" hx-get="{{ views.new_address }}" hx-target="#asked-dialog" hx-swap="innerHTML" hx-replace-url="false">{{ <icon name="plus" size={16} /> }}<span>{{ text.lgj_view_save }}</span></button>
+        {% if views.update %}
+            <form method="post" action="{{ views.update.address }}" hx-post="{{ views.update.address }}" hx-replace-url="false" data-saved="{{ views.update.saved }}">
+                {{ token }}
+                <button class="menu__item" type="submit" role="menuitem">{{ <icon name="refresh-cw" size={16} /> }}<span>{{ views.update.label }}</span></button>
+            </form>
+        {% endif %}
+        <button class="menu__item" type="button" role="menuitem" data-copies-link="{{ views.link }}" data-says="{{ text.lgj_link_copied }}" data-fails="{{ text.lgj_copy_failed }}">{{ <icon name="link" size={16} /> }}<span>{{ text.lgj_view_copy_link }}</span></button>
+        <a class="menu__item" role="menuitem" href="{{ clear_address }}" hx-get="{{ clear_address }}">{{ <icon name="x" size={16} /> }}<span>{{ text.lgj_view_reset }}</span></a>
+    </div>
+    </div>
+</div>
+{% endcomponent logs_views_menu %}
+{# Keeps what is shown, in the `asked_dialog`. `view`: `address`, which takes it and answers
+   with the `logs_feed`, whose view is then the new one; `context`, its filters, or
+   `lgj_no_filter`; `state`, `{name, value}`, what it keeps; `keep_day`,
+   `lgj_view_keep_day` filled when a part of the period is picked; `is_shareable`. #}
+{% component log_view_creation(view, text, token = "") %}
+{% set footer -%}
+    <button class="btn btn-secondary btn-md" type="button" data-closes>{{ text.common_cancel }}</button>
+    <button class="btn btn-primary btn-md" type="submit" form="log-view-creation">{{ text.common_save }}</button>
+{%- endset %}
+{% set visibilities = [{"value": "me", "label": text.lgj_vis_private}, {"value": "team", "label": text.lgj_vis_team}, {"value": "link", "label": text.lgj_vis_link}] %}
+{% <modal id="log-view-dialog" title={text.lgj_view_modal_title} description={view.context} close_label={text.common_close} size="sm" footer={footer}> %}
+<form class="logs-form"
+      id="log-view-creation"
+      method="post"
+      action="{{ view.address }}"
+      hx-post="{{ view.address }}"
+      hx-target="#logs-feed"
+      hx-swap="outerHTML show:none"
+      hx-disabled-elt="#log-view-dialog button[type=submit]"
+      data-closes-saved>
+    {{ token }}
+    {% for field in view.state %}<input type="hidden" name="{{ field.name }}" value="{{ field.value }}">{% endfor %}
+    {% <field id="log-view-name" label={text.lgj_view_name} required={true}> %}<input class="input" id="log-view-name" name="name" maxlength="60" pattern=".*\S.*" placeholder="{{ text.lgj_view_name_ph }}" autocomplete="off" required>{% </field> %}
+    {% if view.is_shareable %}
+        <div class="logs-form__part">
+            <span class="logs-form__label" aria-hidden="true">{{ text.lgj_view_visibility }}</span>
+            {{ <segmented name="visibility" label={text.lgj_view_visibility} options={visibilities} value="me" slides={true} /> }}
+        </div>
+    {% endif %}
+    {% if view.keep_day %}
+        <div class="logs-form__switch">
+            <span>{{ view.keep_day }}</span>
+            {{ <toggle name="keep_day" label={view.keep_day} /> }}
+        </div>
+    {% endif %}
+</form>
+{% </modal> %}
+{% endcomponent log_view_creation %}

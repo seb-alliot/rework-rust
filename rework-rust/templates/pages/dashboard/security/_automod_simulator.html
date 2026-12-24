@@ -1,0 +1,110 @@
+{# The rule of `automod_simulator.html` and its report, sent back alone when another
+   rule is picked or once it is carried over. `simulator`: a `SimulatorPage` of
+   `pages/dashboard/security/automod_simulator/mod.rs`. #}
+{% set text = simulator.text %}
+{% set content = simulator.content %}
+<div class="sim-layout" id="simulator" data-page-part>
+    {% <section_card title={text.sim_setup_title} description={text.sim_setup_desc} icon="sliders"> %}
+    <form class="stack"
+          id="sim-form"
+          method="post"
+          action="{{ content.address }}"
+          hx-post="{{ content.address }}"
+          hx-target="#simulation-report"
+          hx-swap="outerHTML show:none"
+          hx-disabled-elt="find button[type=submit]"
+          hx-disinherit="*"
+          data-asks-bot>
+        {% form.cards_form.runique_form %}{% form.cards_form.csrf_token %}
+        <nav class="sim-kinds"
+             aria-label="{{ text.sim_rule_label }}"
+             hx-boost="true"
+             hx-target="#simulator"
+             hx-swap="outerHTML show:none">
+            {% for kind in content.kinds %}
+                <a class="sim-kind{% if kind.active %} sim-kind--active{% endif %}"
+                   href="{{ kind.href }}"
+                   {% if kind.active %}aria-current="true"{% endif %}>{{ <icon name={kind.icon} size={15} /> }}<span>{{ kind.label }}</span></a>
+            {% endfor %}
+        </nav>
+        {% if content.kind == "everyone" %}<p class="sim-hint">{{ text.sim_everyone_hint }}</p>{% endif %}
+        <div class="sim-fields{% if content.paired %} sim-fields--2{% endif %}">
+            {% for field in content.fields %}
+                <div class="field">
+                    <label class="field__label" for="sim-{{ field.name }}">{{ field.label }}</label>
+                    {% if field.lines %}
+                        <textarea class="input sim-lines"
+                                  id="sim-{{ field.name }}"
+                                  name="{{ field.name }}"
+                                  rows="4"
+                                  placeholder="{{ field.placeholder }}"
+                                  {% if field.hint %}aria-describedby="sim-{{ field.name }}-hint"{% endif %}>{{ field.value }}</textarea>
+                    {% elif field.name == "pattern" %}
+                        <input class="input"
+                               id="sim-{{ field.name }}"
+                               name="pattern"
+                               maxlength="{{ field.max }}"
+                               value="{{ field.value }}"
+                               placeholder="{{ field.placeholder }}"
+                               aria-describedby="sim-{{ field.name }}-hint">
+                    {% else %}
+                        <input class="input"
+                               id="sim-{{ field.name }}"
+                               type="number"
+                               name="{{ field.name }}"
+                               min="{{ field.min }}"
+                               max="{{ field.max }}"
+                               value="{{ field.value }}"
+                               required
+                               {% if field.hint %}aria-describedby="sim-{{ field.name }}-hint"{% endif %}>
+                    {% endif %}
+                    {% if field.hint %}<p class="field__hint" id="sim-{{ field.name }}-hint">{{ field.hint }}</p>{% endif %}
+                </div>
+            {% endfor %}
+        </div>
+        <div class="sim-period">
+            <span>{{ text.sim_period }}</span>
+            {{ <segmented
+                name="days"
+                label={text.sim_period}
+                value="7"
+                options={[{"value": "1", "label": text.sim_period_24h}, {"value": "7", "label": text.sim_period_7d}, {"value": "30", "label": text.sim_period_30d}]}
+            /> }}
+        </div>
+        <label class="sim-compare">
+            <input type="checkbox"
+                   name="compare"
+                   {% if content.has_baseline %}checked{% else %}disabled{% endif %}>
+            <span>{{ text.sim_compare }}<small>
+                {% if content.has_baseline %}
+                    {{ text.sim_compare_hint }}
+                {% else %}
+                    {{ text.sim_compare_unavailable }}
+                {% endif %}
+            </small></span>
+        </label>
+        <div class="sim-buttons">
+            <button class="btn btn-primary" type="submit">
+                {{ <icon name="play" size={15} /> }}{{ text.sim_run }}
+            </button>
+            {% if content.kind != "regex" and content.kind != "everyone" %}
+                <a class="btn btn-ghost"
+                   href="{{ content.address }}"
+                   hx-boost="true"
+                   hx-target="#simulator"
+                   hx-swap="outerHTML show:none">{{ <icon name="rotate-ccw" size={15} /> }}{{ text.sim_reset }}</a>
+            {% endif %}
+        </div>
+        {% if content.may_apply and content.may_carry %}
+            <div>
+                <button class="btn btn-secondary btn-sm"
+                        type="submit"
+                        formaction="{{ content.apply }}">
+                    {{ <icon name="check" size={15} /> }}{{ text.sim_apply }}
+                </button>
+            </div>
+        {% endif %}
+    </form>
+    {% </section_card> %}
+    {% include "pages/dashboard/security/_simulation_report.html" %}
+</div>

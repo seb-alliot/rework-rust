@@ -1,6 +1,6 @@
 {# The players of the game: `players`, a `PlayersTab` of
    `pages/dashboard/economy/server_economy/players.rs`. #}
-{% component economy_players(players, currency, address: string, api: string, may_manage: bool, text) %}
+{% component economy_players(players, currency, address: string, home: string, may_manage: bool, text, @csrf_token: string, @action_form: map) %}
 {% set actions -%}
     {% for reset in players.resets %}
         <button class="btn btn-danger btn-sm"
@@ -14,15 +14,27 @@
 {%- endset %}
 {% <section_card title={text.eco_players_title} icon="users" actions={actions}> %}
 <div class="stack">
-    <form class="economy-search" role="search" action="{{ address }}">
+    <form class="economy-search"
+          role="search"
+          action="{{ address }}"
+          hx-get="{{ address }}"
+          hx-target="#player-list"
+          hx-select="#player-list"
+          hx-swap="outerHTML show:none"
+          hx-trigger="input changed delay:250ms from:#player-search, submit"
+          hx-replace-url="true">
         <input class="input"
+               id="player-search"
                type="search"
                name="q"
                value="{{ players.search }}"
                placeholder="{{ text.eco_search_players_ph }}"
                aria-label="{{ text.eco_search_players_ph }}">
-        {{ <button label={text.common_search} kind="submit" icon="search" icon_only={true} /> }}
+        <noscript>
+            {{ <button label={text.common_search} kind="submit" icon="search" icon_only={true} /> }}
+        </noscript>
     </form>
+    <div class="stack" id="player-list">
     {% if not players.found %}
         {% <empty_state
             title={text.sea_load_error}
@@ -102,7 +114,7 @@
                             </td>
                             {% if may_manage %}
                                 <td>
-                                    <span class="economy-actions">{{ <button
+                                    <span class="economy-actions" hx-boost="true">{{ <button
                                         label={text.eco_btn_edit}
                                         href={player.edit}
                                         variant="ghost"
@@ -125,7 +137,9 @@
             </table>
         </div>
         {% if players.found.position %}
-            <nav class="economy-pages" aria-label="{{ text.eco_players_title }}">
+            <nav class="economy-pages"
+                 aria-label="{{ text.eco_players_title }}"
+                 hx-boost="true">
                 {% if players.found.previous %}
                     <a class="btn btn-ghost btn-sm btn-icon"
                        href="{{ players.found.previous }}"
@@ -142,16 +156,15 @@
             </nav>
         {% endif %}
     {% endif %}
+    </div>
 </div>
 {% </section_card> %}
-{% for reset in players.resets %}{{ <economy_reset_dialog reset={reset} api={api} text={text} /> }}{% endfor %}
+{% for reset in players.resets %}{{ <economy_reset_dialog reset={reset} home={home} text={text} /> }}{% endfor %}
 {% if players.edited %}
     {% set edited = players.edited %}
     {% <modal id="player" title={edited.title} close_label={text.common_close} closes_to={edited.closes_to}> %}
-    <form class="stack"
-          data-writes="{{ edited.writes }}"
-          data-goes-to="{{ edited.closes_to }}"
-          data-tells-why>
+    <div data-feedback="player-form" hidden></div>
+    {% <sent_form name="player_figures" address={edited.saves} id="player-form"> %}
         <div class="field-pair">
             {% for figure in edited.figures %}
                 {% <field id={figure.id} label={figure.label}> %}
@@ -159,7 +172,6 @@
                        id="{{ figure.id }}"
                        type="number"
                        name="{{ figure.name }}"
-                       data-number
                        required
                        min="{{ figure.min }}"
                        value="{{ figure.value }}">
@@ -171,14 +183,16 @@
             <button class="btn btn-ghost" type="button" data-closes>{{ text.eco_btn_cancel }}</button>
             {{ <button label={text.eco_btn_save} kind="submit" variant="primary" /> }}
         </div>
-    </form>
+    {% </sent_form> %}
     {% </modal> %}
 {% endif %}
 {% if players.bag %}
     {% set bag = players.bag %}
     {% <modal id="player-bag" title={bag.title} close_label={text.common_close} size="lg" closes_to={bag.closes_to}> %}
     <div class="stack">
-        <form class="economy-grant" data-writes="{{ bag.grants }}" data-tells-why>
+        <div data-feedback="bag-gift bag-action" hidden></div>
+        {{ <action_form address={home} id="bag-action" hidden={true} /> }}
+        {% <sent_form name="item_gift" address={bag.gives} id="bag-gift" class="economy-grant"> %}
             <h3>{{ text.eco_inventory_grant_title }}</h3>
             <select class="input"
                     name="itemId"
@@ -190,14 +204,13 @@
             <input class="input"
                    type="number"
                    name="quantity"
-                   data-number
                    required
                    min="1"
                    max="999"
                    value="1"
                    aria-label="{{ text.eco_inventory_quantity }}">
             {{ <button label={text.eco_inventory_grant_btn} kind="submit" variant="primary" icon="plus" /> }}
-        </form>
+        {% </sent_form> %}
         {% if bag.held is none %}
             {{ <empty_state title={text.sea_load_error} icon="package" /> }}
         {% elif not bag.held %}
@@ -215,24 +228,24 @@
                             {% if held.is_worn %}{{ <badge label={text.eco_inventory_equipped} tone="primary" /> }}{% endif %}
                             <strong>{{ held.quantity }}</strong>
                             <button class="btn btn-ghost btn-sm btn-icon"
-                                    type="button"
-                                    data-writes="{{ held.removes.writes }}"
+                                    type="submit"
+                                    form="bag-action"
+                                    formaction="{{ held.removes.address }}"
                                     data-confirms-label="{{ text.eco_inventory_remove_btn }}"
                                     data-confirms-tone="danger"
                                     data-confirms="{{ held.removes.question }}"
-                                    data-tells-why
                                     aria-label="{{ held.removes.question }}"
                                     title="−1">
                                 {{ <icon name="minus" size={14} /> }}
                             </button>
                             {% if held.removes_all %}
                                 <button class="btn btn-ghost btn-sm btn-icon"
-                                        type="button"
-                                        data-writes="{{ held.removes_all.writes }}"
+                                        type="submit"
+                                        form="bag-action"
+                                        formaction="{{ held.removes_all.address }}"
                                         data-confirms-label="{{ text.eco_inventory_remove_btn }}"
                                         data-confirms-tone="danger"
                                         data-confirms="{{ held.removes_all.question }}"
-                                        data-tells-why
                                         aria-label="{{ text.eco_inventory_remove_all }}"
                                         title="{{ text.eco_inventory_remove_all }}">
                                     {{ <icon name="trash-2" size={14} /> }}

@@ -1,0 +1,59 @@
+{# The doubloons of a member: seen, given or taken. The page shows them with nobody picked;
+   `purse.js` asks `address?member={id}` for the balance as soon as one is, and what is
+   sent is answered with the balance too. `amount_hint`: `arcp_purse_amount_hint` filled.
+   `token`: what `set token` captured of the csrf tag. #}
+{% component archipelago_purse(address: string, most: integer, amount_hint: string, text, token = "") %}
+<form class="archipelago-purse"
+      method="post"
+      action="{{ address }}"
+      hx-post="{{ address }}"
+      hx-target="find [data-balance]"
+      hx-swap="outerHTML show:none"
+      hx-disabled-elt="find button[value=give], find button[value=take]"
+      data-saved="{{ text.arcp_purse_done }}"
+      data-archipelago-purse>
+    {{ token }}
+    <div class="archipelago-purse__fields">
+        {% <field id="arc-purse-member" label={text.arcp_purse_member}> %}
+        {{ <member_search
+            id="arc-purse-member"
+            name="member"
+            text={text}
+            placeholder={text.arcp_purse_member_ph}
+        /> }}
+        {% </field> %}
+        {% <field id="arc-purse-amount" label={text.arcp_purse_amount} hint={amount_hint}> %}
+        <input class="input archipelago-purse__amount"
+               id="arc-purse-amount"
+               type="number"
+               name="amount"
+               min="1"
+               max="{{ most }}"
+               step="1"
+               required
+               aria-describedby="arc-purse-amount-help">
+        {% </field> %}
+    </div>
+    <div class="archipelago-purse__foot">
+        <button class="btn btn-primary btn-md" type="submit" name="way" value="give" disabled>{{ <icon name="plus" size={15} /> }}{{ text.arcp_purse_give }}</button>
+        <button class="btn btn-secondary btn-md" type="submit" name="way" value="take" disabled>{{ <icon name="minus" size={15} /> }}{{ text.arcp_purse_take }}</button>
+        <div aria-live="polite"
+             data-asks-balance
+             hx-get="{{ address }}"
+             hx-trigger="archipelago:picked"
+             hx-include="[data-archipelago-purse] [name=member]"
+             hx-target="find [data-balance]"
+             hx-sync="this:replace">{{ <archipelago_balance balance={none} text={text} /> }}</div>
+    </div>
+</form>
+{% endcomponent archipelago_purse %}
+{# `balance`: `{label, is_empty}`, `label` being `arcp_purse_balance` filled, or
+   `{has_failed}`; nothing while nobody is picked. #}
+{% component archipelago_balance(balance, text) %}
+<p class="archipelago-purse__balance"
+   data-balance
+   {% if balance and balance.label %}data-is-known{% if balance.is_empty %} data-is-empty{% endif %}{% endif %}>
+    {%- if balance and balance.has_failed %}<span class="archipelago-purse__error">{{ text.arcp_purse_error }}</span>
+    {%- elif balance %}{{ balance.label }}{% endif -%}
+</p>
+{% endcomponent archipelago_balance %}

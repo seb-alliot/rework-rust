@@ -53,7 +53,7 @@ function filled(template, sample) {
     '{organisateur}': mention(sample.host),
     '{server}': sample.server,
     '{serveur}': sample.server,
-    '{endsAt}': sample.endsAt.toLocaleString(),
+    '{endsAt}': sample.endsAt.toLocaleString(undefined, { timeZone: known.zone }),
     '{endsRelative}': timeLeft(sample.endsAt, labels),
     '{description}': sample.description ? `${sample.description}\n\n` : '',
     '{bonus}': rewards(sample, labels),
@@ -149,7 +149,9 @@ export function draw(holder, look, { contest = {}, roles = [], showsRoles = true
   button.replaceChildren(...emoji(look.joinButtonEmoji), look.joinButtonLabel ?? '');
 }
 
-for (const image of document.querySelectorAll('[data-announcement] img')) image.addEventListener('error', () => { image.hidden = true; });
+document.addEventListener('error', ({ target }) => {
+  if (target instanceof Element && target.matches('[data-announcement] img')) target.hidden = true;
+}, { capture: true });
 
 /**
  * Unfolds the announcement of the line of `button`, or folds it back. One at a

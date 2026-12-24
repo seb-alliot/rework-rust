@@ -1,0 +1,151 @@
+{# `window`: a `Window` of `pages/dashboard/integrations/outgoing_webhooks/mod.rs`, put by
+   htmx in the `asked_dialog` of the page: a form, a secret or a delivery. #}
+{% set text = window.text %}
+{% if window.form %}
+    {% set form = window.form %}
+    {% set footer -%}
+        <button class="btn btn-ghost btn-md" type="button" data-closes>{{ text.common_cancel }}</button>
+        <button class="btn btn-primary btn-md" type="submit" form="webhook-form">{{ form.save }}</button>
+    {%- endset %}
+    {% <modal id="webhook-dialog" title={form.title} close_label={text.common_close} size="lg" footer={footer}> %}
+    <form class="stack"
+          id="webhook-form"
+          method="post"
+          action="{{ form.address }}"
+          hx-post="{{ form.address }}"
+          hx-target="#webhook-refusal"
+          hx-swap="innerHTML"
+          hx-disabled-elt="#webhook-dialog button[type=submit]"
+          {% if not form.is_new %}data-saved="{{ text.owh_saved }}"{% endif %}
+          data-closes-saved>
+        <input type="hidden" name="runique_form" value="webhook">
+        {% csrf %}
+        {% <field id="webhook-name" label={text.owh_form_name} hint={text.owh_form_name_hint} required={true}> %}
+        <input class="input"
+               id="webhook-name"
+               name="name"
+               maxlength="{{ form.longest_name }}"
+               value="{{ form.name }}"
+               placeholder="{{ text.owh_form_name_ph }}"
+               aria-describedby="webhook-name-help">
+        {% </field> %}
+        {% <field id="webhook-url" label={text.owh_form_url} hint={text.owh_form_url_hint} required={true}> %}
+        <input class="input hook-address"
+               id="webhook-url"
+               name="url"
+               type="url"
+               value="{{ form.url }}"
+               placeholder="{{ text.owh_form_url_ph }}"
+               aria-describedby="webhook-url-help">
+        {% </field> %}
+        <fieldset class="hook-events">
+            <legend class="field__label">{{ text.owh_form_events }}</legend>
+            <label class="hook-event">
+                <input type="checkbox" name="events" value="*" {% if form.hears_all %}checked{% endif %}>
+                <span>{{ text.owh_events_all }}<small>{{ text.owh_form_all_hint }}</small></span>
+            </label>
+            {% for group in form.groups %}
+                <div class="hook-group">
+                    <p class="hook-group__title">
+                        {{ group.label }}
+                        <button type="button"
+                                data-picks-group
+                                data-all="{{ text.owh_form_all_in_group }}"
+                                data-none="{{ text.owh_form_none }}">{% if group.is_picked %}{{ text.owh_form_none }}{% else %}{{ text.owh_form_all_in_group }}{% endif %}</button>
+                    </p>
+                    {% for event in group.events %}
+                        <label class="hook-event">
+                            <input type="checkbox"
+                                   name="events"
+                                   value="{{ event.name }}"
+                                   {% if event.is_picked %}checked{% endif %}>
+                            <span><code>{{ event.name }}</code><small>{{ event.description }}</small></span>
+                        </label>
+                    {% endfor %}
+                </div>
+            {% endfor %}
+        </fieldset>
+        <div id="webhook-refusal"></div>
+    </form>
+    {% </modal> %}
+{% elif window.secret %}
+    {% set secret = window.secret %}
+    {% set footer -%}
+        <button class="btn btn-primary btn-md" type="button" data-closes>{{ text.owh_done }}</button>
+    {%- endset %}
+    {% <modal id="secret-dialog" title={text.owh_secret_title} close_label={text.common_close} footer={footer}> %}
+    <div class="stack">
+        {% if secret.is_new %}{{ <callout level="warning" text={text.owh_secret_new_hint} /> }}{% endif %}
+        <div class="hook-secret">
+            <code class="hook-code hook-code--wraps" id="secret" hx-history="false">{{ secret.secret }}</code>
+            <button class="btn btn-secondary btn-sm"
+                    type="button"
+                    data-copies="secret"
+                    data-copied="{{ text.owh_copied }}"
+                    aria-label="{{ text.owh_copy }}">{{ <icon name="copy" size={15} /> }}</button>
+        </div>
+    </div>
+    {% </modal> %}
+{% elif window.delivery %}
+    {% set sent = window.delivery.detail %}
+    {% set footer -%}
+        <button class="btn btn-ghost btn-md" type="button" data-closes>{{ text.common_close }}</button>
+        <button class="btn btn-primary btn-md"
+                type="submit"
+                form="hook-deeds"
+                formaction="{{ window.delivery.again }}"
+                {% if not window.delivery.enabled %}disabled title="{{ text.owh_reason_paused }}"{% endif %}>
+            {{ <icon name="refresh-cw" size={15} /> }}{{ text.owh_redeliver }}
+        </button>
+    {%- endset %}
+    {% <modal id="delivery-dialog" title={sent.event} description={sent.date} close_label={text.common_close} size="lg" footer={footer}> %}
+    <div class="stack">
+        <dl class="hook-facts">
+            <div>
+                <dt>{{ text.owh_detail_status }}</dt>
+                <dd>{{ <badge label={sent.status} tone={sent.tone} /> }}</dd>
+            </div>
+            <div>
+                <dt>{{ text.owh_detail_code }}</dt>
+                <dd>{{ sent.code or "—" }}</dd>
+            </div>
+            <div>
+                <dt>{{ text.owh_detail_attempts }}</dt>
+                <dd>{{ sent.attempts }}</dd>
+            </div>
+            <div>
+                <dt>{{ text.owh_detail_duration }}</dt>
+                <dd>{{ sent.duration or "—" }}</dd>
+            </div>
+            {% if sent.next %}
+                <div>
+                    <dt>{{ text.owh_detail_next }}</dt>
+                    <dd>{{ sent.next }}</dd>
+                </div>
+            {% endif %}
+            <div>
+                <dt>{{ text.owh_detail_id }}</dt>
+                <dd><code>{{ sent.id }}</code></dd>
+            </div>
+        </dl>
+        <div>
+            <h3 class="hook-code__title">
+                {{ text.owh_detail_request }}
+                <button class="btn btn-ghost btn-sm"
+                        type="button"
+                        data-copies="request"
+                        data-copied="{{ text.owh_copied }}">{{ <icon name="copy" size={15} /> }}{{ text.owh_copy }}</button>
+            </h3>
+            <pre class="hook-code hook-code--request" id="request">{{ sent.request }}</pre>
+        </div>
+        <div>
+            <h3 class="hook-code__title">{{ text.owh_detail_response }}</h3>
+            {% if sent.response %}
+                <pre class="hook-code hook-code--response">{{ sent.response }}</pre>
+            {% else %}
+                <p class="hook-code__none">{{ text.owh_detail_no_body }}</p>
+            {% endif %}
+        </div>
+    </div>
+    {% </modal> %}
+{% endif %}

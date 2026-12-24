@@ -5,6 +5,7 @@ use std::cmp::Ordering;
 
 use chrono_tz::Tz;
 use runique::prelude::*;
+use urlencoding::encode;
 
 use super::{
     labels::{duration_label, status_label, type_label},
@@ -33,7 +34,11 @@ const FILTERED: [(&str, &str); 4] = [
     ("status", "status"),
 ];
 
+/// What opens the dossier of a sanction, and the form of its report.
+pub const DOSSIER: [&str; 2] = ["sanction", "edit"];
+
 /// The address's query, as written: a key may come several times.
+#[derive(Default)]
 pub struct Asked(pub Vec<(String, String)>);
 
 impl Asked {
@@ -77,49 +82,65 @@ impl Asked {
     /// The same address, its sorts replaced by `sorts`, without the dossier
     /// opened.
     fn with_sorts(&self, here: &str, sorts: &[(String, bool)]) -> String {
-        let kept = self
-            .0
-            .iter()
-            .filter(|(name, _)| !["sort", "sanction", "edit"].contains(&name.as_str()));
+        let kept = self.but(&["sort", "sanction", "edit"]);
         let sorted = sorts.iter().map(|(field, rises)| {
             (
                 "sort".to_string(),
                 format!("{field}.{}", if *rises { "asc" } else { "desc" }),
             )
         });
-        address(here, kept.cloned().chain(sorted))
+        address(here, kept.chain(sorted))
     }
 
     /// The same address with `key` set to `value`: a dossier, opened.
     pub fn with(&self, here: &str, key: &str, value: &str) -> String {
-        let kept = self
-            .0
-            .iter()
-            .filter(|(name, _)| !["sanction", "edit"].contains(&name.as_str()))
-            .cloned();
+        let kept = self.but(&DOSSIER);
         address(here, kept.chain([(key.to_string(), value.to_string())]))
     }
 
     /// The same address without the dossier.
     pub fn closed(&self, here: &str) -> String {
-        address(
-            here,
-            self.0
-                .iter()
-                .filter(|(name, _)| !["sanction", "edit"].contains(&name.as_str()))
-                .cloned(),
-        )
+        address(here, self.but(&DOSSIER))
+    }
+
+    /// `here`, asked the same.
+    pub fn address(&self, here: &str) -> String {
+        address(here, self.but(&[]))
+    }
+
+    /// The same without `keys`.
+    pub fn without(&self, keys: &[&str]) -> Self {
+        Self(self.but(keys).collect())
+    }
+
+    /// The dossier of the sanction `id`, opened over the same list.
+    pub fn opening(&self, id: &str) -> Self {
+        let mut asked = self.without(&DOSSIER);
+        asked.0.push(("sanction".to_string(), id.to_string()));
+        asked
+    }
+
+    /// As an address holds it, without its `?`.
+    pub fn query(&self) -> String {
+        query(self.but(&[]))
+    }
+
+    fn but(&self, keys: &[&str]) -> impl Iterator<Item = (String, String)> {
+        let kept = self.0.iter();
+        kept.filter(move |(name, _)| !keys.contains(&name.as_str()))
+            .cloned()
     }
 }
 
+fn query(pairs: impl Iterator<Item = (String, String)>) -> String {
+    let pairs = pairs.map(|(key, value)| format!("{}={}", encode(&key), encode(&value)));
+    pairs.collect::<Vec<_>>().join("&")
+}
+
 fn address(here: &str, pairs: impl Iterator<Item = (String, String)>) -> String {
-    let query: Vec<String> = pairs
-        .map(|(key, value)| format!("{key}={}", urlencoding::encode(&value)))
-        .collect();
-    if query.is_empty() {
-        here.to_string()
-    } else {
-        format!("{here}?{}", query.join("&"))
+    match query(pairs) {
+        query if query.is_empty() => here.to_string(),
+        query => format!("{here}?{query}"),
     }
 }
 

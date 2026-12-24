@@ -1,10 +1,11 @@
 // The server's public page, dressed with the look as it is edited. The rules
 // are those of the page itself (`publicTheme.ts` and `PublicShell.svelte`).
 const preview = document.querySelector('[data-public-preview]');
-const form = document.querySelector('[data-public-look]');
+// Drawn again by the server once it is saved.
+const LOOK = '[data-public-look]';
+let form = document.querySelector(LOOK);
 const { server, icon } = preview.dataset;
 const part = Object.fromEntries([...preview.querySelectorAll('[data-part]')].map((element) => [element.dataset.part, element]));
-const radius = document.querySelector('[data-radius]');
 const written = new CSSStyleSheet();
 document.adoptedStyleSheets.push(written);
 
@@ -57,6 +58,7 @@ function draw() {
   show(part.banner, value('bannerUrl'));
   part.welcome.textContent = value('welcomeText');
   part.welcome.hidden = !value('welcomeText');
+  const radius = form.querySelector('[data-radius]');
   radius.textContent = radius.dataset.radius.replace('{px}', value('borderRadius'));
   // Kept to the preview: the dashboard around it doesn't change.
   written.replaceSync(`@scope (.pub-root) { ${value('customCss')} }`);
@@ -67,10 +69,12 @@ part.logo.addEventListener('error', () => {
   part.initials.hidden = false;
 });
 part.banner.addEventListener('error', () => { part.banner.hidden = true; });
-document.querySelector('[data-forgets-look]')?.addEventListener('click', () => {
+document.addEventListener('click', ({ target }) => {
+  if (!target.closest('[data-forgets-look]')) return;
   const usual = { borderRadius: form.dataset.usualRadius, background: 'plain', density: 'comfortable' };
   for (const field of form.elements) {
-    if (!field.name) continue;
+    // Neither the token nor the name of the form is part of the look.
+    if (!field.name || field.type === 'hidden' && !field.closest('.optional-color')) continue;
     if (field.type === 'checkbox') field.checked = false;
     else if (field.type === 'radio') field.checked = field.value === usual[field.name];
     else field.value = usual[field.name] ?? '';
@@ -78,6 +82,11 @@ document.querySelector('[data-forgets-look]')?.addEventListener('click', () => {
   form.dispatchEvent(new CustomEvent('kotbo:filled', { bubbles: true }));
   draw();
 });
-form.addEventListener('input', draw);
-form.addEventListener('change', draw);
+for (const type of ['input', 'change']) {
+  document.addEventListener(type, ({ target }) => target.closest(LOOK) && draw());
+}
+document.addEventListener('kotbo:replaced', () => {
+  form = document.querySelector(LOOK);
+  draw();
+});
 draw();

@@ -1,27 +1,35 @@
 //! `/dashboard/{guild_id}/triggers` (and `/workflows`): the automations, as
 //! `Workflows.svelte`. The list, its journal and the starting points are written
-//! here; the editor and the replay of a run are drawn in the browser by
-//! `workflows/*.js`, from the rules the bot reads (`js/shared/workflow/`).
+//! here, what its buttons change in `writes.rs`; the editor and the replay of a run
+//! are drawn in the browser by `workflows/*.js`, from the rules the bot reads
+//! (`js/shared/workflow/`).
 //! `?view=templates` shows the starting points, `?template=`, `?edit=` and
 //! `?execution=&workflow=` open the editor or a replay.
 mod list;
 mod texts;
+mod writes;
 
-use runique::{axum::extract::rejection::QueryRejection, prelude::*};
+use runique::{
+    axum::extract::rejection::QueryRejection, http::request::Request as Page, prelude::*,
+};
 
 use crate::common::response::Failure;
 use crate::pages::dashboard::{
     layout::page_frame,
     shared::{
         form_choices::{self, Choice},
-        member_visit::Visit,
+        htmx_forms::is_from_htmx,
+        member_visit::{Visit, render_page},
         page_links::link_to,
         translated_texts::{Texts, text, texts},
     },
 };
 use list::{Asked, CATALOG, List};
+pub use writes::change_workflow;
 
 const TEMPLATE: &str = "pages/dashboard/community/workflows.html";
+/// What the filters and the buttons change: alone when htmx asks.
+const PART: &str = "pages/dashboard/community/_workflows_list.html";
 const PATH: &str = "/triggers";
 const MODULE: &str = "workflows";
 
@@ -190,11 +198,22 @@ pub async fn workflows(
     Extension(engine): Extension<AEngine>,
     asked: Result<Query<InAddress>, QueryRejection>,
     visit: Visit,
+    request: Page,
 ) -> Result<Response, Failure> {
     let Query(asked) = asked.unwrap_or_default();
+    show(&engine, &visit, request, asked).await
+}
+
+/// The page, or its list for htmx.
+async fn show(
+    engine: &AEngine,
+    visit: &Visit,
+    request: Page,
+    asked: InAddress,
+) -> Result<Response, Failure> {
     let (shell, zone) = tokio::join!(
-        page_frame::load(&engine, &visit.member, PATH),
-        visit.timezone(&engine)
+        page_frame::load(engine, &visit.member, PATH),
+        visit.timezone(engine)
     );
     let Some((shell, state)) = shell? else {
         return Ok(StatusCode::NOT_FOUND.into_response());
@@ -208,10 +227,11 @@ pub async fn workflows(
     let list = if is_off {
         None
     } else {
-        list::load(&visit, &asked.list, &here, &zone).await
+        list::load(visit, &asked.list, &here, &zone).await
     };
-    let editing = if may_configure && list.is_some() {
-        Some(editing(&visit, &state).await)
+    let is_whole = !is_from_htmx(&request.headers);
+    let editing = if is_whole && may_configure && list.is_some() {
+        Some(editing(visit, &state).await)
     } else {
         None
     };
@@ -243,5 +263,10 @@ pub async fn workflows(
         editing,
         text: texts(texts::TEXTS),
     };
-    Ok(visit.show(TEMPLATE, &shell, "workflows", &page).await)
+    let (template, shell) = if is_whole {
+        (TEMPLATE, Some(&shell))
+    } else {
+        (PART, None)
+    };
+    Ok(render_page(request, template, shell, "workflows", &page))
 }

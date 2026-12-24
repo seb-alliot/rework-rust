@@ -1,0 +1,119 @@
+{# What a rule would have done, sent back alone each time it is played.
+   `simulator.report`: a `Report` of
+   `pages/dashboard/security/automod_simulator/report.rs`, or nothing yet. #}
+{% set text = simulator.text %}
+{% set report = simulator.report %}
+<div class="stack sim-results" id="simulation-report" data-page-part>
+    {% if not report %}
+        {% <section_card> %}{{ <empty_state
+            title={text.sim_empty_title}
+            description={text.sim_empty_desc}
+            icon="history"
+        /> }}{% </section_card> %}
+    {% else %}
+        <div class="sim-kpis">
+            {% for figure in report.figures %}
+                <div class="sim-kpi">
+                    <span class="sim-kpi__label">{{ figure.label }}</span>
+                    <span class="sim-kpi__value">{{ figure.value }}</span>
+                    <span class="sim-kpi__hint">{{ figure.hint }}</span>
+                </div>
+            {% endfor %}
+        </div>
+        {% if report.compared and report.is_blocking_more %}
+            {{ <callout text={report.compared} level="warning" title={text.sim_diff_title} /> }}
+        {% elif report.compared %}
+            {{ <callout text={report.compared} level="info" title={text.sim_diff_title} /> }}
+        {% endif %}
+        {% if report.is_approximate %}{{ <callout text={text.sim_approximate} level="info" /> }}{% endif %}
+        {% if report.truncated %}{{ <callout text={report.truncated} level="warning" /> }}{% endif %}
+        {% if report.coverage %}{{ <callout text={report.coverage} level="info" /> }}{% endif %}
+        {% <section_card title={text.sim_by_day}> %}
+        <p class="sim-hint">{{ report.duration }}</p>
+        <div class="sim-bars" role="img" aria-label="{{ text.sim_by_day }}">
+            {% for day in report.bars %}
+                <div class="sim-bar" title="{{ day.title }}">
+                    <span class="sim-bar__fill" data-style="height: {{ day.height }}%;"></span>
+                </div>
+            {% endfor %}
+        </div>
+        <div class="sim-days-ends">
+            {% if report.bars %}<span>{{ report.first_day }}</span><span>{{ report.last_day }}</span>{% endif %}
+        </div>
+        {% </section_card> %}
+        <div class="sim-tops">
+            {% <section_card title={text.sim_top_channels}> %}
+            {{ <bar_list items={report.channels} empty={text.sim_none} /> }}
+            {% </section_card> %}
+            {% <section_card title={text.sim_top_authors}> %}
+            {{ <bar_list items={report.authors} empty={text.sim_none} /> }}
+            {% </section_card> %}
+        </div>
+        {% <section_card title={text.sim_samples_title} description={text.sim_samples_desc}> %}
+        <div class="sim-lists">
+            {% if report.lists | length > 1 %}
+                <fieldset class="sim-tabs">
+                    <legend class="sr-only">{{ text.sim_samples_title }}</legend>
+                    {% for list in report.lists %}
+                        <label class="sim-tab">
+                            <input class="sr-only"
+                                   type="radio"
+                                   name="shown_list"
+                                   value="{{ list.id }}"
+                                   {% if loop.first %}checked{% endif %}>
+                            {{ list.label }}
+                            {% if list.badge %}<span class="sim-tab__badge">{{ list.badge }}</span>{% endif %}
+                        </label>
+                    {% endfor %}
+                </fieldset>
+            {% endif %}
+            {% for list in report.lists %}
+                <div class="sim-list sim-list--{{ list.id }}">
+                    {% if list.samples %}
+                        <ul class="sim-samples">
+                            {% for sample in list.samples %}
+                                <li class="sim-sample">
+                                    {% if sample.avatar %}
+                                        <img class="sim-sample__avatar"
+                                             src="{{ sample.avatar }}"
+                                             alt=""
+                                             loading="lazy">
+                                    {% else %}
+                                        <span class="sim-sample__avatar"></span>
+                                    {% endif %}
+                                    <div class="sim-sample__body">
+                                        <div class="sim-sample__head">
+                                            <b>{{ sample.author }}</b>
+                                            <span>#{{ sample.channel }} · {{ <local_date date={sample.date} /> }}</span>
+                                            {% if sample.is_deleted %}<span class="sim-sample__deleted">· {{ text.sim_deleted }}</span>{% endif %}
+                                        </div>
+                                        <p class="sim-sample__content">{% for passage in sample.passages %}{% if passage.is_marked %}<mark>{{ passage.text }}</mark>{% else %}{{ passage.text }}{% endif %}{% endfor %}</p>
+                                        <div class="sim-sample__foot">
+                                            <span>{{ sample.detail }}</span>
+                                            {% if sample.hint %}<span class="sim-sample__hint">{{ text.sim_fp_prefix }} {{ sample.hint }}</span>{% endif %}
+                                            <a href="{{ sample.href }}" target="_blank" rel="noopener">{{ text.sim_open_discord }}</a>
+                                            {% if sample.allowed %}
+                                                <button class="sim-sample__allow"
+                                                        type="button"
+                                                        data-allows="{{ sample.allowed }}"
+                                                        data-says="{{ sample.allowed_said }}">
+                                                    {{ text.sim_allow_here }}
+                                                </button>
+                                            {% endif %}
+                                        </div>
+                                    </div>
+                                </li>
+                            {% endfor %}
+                        </ul>
+                    {% else %}
+                        <div class="sim-empty">
+                            <p class="sim-empty__title">{{ text.sim_no_match }}</p>
+                            <p class="sim-hint">{{ text.sim_no_match_desc }}</p>
+                        </div>
+                    {% endif %}
+                </div>
+            {% endfor %}
+        </div>
+        {% </section_card> %}
+    {% endif %}
+</div>

@@ -1,15 +1,15 @@
 {# An item of the planning, opened with the page: a `Details` of
    `pages/dashboard/staff/planning/details.rs`. `here`: the page without it. #}
-{% component plan_details(open, here: string, zone: string, text) %}
+{% component plan_details(open, here: string, text, @csrf_token: string) %}
 {% set footer -%}
     {% if open.removal %}
         {% if open.removal.question %}
             <button class="btn btn-danger btn-sm"
-                    type="button"
-                    data-writes="{{ open.removal.writes }}"
+                    type="submit"
+                    form="plan-deeds"
+                    formaction="{{ open.removal.sends }}"
                     data-confirms="{{ open.removal.question }}"
-                    data-goes-to="{{ here }}"
-                    data-tells-why>
+                    data-confirms-tone="danger">
                 {{ <icon name="trash-2" size={14} /> }}{{ open.removal.label }}
             </button>
         {% else %}
@@ -57,10 +57,9 @@
         <div class="plan-details__facts">
             {% for step in open.steps %}
                 <button class="btn btn-{{ step.variant }} btn-sm"
-                        type="button"
-                        data-writes="{{ step.writes }}"
-                        data-body="{{ step.body }}"
-                        data-tells-why>
+                        type="submit"
+                        form="plan-deeds"
+                        formaction="{{ step.sends }}">
                     {{ <icon name={step.icon} size={14} /> }}{{ step.label }}
                 </button>
             {% endfor %}
@@ -68,13 +67,15 @@
     {% endif %}
     {% if open.places %}
         <form class="plan-details__form"
-              data-writes="{{ open.places }}"
-              data-instants="dueDate"
-              data-zone="{{ zone }}"
-              data-tells-why>
+              method="post"
+              action="{{ open.places }}"
+              hx-post="{{ open.places }}"
+              hx-disabled-elt="find button">
+            <input type="hidden" name="runique_form" value="move">
+            {% csrf %}
             <input class="input"
                    type="datetime-local"
-                   name="dueDate"
+                   name="start"
                    required
                    aria-label="{{ text.planning_reminder_datetime }}">
             <button class="btn btn-primary btn-sm" type="submit">
@@ -87,9 +88,13 @@
             <h3>{{ open.answer_text }}</h3>
             {{ <plan_answer answer={open.answer} title={open.title} text={text} /> }}
             <form class="plan-details__form"
-                  data-writes="{{ open.answer.writes }}"
-                  data-body='{"status": "EXCUSED"}'
-                  data-tells-why>
+                  method="post"
+                  action="{{ open.answer.sends }}"
+                  hx-post="{{ open.answer.sends }}"
+                  hx-disabled-elt="find button"
+                  data-asks-bot>
+                <input type="hidden" name="runique_form" value="meeting_answer">
+                {% csrf %}
                 <input class="input"
                        name="note"
                        required
@@ -101,7 +106,7 @@
         </section>
     {% endif %}
     {% if open.presences %}{{ <plan_presences presences={open.presences} text={text} /> }}{% endif %}
-    {% if open.reminders %}{{ <plan_reminders reminders={open.reminders} zone={zone} text={text} /> }}{% endif %}
+    {% if open.reminders %}{{ <plan_reminders reminders={open.reminders} text={text} /> }}{% endif %}
     {% if open.pins %}
         <div class="plan-details__facts">
             {{ <menu id="plan-pins" label={text.dl_pin_label} text={text.dl_pin_label} items={open.pins.items} icon="list-checks" /> }}
@@ -120,7 +125,7 @@
 </div>
 {% </modal> %}
 {% if open.removal and not open.removal.question %}
-    {{ <plan_delete_meeting writes={open.removal.writes} here={here} text={text} /> }}
+    {{ <plan_delete_meeting sends={open.removal.sends} text={text} /> }}
 {% endif %}
 {% endcomponent plan_details %}
 {# The same in short, in the bubble of a block. #}
@@ -136,10 +141,11 @@
     {% if open.removal %}
         {% if open.removal.question %}
             <button class="btn btn-ghost btn-sm btn-icon"
-                    type="button"
-                    data-writes="{{ open.removal.writes }}"
+                    type="submit"
+                    form="plan-deeds"
+                    formaction="{{ open.removal.sends }}"
                     data-confirms="{{ open.removal.question }}"
-                    data-tells-why
+                    data-confirms-tone="danger"
                     aria-label="{{ open.removal.label }}"
                     title="{{ open.removal.label }}">
                 {{ <icon name="trash-2" size={14} /> }}
@@ -190,10 +196,9 @@
     <div class="plan-details__facts">
         {% for step in open.steps %}
             <button class="btn btn-{{ step.variant }} btn-sm"
-                    type="button"
-                    data-writes="{{ step.writes }}"
-                    data-body="{{ step.body }}"
-                    data-tells-why>
+                    type="submit"
+                    form="plan-deeds"
+                    formaction="{{ step.sends }}">
                 {{ <icon name={step.icon} size={14} /> }}{{ step.label }}
             </button>
         {% endfor %}
@@ -248,7 +253,7 @@
     </ul>
 </section>
 {% endcomponent plan_presences %}
-{% component plan_reminders(reminders, zone: string, text) %}
+{% component plan_reminders(reminders, text, @csrf_token: string) %}
 <section class="plan-details__part">
     <h3>
         {{ <icon name="bell" size={14} /> }}{{ reminders.title }}
@@ -259,9 +264,9 @@
                 <li>
                     <span><b>{{ line.message }}</b><small>{{ line.when }}</small></span>
                     <button class="btn btn-ghost btn-sm btn-icon"
-                            type="button"
-                            data-writes="{{ line.writes }}"
-                            data-tells-why
+                            type="submit"
+                            form="plan-deeds"
+                            formaction="{{ line.sends }}"
                             aria-label="{{ text.planning_reminder_delete_tooltip }}">
                         {{ <icon name="trash-2" size={14} /> }}
                     </button>
@@ -274,12 +279,15 @@
     <details>
         <summary>{{ text.planning_schedule_reminder }}</summary>
         <form class="stack"
-              data-writes="{{ reminders.writes }}"
-              data-body="{{ reminders.body }}"
-              data-instants="targetTime"
-              data-nulls="channelId"
-              data-zone="{{ zone }}"
-              data-tells-why>
+              method="post"
+              action="{{ reminders.sends }}"
+              hx-post="{{ reminders.sends }}"
+              hx-disabled-elt="find button">
+            <input type="hidden" name="runique_form" value="reminder">
+            {% csrf %}
+            <input type="hidden"
+                   name="{{ reminders.about[0] }}"
+                   value="{{ reminders.about[1] }}">
             <div class="field-pair">
                 {% <field id="reminder-time" label={text.planning_reminder_datetime} required={true}> %}
                 <input class="input"
@@ -312,17 +320,13 @@
     </details>
 </section>
 {% endcomponent plan_reminders %}
-{# What goes with a meeting is said in the address: `planning.js` writes it from
-   the boxes. #}
-{% component plan_delete_meeting(writes: string, here: string, text) %}
+{# What goes with a meeting is asked before it is deleted. #}
+{% component plan_delete_meeting(sends: string, text, @csrf_token: string) %}
 {% set footer -%}
     <button class="btn btn-ghost btn-sm" type="button" data-closes>{{ text.common_cancel }}</button>
     <button class="btn btn-danger btn-sm"
-            type="button"
-            data-plan-deletes="{{ writes }}"
-            data-writes="{{ writes }}?deleteEvent=true&deleteMessage=false&deleteNotifications=true"
-            data-goes-to="{{ here }}"
-            data-tells-why>{{ text.planning_detail_delete }}</button>
+            type="submit"
+            form="plan-delete-form">{{ text.planning_detail_delete }}</button>
 {%- endset %}
 {% <modal
     id="plan-delete"
@@ -331,20 +335,28 @@
     close_label={text.planning_close_aria}
     footer={footer}
 > %}
-<div class="stack">
+<form class="stack"
+      id="plan-delete-form"
+      method="post"
+      action="{{ sends }}"
+      hx-post="{{ sends }}"
+      hx-disabled-elt="[form=plan-delete-form]"
+      data-asks-bot>
+    <input type="hidden" name="runique_form" value="meeting_removal">
+    {% csrf %}
     <p>{{ text.meetings_delete_question }}</p>
     <label class="plan-choice">
-        <input type="checkbox" data-with="deleteEvent" checked>
+        <input type="checkbox" name="deleteEvent" checked>
         <span><b>{{ text.meetings_delete_event_label }}</b><small>{{ text.meetings_delete_event_desc }}</small></span>
     </label>
     <label class="plan-choice">
-        <input type="checkbox" data-with="deleteMessage">
+        <input type="checkbox" name="deleteMessage">
         <span><b>{{ text.meetings_delete_message_label }}</b><small>{{ text.meetings_delete_message_desc }}</small></span>
     </label>
     <label class="plan-choice">
-        <input type="checkbox" data-with="deleteNotifications" checked>
+        <input type="checkbox" name="deleteNotifications" checked>
         <span><b>{{ text.meetings_delete_notif_label }}</b><small>{{ text.meetings_delete_notif_desc }}</small></span>
     </label>
-</div>
+</form>
 {% </modal> %}
 {% endcomponent plan_delete_meeting %}

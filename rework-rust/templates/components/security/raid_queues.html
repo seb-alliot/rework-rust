@@ -1,10 +1,14 @@
 {# The reports, the invites asked and the lineage of a member's invites:
    `Queues` of `pages/dashboard/security/anti_raid/queues.rs`. `here`: the
-   address of the tab, where the lineage is asked with `?user=`. #}
-{% component raid_queues(queues, api: string, text, here: string, may_manage: bool) %}
+   address of the tab, where the lineage is asked with `?user=`. `raid-actions`
+   sends the buttons to `page`. #}
+{% component raid_queues(queues, page: string, text, here: string, may_manage: bool) %}
 {% set refresh -%}
     <a class="btn btn-ghost btn-sm btn-icon"
        href=""
+       hx-get=""
+       hx-target="#anti-raid"
+       hx-swap="outerHTML show:none"
        aria-label="{{ text.common_refresh }}"
        title="{{ text.common_refresh }}">{{ <icon name="refresh-cw" size={15} /> }}</a>
 {%- endset %}
@@ -27,18 +31,18 @@
                 </div>
                 <div class="raid-item__actions">
                     <button class="btn btn-primary btn-sm"
-                            type="button"
-                            data-writes="POST {{ api }}/reports/{{ report.id }}/decision"
-                            data-body="{{ report.resolve }}"
-                            data-says="{{ text.ar_report_resolved }}"
-                            data-tells-why
+                            type="submit"
+                            form="raid-actions"
+                            formaction="{{ page }}/reports/{{ report.id }}"
+                            name="resolved"
+                            value="true"
                             {% if not may_manage %}disabled{% endif %}>{{ text.arx_report_resolve }}</button>
                     <button class="btn btn-ghost btn-sm"
-                            type="button"
-                            data-writes="POST {{ api }}/reports/{{ report.id }}/decision"
-                            data-body="{{ report.reject }}"
-                            data-says="{{ text.ar_report_rejected }}"
-                            data-tells-why
+                            type="submit"
+                            form="raid-actions"
+                            formaction="{{ page }}/reports/{{ report.id }}"
+                            name="resolved"
+                            value="false"
                             {% if not may_manage %}disabled{% endif %}>{{ text.arx_reject }}</button>
                 </div>
             </article>
@@ -61,18 +65,18 @@
                 </div>
                 <div class="raid-item__actions">
                     <button class="btn btn-secondary btn-sm raid-approve"
-                            type="button"
-                            data-writes="POST {{ api }}/invite-requests/{{ request.id }}/decision"
-                            data-body="{{ request.approve }}"
-                            data-says="{{ text.ar_invite_approved }}"
-                            data-tells-why
+                            type="submit"
+                            form="raid-actions"
+                            formaction="{{ page }}/invite-requests/{{ request.id }}"
+                            name="approved"
+                            value="true"
                             {% if not may_manage %}disabled{% endif %}>{{ text.arx_approve }}</button>
                     <button class="btn btn-danger btn-sm"
-                            type="button"
-                            data-writes="POST {{ api }}/invite-requests/{{ request.id }}/decision"
-                            data-body="{{ request.reject }}"
-                            data-says="{{ text.ar_request_rejected }}"
-                            data-tells-why
+                            type="submit"
+                            form="raid-actions"
+                            formaction="{{ page }}/invite-requests/{{ request.id }}"
+                            name="approved"
+                            value="false"
                             {% if not may_manage %}disabled{% endif %}>{{ text.arx_reject }}</button>
                 </div>
             </article>
@@ -84,7 +88,12 @@
 {% </section_card> %}
 {% <section_card title={text.arx_lineage_title} description={text.arx_lineage_desc} icon="git-branch"> %}
 <div class="stack">
-    <form class="raid-lineage-ask" action="{{ here }}" method="get">
+    <form class="raid-lineage-ask"
+          action="{{ here }}"
+          method="get"
+          hx-boost="true"
+          hx-target="#anti-raid"
+          hx-swap="outerHTML show:none">
         {% <field id="lineage-user" label={text.arx_lineage_user_id}> %}
         <input class="input raid-mono"
                id="lineage-user"
@@ -121,31 +130,26 @@
             </div>
         {% endif %}
         {% if lineage.has_descendants %}
-            {# `anti_raid.js` shows how many the simulation would touch, then the button
-     that applies it. #}
-            <div class="raid-quarantine" data-quarantine>
+            {# Simulated first: how many it would touch, then the button that applies it. #}
+            <div class="raid-quarantine">
                 <button class="btn btn-secondary btn-sm"
-                        type="button"
-                        data-writes="POST {{ api }}/lineage/{{ lineage.user_id }}/quarantine"
-                        data-body='{"dryRun": true}'
-                        data-stays
-                        data-tells-why
+                        type="submit"
+                        form="raid-actions"
+                        formaction="{{ page }}/lineage/{{ lineage.user_id }}/quarantine"
                         {% if not may_manage %}disabled{% endif %}>{{ text.arx_quarantine_simulate }}</button>
-                <span class="raid-item__small"
-                      data-preview="{{ text.arx_quarantine_preview }}"
-                      hidden></span>
-                <button class="btn btn-danger btn-sm"
-                        type="button"
-                        data-writes="POST {{ api }}/lineage/{{ lineage.user_id }}/quarantine"
-                        data-body='{"dryRun": false}'
-                        data-confirms-label="{{ text.arx_quarantine_confirm_button }}"
-                        data-confirms-tone="warning"
-                        data-confirm-title="{{ text.arx_quarantine_confirm_title }}"
-                        data-confirm-text="{{ text.arx_quarantine_confirm_desc }}"
-                        data-says="{{ queues.applied }}"
-                        data-tells-why
-                        data-applies
-                        hidden>{{ text.arx_apply }}</button>
+                {% if lineage.simulated %}
+                    <span class="raid-item__small">{{ lineage.simulated.preview }}</span>
+                    <button class="btn btn-danger btn-sm"
+                            type="submit"
+                            form="raid-actions"
+                            formaction="{{ page }}/lineage/{{ lineage.user_id }}/quarantine"
+                            name="apply"
+                            value="true"
+                            data-confirms="{{ lineage.simulated.confirm }}"
+                            data-confirms-label="{{ text.arx_quarantine_confirm_button }}"
+                            data-confirms-tone="warning"
+                            {% if lineage.simulated.is_empty or not may_manage %}disabled{% endif %}>{{ text.arx_apply }}</button>
+                {% endif %}
             </div>
             <p class="raid-item__small">{{ text.arx_quarantine_note1 }} {{ text.arx_quarantine_note2 }}</p>
         {% endif %}

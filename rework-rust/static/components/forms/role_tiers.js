@@ -1,21 +1,17 @@
 // The tiers of `role_tiers.html`, by the rules of the bot: a threshold and a role
-// each, both of them used once. Unchanged, they aren't sent.
-const box = document.querySelector('[data-role-tiers]');
-const form = box.closest('form');
-const refused = box.querySelector('[data-tiers-refused]');
-const refusals = JSON.parse(box.dataset.refusals);
+// each, both of them used once.
+const tiersOf = (box) => [...box.querySelectorAll('[data-row]')].map((row) => ({ row, threshold: row.querySelector('[name$="_threshold"]'), role: row.querySelector('[name$="_role"]') }));
 
-const tiers = () => [...box.querySelectorAll('[data-row]')].map((row) => ({ row, threshold: row.querySelector('[name="threshold"]'), role: row.querySelector('[name="roleId"]') }));
-const sent = () => JSON.stringify(tiers().map(({ threshold, role }) => [Number(threshold.value), role.value]));
-
-function check() {
+function check(box) {
+  const refused = box.querySelector('[data-tiers-refused]');
+  const refusals = JSON.parse(box.dataset.refusals);
   const [thresholds, roles] = [new Set(), new Set()];
   let first = '';
   const refuse = (field, reason) => {
     field.setCustomValidity(reason);
     first ||= reason;
   };
-  for (const { row, threshold, role } of tiers()) {
+  for (const { row, threshold, role } of tiersOf(box)) {
     threshold.setCustomValidity('');
     role.setCustomValidity('');
     if (!threshold.validity.valid) refuse(threshold, refusals.threshold);
@@ -31,15 +27,17 @@ function check() {
   refused.hidden = !first;
 }
 
-const saved = sent();
-form.addEventListener('kotbo:write', ({ detail }) => {
-  if (sent() === saved) for (const body of detail.bodies) delete body.tiers;
+const checkAll = (within) => within.querySelectorAll('[data-role-tiers]').forEach(check);
+for (const type of ['input', 'change']) {
+  document.addEventListener(type, ({ target }) => {
+    const box = target.closest('[data-role-tiers]');
+    if (box) check(box);
+  });
+}
+// A line the server sent is an edit of the form, and needs a role.
+document.addEventListener('kotbo:added', ({ target }) => {
+  const box = target.closest('[data-role-tiers]');
+  if (box) target.dispatchEvent(new Event('input', { bubbles: true }));
+  else checkAll(target);
 });
-// The new one comes after the highest.
-box.addEventListener('kotbo:added', ({ target }) => {
-  const own = target.querySelector('[name="threshold"]');
-  const highest = Math.max(0, ...tiers().filter(({ threshold }) => threshold !== own).map(({ threshold }) => Number(threshold.value)));
-  own.value = Math.min(highest + Number(box.dataset.step), Number(box.dataset.highest));
-});
-for (const type of ['input', 'change']) box.addEventListener(type, check);
-check();
+checkAll(document);

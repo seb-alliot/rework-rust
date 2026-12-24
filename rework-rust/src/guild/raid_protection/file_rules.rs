@@ -1,21 +1,23 @@
-//! `/raid-protection/file-rules`: the files a channel or a category accepts or
+//! The files a channel or a category accepts or
 //! refuses, when they aren't those of the whole server.
 use runique::prelude::serde_json::{Map, Value, json};
 use runique::{
     prelude::*,
     translation::{t, tf},
+    utils::aliases::ADb,
 };
 
 use super::{Doing, enter};
 use crate::{
     cache::shared_with_bot::forget_server_at_once,
-    common::{
-        db::create_or_change, format::strings_in, request::JsonBody, response::Failure,
-        whole_row::whole_row,
-    },
+    common::{db::create_or_change, response::Failure, whole_row::whole_row},
     discord::server::{self, kind},
     entities::file_filter_rule::{ActiveModel, Column, Entity},
-    guild::{access::Own, network::data_server},
+    formulaires::shared::once_each,
+    guild::{
+        access::{InGuild, Own},
+        network::data_server,
+    },
 };
 
 const MOST_RULES: usize = 20;
@@ -23,7 +25,7 @@ const MOST_EXTENSIONS: usize = 50;
 const LONGEST_EXTENSION: usize = 10;
 
 /// The extensions a rule names together, as the bot knows them.
-const GROUPS: [(&str, &[&str]); 6] = [
+pub const GROUPS: [(&str, &[&str]); 6] = [
     (
         "EXECUTABLES",
         &[
@@ -68,11 +70,37 @@ const GROUPS: [(&str, &[&str]); 6] = [
     ),
 ];
 
-#[derive(Deserialize)]
-pub struct RuleInPath {
-    rule_id: String,
+/// The extensions of a text that separates them with commas or spaces: in lower
+/// case, without their dot, each once.
+pub fn extensions_in(sent: &str) -> Vec<String> {
+    let written = sent.split(|letter: char| letter == ',' || letter.is_whitespace());
+    let extensions = written.filter_map(|extension| {
+        let extension = extension.trim().to_lowercase();
+        let extension = extension.strip_prefix('.').unwrap_or(&extension);
+        let is_one = (1..=LONGEST_EXTENSION).contains(&extension.len())
+            && extension.bytes().all(|byte| byte.is_ascii_alphanumeric());
+        is_one.then(|| extension.to_string())
+    });
+    let mut extensions = once_each(extensions);
+    extensions.truncate(MOST_EXTENSIONS);
+    extensions
 }
 
+/// The rule of a channel or a category, as `formulaires::security::FileRule`
+/// gives it.
+pub struct NewRule {
+    pub target_id: String,
+    pub is_whitelist: bool,
+    pub groups: Vec<String>,
+    pub extensions: Vec<String>,
+}
+
+/// Refuses a member who may not give a rule.
+pub async fn check_write(db: &ADb, member: &InGuild) -> Result<(), Failure> {
+    enter(db, member, Doing::Writing).await
+}
+
+/// What the page of the filters shows of them.
 pub async fn read(
     Extension(engine): Extension<AEngine>,
     Own(member): Own,
@@ -96,39 +124,6 @@ pub async fn read(
     Ok(Json(answer).into_response())
 }
 
-/// The extensions of a list, or of a text that separates them with commas or
-/// spaces: in lower case, without their dot, each once.
-fn extensions(sent: Option<&Value>) -> Vec<String> {
-    let written: Vec<String> = match sent {
-        Some(Value::Array(list)) => list
-            .iter()
-            .filter_map(|extension| match extension {
-                Value::String(extension) => Some(extension.clone()),
-                // `7` alone is an extension like another.
-                Value::Number(extension) => Some(extension.to_string()),
-                _ => None,
-            })
-            .collect(),
-        Some(Value::String(text)) => text
-            .split(|letter: char| letter == ',' || letter.is_whitespace())
-            .map(str::to_string)
-            .collect(),
-        _ => Vec::new(),
-    };
-    let mut kept: Vec<String> = Vec::new();
-    for extension in written {
-        let extension = extension.trim().to_lowercase();
-        let extension = extension.strip_prefix('.').unwrap_or(&extension);
-        let is_one = (1..=LONGEST_EXTENSION).contains(&extension.len())
-            && extension.bytes().all(|byte| byte.is_ascii_alphanumeric());
-        if is_one && !kept.iter().any(|known| known == extension) {
-            kept.push(extension.to_string());
-        }
-    }
-    kept.truncate(MOST_EXTENSIONS);
-    kept
-}
-
 /// Whether the server has the channel `id`, and whether it is a category. One
 /// created since the server was last read is asked for again.
 async fn is_category(guild_id: &str, id: &str) -> Result<Option<bool>, Failure> {
@@ -141,23 +136,17 @@ async fn is_category(guild_id: &str, id: &str) -> Result<Option<bool>, Failure> 
     Ok(channel.map(|channel| channel.kind == kind::CATEGORY))
 }
 
-/// `POST /raid-protection/file-rules`: gives a channel or a category its rule,
-/// or changes the one it has.
-pub async fn write(
-    Extension(engine): Extension<AEngine>,
-    Own(member): Own,
-    JsonBody(body): JsonBody,
-) -> Result<Response, Failure> {
+/// Gives a channel or a category its rule, or changes the one it has. After
+/// `check_write`.
+pub async fn write(engine: &AEngine, member: &InGuild, rule: NewRule) -> Result<(), Failure> {
     let db = &engine.db;
-    enter(db, &member, Doing::Writing).await?;
     let guild_id = member.guild_id.as_str();
     let data_id = data_server(db, guild_id).await;
 
-    let target_id = body.get("targetId").and_then(Value::as_str).unwrap_or("");
-    let target = if target_id.is_empty() {
+    let target = if rule.target_id.is_empty() {
         None
     } else {
-        is_category(guild_id, target_id).await?
+        is_category(guild_id, &rule.target_id).await?
     };
     let Some(is_category) = target else {
         let why = t("api.file_rule_channel_not_found");
@@ -170,49 +159,36 @@ pub async fn write(
         .into_tuple()
         .all(db)
         .await?;
-    if ruled.len() >= MOST_RULES && !ruled.iter().any(|ruled| ruled == target_id) {
+    if ruled.len() >= MOST_RULES && !ruled.contains(&rule.target_id) {
         let why = tf("api.file_rule_too_many", &[&MOST_RULES.to_string()]);
         return Err(Failure::refused(StatusCode::CONFLICT, &why));
     }
 
-    let is_whitelist = body.get("mode").and_then(Value::as_str) == Some("WHITELIST");
-    let groups: Vec<String> = body
-        .get("groups")
-        .into_iter()
-        .flat_map(strings_in)
-        .filter(|sent| GROUPS.iter().any(|(name, _)| name == sent))
-        .map(str::to_string)
-        .collect();
     let row = ActiveModel {
         guild_id: Set(data_id),
-        target_id: Set(target_id.to_string()),
+        target_id: Set(rule.target_id),
         target_type: Set(if is_category { "CATEGORY" } else { "CHANNEL" }.to_string()),
-        mode: Set(if is_whitelist {
+        mode: Set(if rule.is_whitelist {
             "WHITELIST"
         } else {
             "BLACKLIST"
         }
         .to_string()),
-        groups: Set(Some(groups)),
-        extensions: Set(Some(extensions(body.get("extensions")))),
+        groups: Set(Some(rule.groups)),
+        extensions: Set(Some(rule.extensions)),
         ..Default::default()
     };
-    let rule = create_or_change(db, row, &[Column::GuildId, Column::TargetId]).await?;
+    create_or_change(db, row, &[Column::GuildId, Column::TargetId]).await?;
 
     // The bot keeps the rules for a minute.
-    forget_server_at_once(&engine, guild_id).await;
-    Ok(Json(json!({ "rule": whole_row(&rule) })).into_response())
+    forget_server_at_once(engine, guild_id).await;
+    Ok(())
 }
 
-/// `DELETE /raid-protection/file-rules/{rule_id}`: a rule already gone isn't
-/// an error.
-pub async fn remove(
-    Extension(engine): Extension<AEngine>,
-    Own(member): Own,
-    Path(RuleInPath { rule_id }): Path<RuleInPath>,
-) -> Result<Response, Failure> {
+/// Takes out the rule `rule_id`: one already gone isn't an error.
+pub async fn remove(engine: &AEngine, member: &InGuild, rule_id: &str) -> Result<(), Failure> {
     let db = &engine.db;
-    enter(db, &member, Doing::Removing).await?;
+    enter(db, member, Doing::Removing).await?;
     let data_id = data_server(db, &member.guild_id).await;
 
     Entity::delete_many()
@@ -221,6 +197,6 @@ pub async fn remove(
         .exec(db)
         .await?;
 
-    forget_server_at_once(&engine, &member.guild_id).await;
-    Ok(Json(json!({ "success": true })).into_response())
+    forget_server_at_once(engine, &member.guild_id).await;
+    Ok(())
 }

@@ -1,0 +1,87 @@
+{# A file given as evidence: its head, then what it shows. In a page, in a frame or in a
+   dialog. `evidence`: one of `{login_href}`, `{error}` or the file: `{name, details, href,
+   shows, share}`; `details` is its kind and its size, written; `shows`: `image`, `video`,
+   `pdf` or empty; `share`: the whole link to give, empty for who can't.
+   `closes`: it is in a dialog, which its cross closes. #}
+{% component evidence_viewer(evidence, text, closes: bool = false) %}
+<div class="evidence-viewer">
+    <header class="evidence-viewer__head">
+        {{ <icon name={"image" if evidence.shows == "image" else "file-text"} size={18} /> }}
+        <div class="evidence-viewer__name">
+            <h1 title="{{ evidence.name or "" }}">{{ evidence.name or text.sef_default_name }}</h1>
+            <p>{{ evidence.details or "" }}</p>
+        </div>
+        <div class="evidence-viewer__tools">
+            {% if evidence.share %}
+                <button type="button"
+                        title="{{ text.sef_share_hint }}"
+                        data-shares-evidence="{{ evidence.share }}">
+                    <span data-usual>{{ <icon name="link" size={16} /> }}</span>
+                    <span data-done hidden>{{ <icon name="check" size={16} /> }}</span>
+                    <span class="evidence-viewer__said" aria-live="polite" data-copied="{{ text.sef_copied }}">{{ text.sef_share }}</span>
+                </button>
+            {% endif %}
+            {% if evidence.href %}
+                <a href="{{ evidence.href }}"
+                   target="_blank"
+                   rel="noopener noreferrer"
+                   title="{{ text.sef_open_original }}"
+                   aria-label="{{ text.sef_open_original }}">{{ <icon name="external-link" size={16} /> }}</a>
+                <a href="{{ evidence.href }}&amp;download=1"
+                   title="{{ text.sef_download }}"
+                   aria-label="{{ text.sef_download }}">{{ <icon name="download" size={16} /> }}</a>
+            {% endif %}
+            {% if closes %}
+                <button type="button"
+                        title="{{ text.sef_close }}"
+                        aria-label="{{ text.sef_close }}"
+                        data-closes>{{ <icon name="x" size={16} /> }}</button>
+            {% endif %}
+        </div>
+    </header>
+    <div class="evidence-viewer__body">
+        {% if evidence.login_href %}
+            <a class="btn btn-primary btn-md" href="{{ evidence.login_href }}">{{ text.d7_ts_login_discord }}</a>
+        {% elif evidence.error %}
+            <div class="evidence-viewer__card evidence-viewer__card--error">
+                <span>{{ <icon name="alert-octagon" size={28} /> }}</span>
+                <h2>{{ text.sef_error_title }}</h2>
+                <p>{{ evidence.error }}</p>
+                {% if closes %}
+                    <button type="button" data-closes>{{ text.sef_close }}</button>
+                {% else %}
+                    <button type="button" data-closes-tab>{{ text.sef_close_tab }}</button>
+                {% endif %}
+            </div>
+        {% elif evidence.shows == "image" %}
+            {{ <evidence_image src={evidence.href} alt={evidence.name} text={text} /> }}
+        {% elif evidence.shows == "video" %}
+            <video src="{{ evidence.href }}" controls autoplay playsinline></video>
+        {% elif evidence.shows == "pdf" %}
+            <iframe src="{{ evidence.href }}" title="{{ evidence.name }}"></iframe>
+        {% else %}
+            <div class="evidence-viewer__card">
+                <h2>{{ evidence.name }}</h2>
+                <p>{{ text.sef_no_preview }}</p>
+                <a class="btn btn-primary btn-md" href="{{ evidence.href }}&amp;download=1">{{ text.sef_download_file }}</a>
+            </div>
+        {% endif %}
+    </div>
+</div>
+{% endcomponent evidence_viewer %}
+{# A picture given as evidence: a click enlarges it, as the wheel or two fingers do, it is
+   dragged, and it turns. `evidence_viewer.js` does it all. #}
+{% component evidence_image(src: string, alt: string, text) %}
+<div class="evidence-image" data-evidence-image>
+    <div class="evidence-image__stage" role="presentation" data-stage>
+        <img src="{{ src }}" alt="{{ alt }}" draggable="false">
+        <p hidden>{{ text.sef_err_details }}</p>
+    </div>
+    <div class="evidence-image__bar" role="toolbar" aria-label="{{ text.sef_tools }}">
+        <button type="button" title="{{ text.sef_zoom_out }}" aria-label="{{ text.sef_zoom_out }}" data-does="out" disabled>{{ <icon name="minus" size={18} /> }}</button>
+        <button class="evidence-image__percent" type="button" title="{{ text.sef_zoom_fit }}" aria-label="{{ text.sef_zoom_fit }}" data-does="fit">100 %</button>
+        <button type="button" title="{{ text.sef_zoom_in }}" aria-label="{{ text.sef_zoom_in }}" data-does="in">{{ <icon name="plus" size={18} /> }}</button>
+        <button type="button" title="{{ text.sef_rotate }}" aria-label="{{ text.sef_rotate }}" data-does="turn">{{ <icon name="rotate-ccw" size={18} /> }}</button>
+    </div>
+</div>
+{% endcomponent evidence_image %}

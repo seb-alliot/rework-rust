@@ -16,19 +16,19 @@
 {% endcomponent doing_list_named %}
 {# The file of a card. `file`: a `CardFile` of
    `pages/dashboard/staff/doing_lists/card_file.rs`. `card_file.js` fills its
-   fields from `data-saved`, sends what changes as it is typed, and reads again
-   what is marked `data-fresh` after a write. #}
-{% component doing_list_card_file(file, text) %}
+   fields from the `data-saved` of `#dl-card-saved` and sends the form as they change.
+   What is written in the file draws again what is around the fields. #}
+{% component doing_list_card_file(file, text, @csrf_token: string) %}
 {% set locked = not file.may_edit %}
+{% set around = "#dl-subtasks,#dl-links,#dl-thread,#dl-notes,#dl-step,#dl-parent" %}
 {% set footer -%}
     {% if file.may_edit %}
         <button class="btn btn-ghost"
-                type="button"
-                data-writes="DELETE {{ file.address }}"
+                type="submit"
+                form="dl-card-removal"
                 data-confirms-label="{{ text.dl_item_remove }}"
                 data-confirms="{{ file.removal }}"
-                data-tells-why
-                data-removes-card>
+                data-confirms-tone="danger">
             {{ <icon name="trash-2" size={15} /> }}{{ text.dl_item_remove }}
         </button>
     {% endif %}
@@ -38,8 +38,7 @@
           data-hint="{% if file.may_edit %}{{ text.dl_autosave_hint }}{% endif %}"
           data-saving="{{ text.dl_autosave_saving }}"
           data-saved="{{ text.dl_autosave_saved }}"
-          data-failed="{{ text.dl_autosave_error }}"
-          data-assigned="{{ file.assigned }}">
+          data-failed="{{ text.dl_autosave_error }}">
         {% if file.may_edit %}{{ text.dl_autosave_hint }}{% endif %}
     </span>
     <button class="btn btn-primary" type="button" data-closes>{{ text.common_close }}</button>
@@ -49,25 +48,47 @@
      id="dl-file"
      data-card="{{ file.id }}"
      data-key="{{ file.key }}"
-     data-address="{{ file.address }}"
-     data-saved="{{ file.saved }}"
-     data-search="{{ file.search }}"
      data-save-failed="{{ text.dl_save_error }}"
+     hx-swap="none"
+     hx-select-oob="{{ around }}"
      {% if file.may_edit %}data-may-edit{% endif %}>
+    <span id="dl-card-saved"
+          data-saved="{{ file.saved }}"
+          data-assigned="{{ file.assigned }}"
+          hidden></span>
+    {% if file.may_edit %}
+        {{ <action_form id="dl-card-removal" address={file.address ~ "/delete"} hidden={true} /> }}
+        {{ <action_form id="dl-file-deeds" address={file.address} only_htmx={true} hidden={true} /> }}
+    {% endif %}
     <div class="dl-file__main">
-        <form class="dl-form" id="dl-card-form" novalidate>
+        <form class="dl-form"
+              id="dl-card-form"
+              method="post"
+              action="{{ file.address }}"
+              hx-post="{{ file.address }}"
+              hx-trigger="kotbo:sends"
+              hx-target="#dl-card-saved"
+              hx-select="#dl-card-saved"
+              hx-swap="outerHTML"
+              data-around="{{ around }}"
+              novalidate>
+            <input type="hidden" name="runique_form" value="item">
+            {% csrf %}
+            <input type="hidden" name="changed">
+            <input type="hidden" name="labels">
+            <input type="hidden" name="checklist">
             {% <field id="dl-title" label={text.dl_card_field_title} required={true}> %}
             <input class="input"
                    id="dl-title"
                    maxlength="200"
-                   data-field="title"
+                   data-field="title" name="title"
                    autocomplete="off"
                    {% if locked %}disabled{% endif %}>
             {% </field> %}
             {% <field id="dl-description" label={text.dl_card_field_description}> %}<textarea class="input dl-file__description"
           id="dl-description"
           maxlength="4000"
-          data-field="description"
+          data-field="description" name="description"
           placeholder="{{ text.dl_card_description_ph }}"
           {% if locked %} disabled{% endif %}></textarea>{% </field> %}
             <fieldset class="dl-checks">
@@ -110,9 +131,6 @@
         </button>
     {% endif %}
 </span></template>
-{% for kind in file.kinds %}
-    <template id="dl-mark-{{ kind.name }}"><span class="dl-kind dl-kind--{{ kind.name }}">{{ <icon name={kind.icon} size={12} /> }}</span></template>
-{% endfor %}
 <section class="dl-file__section">
     <div id="dl-subtasks" data-fresh>
         <h3 class="dl-file__heading">
@@ -137,8 +155,12 @@
     {% if file.may_edit %}
         <form class="dl-file__add"
               id="dl-subtask-form"
-              data-writes="POST {{ file.cards }}"
-              data-tells-why>
+              method="post"
+              action="{{ file.cards }}"
+              hx-post="{{ file.cards }}"
+              hx-disabled-elt="find button[type=submit]">
+            <input type="hidden" name="runique_form" value="card">
+            {% csrf %}
             <input type="hidden" name="parentId" value="{{ file.id }}">
             <input class="input"
                    name="title"
@@ -163,9 +185,9 @@
                         <span class="dl-link__label">{{ link.label }}</span>{{ <doing_list_named named={link.other} /> }}
                             {% if file.may_edit %}
                                 <button class="dl-x"
-                                        type="button"
-                                        data-writes="{{ link.removes }}"
-                                        data-tells-why
+                                        type="submit"
+                                        form="dl-file-deeds"
+                                        formaction="{{ link.address }}"
                                         aria-label="{{ link.remove_label }}">
                                     {{ <icon name="x" size={12} /> }}
                                 </button>
@@ -181,19 +203,35 @@
             <div class="dl-file__add">
                 <select class="input dl-link__kind"
                         id="dl-link-kind"
+                        name="type"
+                        form="dl-link-form"
                         aria-label="{{ text.dl_link_kind }}">
                     {% for kind in file.link_kinds %}<option value="{{ kind.value }}">{{ kind.label }}</option>{% endfor %}
                 </select>
                 <input class="input"
                        id="dl-link-search"
+                       name="q"
                        maxlength="100"
+                       hx-get="{{ file.address }}/linkable"
+                       hx-trigger="input changed delay:250ms"
+                       hx-target="#dl-link-found"
+                       hx-select="#dl-link-found"
+                       hx-select-oob="unset"
+                       hx-swap="outerHTML"
+                       hx-sync="this:replace"
                        placeholder="{{ text.dl_link_search_ph }}"
                        aria-label="{{ text.dl_link_search_ph }}"
                        autocomplete="off">
             </div>
-            <ul class="dl-results" id="dl-link-results" hidden>
-            </ul>
-            <p class="dl-quiet" id="dl-link-none" hidden>{{ text.dl_link_no_result }}</p>
+            <form class="dl-link-form"
+                  id="dl-link-form"
+                  method="post"
+                  action="{{ file.address }}/links"
+                  hx-post="{{ file.address }}/links">
+                <input type="hidden" name="runique_form" value="card_link">
+                {% csrf %}
+                {{ <doing_list_found /> }}
+            </form>
         {% endif %}
     </section>
     <section class="dl-file__section">
@@ -209,8 +247,12 @@
         {% if file.may_edit %}
             <form class="dl-comment-form"
                   id="dl-comment-form"
-                  data-writes="POST {{ file.comments }}"
-                  data-tells-why>
+                  method="post"
+                  action="{{ file.address }}/comments"
+                  hx-post="{{ file.address }}/comments"
+                  hx-disabled-elt="find button[type=submit]">
+                <input type="hidden" name="runique_form" value="event">
+                {% csrf %}
                 <textarea class="input"
                           name="body"
                           maxlength="4000"
@@ -245,19 +287,24 @@
                                         <span class="dl-comment__tools">
                                             {% if line.may_change %}<button type="button" data-does="edit-comment">{{ text.common_edit }}</button>{% endif %}
                                             <button class="dl-comment__remove"
-                                                    type="button"
-                                                    data-writes="DELETE {{ line.address }}"
+                                                    type="submit"
+                                                    form="dl-file-deeds"
+                                                    formaction="{{ line.address }}/delete"
                                                     data-confirms="{{ file.comment_removal }}"
-                                                    data-tells-why>{{ text.common_delete }}</button>
+                                                    data-confirms-tone="danger">{{ text.common_delete }}</button>
                                         </span>
                                     {% endif %}
                                 </div>
                                 <p class="dl-comment__body">{{ line.body }}</p>
                                 {% if line.may_change %}
                                     <form class="dl-comment__edit"
-                                          data-writes="PATCH {{ line.address }}"
-                                          data-tells-why
+                                          method="post"
+                                          action="{{ line.address }}"
+                                          hx-post="{{ line.address }}"
+                                          hx-disabled-elt="find button[type=submit]"
                                           hidden>
+                                        <input type="hidden" name="runique_form" value="event">
+                                        {% csrf %}
                                         <textarea class="input"
                                                   name="body"
                                                   maxlength="4000"
@@ -285,8 +332,7 @@
     {% <field id="dl-step" label={text.dl_card_field_column}> %}
     <select class="input"
             id="dl-step"
-            data-field="columnId"
-            data-fresh-choices
+            data-field="columnId" name="columnId" form="dl-card-form"
             {% if locked %}disabled{% endif %}>
         {% for step in file.steps %}<option value="{{ step.value }}">{{ step.label }}</option>{% endfor %}
     </select>
@@ -295,7 +341,7 @@
         {% <field id="dl-kind" label={text.dl_card_field_type}> %}
         <select class="input"
                 id="dl-kind"
-                data-field="type"
+                data-field="type" name="type" form="dl-card-form"
                 {% if locked %}disabled{% endif %}>
             {% for kind in file.kind_choices %}<option value="{{ kind.value }}">{{ kind.label }}</option>{% endfor %}
         </select>
@@ -304,7 +350,7 @@
     {% <field id="dl-assignee" label={text.dl_card_field_assignee} hint={text.dl_card_assignee_hint}> %}
     <select class="input"
             id="dl-assignee"
-            data-field="assigneeId"
+            data-field="assigneeId" name="assigneeId" form="dl-card-form"
             aria-describedby="dl-assignee-help"
             {% if locked %}disabled{% endif %}>
         {% if file.may_be_nobody %}<option value="">{{ text.dl_card_nobody }}</option>{% endif %}
@@ -315,14 +361,14 @@
     <input class="input"
            id="dl-due"
            type="date"
-           data-field="dueDate"
+           data-field="dueDate" name="dueDate" form="dl-card-form"
            {% if locked %}disabled{% endif %}>
     {% </field> %}
     <div data-more="priority" hidden>
         {% <field id="dl-priority" label={text.dl_card_field_priority}> %}
         <select class="input"
                 id="dl-priority"
-                data-field="priority"
+                data-field="priority" name="priority" form="dl-card-form"
                 {% if locked %}disabled{% endif %}>
             <option value="">{{ text.dl_priority_none }}</option>
             {% for priority in file.priorities %}<option value="{{ priority.value }}">{{ priority.label }}</option>{% endfor %}
@@ -336,7 +382,7 @@
                type="number"
                min="0"
                max="999"
-               data-field="estimate"
+               data-field="estimate" name="estimate" form="dl-card-form"
                aria-describedby="dl-estimate-help"
                {% if locked %}disabled{% endif %}>
         {% </field> %}
@@ -345,9 +391,8 @@
         {% <field id="dl-parent" label={text.dl_card_field_parent}> %}
         <select class="input"
                 id="dl-parent"
-                data-field="parentId"
-                data-fresh-choices
-                {% if locked %}disabled{% endif %}>
+                data-field="parentId" name="parentId" form="dl-card-form"
+                    {% if locked %}disabled{% endif %}>
             <option value="">{{ text.dl_card_no_parent }}</option>
             {% for parent in file.parents %}<option value="{{ parent.value }}">{{ parent.label }}</option>{% endfor %}
         </select>
@@ -373,7 +418,7 @@
             {{ <icon name="plus" size={12} /> }}{{ text.dl_card_more_fields }}
         </button>
     {% endif %}
-    <div class="dl-file__notes" id="dl-notes" data-fresh>
+    <div class="dl-file__notes" id="dl-notes">
         {% if file.source %}
             <a class="dl-file__source" href="{{ file.source.href }}">{{ <icon name="external-link" size={12} /> }}{{ file.source.label }}</a>
         {% endif %}
@@ -384,3 +429,21 @@
 </div>
 {% </modal> %}
 {% endcomponent doing_list_card_file %}
+{# The cards of the server a card can be tied to: `cards`, a list of `Found` of
+   `card_file.rs`. Each is a button of the form of the links. #}
+{% component doing_list_found(cards = [], none: string = "") %}
+<div id="dl-link-found">
+    {% if cards %}
+        <ul class="dl-results">
+            {% for card in cards %}
+                <li>
+                    <button class="dl-ref" type="submit" name="targetId" value="{{ card.id }}">
+                        <span class="dl-kind dl-kind--{{ card.kind.name }}">{{ <icon name={card.kind.icon} size={12} /> }}</span><span class="dl-ref__key">{{ card.key }}</span><span class="dl-cut dl-ref__title">{{ card.title }}</span>
+                    </button>
+                </li>
+            {% endfor %}
+        </ul>
+    {% endif %}
+    {% if none %}<p class="dl-quiet">{{ none }}</p>{% endif %}
+</div>
+{% endcomponent doing_list_found %}

@@ -136,7 +136,7 @@
 {% endfor %}
 {% endcomponent case_applications %}
 {# `linked`: a `LinkedAccounts`. #}
-{% component case_linked(linked, may_moderate: bool, text) %}
+{% component case_linked(linked, may_moderate: bool, text, @csrf_token: string) %}
 {% if linked.elsewhere %}
     {% <section_card title={text.mcm_xlink_title} description={linked.elsewhere.description} icon="globe" flush={true}> %}
     <ul class="case-list">
@@ -165,15 +165,20 @@
                 </div>
                 <div class="case-suggested__end">
                     <span title="{{ text.mcm_xlink_score_hint }}">{{ <badge label={link.score} /> }}</span>
-                    {% if not link.body %}
+                    {% if not link.links_for %}
                         {{ <badge label={text.mcm_xlink_already_linked} tone="success" icon="check" /> }}
                     {% elif may_moderate %}
-                        <button class="btn btn-primary btn-sm"
-                                type="button"
-                                data-writes="{{ linked.links }}"
-                                data-body="{{ link.body }}"
-                                data-says="{{ text.mcm_link_success }}"
-                                data-tells-why>{{ text.mcm_xlink_apply }}</button>
+                        <form class="case-inline"
+                              method="post"
+                              action="{{ linked.links }}"
+                              hx-post="{{ linked.links }}"
+                              hx-disabled-elt="find button[type=submit]"
+                              data-changes-sheet>
+                            {% csrf %}<input type="hidden" name="runique_form" value="link">
+                            <input type="hidden" name="targetAccountId" value="{{ link.id }}">
+                            <input type="hidden" name="reason" value="{{ link.links_for }}">
+                            <button class="btn btn-primary btn-sm" type="submit">{{ text.mcm_xlink_apply }}</button>
+                        </form>
                     {% endif %}
                 </div>
             </li>
@@ -187,9 +192,12 @@
 {% if may_moderate %}
     {% <section_card title={text.mcm_link_account_manually} icon="link-2"> %}
     <form class="stack"
-          data-writes="{{ linked.links }}"
-          data-says="{{ text.mcm_link_success }}"
-          data-tells-why>
+          method="post"
+          action="{{ linked.links }}"
+          hx-post="{{ linked.links }}"
+          hx-disabled-elt="find button[type=submit]"
+          data-changes-sheet>
+        {% csrf %}<input type="hidden" name="runique_form" value="link">
         <div class="member-pair">
             {% <field id="target-account" label={text.mcm_target_account_id} required={true}> %}
             <input class="input"
@@ -226,15 +234,15 @@
                     {{ <badge label={account.status} tone="warning" /> }}
                 {% endif %}
                 {% if account.unlinks %}
-                    <button class="btn btn-ghost btn-sm btn-icon"
-                            type="button"
-                            data-writes="{{ account.unlinks }}"
-                            data-confirms-label="{{ text.mcm_unlink_confirm }}"
-                            data-confirms-tone="warning"
-                            data-confirms="{{ text.mcm_unlink_title }}"
-                            data-tells-why
-                            title="{{ text.mcm_unlink_account }}"
-                            aria-label="{{ text.mcm_unlink_account }}">{{ <icon name="trash-2" size={15} /> }}</button>
+                    {% <action_form class="case-inline" address={account.unlinks} disables="find button[type=submit]" changes_sheet={true}> %}
+                        <button class="btn btn-ghost btn-sm btn-icon"
+                                type="submit"
+                                data-confirms-label="{{ text.mcm_unlink_confirm }}"
+                                data-confirms-tone="warning"
+                                data-confirms="{{ text.mcm_unlink_title }}"
+                                title="{{ text.mcm_unlink_account }}"
+                                aria-label="{{ text.mcm_unlink_account }}">{{ <icon name="trash-2" size={15} /> }}</button>
+                    {% </action_form> %}
                 {% endif %}
             </li>
         {% endfor %}

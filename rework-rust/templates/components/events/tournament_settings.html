@@ -1,14 +1,14 @@
-{# The format of a tournament, in the editor of its event. `tournament`: a
-   `Tournament` of `pages/dashboard/moderation/event_editor/sections.rs`. Its
-   fields are those of `config.tournament`. #}
-{% component tournament_settings(tournament, text, tournaments: string) %}
+{# The format of a tournament, in the editor of its event. `event`: an `Edition` of
+   `pages/dashboard/moderation/event_editor/mod.rs`. #}
+{% component tournament_settings(event, text) %}
+{% set tournament = event.tournament %}
 {% <section_card title={text.tn_settings_title} description={text.tn_settings_desc} icon="trophy" flush={true}> %}
 {% if tournament.is_live %}
     <div class="event-editor__notice">{{ <callout text={text.tn_settings_live_warning} level="warning" /> }}</div>
 {% endif %}
 <div class="event-rows">
     <div class="settings-row settings-row--stacked"
-         data-describes="config.tournament.format"
+         data-describes="format"
          data-descriptions="{{ tournament.format_hints | json_encode }}">
         <div class="settings-row__text">
             <p class="settings-row__label">{{ text.tn_field_format }}</p>
@@ -16,91 +16,36 @@
         </div>
         <div class="settings-row__control">
             {{ <segmented
-                name="config.tournament.format"
+                name="format"
                 label={text.tn_field_format}
                 options={tournament.formats}
                 value={tournament.format} /> }}
         </div>
     </div>
-    {% <settings_row label={text.tn_field_best_of} description={text.tn_field_best_of_desc} label_for="tn-bo"> %}
-    <select class="input" id="tn-bo" name="config.tournament.bestOf" data-number>
-        {% for rounds in tournament.best_of %}
-            <option value="{{ rounds.value }}"{% if rounds.picked %} selected{% endif %}>{{ rounds.label }}</option>
-        {% endfor %}
-    </select>
-    {% </settings_row> %}
-    {% <settings_row label={text.tn_field_final_best_of} description={text.tn_field_final_best_of_desc} label_for="tn-final-bo"> %}
-    <select class="input"
-            id="tn-final-bo"
-            name="config.tournament.finalBestOf"
-            data-number>
-        {% for rounds in tournament.final_best_of %}
-            <option value="{{ rounds.value }}"{% if rounds.picked %} selected{% endif %}>{{ rounds.label }}</option>
-        {% endfor %}
-    </select>
-    {% </settings_row> %}
-    {% <settings_row label={text.tn_field_set_detail} description={text.tn_field_set_detail_desc}> %}
-    {{ <toggle name="config.tournament.setDetail" label={text.tn_field_set_detail} checked={tournament.set_detail} /> }}
-    {% </settings_row> %}
+    {% <event_setting id="id_event-best_of" label={text.tn_field_best_of} description={text.tn_field_best_of_desc}> %}{% form.event.best_of %}{% </event_setting> %}
+    {% <event_setting id="id_event-final_best_of" label={text.tn_field_final_best_of} description={text.tn_field_final_best_of_desc}> %}{% form.event.final_best_of %}{% </event_setting> %}
+    {% <event_setting id="id_event-set_detail" label={text.tn_field_set_detail} description={text.tn_field_set_detail_desc}> %}{% form.event.set_detail %}{% </event_setting> %}
     {# A part that isn't shown keeps what it holds, and is sent all the same. #}
-    <div data-when="config.tournament.format"
+    <div data-when="format"
          data-is="SINGLE GROUPS"
          data-stays-sent
          {% if tournament.format == "DOUBLE" %}hidden{% endif %}>
-        {% <settings_row label={text.tn_field_third_place} description={text.tn_field_third_place_desc}> %}
-        {{ <toggle name="config.tournament.thirdPlace" label={text.tn_field_third_place} checked={tournament.third_place} /> }}
-        {% </settings_row> %}
+        {% <event_setting id="id_event-third_place" label={text.tn_field_third_place} description={text.tn_field_third_place_desc}> %}{% form.event.third_place %}{% </event_setting> %}
     </div>
     <div class="event-rows"
-         data-when="config.tournament.format"
+         data-when="format"
          data-is="GROUPS"
          data-stays-sent
          {% if tournament.format != "GROUPS" %}hidden{% endif %}>
-        {% <settings_row label={text.tn_field_group_count} description={text.tn_field_group_count_desc} label_for="tn-groups"> %}
-        <input class="input event-editor__number"
-               id="tn-groups"
-               type="number"
-               name="config.tournament.groupCount"
-               min="1"
-               max="16"
-               value="{{ tournament.group_count }}"
-               data-number>
-        {% </settings_row> %}
-        {% <settings_row label={text.tn_field_qualifiers} description={text.tn_field_qualifiers_desc} label_for="tn-qualifiers"> %}
-        <input class="input event-editor__number"
-               id="tn-qualifiers"
-               type="number"
-               name="config.tournament.groupQualifiers"
-               min="0"
-               max="8"
-               value="{{ tournament.group_qualifiers }}"
-               data-number>
-        {% </settings_row> %}
+        {% <event_setting id="id_event-group_count" label={text.tn_field_group_count} description={text.tn_field_group_count_desc}> %}{% form.event.group_count %}{% </event_setting> %}
+        {% <event_setting id="id_event-group_qualifiers" label={text.tn_field_qualifiers} description={text.tn_field_qualifiers_desc}> %}{% form.event.group_qualifiers %}{% </event_setting> %}
     </div>
-    {% <settings_row label={text.tn_field_team_size} description={text.tn_field_team_size_desc} label_for="tn-team"> %}
-    <input class="input event-editor__number"
-           id="tn-team"
-           type="number"
-           name="config.tournament.teamSize"
-           min="1"
-           max="10"
-           value="{{ tournament.team_size }}"
-           data-number>
-    {% </settings_row> %}
-    {% <settings_row label={text.tn_field_max_entries} description={text.tn_field_max_entries_desc} label_for="tn-max"> %}
-    <input class="input event-editor__number"
-           id="tn-max"
-           type="number"
-           name="config.tournament.maxEntries"
-           min="0"
-           max="256"
-           value="{{ tournament.max_entries }}"
-           data-number>
-    {% </settings_row> %}
+    {% <event_setting id="id_event-team_size" label={text.tn_field_team_size} description={text.tn_field_team_size_desc}> %}{% form.event.team_size %}{% </event_setting> %}
+    {% <event_setting id="id_event-most_teams" label={text.tn_field_max_entries} description={text.tn_field_max_entries_desc}> %}{% form.event.most_teams %}{% </event_setting> %}
 </div>
 <div class="event-editor__notice">
     {% <callout text={text.tn_upsell_desc} title={text.tn_upsell_title}> %}
-    {{ <button label={text.tn_upsell_cta} href={tournaments} icon="arrow-right" size="sm" /> }}
+    {{ <button label={text.tn_upsell_cta} href={event.tournaments} icon="arrow-right" size="sm" /> }}
     {% </callout> %}
 </div>
 {% </section_card> %}

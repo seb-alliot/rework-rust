@@ -1,7 +1,9 @@
 {# `card`: a `Card` of `pages/dashboard/moderation/custom_forms/cards.rs`. Each
-   setting is written as soon as it is changed. #}
-{% component custom_form_card(card, server: string, may_manage: bool, text) %}
-{% set writes = "PATCH " ~ server ~ "/custom-forms/" ~ card.id %}
+   setting is sent as soon as it is changed, by `#forms-changes` for the switches.
+   `zone`: the clock of the closing date, until the browser gives its own. #}
+{% component custom_form_card(card, zone: string, may_manage: bool, text, @csrf_token: string) %}
+{% set settings = card.sends ~ "/settings" %}
+{% set switches = card.sends ~ "/switches/" %}
 <article class="form-card">
     <header>
         <h2>{{ card.name }}</h2>
@@ -31,8 +33,8 @@
         icon="briefcase"
         label={text.cf_recruitment_link}
     > %}{{ <custom_form_switch
-        writes={writes}
-        name="isRecruitment"
+        switches={switches}
+        setting="recruitment"
         is_on={recruits}
         label={text.cf_recruitment_link}
         may_change={may_manage}
@@ -41,8 +43,8 @@
         icon="lock"
         label={text.cf_discord_auth_label}
     > %}{% set may_free = may_manage and not card.must_need_discord %}{{ <custom_form_switch
-        writes={writes}
-        name="requiresDiscordAuth"
+        switches={switches}
+        setting="discord"
         is_on={card.needs_discord}
         label={text.cf_discord_auth_label}
         may_change={may_free}
@@ -50,8 +52,8 @@
     {% if card.recruitment %}<p class="field__hint">{{ text.cf_discord_auth_always }}</p>{% endif %}
     {{ <custom_form_limit
         id={"by-member-" ~ card.id}
-        writes={writes}
-        name="maxSubmissionsPerUser"
+        settings={settings}
+        name="max_submissions_per_user"
         icon="refresh-cw"
         label={text.cf_max_per_user}
         value={card.most_by_member}
@@ -61,33 +63,43 @@
     <p class="field__hint" id="by-member-help-{{ card.id }}">{{ text.cf_max_per_user_hint }}</p>
     {{ <custom_form_limit
         id={"most-" ~ card.id}
-        writes={writes}
-        name="maxSubmissions"
+        settings={settings}
+        name="max_submissions"
         icon="users"
         label={text.cf_max_total}
         value={card.most}
         may_change={may_manage}
     /> }}
-    <div class="form-card__row">
+    {# Changed one figure at a time: `custom_forms.js` sends it once it is left. #}
+    <form class="form-card__row"
+          method="post"
+          action="{{ settings }}"
+          hx-post="{{ settings }}"
+          data-asks-bot>
         <label for="closes-{{ card.id }}">
             {{ <icon name="clock" size={14} /> }}{{ text.cf_closes_at }}
         </label>
         <input class="input"
                id="closes-{{ card.id }}"
                type="datetime-local"
+               name="closes_at"
+               value="{{ card.closes_written }}"
                {% if card.closes_at %}data-instant="{{ card.closes_at }}"{% endif %}
-               data-closes-form="{{ writes }}"
+               data-closes-form
                {% if not may_manage %}disabled{% endif %}>
-    </div>
+        <input type="hidden" name="timezone" value="{{ zone }}">
+        {% csrf %}
+        <input type="hidden" name="runique_form" value="form_setting">
+    </form>
     {% if card.recruitment %}
-        {{ <custom_form_recruitment id={card.id} recruitment={card.recruitment} writes={writes} may_manage={may_manage} text={text} /> }}
+        {{ <custom_form_recruitment id={card.id} recruitment={card.recruitment} sends={card.sends} may_manage={may_manage} text={text} /> }}
     {% endif %}
     {% <custom_form_row
         icon="eye"
         label={text.cf_active_label}
     > %}{{ <custom_form_switch
-        writes={writes}
-        name="isActive"
+        switches={switches}
+        setting="active"
         is_on={card.is_active}
         label={text.cf_active_label}
         may_change={may_manage}
@@ -99,19 +111,18 @@
     {{ <button label={text.cf_btn_responses} href={card.responses} icon="clipboard-list" size="sm" /> }}
     {% if may_manage %}
         <button class="btn btn-ghost btn-sm btn-icon"
-                type="button"
-                data-writes="POST {{ server }}/custom-forms/{{ card.id }}/duplicate"
-                data-body="{{ card.copy | json_encode }}"
-                data-tells-why
+                type="submit"
+                form="forms-changes"
+                formaction="{{ card.sends }}/change/duplicate"
                 aria-label="{{ text.cf_duplicate }}"
                 title="{{ text.cf_duplicate }}">
             {{ <icon name="copy" size={14} /> }}
         </button>
         <button class="btn btn-ghost btn-sm btn-icon"
-                type="button"
-                data-writes="DELETE {{ server }}/custom-forms/{{ card.id }}"
+                type="submit"
+                form="forms-changes"
+                formaction="{{ card.sends }}/change/delete"
                 data-confirms="{{ text.cf_delete_confirm_title }}&#10;{{ text.cf_delete_confirm_desc }}"
-                data-tells-why
                 aria-label="{{ text.cf_btn_delete }}"
                 title="{{ text.cf_btn_delete }}">
             {{ <icon name="trash" size={14} /> }}
@@ -126,24 +137,24 @@
     <span>{{ <icon name={icon} size={14} /> }}{{ label }}</span>{{ body }}
 </div>
 {% endcomponent custom_form_row %}
-{% component custom_form_switch(writes: string, name: string, is_on: bool, label: string, may_change: bool) %}
+{% component custom_form_switch(switches: string, setting: string, is_on: bool, label: string, may_change: bool) %}
 <button class="toggle"
-        type="button"
+        type="submit"
         role="switch"
         aria-checked="{{ is_on }}"
         aria-label="{{ label }}"
-        data-writes="{{ writes }}"
-        data-body='{"{{ name }}": {{ not is_on }}}'
-        data-tells-why
+        form="forms-changes"
+        formaction="{{ switches }}{{ setting }}/{% if is_on %}off{% else %}on{% endif %}"
         {% if not may_change %}disabled{% endif %}></button>
 {% endcomponent custom_form_switch %}
 {# A number, or nothing for no limit. #}
-{% component custom_form_limit(id: string, writes: string, name: string, label: string, value, may_change: bool, icon: string = "", described_by: string = "") %}
+{% component custom_form_limit(id: string, settings: string, name: string, label: string, value, may_change: bool, icon: string = "", described_by: string = "", @csrf_token: string) %}
 <form class="form-card__row"
-      data-writes="{{ writes }}"
-      data-numbers="{{ name }}"
-      data-submits-on-change
-      data-tells-why>
+      method="post"
+      action="{{ settings }}"
+      hx-post="{{ settings }}"
+      data-asks-bot
+      data-submits-on-change>
     <label for="{{ id }}">
         {% if icon %}{{ <icon name={icon} size={14} /> }}{% endif %}
         {{ label }}
@@ -159,42 +170,55 @@
            value="{{ value or "" }}"
            {% if described_by %}aria-describedby="{{ described_by }}"{% endif %}
            {% if not may_change %}disabled{% endif %}>
+    {% csrf %}
+    <input type="hidden" name="runique_form" value="form_setting">
 </form>
 {% endcomponent custom_form_limit %}
 {# `recruitment`: a `Recruitment` of the same file. #}
-{% component custom_form_recruitment(id: string, recruitment, writes: string, may_manage: bool, text) %}
+{% component custom_form_recruitment(id: string, recruitment, sends: string, may_manage: bool, text, @csrf_token: string) %}
+{% set settings = sends ~ "/settings" %}
 <form class="form-card__row"
-      data-writes="{{ writes }}"
-      data-nulls="hierarchyId"
-      data-submits-on-change
-      data-tells-why>
+      method="post"
+      action="{{ settings }}"
+      hx-post="{{ settings }}"
+      data-asks-bot
+      data-submits-on-change>
     <label for="hierarchy-{{ id }}">
         {{ <icon name="git-branch" size={14} /> }}{{ text.cf_target_hierarchy }}
     </label>
     <select class="input"
             id="hierarchy-{{ id }}"
-            name="hierarchyId"
+            name="hierarchy_id"
             {% if not may_manage %}disabled{% endif %}>
         {{ <custom_form_options options={recruitment.hierarchies} /> }}
     </select>
+    {% csrf %}
+    <input type="hidden" name="runique_form" value="form_setting">
 </form>
 {% if recruitment.has_hierarchies %}<p class="field__hint">{{ text.cf_hierarchy_hint }}</p>{% endif %}
 <details class="form-card__part" id="steps-of-{{ id }}">
     <summary>{{ text.rf_title }}</summary>
-    <form data-writes="{{ writes }}"
-          data-body='{"recruitmentFlow.steps": []}'
-          data-nulls="recruitmentFlow.grade"
-          data-tells-why>
+    <form method="post"
+          action="{{ sends }}/steps"
+          hx-post="{{ sends }}/steps"
+          hx-disabled-elt="find button[type=submit]"
+          data-asks-bot>
+        {% csrf %}
+        <input type="hidden" name="runique_form" value="recruitment_steps">
         <fieldset class="settings-form"{% if not may_manage %} disabled{% endif %}>
             <p class="field__hint">{{ text.rf_hint }}</p>
             <div class="form-steps" data-rows data-most="10">
                 {% for step in recruitment.steps %}
-                    {{ <custom_form_step name={step.name} has_ticket={step.has_ticket} text={text} /> }}
+                    {{ <custom_form_step step={step} text={text} /> }}
                 {% endfor %}
-                <template>{{ <custom_form_step name="" has_ticket={false} text={text} /> }}</template>
                 <div>
                     <button class="btn btn-ghost btn-sm"
                             type="button"
+                            hx-get="{{ sends }}/steps/new"
+                            hx-include="closest [data-rows]"
+                            hx-params="not csrf_token"
+                            hx-target="closest div"
+                            hx-swap="beforebegin"
                             data-adds
                             {% if recruitment.has_every_step %}disabled{% endif %}>
                         {{ <icon name="plus" size={14} /> }}{{ text.rf_add_step }}
@@ -203,7 +227,7 @@
             </div>
             <div class="form-card__row">
                 <label for="grade-{{ id }}">{{ text.rf_grade }}</label>
-                <select class="input" id="grade-{{ id }}" name="recruitmentFlow.grade">
+                <select class="input" id="grade-{{ id }}" name="grade">
                     {{ <custom_form_options options={recruitment.grades} /> }}
                 </select>
             </div>
@@ -212,11 +236,10 @@
                 <input class="input form-card__number"
                        id="testing-{{ id }}"
                        type="number"
-                       name="recruitmentFlow.testingDays"
+                       name="testing_days"
                        min="0"
                        max="365"
                        step="1"
-                       data-number
                        placeholder="{{ text.rf_testing_auto }}"
                        {% if recruitment.testing_days is not none %}value="{{ recruitment.testing_days }}"{% endif %}>
             </div>
@@ -232,43 +255,50 @@
     </p>
     {{ <custom_form_limit
         id={"pending-" ~ id}
-        writes={writes}
-        name="maxPendingCandidatures"
+        settings={settings}
+        name="max_pending_candidatures"
         label={text.cf_autoclose_pending}
         value={recruitment.most_pending}
         may_change={may_manage}
     /> }}
     {{ <custom_form_limit
         id={"accepted-" ~ id}
-        writes={writes}
-        name="maxAcceptedCandidatures"
+        settings={settings}
+        name="max_accepted_candidatures"
         label={text.cf_autoclose_accepted}
         value={recruitment.most_accepted}
         may_change={may_manage}
     /> }}
     {% if recruitment.most_accepted %}
-        <form data-writes="{{ writes }}" data-submits-on-change data-tells-why>
+        <form method="post"
+              action="{{ settings }}"
+              hx-post="{{ settings }}"
+              data-asks-bot
+              data-submits-on-change>
             <select class="input"
                     id="counts-{{ id }}"
-                    name="acceptedCapMode"
+                    name="accepted_cap_mode"
                     aria-label="{{ text.cf_autoclose_title }}"
                     {% if not may_manage %}disabled{% endif %}>
                 {{ <custom_form_options options={recruitment.counts} /> }}
             </select>
+            {% csrf %}
+            <input type="hidden" name="runique_form" value="form_setting">
         </form>
     {% endif %}
 </div>
 {% endcomponent custom_form_recruitment %}
-{% component custom_form_step(name: string, has_ticket: bool, text) %}
-<fieldset data-row data-item="recruitmentFlow.steps">
+{# `step`: a `Step` of the same file. #}
+{% component custom_form_step(step, text) %}
+<fieldset data-row>
     <input class="input"
-           name="name"
+           name="{{ step.fields[0] }}"
            maxlength="60"
-           value="{{ name }}"
+           value="{{ step.name }}"
            placeholder="{{ text.rf_step_name }}"
            aria-label="{{ text.rf_step_name }}">
     <label>
-        <input type="checkbox" name="ticket"{% if has_ticket %} checked{% endif %}>
+        <input type="checkbox" name="{{ step.fields[1] }}" value="true"{% if step.has_ticket %} checked{% endif %}>
         {{ text.rf_step_ticket }}
     </label>
     <button class="btn btn-ghost btn-sm btn-icon"

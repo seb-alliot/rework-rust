@@ -40,5 +40,5 @@ document.addEventListener('click', ({ target }) => {
 
 /** To call again on a board added after the page loaded. */
 const start = (root = document) => root.querySelectorAll('[data-tree]').forEach((tree) => move(tree, 0));
-document.addEventListener('kotbo:drawn', ({ target }) => start(target));
+for (const type of ['kotbo:drawn', 'kotbo:replaced']) document.addEventListener(type, ({ target }) => start(target));
 start();

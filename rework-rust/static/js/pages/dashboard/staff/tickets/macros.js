@@ -1,6 +1,6 @@
 // The macros of the tickets: what a macro and the signature will look like on
-// Discord as they are written, the count of the characters, the order the
-// actions run in, and the keywords sent as a list.
+// Discord as they are written, the count of the characters and the order the
+// actions run in.
 import { markdownOf } from 'kotbo/markdown';
 
 const lang = document.documentElement.lang || 'fr';
@@ -17,12 +17,11 @@ function draw(preview, text, author) {
   preview.querySelector('[data-preview-bot]').hidden = author !== 'Kotbo';
 }
 
-const editor = document.querySelector('[data-macro-editor]');
-if (editor) {
+function dressEditor(editor) {
   const samples = JSON.parse(editor.dataset.samples);
   const steps = JSON.parse(editor.dataset.steps);
   const signature = editor.dataset.signature.trim();
-  const { content, name, category, emoji, keywords } = editor.elements;
+  const { content, name, category, emoji } = editor.elements;
   const count = editor.querySelector('[data-count]');
   const preview = editor.querySelector('.tk-preview');
   const shownSteps = editor.querySelector('[data-steps-shown]');
@@ -57,15 +56,10 @@ if (editor) {
 
   editor.addEventListener('input', update);
   editor.addEventListener('change', update);
-  editor.addEventListener('kotbo:write', (event) => {
-    const words = keywords.value.split(',').map((word) => word.trim()).filter(Boolean);
-    for (const body of event.detail.bodies) body.keywords = words;
-  });
   update();
 }
 
-const signatureForm = document.querySelector('[data-ticket-signature]');
-if (signatureForm) {
+function dressSignature(signatureForm) {
   const samples = JSON.parse(signatureForm.dataset.samples);
   const me = signatureForm.dataset.me;
   const preview = signatureForm.querySelector('.tk-preview');
@@ -78,3 +72,11 @@ if (signatureForm) {
   signatureForm.addEventListener('change', update);
   update();
 }
+
+function dress(within) {
+  within.querySelectorAll('[data-macro-editor]').forEach(dressEditor);
+  within.querySelectorAll('[data-ticket-signature]').forEach(dressSignature);
+}
+
+dress(document);
+document.addEventListener('kotbo:added', ({ target }) => dress(target));

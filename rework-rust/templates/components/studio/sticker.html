@@ -1,0 +1,72 @@
+{# A sticker made of layers, moved, sized and turned on the drawing itself by `sticker.js`,
+   which sends `studio:sticker` with `{svg, isEmpty}` each time it changes: the page makes
+   the image of it. Starts with one text. #}
+{% component studio_sticker(text) %}
+{% set most = 20 %}
+{% set said = {"text": text.sticker_layer_text, "image": text.sticker_layer_image, "new_text": text.sticker_new_text, "unreadable": text.imgp_unreadable, "show": text.sticker_show, "hide": text.sticker_hide} %}
+<div class="sticker" role="application" aria-label="{{ text.sticker_canvas }}" tabindex="0" data-sticker="{{ most }}" data-texts="{{ said | json_encode }}">
+    <div class="sticker__main">
+        <div class="sticker__tools">
+            <button class="btn btn-secondary btn-sm" type="button" data-does="text" data-adds>{{ <icon name="plus" size={15} /> }}{{ text.sticker_add_text }}</button>
+            <button class="btn btn-secondary btn-sm" type="button" data-does="image" data-adds>{{ <icon name="image" size={15} /> }}{{ text.sticker_add_image }}</button>
+            <span>
+                <button class="btn btn-ghost btn-sm btn-icon" type="button" aria-label="{{ text.sticker_undo }}" data-does="undo" disabled>{{ <icon name="rotate-ccw" size={15} /> }}</button>
+                <button class="btn btn-ghost btn-sm btn-icon sticker__redo" type="button" aria-label="{{ text.sticker_redo }}" data-does="redo" disabled>{{ <icon name="rotate-ccw" size={15} /> }}</button>
+            </span>
+            <input type="file" accept="image/png,image/jpeg,image/gif,image/webp" tabindex="-1" data-file hidden>
+        </div>
+        <div class="sticker__canvas">
+            <img alt="" draggable="false" data-drawn>
+            <svg viewBox="0 0 320 320" data-overlay></svg>
+            <template data-box>
+                <svg>
+                    <g>
+                        <rect class="sticker__box" fill="transparent" stroke-width="1.5" data-holds="move"></rect>
+                        <line stroke-width="1.5"></line>
+                        <circle r="6" stroke-width="2" data-holds="rotate"></circle>
+                        <rect class="sticker__corner" width="12" height="12" stroke-width="2" data-holds="scale"></rect>
+                    </g>
+                </svg>
+            </template>
+        </div>
+        <div class="sticker__fields" role="group" aria-label="{{ text.sticker_layers }}" data-shown-when="selected" data-fields hidden>
+            <div class="studio-fields" data-shown-when="selected.kind=text">
+                <label class="studio-field"><span>{{ text.studio_label_text }}</span><input class="input" type="text" maxlength="20" data-path="selected.text"></label>
+                <div class="studio-pair">
+                    {{ <studio_color_field path="selected.color" label={text.studio_text_color} text={text} /> }}
+                    {{ <studio_color_field path="selected.outline" label={text.studio_outline_color} text={text} /> }}
+                </div>
+                {{ <studio_check path="selected.color2" label={text.sticker_gradient} on="#fbbf24" off="" /> }}
+                <div data-shown-when="selected.color2">{{ <studio_color_field path="selected.color2" label={text.sticker_gradient_end} text={text} /> }}</div>
+                {{ <studio_range path="selected.size" label={text.sticker_size} least="12" most="300" /> }}
+            </div>
+            {{ <studio_range path="selected.rot" label={text.sticker_rotation} least="0" most="359" /> }}
+            {{ <studio_range path="selected.opacity" label={text.sticker_opacity} least="0.1" most="1" step="0.05" /> }}
+            {{ <studio_range path="selected.blur" label={text.sticker_blur} least="0" most="12" /> }}
+            {{ <studio_check path="selected.shadow" label={text.sticker_shadow} on="#000000" off="" /> }}
+            <div data-shown-when="selected.shadow">{{ <studio_color_field path="selected.shadow" label={text.sticker_shadow_color} text={text} /> }}</div>
+        </div>
+    </div>
+    <div class="sticker__side">
+        <h3>{{ text.sticker_layers }} (<span data-count></span>/{{ most }})</h3>
+        <ul class="sticker__layers" data-layers></ul>
+        <template data-row>
+            <li>
+                <button type="button" data-does="pick">
+                    <img alt="" data-image>
+                    <span data-letter>{{ <icon name="type" size={16} /> }}</span>
+                    <span data-name></span>
+                </button>
+                <button class="btn btn-ghost btn-sm btn-icon" type="button" data-does="hide"><span data-seen>{{ <icon name="eye" size={15} /> }}</span><span data-unseen>{{ <icon name="eye-off" size={15} /> }}</span></button>
+                <button class="btn btn-ghost btn-sm btn-icon" type="button" aria-label="{{ text.sticker_front }}" data-does="front">{{ <icon name="arrow-up" size={15} /> }}</button>
+                <button class="btn btn-ghost btn-sm btn-icon" type="button" aria-label="{{ text.sticker_back }}" data-does="back">{{ <icon name="arrow-down" size={15} /> }}</button>
+            </li>
+        </template>
+        <p class="studio-hint" data-shown-when="count=0" hidden>{{ text.sticker_no_layer }}</p>
+        <div class="sticker__selected" data-shown-when="selected" hidden>
+            <button class="btn btn-secondary btn-sm" type="button" data-does="double" data-adds>{{ <icon name="copy" size={15} /> }}{{ text.sticker_duplicate }}</button>
+            <button class="btn btn-danger btn-sm" type="button" data-does="remove">{{ <icon name="trash-2" size={15} /> }}{{ text.sticker_delete }}</button>
+        </div>
+    </div>
+</div>
+{% endcomponent studio_sticker %}

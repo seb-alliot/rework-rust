@@ -1,0 +1,75 @@
+{# The fields of the drawings of the studio, tied by `bound_fields.js` to what is drawn:
+   `path` says what each holds. Their labels are written there, with their value. #}
+{% component studio_range(path: string, label: string, least: string, most: string, step: string = "1") %}
+<label class="studio-field">
+    <span data-written="{{ label }}" data-of="{{ path }}"></span>
+    <input type="range" min="{{ least }}" max="{{ most }}" step="{{ step }}" data-path="{{ path }}">
+</label>
+{% endcomponent studio_range %}
+{% component studio_check(path: string, label: string, on: string = "", off: string = "") %}
+<label class="studio-check">
+    <input type="checkbox" data-path="{{ path }}" {% if on %}data-on="{{ on }}" data-off="{{ off }}"{% endif %}>{{ label }}
+</label>
+{% endcomponent studio_check %}
+{# A color, picked in the `color_window` the page holds once. #}
+{% component studio_color(path: string, label: string, text) %}
+<div role="group" aria-label="{{ label }}">{{ <color_picker path={path} text={text} /> }}</div>
+{% endcomponent studio_color %}
+{% component studio_color_field(path: string, label: string, text) %}
+<div class="studio-field"><span aria-hidden="true">{{ label }}</span>{{ <studio_color path={path} label={label} text={text} /> }}</div>
+{% endcomponent studio_color_field %}
+{# One color, or two in a gradient. #}
+{% component studio_fill(path: string, label: string, text) %}
+{% set mode = path ~ ".mode" %}
+<fieldset class="studio-fill">
+    <legend>{{ label }}</legend>
+    <div class="studio-fill__colors">
+        {{ <studio_color path={path ~ ".a"} label={text.studio_color_a} text={text} /> }}
+        <div data-shown-when="{{ mode }}=gradient">{{ <studio_color path={path ~ ".b"} label={text.studio_color_b} text={text} /> }}</div>
+        {{ <studio_check path={mode} label={text.studio_gradient} on="gradient" off="solid" /> }}
+    </div>
+    <div data-shown-when="{{ mode }}=gradient">{{ <studio_range path={path ~ ".angle"} label={text.studio_angle} least="0" most="360" step="5" /> }}</div>
+</fieldset>
+{% endcomponent studio_fill %}
+{# `enabled`: the path of its switch; `most`: how far and how blurred it goes. #}
+{% component studio_shadow(enabled: string, path: string, text, most: string = "16") %}
+{{ <studio_check path={enabled} label={text.studio_layer_shadow} /> }}
+<div class="studio-pair" data-shown-when="{{ enabled }}">
+    {{ <studio_color_field path={path ~ ".color"} label={text.studio_shadow_color} text={text} /> }}
+    {{ <studio_range path={path ~ ".opacity"} label={text.studio_layer_opacity} least="0" most="100" /> }}
+    {{ <studio_range path={path ~ ".x"} label={text.studio_shadow_x} least={"-" ~ most} most={most} /> }}
+    {{ <studio_range path={path ~ ".y"} label={text.studio_shadow_y} least={"-" ~ most} most={most} /> }}
+    <div class="studio-pair__wide">{{ <studio_range path={path ~ ".blur"} label={text.studio_shadow_blur} least="0" most={most} /> }}</div>
+</div>
+{% endcomponent studio_shadow %}
+{% component studio_font(path: string, label: string) %}
+{% set fonts = [["Arial, sans-serif", "Arial"], ["Georgia, serif", "Georgia"], ["'Courier New', monospace", "Courier New"], ["Impact, sans-serif", "Impact"], ["'Trebuchet MS', sans-serif", "Trebuchet MS"], ["'Times New Roman', serif", "Times New Roman"], ["'Comic Sans MS', cursive", "Comic Sans MS"]] %}
+<label class="studio-field">
+    <span>{{ label }}</span>
+    <select class="input" data-path="{{ path }}">
+        {% for font in fonts %}<option value="{{ font[0] }}">{{ font[1] }}</option>{% endfor %}
+    </select>
+</label>
+{% endcomponent studio_font %}
+{% component studio_weight(path: string, text) %}
+<label class="studio-field">
+    <span>{{ text.studio_label_weight }}</span>
+    <select class="input" data-path="{{ path }}" data-is-number>
+        <option value="400">{{ text.studio_weight_regular }}</option>
+        <option value="700">{{ text.studio_weight_bold }}</option>
+        <option value="900">{{ text.studio_weight_black }}</option>
+    </select>
+</label>
+{% endcomponent studio_weight %}
+{# The steps of a tool, whose `step` says which one is shown. #}
+{% component studio_steps(label: string, steps, first: string) %}
+<fieldset class="segmented segmented--stretch">
+    <legend class="segmented__legend">{{ label }}</legend>
+    {% for step in steps %}
+        <label class="segmented__option">
+            <input class="segmented__input" type="radio" name="step" value="{{ step.value }}" {% if step.value == first %}checked{% endif %} data-path="step">
+            <span {% if step.of %}data-written="{{ step.label }}" data-of="{{ step.of }}"{% endif %}>{% if not step.of %}{{ step.label }}{% endif %}</span>
+        </label>
+    {% endfor %}
+</fieldset>
+{% endcomponent studio_steps %}

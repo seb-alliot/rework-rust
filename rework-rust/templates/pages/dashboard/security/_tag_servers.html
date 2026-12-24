@@ -1,0 +1,37 @@
+{# The servers the assistant can aim at. `servers`: a `Servers` of
+   `pages/dashboard/security/tag_automod/scan.rs`; `tag_rule_wizard.js` keeps the one
+   picked. #}
+<div class="stack" id="tag-servers">
+    <p class="tam-hint">{{ servers.said }}</p>
+    <div class="tam-servers" role="listbox" aria-label="{{ servers.label }}">
+        {% for server in servers.list %}
+            <button class="tam-server"
+                    type="button"
+                    role="option"
+                    aria-selected="{% if server.is_picked %}true{% else %}false{% endif %}"
+                    data-server="{{ server.id }}"
+                    data-name="{{ server.name }}"
+                    data-icon="{% if server.icon_url %}{{ server.icon_url }}{% endif %}">
+                {% if server.icon_url %}
+                    <img class="tam-server__icon"
+                         src="{{ server.icon_url }}"
+                         alt=""
+                         loading="lazy">
+                {% else %}
+                    <span class="tam-server__icon">{{ server.initials }}</span>
+                {% endif %}
+                <span class="tam-server__about">
+                    <b>{{ server.title }}
+                        {% if server.tag %}
+                            <span class="tam-own-tag">
+                                {% if server.badge_url %}<img src="{{ server.badge_url }}" alt="">{% endif %}
+                                {{ server.tag }}</span>
+                        {% endif %}
+                    </b><small>{{ server.about }}</small>
+                </span>
+            </button>
+        {% else %}
+            <p class="tam-hint">{{ servers.nothing }}</p>
+        {% endfor %}
+    </div>
+</div>

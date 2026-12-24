@@ -1,0 +1,238 @@
+{# `staff_server`: a `StaffServerPage` of `pages/dashboard/integrations/staff_servers/mod.rs`.
+   Alone when htmx asks, or beside what a window asked for. #}
+{% set text = staff_server.text %}
+{% set address = staff_server.address %}
+<div id="staff-server"
+     data-page-part
+     {% if staff_server.is_beside %}hx-swap-oob="true"{% endif %}
+     hx-target="this"
+     hx-swap="outerHTML show:none">
+    {% if staff_server.is_off %}
+        {{ <module_off title={text.mp_module_off_title} action={text.nav_modules} modules={staff_server.modules} /> }}
+    {% else %}
+        <div class="stack">
+            {% if staff_server.links is none %}
+                {% <section_card flush={true}> %}{{ <empty_state title={text.common_error_occurred} icon="shield" /> }}{% </section_card> %}
+            {% else %}
+                <div class="staff-bar">
+                    <p>{{ staff_server.count }}</p>
+                    {% if staff_server.may_manage %}
+                        <button class="btn btn-primary btn-md"
+                                type="button"
+                                hx-get="{{ address }}?new=1"
+                                hx-target="#asked-dialog"
+                                hx-swap="innerHTML">{{ <icon name="plus" size={16} /> }}{{ text.staff_server_link_btn }}</button>
+                    {% endif %}
+                </div>
+                {% for link in staff_server.links %}
+                    {% set of_link = address ~ "/" ~ link.id %}
+                    {% <section_card> %}
+                    <div class="stack">
+                        <header class="staff-link">
+                            {% if link.icon_url %}
+                                <img src="{{ link.icon_url }}"
+                                     alt=""
+                                     width="40"
+                                     height="40"
+                                     crossorigin="anonymous">
+                            {% else %}
+                                <span>{{ <icon name="server" size={20} /> }}</span>
+                            {% endif %}
+                            <div>
+                                <h2>{{ link.name }}</h2>
+                                <p>
+                                    {{ <badge label={link.kind} tone="primary" /> }}{{ <badge label={link.mode} /> }}
+                                    {% if link.hierarchy %}{{ <badge label={link.hierarchy} /> }}{% endif %}
+                                </p>
+                            </div>
+                            <div class="staff-link__actions">
+                                <form method="post"
+                                      action="{{ of_link }}/settings/enabled{{ staff_server.open }}"
+                                      hx-post="{{ of_link }}/settings/enabled{{ staff_server.open }}"
+                                      data-submits-on-change
+                                      {% if not staff_server.may_manage %}title="{{ text.common_reason_no_permission }}"{% endif %}>
+                                    <input type="hidden" name="runique_form" value="link">
+                                    {% csrf %}
+                                    {{ <toggle name="enabled" label={link.name} checked={link.is_on} disabled={not staff_server.may_manage} /> }}
+                                </form>
+                                {% if staff_server.may_manage %}
+                                    <button class="btn btn-ghost btn-sm btn-icon"
+                                            type="submit"
+                                            form="staff-deeds"
+                                            formaction="{{ of_link }}/sync{{ staff_server.open }}"
+                                            aria-label="{{ text.staff_server_sync_tooltip }}"
+                                            title="{{ text.staff_server_sync_tooltip }}">
+                                        {{ <icon name="refresh-cw" size={15} /> }}
+                                    </button>
+                                    <button class="btn btn-danger btn-sm btn-icon"
+                                            type="submit"
+                                            form="staff-deeds"
+                                            formaction="{{ of_link }}/remove{{ staff_server.open }}"
+                                            data-confirms="{{ link.delete_question }}"
+                                            data-confirms-label="{{ text.common_delete }}"
+                                            data-confirms-tone="danger"
+                                            aria-label="{{ text.common_delete }}"
+                                            title="{{ text.common_delete }}">
+                                        {{ <icon name="trash-2" size={15} /> }}
+                                    </button>
+                                {% endif %}
+                                {% set toggled = address %}
+                                {% if not link.is_open %}{% set toggled = address ~ "?link=" ~ link.id %}{% endif %}
+                                <a class="btn btn-secondary btn-sm btn-icon"
+                                   href="{{ toggled }}"
+                                   hx-get="{{ toggled }}"
+                                   hx-push-url="true"
+                                   aria-expanded="{{ link.is_open }}"
+                                   aria-label="{{ text.staff_server_details_tooltip }}"
+                                   title="{{ text.staff_server_details_tooltip }}">
+                                    {% if link.is_open %}{{ <icon name="chevron-up" size={15} /> }}{% else %}{{ <icon name="chevron-down" size={15} /> }}{% endif %}
+                                </a>
+                            </div>
+                        </header>
+                        {% if link.is_open %}
+                            <div class="staff-bar">
+                                <h3>{{ text.staff_server_mappings_heading }}</h3>
+                                {% if staff_server.may_manage %}
+                                    <button class="btn btn-secondary btn-sm"
+                                            type="button"
+                                            hx-get="{{ address }}?mapping={{ link.id }}"
+                                            hx-target="#asked-dialog"
+                                            hx-swap="innerHTML">{{ <icon name="plus" size={14} /> }}{{ text.common_add }}</button>
+                                {% endif %}
+                            </div>
+                            {% if link.mappings %}
+                                <ul class="staff-pairs">
+                                    {% for pair in link.mappings %}
+                                        <li>
+                                            <span>
+                                                {% if pair.main %}
+                                                    <i {% if pair.main.color %}data-style="background: {{ pair.main.color }};"{% endif %}></i>{{ pair.main.name }}
+                                                {% else %}
+                                                    —
+                                                {% endif %}
+                                            </span>
+                                            {{ <icon name="arrow-right" size={14} /> }}
+                                            <span>
+                                                {% if pair.staff %}
+                                                    <i {% if pair.staff.color %}data-style="background: {{ pair.staff.color }};"{% endif %}></i>{{ pair.staff.name }}
+                                                {% else %}
+                                                    —
+                                                {% endif %}
+                                            </span>
+                                            {% if staff_server.may_manage %}
+                                                <button class="btn btn-ghost btn-sm btn-icon"
+                                                        type="submit"
+                                                        form="staff-deeds"
+                                                        formaction="{{ of_link }}/mappings/{{ pair.id }}/remove{{ staff_server.open }}"
+                                                        aria-label="{{ text.common_delete }}">
+                                                    {{ <icon name="x" size={14} /> }}
+                                                </button>
+                                            {% endif %}
+                                        </li>
+                                    {% endfor %}
+                                </ul>
+                            {% else %}
+                                <p class="field__hint">{{ text.staff_server_no_mappings_desc }}</p>
+                            {% endif %}
+                            {% if link.notifications %}
+                                {% set told = link.notifications %}
+                                <div class="stack">
+                                    <div>
+                                        <h3>{{ text.staff_server_cross_notifs_heading }}</h3>
+                                        <p class="field__hint">{{ text.staff_server_cross_notifs_desc }}</p>
+                                    </div>
+                                    {# Each one is saved as soon as it is picked. #}
+                                    <div class="field-pair">
+                                        {% for place in told.places %}
+                                            <form method="post"
+                                                  action="{{ of_link }}/settings/{{ place.name }}{{ staff_server.open }}"
+                                                  hx-post="{{ of_link }}/settings/{{ place.name }}{{ staff_server.open }}"
+                                                  data-submits-on-change>
+                                                <input type="hidden" name="runique_form" value="link">
+                                                {% csrf %}
+                                                {% <field id={place.name} label={place.label} hint={place.hint}> %}
+                                                {{ <searchable_select
+                                                    id={place.name}
+                                                    name={place.name}
+                                                    options={told.channels}
+                                                    value={place.channel_id or ""}
+                                                    placeholder={text.common_none}
+                                                    described_by={place.name ~ "-help"}
+                                                    show_id={false}
+                                                    disabled={not staff_server.may_manage}
+                                                /> }}
+                                                {% </field> %}
+                                            </form>
+                                        {% endfor %}
+                                        <form method="post"
+                                              action="{{ of_link }}/settings/staffRecruitmentCategoryId{{ staff_server.open }}"
+                                              hx-post="{{ of_link }}/settings/staffRecruitmentCategoryId{{ staff_server.open }}"
+                                              data-submits-on-change>
+                                            <input type="hidden" name="runique_form" value="link">
+                                            {% csrf %}
+                                            {% <field id="interviews-category" label={text.staff_server_field_recruitment_category} hint={text.staff_server_hint_recruitment_category}> %}
+                                            {{ <searchable_select
+                                                id="interviews-category"
+                                                name="staffRecruitmentCategoryId"
+                                                options={told.categories}
+                                                value={told.category_id or ""}
+                                                placeholder={text.common_none}
+                                                described_by="interviews-category-help"
+                                                show_id={false}
+                                                disabled={not staff_server.may_manage}
+                                            /> }}
+                                            {% </field> %}
+                                        </form>
+                                    </div>
+                                    <div class="settings-list">
+                                        {% <settings_row label={text.staff_server_toggle_onboarding_title} description={text.staff_server_toggle_onboarding_desc}> %}
+                                        <form method="post"
+                                              action="{{ of_link }}/settings/onboardingInviteEnabled{{ staff_server.open }}"
+                                              hx-post="{{ of_link }}/settings/onboardingInviteEnabled{{ staff_server.open }}"
+                                              data-submits-on-change>
+                                            <input type="hidden" name="runique_form" value="link">
+                                            {% csrf %}
+                                            {{ <toggle name="onboardingInviteEnabled" label={text.staff_server_toggle_onboarding_title} checked={told.invites} disabled={not staff_server.may_manage} /> }}
+                                        </form>
+                                        {% </settings_row> %}
+                                        {% <settings_row label={text.staff_server_toggle_recruitment_title} description={text.staff_server_toggle_recruitment_desc}> %}
+                                        <form method="post"
+                                              action="{{ of_link }}/settings/recruitmentOnStaffServer{{ staff_server.open }}"
+                                              hx-post="{{ of_link }}/settings/recruitmentOnStaffServer{{ staff_server.open }}"
+                                              data-submits-on-change>
+                                            <input type="hidden" name="runique_form" value="link">
+                                            {% csrf %}
+                                            {{ <toggle name="recruitmentOnStaffServer" label={text.staff_server_toggle_recruitment_title} checked={told.interviews} disabled={not staff_server.may_manage} /> }}
+                                        </form>
+                                        {% </settings_row> %}
+                                        {% <settings_row label={text.staff_server_toggle_separate_pages_title} description={text.staff_server_toggle_separate_pages_desc}> %}
+                                        <form method="post"
+                                              action="{{ of_link }}/settings/separateStaffPages{{ staff_server.open }}"
+                                              hx-post="{{ of_link }}/settings/separateStaffPages{{ staff_server.open }}"
+                                              data-submits-on-change>
+                                            <input type="hidden" name="runique_form" value="link">
+                                            {% csrf %}
+                                            {{ <toggle name="separateStaffPages" label={text.staff_server_toggle_separate_pages_title} checked={told.separate_pages} disabled={not staff_server.may_manage} /> }}
+                                        </form>
+                                        {% </settings_row> %}
+                                    </div>
+                                </div>
+                            {% endif %}
+                            <div class="field__hint">
+                                <p>{{ link.mode_hint }}</p>
+                                <p>ID : <code>{{ link.id }}</code></p>
+                            </div>
+                        {% endif %}
+                    </div>
+                    {% </section_card> %}
+                {% endfor %}
+                {% if not staff_server.links %}
+                    {{ <empty_state title={text.staff_server_empty_title} description={text.staff_server_empty_desc} icon="shield" /> }}
+                {% endif %}
+            {% endif %}
+            {% if staff_server.may_manage %}
+                {{ <action_form id="staff-deeds" address={address} only_htmx={true} asks_bot={true} hidden={true} disables="[form='staff-deeds']" /> }}
+            {% endif %}
+        </div>
+    {% endif %}
+</div>

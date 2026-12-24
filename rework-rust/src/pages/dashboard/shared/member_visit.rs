@@ -10,17 +10,18 @@ use runique::{
         http::{Method, header, request::Parts},
     },
     http::request::Request as Page,
-    prelude::*,
+    prelude::{serde_json::Value, *},
     serde::de::DeserializeOwned,
 };
 
 use crate::{
-    bot::relay::{Refusal, read_from_bot, read_from_bot_or_why},
+    bot::relay::{Refusal, read_from_bot, read_from_bot_or_why, send_to_bot},
     common::db::read_column,
     entities::guild,
+    formulaires::shared::ActionForm,
     guild::access::{InGuild, Own},
     pages::dashboard::{
-        layout::page_frame::Shell,
+        layout::{bot_state::BotState, page_frame::Shell},
         shared::{htmx_forms::is_from_htmx, refusal_texts},
         turned_away,
     },
@@ -112,14 +113,28 @@ impl Visit {
             parts.uri = address;
         }
         // Read here, not by the browser: neither compressed nor "not modified".
+        // What the member wrote stays here.
         for name in [
             header::ACCEPT_ENCODING,
             header::IF_NONE_MATCH,
             header::IF_MODIFIED_SINCE,
+            header::CONTENT_LENGTH,
+            header::CONTENT_TYPE,
+            header::TRANSFER_ENCODING,
         ] {
             parts.headers.remove(name);
         }
         Request::from_parts(parts, Body::empty())
+    }
+
+    /// The same for a route that writes what it reads in the `body`.
+    pub fn request_with(&self, method: Method, path: &str, body: &Value) -> Request {
+        let mut request = self.request_to(path);
+        *request.method_mut() = method;
+        let json = header::HeaderValue::from_static("application/json");
+        request.headers_mut().insert(header::CONTENT_TYPE, json);
+        *request.body_mut() = Body::from(body.to_string());
+        request
     }
 
     /// What the bot answers at `path` of the server's API; `None` when it
@@ -139,6 +154,28 @@ impl Visit {
     /// The same for an API that isn't a server's.
     pub async fn ask_bot_at<T: DeserializeOwned>(&self, path: &str) -> Option<T> {
         self.ask_within(BOT_PATIENCE, path).await
+    }
+
+    /// Has the bot do what only it does, at `path` of the server's API. The form
+    /// that asks for it has `data-asks-bot` (`swapped_forms.js`).
+    pub async fn send_to_bot(
+        &self,
+        method: Method,
+        path: &str,
+        body: &Value,
+    ) -> Result<Value, Refusal> {
+        let path = format!("/api/dashboard/guilds/{}{path}", self.guild_id());
+        self.send_to_bot_at(method, &path, body).await
+    }
+
+    /// The same for an API that isn't a server's.
+    pub async fn send_to_bot_at(
+        &self,
+        method: Method,
+        path: &str,
+        body: &Value,
+    ) -> Result<Value, Refusal> {
+        send_to_bot(&self.parts, method, path, body).await
     }
 
     /// The same for a page that tells the bot's refusals apart: the error says
@@ -255,8 +292,12 @@ pub fn render_page<T: Serialize>(
 ) -> Response {
     if let Some(shell) = shell {
         request.context.insert("shell", shell);
+        request.context.insert("bot_state", &BotState::known());
     }
     request.context.insert(name.to_string(), content);
+    // Of the component `action_form`, which any page may hold.
+    let action_form = request.form::<ActionForm>(ActionForm::NAME);
+    request.context.insert("action_form", &action_form);
     match request.render(template) {
         Ok(mut response) => {
             response.headers_mut().insert(

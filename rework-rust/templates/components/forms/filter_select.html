@@ -1,6 +1,9 @@
-{# A choice of a filter form. `select`: a `Select` of `pages/dashboard/shared/form_choices.rs`. #}
-{% component filter_select(select) %}
+{# A choice of a filter form. `select`: a `Select` of `pages/dashboard/shared/form_choices.rs`.
+   `id`: keeps the focus when htmx draws the filters again. #}
+{% component filter_select(select, id: string = "") %}
 <select class="input"
+        {% if id %}id="{{ id }}"{% endif %}
+
         name="{{ select.name }}"
         aria-label="{{ select.label }}">
     {% for option in select.options %}

@@ -3,12 +3,14 @@
    `options_from`: the shared list its options come from (`shared_options.js`);
    only the picked one is then written here. Left empty, `no_results`,
    `clear_label` and `create_label` (which holds `{query}`) are those of the
-   `<body>` (`data-select-…`, `layouts/dashboard.html`). #}
-{% component searchable_select(id: string, name: string, options, value: string = "", placeholder: string = "", class_name: string = "", described_by: string = "", clearable: bool = true, disabled: bool = false, show_id: bool = true, no_results: string = "", clear_label: string = "", create: bool = false, create_label: string = "", options_from: string = "") %}
+   `<body>` (`data-select-…`, `layouts/dashboard.html`). `form`: the id of its form,
+   when it isn't in it. #}
+{% component searchable_select(id: string, name: string, options, value: string = "", placeholder: string = "", class_name: string = "", described_by: string = "", clearable: bool = true, disabled: bool = false, show_id: bool = true, no_results: string = "", clear_label: string = "", create: bool = false, create_label: string = "", options_from: string = "", form: string = "") %}
 <div class="searchable-select{% if class_name %} {{ class_name }}{% endif %}">
     <select class="input"
             id="{{ id }}"
             name="{{ name }}"
+            {% if form %}form="{{ form }}"{% endif %}
             data-searchable-select
             data-class-name="{{ class_name }}"
             data-placeholder="{{ placeholder }}"

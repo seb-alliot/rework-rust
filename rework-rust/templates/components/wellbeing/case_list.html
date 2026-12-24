@@ -1,9 +1,10 @@
 {# The cases of the cell. `row`: a `Row`, `list`: a `CaseList` of
    `pages/dashboard/staff/wellbeing/case_list.rs`. `case_list.js` filters and
-   sorts the lines on what they say of themselves. #}
+   sorts the lines on what they say of themselves, and reads the bin
+   (`wellbeing_bin.html`), whose buttons send `wb-bin-deeds`. #}
 {% component wb_case_row(row, text) %}
 {% set tags -%}
-    {% for tag in row.tags %}{{ tag.id }}{% endfor %}
+    {% for tag in row.tags %}{{ tag.id }} {% endfor %}
 {%- endset %}
 <li>
     <button class="wb-case wb-case--{{ row.severity | lower }}"
@@ -45,7 +46,7 @@
     </button>
 </li>
 {% endcomponent wb_case_row %}
-{% component wb_case_list(list, api: string, text) %}
+{% component wb_case_list(list, api: string, here: string, text) %}
 <section class="wb-list"
          id="wb-list"
          data-api="{{ api }}"
@@ -83,10 +84,22 @@
     </div>
     <div class="stack wb-tight" id="wb-bin" hidden>
         <p class="wb-note">{{ text.wb_trash_desc }}</p>
-        <div data-binned aria-live="polite"></div>
+        <div id="wb-binned" data-binned aria-live="polite"></div>
+        {{ <action_form
+            id="wb-bin-deeds"
+            address={here}
+            only_htmx={true}
+            asks_bot={true}
+            target="#wb-binned"
+            sync="this:drop"
+            disables="[form=wb-bin-deeds]"
+            hidden={true}
+        /> }}
     </div>
     <div class="stack wb-tight" id="wb-kept">
-        {% if not list.rows %}{{ <empty_state title={text.wb_cases_empty} icon="folder" /> }}{% endif %}
+        <div data-no-case{% if list.rows %} hidden{% endif %}>
+            {{ <empty_state title={text.wb_cases_empty} icon="folder" /> }}
+        </div>
         <p class="wb-list__none" data-none-kept hidden>{{ text.wb_cases_filtered_empty }}</p>
         <template data-due-mark><span class="wb-mark wb-mark--due">{{ <icon name="clock" size={11} /> }}{{ text.wb_review_due_badge }}</span></template>
         <ul class="wb-rows" id="wb-rows">

@@ -8,7 +8,7 @@
 //                                              from, kept for the visit
 import { downloadSheets } from 'kotbo/xlsx';
 
-const form = document.querySelector('[data-export]');
+let form = null;
 const SHOWN_KEY = 'kotbo:analytics-shown';
 
 const cell = (value) => (value === null || value === undefined ? null : ['string', 'number', 'boolean'].includes(typeof value) ? value : JSON.stringify(value));
@@ -246,7 +246,12 @@ function follow() {
   form.querySelector('[type="submit"]').disabled = !isImages && isCustom && !pickedCategories().length;
 }
 
-if (form) {
+/** Follows the export of the page: another one once htmx drew its part again. */
+function start() {
+  const drawn = document.querySelector('[data-export]');
+  if (drawn === form) return;
+  form = drawn;
+  if (!form) return;
   // What this view was drawn from joins those opened before, by server.
   try {
     const kept = JSON.parse(sessionStorage.getItem(SHOWN_KEY) ?? '{}');
@@ -270,3 +275,6 @@ if (form) {
   });
   follow();
 }
+
+start();
+document.addEventListener('kotbo:added', start);

@@ -1,16 +1,16 @@
 // The invitations, as `Invitations.svelte` and `InviteDetailsModal.svelte`:
-// copying a link, the exports, and the provenance forms. The rest goes
-// through `declared_actions.js`, the page reloading.
+// copying a link, the exports, and the provenance forms. htmx sends the rest and
+// draws the page again.
 //   <button data-copies-link="https://discord.gg/…">   copies that address
 //   <button data-does="copy:CODE">                      copies the link of CODE
 //   <button data-exports-invites>                       the CSV of the list shown
 //   <button data-exports-people="csv|xlsx">             the invited of the sheet
-//   <input data-cancels-to="…">                         Escape goes there
+//   <input data-cancels>                                Escape follows the link of its form
 //   <input data-unchanged="…">                          its button waits for a change
 import { notices } from 'kotbo/notices';
 import { downloadSheet } from 'kotbo/xlsx';
 
-const page = document.querySelector('.iv-page');
+const page = () => document.querySelector('.iv-page');
 const SAID_FOR = 1600;
 
 /** Says it on the button itself for a moment, as `copy.js` does. */
@@ -23,9 +23,9 @@ function sayOn(button, words) {
 async function copy(button, link) {
   try {
     await navigator.clipboard.writeText(link);
-    sayOn(button, page.dataset.copied);
+    sayOn(button, page().dataset.copied);
   } catch {
-    notices.warning(page.dataset.copyFailed);
+    notices.warning(page().dataset.copyFailed);
   }
 }
 
@@ -44,7 +44,7 @@ const readJson = (id) => JSON.parse(document.getElementById(id)?.textContent ?? 
 
 function exportInvites() {
   const rows = readJson('iv-export');
-  if (rows.length === 0) return notices.warning(page.dataset.emptyExport);
+  if (rows.length === 0) return notices.warning(page().dataset.emptyExport);
   const headers = ['code', 'provenance', 'inviter', 'createdAt', 'uses', 'joins', 'left', 'retention', 'status', 'expiresAt'];
   const csv = csvOf(rows, headers, (row) => [row.code, row.source, row.inviter, row.created_at, row.uses, row.joins, row.left, row.retention, row.status, row.expires_at]);
   download(`kotbo_invites_${new Date().toISOString().slice(0, 10)}.csv`, csv, 'text/csv;charset=utf-8;');
@@ -69,21 +69,23 @@ document.addEventListener('click', (event) => {
   else exportInvites();
 });
 
-for (const field of document.querySelectorAll('[data-cancels-to]')) {
-  field.addEventListener('keydown', (event) => {
-    if (event.key === 'Escape') location.assign(field.dataset.cancelsTo);
-  });
-}
+document.addEventListener('keydown', ({ key, target }) => {
+  if (key === 'Escape' && target.matches('[data-cancels]')) target.form.querySelector('a').click();
+});
 
-for (const field of document.querySelectorAll('[data-unchanged]')) {
+// The button of a provenance waits for it to differ from the one kept.
+const reasons = new WeakMap();
+function check(field) {
   const button = field.form?.querySelector('button[type="submit"]');
-  if (!button) continue;
-  const reason = button.title;
-  const check = () => {
-    const isSame = field.value.trim() === field.dataset.unchanged;
-    button.disabled = isSame;
-    button.title = isSame ? reason : '';
-  };
-  field.addEventListener('input', check);
-  check();
+  if (!button) return;
+  if (!reasons.has(button)) reasons.set(button, button.title);
+  const isSame = field.value.trim() === field.dataset.unchanged;
+  button.disabled = isSame;
+  button.title = isSame ? reasons.get(button) : '';
 }
+const checkAll = (part) => part.querySelectorAll('[data-unchanged]').forEach(check);
+document.addEventListener('input', ({ target }) => {
+  if (target.matches('[data-unchanged]')) check(target);
+});
+document.addEventListener('kotbo:added', ({ target }) => checkAll(target));
+checkAll(document);

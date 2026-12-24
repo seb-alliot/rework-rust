@@ -90,6 +90,18 @@ pub async fn write(
     Ok(Json(changed?).into_response())
 }
 
+/// Stops the recording. Only the bot turns it on: it then reads what is already
+/// on Discord.
+pub async fn turn_off(engine: &AEngine, guild_id: &str) -> Result<(), DbErr> {
+    let changes = guild::ActiveModel {
+        message_logging_enabled: Set(false),
+        ..Default::default()
+    };
+    let saved = save(&engine.db, guild_id, changes).await;
+    forget_server_at_once(engine, guild_id).await;
+    saved.map(|_| ())
+}
+
 /// Changes the fields sent, and gives the settings back.
 async fn change(db: &ADb, guild_id: &str, sent: &Value) -> Result<Value, Failure> {
     let enabled = sent.get("enabled").and_then(Value::as_bool);

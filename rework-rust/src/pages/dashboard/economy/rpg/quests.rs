@@ -118,7 +118,7 @@ struct Points {
 #[derive(Serialize)]
 struct Form {
     title: String,
-    writes: String,
+    saves: String,
     kept: String,
     name: String,
     emoji: String,
@@ -244,7 +244,7 @@ impl Card {
             }),
             is_on: quest.enabled,
             edit: format!("{}?edit={}", known.address, quest.id),
-            delete: format!("DELETE {}/quests/{}", known.api, quest.id),
+            delete: format!("{}/quests/{}/delete", known.home, quest.id),
             question: text_with("eco_quest_delete_confirm", &[("name", &quest.name)]),
         }
     }
@@ -303,7 +303,7 @@ impl Form {
                 || text("eco_quest_modal_create"),
                 |quest| text_with("eco_quest_modal_edit", &[("name", &quest.name)]),
             ),
-            writes: format!("POST {}/quests", known.api),
+            saves: format!("{}/quests/save", known.home),
             kept: kept.to_string(),
             name: edited.map(|quest| quest.name.clone()).unwrap_or_default(),
             emoji: edited.map_or_else(|| "📜".to_owned(), |quest| quest.emoji.clone()),

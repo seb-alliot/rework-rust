@@ -1,26 +1,15 @@
-//! `PUT /appeals/config`: saves how the server takes appeals. Turning the
-//! module on or off belongs to the bot, which knows the plan and the modules
-//! that follow: it then takes the whole request.
+//! Saves how the server takes appeals. Turning the module on or off belongs to
+//! the bot, which knows the plan and the modules that follow: it then takes all
+//! the settings.
 use runique::prelude::serde_json::{Map, Value, json};
-use runique::{
-    axum::{
-        body::{Body, to_bytes},
-        extract::FromRequest,
-        http,
-    },
-    prelude::*,
-    translation::t,
-    utils::aliases::ADb,
-};
+use runique::{prelude::*, translation::t, utils::aliases::ADb};
 use sea_orm::{ActiveValue, TransactionTrait};
 
 use super::settings::shown;
 use crate::{
-    bot::relay::forward_to_bot,
     cache::shared_with_bot::forget_server_at_once,
     common::{
         db::{create_or_change, read_column},
-        request::JsonBody,
         response::Failure,
         sent_values::{is_truthy, number},
     },
@@ -33,41 +22,27 @@ use crate::{
 
 /// The sanctions a member may contest, in the order the page lists them.
 const CONTESTABLE: [&str; 6] = ["WARN", "TIMEOUT", "KICK", "SOFTBAN", "TEMP_BAN", "BAN"];
-/// The largest settings read: a few texts and identifiers.
-const LARGEST_BODY: usize = 256 * 1024;
 
 fn refused(why: &str) -> Failure {
     Failure::refused(StatusCode::BAD_REQUEST, &t(why))
 }
 
-pub async fn change(
-    Extension(engine): Extension<AEngine>,
-    member: InGuild,
-    request: http::Request<Body>,
-) -> Result<Response, Failure> {
-    let (db, guild_id) = (&engine.db, member.guild_id.as_str());
-    let (parts, body) = request.into_parts();
-    let Ok(body) = to_bytes(body, LARGEST_BODY).await else {
-        return Ok(StatusCode::PAYLOAD_TOO_LARGE.into_response());
+/// Whether `sent` turns the module on or off: the bot then takes it all.
+pub async fn turns_module(db: &ADb, member: &InGuild, sent: &Value) -> Result<bool, DbErr> {
+    let Some(enabled) = sent.get("enabled") else {
+        return Ok(false);
     };
-    let copy = http::Request::from_parts(parts.clone(), Body::from(body.clone()));
-    let sent = match JsonBody::from_request(copy, &()).await {
-        Ok(JsonBody(sent)) => sent,
-        Err(refusal) => return Ok(refusal),
-    };
-    if !is_truthy(&sent) {
-        return Err(refused("api.body_empty"));
-    }
-    if let Some(enabled) = sent.get("enabled") {
-        let current = read_column::<Entity, bool>(db, Column::Enabled, (Column::GuildId, guild_id));
-        if *enabled != Value::Bool(current.await?.unwrap_or(false)) {
-            let request = http::Request::from_parts(parts, Body::from(body));
-            return Ok(forward_to_bot(request).await);
-        }
-    }
+    let key = (Column::GuildId, member.guild_id.as_str());
+    let current = read_column::<Entity, bool>(db, Column::Enabled, key).await?;
+    Ok(*enabled != Value::Bool(current.unwrap_or(false)))
+}
 
+/// Saves the settings `sent`, and gives them as the page reads them. Whoever calls
+/// it may change the settings of the server.
+pub async fn save(engine: &AEngine, member: &InGuild, sent: &Value) -> Result<Value, Failure> {
+    let (db, guild_id) = (&engine.db, member.guild_id.as_str());
     let data_id = data_server(db, guild_id).await;
-    let mut changes = changes_in(&sent)?;
+    let mut changes = changes_in(sent)?;
     check_forms(db, &data_id, &changes).await?;
     let needs_form = sent.get("createDefaultForm").is_some_and(is_truthy);
     let transaction = db.begin().await?;
@@ -92,9 +67,8 @@ pub async fn change(
     let saved = create_or_change(&transaction, changes, &[Column::GuildId]).await?;
     transaction.commit().await?;
 
-    forget_server_at_once(&engine, guild_id).await;
-    let config = shown(db, &saved).await?;
-    Ok(Json(json!({ "config": config })).into_response())
+    forget_server_at_once(engine, guild_id).await;
+    Ok(shown(db, &saved).await?)
 }
 
 /// The settings sent, each brought back within its bounds.

@@ -2,7 +2,6 @@
 //! where it is and what comes next; in the middle, the objectives, the missions
 //! and the logbook; aside, the decision, the reports and the presence.
 use chrono_tz::Tz;
-use runique::prelude::serde_json::json;
 use runique::prelude::*;
 
 use super::{
@@ -28,7 +27,8 @@ pub struct PeriodView {
 
 #[derive(Serialize)]
 struct Shown {
-    id: String,
+    /// The page, which what is written is sent under.
+    address: String,
     title: String,
     description: String,
     head: Card,
@@ -56,8 +56,6 @@ struct Shown {
     /// An administrator may close it before the minimum duration.
     may_force: bool,
     edit: Option<EditForm>,
-    /// The home, once deleted.
-    back: String,
 }
 
 #[derive(Serialize)]
@@ -86,12 +84,9 @@ struct Missions {
 
 #[derive(Serialize)]
 struct MissionList {
-    id: String,
     open: String,
     open_label: String,
     items: Vec<MissionRow>,
-    /// Who the missions are given to.
-    assignee_body: String,
 }
 
 #[derive(Serialize)]
@@ -146,15 +141,16 @@ struct EditForm {
     duration: i64,
 }
 
-pub async fn load(visit: &Visit, id: &str, zone: &Tz) -> Option<PeriodView> {
+/// The tutoring `id`; `None` when it isn't found, or isn't the member's.
+pub(super) async fn read(visit: &Visit, id: &str) -> Option<PeriodAnswer> {
     let is_id = !id.is_empty()
         && id
             .chars()
             .all(|character| character.is_ascii_alphanumeric() || matches!(character, '_' | '-'));
     if !is_id {
-        return Some(PeriodView { shown: None });
+        return None;
     }
-    let answer = read_answer::<PeriodAnswer>(async {
+    read_answer::<PeriodAnswer>(async {
         tutoring_sheet::read(
             visit.engine(),
             visit.member.clone(),
@@ -162,8 +158,11 @@ pub async fn load(visit: &Visit, id: &str, zone: &Tz) -> Option<PeriodView> {
         )
         .await
     })
-    .await;
-    let Some(PeriodAnswer { period, role }) = answer else {
+    .await
+}
+
+pub async fn load(visit: &Visit, id: &str, zone: &Tz) -> Option<PeriodView> {
+    let Some(PeriodAnswer { period, role }) = read(visit, id).await else {
         return Some(PeriodView { shown: None });
     };
     let candidates = if role == Role::Manager {
@@ -193,11 +192,7 @@ fn shown(
     let is_ongoing = summary.status == Status::Ongoing;
     let coaches = matches!(role, Role::Manager | Role::Mentor) && is_ongoing;
     let name = summary.apprentice.name();
-    let api = format!(
-        "/api/dashboard/guilds/{guild}/tutoring/periods/{}",
-        summary.id
-    );
-    let back = link_to(guild, PATH);
+    let address = format!("{}/{}", link_to(guild, PATH), summary.id);
     let menu = if is_manager {
         vec![
             MenuItem {
@@ -209,13 +204,14 @@ fn shown(
             MenuItem {
                 label: text("common_delete"),
                 icon: "trash",
-                writes: format!("DELETE {api}"),
+                sends: format!("{address}/delete"),
+                form: "tu-changes",
                 confirms: format!(
                     "{}\n\n{}",
                     text_with("tu_delete_title", &[("name", &name)]),
                     text("tu_delete_desc")
                 ),
-                goes_to: back.clone(),
+                tone: "danger",
                 ..MenuItem::default()
             },
         ]
@@ -263,7 +259,6 @@ fn shown(
         list: period.missions.as_ref().map(|missions| {
             let list = &missions.list;
             MissionList {
-                id: list.id.clone(),
                 open: link_to(guild, &format!("/doing-lists/{}", list.id)),
                 open_label: text_with("tu_missions_open", &[("key", &list.key)]),
                 items: missions
@@ -280,7 +275,6 @@ fn shown(
                         done: mission.done,
                     })
                     .collect(),
-                assignee_body: json!({ "assigneeId": summary.apprentice.id }).to_string(),
             }
         }),
         may_create: matches!(role, Role::Manager | Role::Mentor),
@@ -406,7 +400,7 @@ fn shown(
         duration: summary.planned_duration_days,
     });
     Shown {
-        id: summary.id.clone(),
+        address,
         description: match summary
             .target_grade
             .as_deref()
@@ -450,7 +444,6 @@ fn shown(
         ],
         may_force,
         edit,
-        back,
         title: name,
     }
 }

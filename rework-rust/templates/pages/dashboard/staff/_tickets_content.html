@@ -1,0 +1,43 @@
+{# `tickets`: a `TicketsPage` of `pages/dashboard/staff/tickets/mod.rs`: alone when what
+   is written in it, or what it opens, asks. #}
+<div id="tickets"
+     data-page-part
+     hx-target="this"
+     hx-swap="outerHTML show:none">
+    {% set text = tickets.text %}
+    {% set here = tickets.here %}
+    <h1 class="sr-only">{{ text.e1_tickets_page_title }}</h1>
+    {% if tickets.is_off %}
+        {{ <module_off title={text.mp_module_off_title} action={text.nav_modules} modules={tickets.modules} /> }}
+    {% elif tickets.is_closed %}
+        {{ <callout text={text.e1_tickets_err_load_system} level="warning" /> }}
+    {% else %}
+        {{ <action_form id="ticket-deeds" address={here} only_htmx={true} asks_bot={true} disables="[form=ticket-deeds]" hidden={true} /> }}
+        <div class="stack">
+            {{ <page_tabs label={text.e1_tickets_page_title} tabs={tickets.tabs} /> }}
+            {% if tickets.inbox %}
+                {{ <ticket_inbox inbox={tickets.inbox} text={text} /> }}
+            {% elif tickets.performance %}
+                {{ <ticket_performance performance={tickets.performance} text={text} /> }}
+            {% elif tickets.reviews %}
+                {{ <ticket_reviews reviews={tickets.reviews} text={tickets.reviews.text} here={here ~ "/satisfaction"} /> }}
+            {% elif tickets.macros %}
+                {{ <ticket_macros macros={tickets.macros} here={here} lang={lang} text={text} /> }}
+            {% elif tickets.blacklist %}
+                {{ <ticket_blacklist blacklist={tickets.blacklist} here={here} text={text} /> }}
+            {% elif tickets.transcripts %}
+                {{ <ticket_transcripts transcripts={tickets.transcripts} here={here} text={text} /> }}
+            {% elif tickets.settings %}
+                {{ <ticket_settings settings={tickets.settings} here={here} text={text} /> }}
+            {% else %}
+                {% <section_card flush={true}> %}{% <empty_state
+                    title={text.common_error_occurred}
+                    icon="message-square"
+                > %}<a class="btn btn-secondary btn-sm" href="">{{ <icon
+                    name="refresh-cw"
+                    size={15}
+                /> }}{{ text.sea_retry }}</a>{% </empty_state> %}{% </section_card> %}
+            {% endif %}
+        </div>
+    {% endif %}
+</div>

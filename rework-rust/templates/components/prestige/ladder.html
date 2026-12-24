@@ -1,16 +1,22 @@
 {# `ladder`: a `LadderTab` of `pages/dashboard/leveling/prestige/ladder.rs`;
    `ladder.js` draws the ladder and the decay as they are set. #}
-{% component prestige_ladder(ladder, api: string, may_manage: bool, retiered: string, text) %}
+{% component prestige_ladder(ladder, address: string, api: string, may_manage: bool, text) %}
+{% set ladder_form = ladder.form %}
+{% set fields = ladder_form.fields %}
+{% set decays = fields.decayEnabled.value == "true" %}
 <form class="stack"
       id="prestige-ladder"
-      data-writes="PATCH {{ api }}/config"
-      data-saved="{{ ladder.saved | json_encode }}"
-      data-says-if="retiered"
-      data-says="{{ retiered }}"
-      data-tells-why
+      method="post"
+      action="{{ address }}/echelle"
+      hx-post="{{ address }}/echelle"
+      hx-disabled-elt="find .save-bar button[type=submit]"
+      data-saved="{{ text.prg_saved }}"
       data-guards
       data-impact="{{ api }}/ladder/impact"
       data-drawn="{{ ladder.drawn | json_encode }}">
+    {% form.ladder_form.runique_form %}
+    {% form.ladder_form.csrf_token %}
+    {% for error in ladder_form.form_errors %}{{ <callout text={error} level="danger" /> }}{% endfor %}
     <fieldset class="stack settings-form"
               {% if not may_manage %}disabled{% endif %}>
         {% set modes -%}
@@ -35,8 +41,7 @@
                            min="{{ ladder.tier_counts[0] }}"
                            max="{{ ladder.tier_counts[1] }}"
                            step="1"
-                           value="{{ ladder.tier_count }}"
-                           data-number
+                           value="{{ fields.ladderTierCount.value }}"
                            aria-describedby="tier-count-help">
                 </div>
                 <p class="field__hint" id="tier-count-help">{{ text.prg_ladder_count_hint }}</p>
@@ -56,25 +61,8 @@
                       data-is="advanced"
                       data-stays-sent
                       hidden>
-                {{ <prestige_number
-                    id="ladder-base"
-                    name="ladderBaseRp"
-                    label={text.prg_ladder_base_rp}
-                    value={ladder.base_rp | str}
-                    hint={text.prg_ladder_base_rp_hint}
-                    min={ladder.base_rps[0] | str}
-                    max={ladder.base_rps[1] | str}
-                /> }}
-{{ <prestige_number
-    id="ladder-exponent"
-    name="ladderExponent"
-    label={text.prg_ladder_exponent}
-    value={ladder.exponent}
-    hint={text.prg_ladder_exponent_hint}
-    min={ladder.exponents[0] | str}
-    max={ladder.exponents[1] | str}
-    step={ladder.exponent_step}
-/> }}
+                {{ <prestige_number form={ladder_form} name="ladderBaseRp" label={text.prg_ladder_base_rp} hint={text.prg_ladder_base_rp_hint} /> }}
+{{ <prestige_number form={ladder_form} name="ladderExponent" label={text.prg_ladder_exponent} hint={text.prg_ladder_exponent_hint} min={ladder.exponents[0] | str} max={ladder.exponents[1] | str} step={ladder.exponent_step} /> }}
 </fieldset>
 <div>
 <span class="field__label">{{ text.prg_ladder_divisions_label }}</span>
@@ -82,7 +70,7 @@
 <legend class="segmented__legend">{{ text.prg_ladder_divisions_label }}</legend>
 {% for count in [1, 2, 3, 4, 5] %}
 <label class="segmented__option">
-<input class="segmented__input" type="radio" name="ladderDivisions" value="{{ count }}" data-number{% if count == ladder.divisions %} checked{% endif %}>
+<input class="segmented__input" type="radio" name="ladderDivisions" value="{{ count }}"{% if count | str == fields.ladderDivisions.value %} checked{% endif %}>
 <span>{{ count }}</span>
 </label>
 {% endfor %}
@@ -120,10 +108,10 @@
 </div>
 {% </section_card> %}
 </fieldset>
-{{ <prestige_tier_roles roles={ladder.roles} api={api} may_manage={may_manage} text={text} /> }}
+{{ <prestige_tier_roles roles={ladder.roles} address={address} may_manage={may_manage} text={text} /> }}
 {% set decay = ladder.decay %}
 {% set modes -%}
-<div data-when="decayEnabled" data-is="*"{% if not decay.is_on %} hidden{% endif %}>
+<div data-when="decayEnabled" data-is="*"{% if not decays %} hidden{% endif %}>
 {{ <mode_switch name="decay-mode" remembers="kotbo_ranked_decay_mode" text={text} /> }}
 </div>
 {%- endset %}
@@ -131,13 +119,9 @@
 <div class="stack">
 <fieldset class="stack settings-form"{% if not may_manage %} disabled{% endif %}>
 <div class="settings-list">
-{% <settings_row label={text.prg_field_decay_enabled}> %}{{ <toggle
-    name="decayEnabled"
-    label={text.prg_field_decay_enabled}
-    checked={decay.is_on}
-/> }}{% </settings_row> %}
+{% <settings_row label={text.prg_field_decay_enabled}> %}<div class="bare-fields">{% form.ladder_form.decayEnabled %}</div>{% </settings_row> %}
 </div>
-<fieldset class="settings-form stack" data-when="decayEnabled" data-is="*" data-stays-sent{% if not decay.is_on %} hidden{% endif %}>
+<fieldset class="settings-form stack" data-when="decayEnabled" data-is="*" data-stays-sent{% if not decays %} hidden{% endif %}>
 <fieldset class="settings-form stack" data-when="decay-mode" data-is="simple" data-stays-sent>
 {{ <step_slider id="decay-level" label={text.prg_decay_level_label} slider={decay.slider} compares="decayRpPerDay" only_if="decayEnabled" /> }}
 <div class="level-tiles">
@@ -156,23 +140,24 @@
 </div>
 </fieldset>
 <fieldset class="settings-form prestige-fields" data-when="decay-mode" data-is="advanced" data-stays-sent hidden>
-{{ <prestige_number id="decay-grace" name="decayGraceDays" label={text.prg_field_decay_grace} value={decay.grace_days | str} max="60" /> }}
-{{ <prestige_number id="decay-lost" name="decayRpPerDay" label={text.prg_field_decay_rp} value={decay.rp_per_day | str} max="10000" /> }}
-{{ <prestige_number id="decay-share" name="decayPercentPerDay" label={text.prg_field_decay_percent} value={decay.share | str} max="50" percent={true} /> }}
+{{ <prestige_number form={ladder_form} name="decayGraceDays" label={text.prg_field_decay_grace} /> }}
+{{ <prestige_number form={ladder_form} name="decayRpPerDay" label={text.prg_field_decay_rp} /> }}
+{{ <prestige_number form={ladder_form} name="decayPercentPerDay" label={text.prg_field_decay_percent} /> }}
 </fieldset>
 <div class="level-short">
 {% <field id="decay-floor" label={text.prg_field_decay_floor}> %}
-<select class="input" id="decay-floor" name="decayFloorTierKey" data-or-null>
+<select class="input" id="decay-floor" name="decayFloorTierKey">
 <option value="">{{ text.prg_decay_floor_none }}</option>
-{% set_global floor_is_gone = decay.floor != "" %}
+{% set floor = fields.decayFloorTierKey.value %}
+{% set_global floor_is_gone = floor != "" %}
 {% for tier in decay.tiers %}
-{% if tier.key == decay.floor %}
+{% if tier.key == floor %}
 {% set_global floor_is_gone = false %}
 {% endif %}
-<option value="{{ tier.key }}"{% if tier.key == decay.floor %} selected{% endif %}>{{ tier.name }}</option>
+<option value="{{ tier.key }}"{% if tier.key == floor %} selected{% endif %}>{{ tier.name }}</option>
 {% endfor %}
 {# A floor the ladder lost stays what the bot has, unseen. #}
-{% if floor_is_gone %}<option value="{{ decay.floor }}" selected hidden></option>{% endif %}
+{% if floor_is_gone %}<option value="{{ floor }}" selected hidden></option>{% endif %}
 </select>
 {% </field> %}
 </div>
@@ -187,19 +172,25 @@
 </div>
 </fieldset>
 </fieldset>
-<div class="prestige-decay-run" data-when="decayEnabled" data-is="*"{% if not decay.is_on %} hidden{% endif %}>
-<button class="btn btn-secondary btn-sm" type="button" data-previews-decay="{{ api }}/decay/preview">
+<div class="prestige-decay-run" data-when="decayEnabled" data-is="*"{% if not decays %} hidden{% endif %}>
+<button class="btn btn-secondary btn-sm" type="button" hx-get="{{ address }}/echelle/decay-preview" hx-target="next [data-decay-preview]" hx-swap="innerHTML">
 {{ text.prg_btn_preview_decay }}
 </button>
 {% if may_manage %}
-<button class="btn btn-danger btn-sm" type="button" data-writes="POST {{ api }}/decay/run" data-says="{{ text.prg_decay_ran }}" data-tells-why>
+<button class="btn btn-danger btn-sm" type="submit" form="ladder-deeds" formaction="{{ address }}/echelle/decay">
 {{ text.prg_btn_run_decay }}
 </button>
 {% endif %}
-<span data-decay-preview hidden></span>
+<span data-decay-preview></span>
 </div>
 </div>
 {% </section_card> %}
 {{ <prestige_save may_manage={may_manage} text={text} /> }}
 </form>
+{# A form can't be inside another one: those of the tier roles are here, and their
+   fields and buttons name them. #}
+{% if may_manage %}
+{{ <action_form id="ladder-deeds" address={address ~ "/echelle/provision"} only_htmx={true} target="#tier-roles" asks_bot={true} hidden={true} /> }}
+{{ <prestige_tier_role_forms roles={ladder.roles} address={address} /> }}
+{% endif %}
 {% endcomponent prestige_ladder %}

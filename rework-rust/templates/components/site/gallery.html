@@ -1,13 +1,19 @@
 {# The gallery of site templates, opened over the page. `gallery`: a `Gallery`
-   of `pages/dashboard/community/site/gallery.rs`; `api`: the site's API. #}
-{% component site_gallery(gallery, api: string, text) %}
+   of `pages/dashboard/community/site/gallery.rs`; `address`: where the forms go.
+   Its filters and its search only draw the dialog again. #}
+{% component site_gallery(gallery, address: string, text, @csrf_token: string) %}
 {% <modal id="st-gallery" title={gallery.title} description={gallery.description} close_label={text.common_close} size="xl" closes_to={gallery.closes_to}> %}
 {% if gallery.is_sharing %}
     <form class="stack"
-          data-writes="POST {{ api }}/templates"
-          data-says="{{ text.ste_gal_shared }}"
-          data-goes-to="{{ gallery.browse_href }}"
-          data-tells-why>
+          method="post"
+          action="{{ address }}/templates/share"
+          hx-post="{{ address }}/templates/share"
+          hx-target="#site-dialog"
+          hx-select="#site-dialog"
+          hx-disabled-elt="find button[type=submit]"
+          data-asks-bot>
+        <input type="hidden" name="runique_form" value="shared_template">
+        {% csrf %}
         {% <field id="st-share-name" label={text.ste_gal_share_name} required={true}> %}
         <input class="input" id="st-share-name" name="name" maxlength="60" required>
         {% </field> %}
@@ -23,7 +29,13 @@
             <li>{{ text.ste_gal_share_note_images }}</li>
         </ul>
         <div class="st-gallery__end">
-            <a class="btn btn-ghost" href="{{ gallery.browse_href }}">{{ text.ste_gal_back }}</a>
+            <a class="btn btn-ghost"
+               href="{{ gallery.browse_href }}"
+               hx-get="{{ gallery.browse_href }}"
+               hx-target="#site-dialog"
+               hx-select="#site-dialog"
+               hx-swap="outerHTML show:none"
+               hx-replace-url="true">{{ text.ste_gal_back }}</a>
             <button class="btn btn-primary" type="submit">
                 {{ <icon name="send" size={15} /> }}{{ text.ste_gal_share_submit }}
             </button>
@@ -31,10 +43,16 @@
     </form>
 {% else %}
     <div class="st-gallery__tools">
-        {{ <filters label={text.ste_gal_category} filters={gallery.categories} /> }}
+        <div hx-boost="true" hx-replace-url="true"
+             hx-target="#site-dialog"
+             hx-select="#site-dialog">{{ <filters label={text.ste_gal_category} filters={gallery.categories} /> }}</div>
         <form class="st-gallery__search"
               method="get"
-              action="{{ gallery.closes_to }}">
+              action="{{ gallery.closes_to }}"
+              hx-get="{{ gallery.closes_to }}"
+              hx-target="#site-dialog"
+              hx-select="#site-dialog"
+              hx-replace-url="true">
             <input type="hidden" name="gallery" value="1">
             {% if gallery.category %}<input type="hidden" name="category" value="{{ gallery.category }}">{% endif %}
             <input class="input"
@@ -45,9 +63,26 @@
                    aria-label="{{ text.ste_gal_search }}">
         </form>
         {% if gallery.may_manage %}
-            <a class="btn btn-secondary" href="{{ gallery.share_href }}">{{ <icon name="send" size={15} /> }}{{ text.ste_gal_share }}</a>
+            <a class="btn btn-secondary"
+               href="{{ gallery.share_href }}"
+               hx-get="{{ gallery.share_href }}"
+               hx-target="#site-dialog"
+               hx-select="#site-dialog"
+               hx-swap="outerHTML show:none"
+               hx-replace-url="true">{{ <icon name="send" size={15} /> }}{{ text.ste_gal_share }}</a>
         {% endif %}
     </div>
+    {# Once a template is applied, the whole page is another. #}
+    {{ <action_form id="st-gallery-applies" address={address ~ "/templates"} only_htmx={true} asks_bot={true} hidden={true} /> }}
+    {{ <action_form
+        id="st-gallery-deeds"
+        address={address ~ "/templates"}
+        target="#site-dialog"
+        select="#site-dialog"
+        only_htmx={true}
+        asks_bot={true}
+        hidden={true}
+    /> }}
     {% if gallery.is_missing %}
         {{ <callout text={text.ste_err_generic} level="danger" /> }}
     {% elif gallery.cards %}
@@ -74,35 +109,33 @@
                         <div class="st-gallery__actions">
                             {% if gallery.may_manage %}
                                 <button class="btn btn-primary btn-sm"
-                                        type="button"
-                                        data-writes="POST {{ api }}/templates/{{ card.id }}/apply"
+                                        type="submit"
+                                        form="st-gallery-applies"
+                                        formaction="{{ address }}/templates/{{ card.id }}/apply"
                                         data-confirms-label="{{ text.ste_gal_apply }}"
-                                        data-confirms="{{ card.apply_question }}"
-                                        data-says="{{ gallery.applied }}"
-                                        data-goes-to="{{ gallery.closes_to }}"
-                                        data-tells-why>{{ text.ste_gal_apply }}</button>
+                                        data-confirms="{{ card.apply_question }}">{{ text.ste_gal_apply }}</button>
                             {% endif %}
                             {% if card.can_be_deleted %}
                                 <button class="btn btn-ghost btn-sm btn-icon"
-                                        type="button"
+                                        type="submit"
+                                        form="st-gallery-deeds"
+                                        formaction="{{ address }}/templates/{{ card.id }}/delete"
                                         aria-label="{{ text.common_delete }}"
-                                        data-writes="DELETE {{ api }}/templates/{{ card.id }}"
                                         data-confirms="{{ card.delete_question }}"
-                                        data-tells-why>
+                                        data-confirms-label="{{ text.common_delete }}"
+                                        data-confirms-tone="danger">
                                     {{ <icon name="trash-2" size={15} /> }}
                                 </button>
                             {% elif card.can_be_reported %}
                                 <button class="btn btn-ghost btn-sm btn-icon"
-                                        type="button"
+                                        type="submit"
+                                        form="st-gallery-deeds"
+                                        formaction="{{ address }}/templates/{{ card.id }}/report"
                                         aria-label="{{ text.ste_gal_report }}"
                                         title="{{ text.ste_gal_report }}"
-                                        data-writes="POST {{ api }}/templates/{{ card.id }}/report"
                                         data-confirms-label="{{ text.ste_gal_report }}"
                                         data-confirms-tone="danger"
-                                        data-confirms="{{ gallery.report_question }}"
-                                        data-says="{{ text.ste_gal_reported }}"
-                                        data-stays
-                                        data-tells-why>
+                                        data-confirms="{{ gallery.report_question }}">
                                     {{ <icon name="flag" size={15} /> }}
                                 </button>
                             {% endif %}

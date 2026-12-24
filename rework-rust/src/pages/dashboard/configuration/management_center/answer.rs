@@ -26,17 +26,14 @@ pub struct Feature {
     pub role_access_by_role: Vec<Rule>,
     #[serde(default)]
     pub key_access: Vec<Rule>,
-    /// Replaced as a whole when it is saved.
     pub metadata: Option<Value>,
 }
 
-/// What a role or an MCP key may do in a section, as it is saved too.
-#[derive(Deserialize, Serialize)]
+/// What a role or an MCP key may do in a section.
+#[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Rule {
-    #[serde(skip_serializing_if = "Option::is_none")]
     role_id: Option<String>,
-    #[serde(skip_serializing_if = "Option::is_none")]
     key_id: Option<String>,
     #[serde(default)]
     pub can_view: bool,

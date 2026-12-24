@@ -2,6 +2,7 @@
 use runique::prelude::*;
 
 use super::answer::{Answer, Config, Labels, Status};
+use crate::formulaires::suggestions::roles_shown;
 use crate::pages::dashboard::{
     layout::page_frame::Overview,
     shared::{
@@ -32,6 +33,8 @@ pub struct Settings {
     config: Config,
     channels: Vec<Choice>,
     roles: Vec<Choice>,
+    /// What `SuggestionSettings` compares the roles sent with.
+    roles_shown: String,
     most_roles: u32,
     roles_full: String,
     preview: Option<Preview>,
@@ -93,6 +96,7 @@ pub async fn load(visit: &Visit, state: &Overview, answer: Answer) -> Settings {
             &saved_roles.iter().collect::<Vec<_>>(),
             "",
         ),
+        roles_shown: roles_shown(&config.allowed_role_ids),
         most_roles: MOST_ROLES,
         roles_full: text_with(
             "suggestions_roles_too_many",

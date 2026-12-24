@@ -1,6 +1,6 @@
 //! The prepared answers of the support, what they do once sent, and the
 //! signature of whoever reads the page.
-use runique::prelude::serde_json::{self, json};
+use runique::prelude::serde_json::{self, Value, json, to_value};
 use runique::prelude::*;
 
 use super::{PATH, Rights};
@@ -89,7 +89,6 @@ struct Config {
 /// As `components/tickets/macros.html` takes it.
 #[derive(Serialize)]
 pub struct Macros {
-    server: String,
     cards: Vec<Card>,
     categories: Vec<String>,
     new: String,
@@ -98,7 +97,7 @@ pub struct Macros {
     /// Read by the previews.
     samples: String,
     steps: String,
-    emojis: Option<Emojis>,
+    emojis: Emojis,
 }
 
 #[derive(Serialize)]
@@ -112,8 +111,6 @@ struct Card {
     words: String,
     is_auto: bool,
     enabled: bool,
-    /// The whole macro, `enabled` turned over: the bot checks it all again.
-    switched: String,
     switch_label: String,
     content: String,
     chips: Vec<String>,
@@ -121,7 +118,6 @@ struct Card {
     /// Against the most used one, out of 100.
     bar: f64,
     edit: String,
-    copy: String,
     /// For who deletes.
     deletion: Option<String>,
 }
@@ -129,9 +125,8 @@ struct Card {
 #[derive(Serialize)]
 struct Editor {
     title: String,
-    writes: String,
-    /// Once saved.
-    says: String,
+    /// Which one is changed, `new` for one more.
+    id: String,
     closes_to: String,
     name: String,
     category: String,
@@ -169,6 +164,27 @@ struct Signature {
     placeholder: String,
     /// Who it is sent as, by the preview.
     me: String,
+}
+
+/// The macro `macro_id` as its route reads it, turned on or off. The route takes it whole.
+pub async fn switched(visit: &Visit, macro_id: &str, is_on: bool) -> Option<Value> {
+    let mut each = read_one(visit, macro_id).await?;
+    each.enabled = is_on;
+    to_value(each).ok()
+}
+
+/// The same under a name that says it is a copy.
+pub async fn copied(visit: &Visit, macro_id: &str) -> Option<Value> {
+    let mut each = read_one(visit, macro_id).await?;
+    let name = text_with("tkm2_copy_name", &[("name", &each.name)]);
+    each.name = name.chars().take(LONGEST_NAME).collect();
+    to_value(each).ok()
+}
+
+async fn read_one(visit: &Visit, macro_id: &str) -> Option<Macro> {
+    let all = tickets::macros::read(visit.engine(), visit.member.clone());
+    let macros = read_answer::<Answer>(all).await?.macros;
+    macros.into_iter().find(|each| each.id == macro_id)
 }
 
 /// `None` when the bot doesn't answer.
@@ -211,7 +227,6 @@ pub async fn load(
         (edited == "new" || opened.is_some()).then(|| {
             Editor::of(
                 opened,
-                id,
                 &tab,
                 types.clone(),
                 roles.clone().unwrap_or_default(),
@@ -233,14 +248,13 @@ pub async fn load(
         .map(|name| (String::from(*name), serde_json::Value::from(sample(name))))
         .collect();
     Some(Macros {
-        server: format!("/api/dashboard/guilds/{id}/tickets"),
         cards: macros
             .iter()
             .map(|each| Card::of(each, &tab, most, rights.deletes))
             .collect(),
         categories,
         new: format!("{tab}?macro=new"),
-        emojis: editor.is_some().then(|| Emojis::of(id)),
+        emojis: Emojis::of(id),
         editor,
         signature: Signature {
             content: signature.content,
@@ -279,11 +293,6 @@ fn types_of(saved: &serde_json::Value) -> Vec<Choice> {
 
 impl Card {
     fn of(each: &Macro, tab: &str, most: f64, deletes: bool) -> Self {
-        let body = |change: &dyn Fn(&mut Macro)| {
-            let mut changed = each.clone();
-            change(&mut changed);
-            serde_json::to_string(&changed).unwrap_or_default()
-        };
         let category = each.category.clone().filter(|name| !name.is_empty());
         let chips = [
             (each.set_ticket_type_id.is_some(), "tmac_sum_retype"),
@@ -315,7 +324,6 @@ impl Card {
             words,
             is_auto: each.auto_send_on_open,
             enabled: each.enabled,
-            switched: body(&|changed| changed.enabled = !each.enabled),
             switch_label: text_with("tkm2_toggle", &[("name", &each.name)]),
             content: each.content.clone(),
             chips: chips
@@ -333,10 +341,6 @@ impl Card {
             },
             bar: (each.usage_count as f64 / most * 100.0).round(),
             edit: format!("{tab}?macro={}", urlencoding::encode(&each.id)),
-            copy: body(&|changed| {
-                let name = text_with("tkm2_copy_name", &[("name", &each.name)]);
-                changed.name = name.chars().take(LONGEST_NAME).collect();
-            }),
             deletion: deletes.then(|| text_with("tmac_delete_desc", &[("name", &each.name)])),
         }
     }
@@ -351,14 +355,7 @@ fn tone_of(name: &str) -> &'static str {
 }
 
 impl Editor {
-    fn of(
-        opened: Option<&Macro>,
-        guild_id: &str,
-        tab: &str,
-        types: Vec<Choice>,
-        roles: Vec<Choice>,
-    ) -> Self {
-        let server = format!("/api/dashboard/guilds/{guild_id}/tickets/macros");
+    fn of(opened: Option<&Macro>, tab: &str, types: Vec<Choice>, roles: Vec<Choice>) -> Self {
         let owned = |value: &Option<String>| value.clone().unwrap_or_default();
         let content = opened.map(|each| each.content.clone()).unwrap_or_default();
         Self {
@@ -367,15 +364,7 @@ impl Editor {
             } else {
                 "tmac_new"
             }),
-            says: text(if opened.is_some() {
-                "tmac_updated"
-            } else {
-                "tmac_created"
-            }),
-            writes: match opened {
-                Some(each) => format!("PATCH {server}/{}", urlencoding::encode(&each.id)),
-                None => format!("POST {server}"),
-            },
+            id: opened.map_or_else(|| "new".to_string(), |each| each.id.clone()),
             closes_to: tab.to_string(),
             name: opened.map(|each| each.name.clone()).unwrap_or_default(),
             category: opened.map(|each| owned(&each.category)).unwrap_or_default(),

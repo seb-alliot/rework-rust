@@ -1,5 +1,5 @@
 {# `zone`: a `DangerZone` of `pages/dashboard/leveling/clans/danger_zone.rs`. #}
-{% component clan_danger_zone(zone, api: string, may_manage: bool, text) %}
+{% component clan_danger_zone(zone, address: string, may_manage: bool, text) %}
 <div class="clan-pair">
     <section class="clan-danger clan-danger--reset">
         <div class="stack">
@@ -11,14 +11,13 @@
         </div>
         {% if may_manage %}
             <button class="btn btn-full clan-btn--rose"
-                    type="button"
-                    data-writes="POST {{ api }}/reset-all"
+                    type="submit"
+                    form="clan-deeds"
+                    formaction="{{ address }}/deeds/reset-all?tab=admin"
                     data-confirms-label="{{ text.clan_confirm_btn }}"
                     data-confirms-tone="danger"
                     data-confirms="{{ zone.starts_over.question }}"
-                    data-confirms-word="{{ zone.starts_over.word }}"
-                    data-says="{{ text.clan_success_reset_all }}"
-                    data-tells-why>
+                    data-confirms-word="{{ zone.starts_over.word }}">
                 {{ <icon name="trash-2" size={14} /> }}{{ text.clan_reset_all_btn }}
             </button>
         {% endif %}
@@ -31,18 +30,20 @@
         </div>
         {% if may_manage %}
             <button class="btn btn-full clan-btn--orange"
-                    type="button"
-                    data-writes="POST {{ api }}/rollback-season"
+                    type="submit"
+                    form="clan-deeds"
+                    formaction="{{ address }}/deeds/rollback-season?tab=admin"
                     data-confirms-label="{{ text.clan_confirm_btn }}"
                     data-confirms-tone="danger"
                     data-confirms="{{ zone.takes_back.question }}"
                     data-confirms-word="{{ zone.takes_back.word }}"
-                    data-says="{{ text.clan_success_rollback }}"
-                    data-tells-why
                     {% if not zone.has_closing %}disabled{% endif %}>
                 {{ <icon name="rotate-ccw" size={14} /> }}{{ text.clan_rollback_heading }}
             </button>
         {% endif %}
     </section>
 </div>
+{% if may_manage %}
+    {{ <action_form id="clan-deeds" address={address ~ "/admin"} only_htmx={true} asks_bot={true} hidden={true} /> }}
+{% endif %}
 {% endcomponent clan_danger_zone %}

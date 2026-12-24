@@ -1,6 +1,6 @@
 // The settings of the cell as they are being edited: how safe they are, who
 // may do what, what is left to do in each part, and the steps a cell never set
-// up goes through. Saving is the form's own, declared in the page.
+// up goes through. Saving is the form's own.
 import { markdownOf } from 'kotbo/markdown';
 
 const form = document.getElementById('wb-settings');
@@ -22,7 +22,7 @@ function checks() {
     require_reason: isOn('requireReason'),
     alerts: isAlerted(),
     backup: picked('backupUserId') > 0,
-    review: !('reviewDue' in form.dataset),
+    review: !form.querySelector('#wb-section-review [data-review-due]'),
     ...(isOn('reportEnabled') && { reports_noticed: alerts('REPORT') && isAlerted() }),
     ...(isOn('distressWatch') && { distress_noticed: alerts('DISTRESS') && isAlerted() }),
   };
@@ -61,16 +61,8 @@ function showParts() {
   for (const [section, isTodo] of Object.entries(todo)) form.querySelector(`#wb-section-${section} [data-todo]`).hidden = !isTodo;
   form.querySelector('[data-unnoticed="reports"]').hidden = !(isOn('reportEnabled') && !(alerts('REPORT') && isAlerted()));
   form.querySelector('[data-unnoticed="signals"]').hidden = !(isOn('distressWatch') && !(alerts('DISTRESS') && isAlerted()));
-  // Turning off a running cell waits a day: the page says so, and the save too.
-  const turnsOff = 'wasOn' in form.dataset && !isOn('enabled');
-  form.querySelector('[data-off-later]').hidden = !turnsOff;
-  if (turnsOff) {
-    form.dataset.saysIf = '!config.dissolutionAt';
-    form.dataset.warnsIf = 'config.dissolutionAt';
-    form.dataset.warning = form.dataset.later;
-  } else {
-    for (const said of ['saysIf', 'warnsIf', 'warning']) delete form.dataset[said];
-  }
+  // Turning off a running cell waits a day.
+  form.querySelector('[data-off-later]').hidden = !('wasOn' in form.dataset && !isOn('enabled'));
   const row = form.querySelector('[data-enabled-row]');
   row.querySelector('.settings-row__description').textContent = isOn('enabled') ? row.dataset.on : row.dataset.off;
   for (const event of form.querySelectorAll('[name="alertEvents"]')) event.closest('li').querySelector('.wb-alerts__shown')?.classList.toggle('wb-alerts__shown--off', !event.checked);
@@ -128,6 +120,17 @@ form.addEventListener('click', ({ target }) => {
   else if (does === 'back') form.dataset.setup = Number(form.dataset.setup) - 1;
   else if (does === 'next') form.dataset.setup = Number(form.dataset.setup) + 1;
   else return;
+  show();
+});
+
+// The part of the review is drawn again once confirmed: it stays as it was.
+let isReviewOpen = false;
+document.addEventListener('htmx:beforeSwap', () => {
+  isReviewOpen = document.getElementById('wb-section-review').open;
+});
+form.addEventListener('kotbo:added', ({ target }) => {
+  if (target.id !== 'wb-section-review') return;
+  target.open = isReviewOpen;
   show();
 });
 

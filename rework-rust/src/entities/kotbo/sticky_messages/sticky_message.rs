@@ -45,6 +45,8 @@ model! {
         // Renvoi après inactivité : le sticky revient `idleRepostMinutes` après le
         // dernier message du salon, à la place du seuil. 0 = désactivé.
         idle_repost_minutes: int [default: 0],
+        // Past this date the message is removed and `enabled` goes back to false.
+        expires_at: timestamp [nullable],
 
         // ── État d'exécution ───────────────────────────────────────────────────────
         // Dernier message envoyé par le bot, à supprimer avant le prochain renvoi.

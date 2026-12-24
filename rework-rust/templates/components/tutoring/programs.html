@@ -1,9 +1,9 @@
 {# The path of the tutorings and their rhythm. `programs`: a `Programs` of
    `pages/dashboard/staff/tutoring/programs.rs`. The rhythm is saved as it is
    changed. #}
-{% component tutoring_programs(programs, api: string, text) %}
+{% component tutoring_programs(programs, text, @csrf_token: string) %}
 <div class="tu-layout">
-    <div class="stack">
+    <div class="stack" hx-boost="true">
         {% for step in programs.steps %}
             {% <section_card> %}
             <div class="tu-step__head">
@@ -48,7 +48,7 @@
                     value={rhythm.min_test_days}
                     label={text.tu_rhythm_min}
                     hint={text.tu_rhythm_min_hint}
-                    api={api}
+                    address={programs.rhythm_address}
                 /> }}
                 {{ <tutoring_rhythm
                     id="tu-interval"
@@ -57,7 +57,7 @@
                     value={rhythm.report_interval_days}
                     label={text.tu_rhythm_interval}
                     hint={text.tu_rhythm_interval_hint}
-                    api={api}
+                    address={programs.rhythm_address}
                 /> }}
                 {{ <tutoring_rhythm
                     id="tu-reminder"
@@ -66,7 +66,7 @@
                     value={rhythm.reminder_days_before}
                     label={text.tu_rhythm_reminder}
                     hint={text.tu_rhythm_reminder_hint}
-                    api={api}
+                    address={programs.rhythm_address}
                 /> }}
             </div>
             {% </section_card> %}
@@ -77,13 +77,12 @@
     {% set editor = programs.editor %}
     {% <modal id="tu-item" title={editor.title} close_label={text.common_close} closes_to={editor.closes_to}> %}
     <form class="stack"
-          data-writes="POST {{ api }}/items"
-          data-body="{{ editor.body }}"
-          data-nulls="description hierarchyId grade grantDashboardSection"
-          data-goes-to="{{ editor.closes_to }}"
-          data-tells-why
-          data-tutoring-item
-          data-step-default="{{ text.tu_step_default }}">
+          method="post"
+          action="{{ editor.address }}"
+          hx-post="{{ editor.address }}"
+          hx-disabled-elt="find button[type=submit]">
+        <input type="hidden" name="runique_form" value="objective">
+        {% csrf %}
         {% <field id="tu-item-step" label={text.tu_item_step} hint={text.tu_item_step_hint}> %}
         <input class="input"
                id="tu-item-step"
@@ -143,7 +142,7 @@
             {% </field> %}
         </div>
         <div class="form-buttons">
-            <a class="btn btn-ghost" href="{{ editor.closes_to }}">{{ text.common_cancel }}</a>{{ <button
+            <a class="btn btn-ghost" href="{{ editor.closes_to }}" data-closes>{{ text.common_cancel }}</a>{{ <button
                 label={text.common_save}
                 kind="submit"
                 variant="primary"
@@ -152,12 +151,16 @@
     </form>
     {% </modal> %}
 {% endif %}
+{{ <action_form id="tu-item-removal" only_htmx={true} address={programs.rhythm_address} hidden={true} /> }}
 {% endcomponent tutoring_programs %}
-{% component tutoring_rhythm(id: string, name: string, min: integer, value: integer, label: string, hint: string, api: string) %}
-<form data-writes="PATCH {{ api }}/config"
-      data-submits-on-change
-      data-stays
-      data-tells-why>
+{% component tutoring_rhythm(id: string, name: string, min: integer, value: integer, label: string, hint: string, address: string, @csrf_token: string) %}
+<form method="post"
+      action="{{ address }}"
+      hx-post="{{ address }}"
+      hx-swap="none"
+      data-submits-on-change>
+    <input type="hidden" name="runique_form" value="tutoring_rhythm">
+    {% csrf %}
     {% <field id={id} label={label} hint={hint}> %}
     <input class="input tu-days"
            id="{{ id }}"
@@ -168,8 +171,7 @@
            step="1"
            value="{{ value }}"
            required
-           aria-describedby="{{ id }}-help"
-           data-number>
+           aria-describedby="{{ id }}-help">
     {% </field> %}
 </form>
 {% endcomponent tutoring_rhythm %}

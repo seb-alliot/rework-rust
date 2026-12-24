@@ -1,6 +1,6 @@
 {# `board`: a `Leaderboard` of
-   `pages/dashboard/leveling/member_levels/leaderboard.rs`. `leaderboard.js`
-   replaces `#ranking` as a name is written. #}
+   `pages/dashboard/leveling/member_levels/leaderboard.rs`. Its
+   search and its links only change `#ranking`. #}
 {% component level_leaderboard(board, text) %}
 {% <section_card> %}
 <div class="level-channel">
@@ -30,7 +30,15 @@
     </div>
 {% endif %}
 {% set search -%}
-    <form class="level-search" role="search" action="{{ board.address }}">
+    <form class="level-search"
+          role="search"
+          action="{{ board.address }}"
+          hx-get="{{ board.address }}"
+          hx-target="#ranking"
+          hx-select="#ranking"
+          hx-replace-url="true"
+          hx-sync="this:replace"
+          hx-trigger="submit, input changed delay:300ms from:find input">
         <input class="input"
                type="search"
                name="q"
@@ -40,7 +48,13 @@
     </form>
 {%- endset %}
 {% <section_card title={board.title} icon="graduation-cap" actions={search}> %}
-<div class="stack" id="ranking" aria-live="polite">
+<div class="stack"
+     id="ranking"
+     data-page-part
+     hx-target="this"
+     hx-select="#ranking"
+     hx-swap="outerHTML show:none"
+     aria-live="polite">
     {% set found = board.found %}
     {% if not found %}
         {% <empty_state
@@ -54,7 +68,7 @@
         /> }}{% </empty_state> %}
     {% elif not found.rows %}
         {% <empty_state title={found.none} icon="trophy"> %}
-        {% if board.search %}{{ <button label={text.lv_clear_search} href={board.address} size="sm" /> }}{% endif %}
+        {% if board.search %}<div hx-boost="true" hx-target="#levels" hx-select="#levels">{{ <button label={text.lv_clear_search} href={board.address} size="sm" /> }}</div>{% endif %}
         {% </empty_state> %}
     {% else %}
         {% if found.podium %}
@@ -108,7 +122,7 @@
     {% endif %}
     {% if found and found.is_cut %}<p class="field__hint">{{ text.lv_search_limited }}</p>{% endif %}
     {% if found and found.position %}
-        <nav class="level-pages" aria-label="{{ board.title }}">
+        <nav class="level-pages" hx-boost="true" aria-label="{{ board.title }}">
             {% if found.previous %}
                 <a class="btn btn-secondary btn-sm"
                    href="{{ found.previous }}"

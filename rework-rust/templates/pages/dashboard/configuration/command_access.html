@@ -8,6 +8,7 @@
     <link rel="stylesheet" href='{% static "components/data/badge.css" %}'>
     <link rel="stylesheet"
           href='{% static "components/feedback/empty_state.css" %}'>
+    <link rel="stylesheet" href='{% static "components/forms/bare_fields.css" %}'>
     <link rel="stylesheet" href='{% static "components/forms/field.css" %}'>
     <link rel="stylesheet"
           href='{% static "components/forms/multi_select.css" %}'>
@@ -17,189 +18,7 @@
           href='{% static "css/pages/dashboard/configuration/command_access.css" %}'>
 {% endblock styles %}
 {% block content %}
-    {% set text = command_access.text %}
-    {% set may_configure = command_access.may_configure %}
-    {% <page_header title={text.commands_page_title} description={text.commands_page_desc}> %}
-    {% if command_access.opened %}
-        {{ <button label={text.common_back} href={command_access.address} icon="arrow-left" size="sm" /> }}
-    {% endif %}
-    {% </page_header> %}
-    <div class="stack">
-        {% if command_access.opened %}
-            {% set opened = command_access.opened %}
-            {% set rule = opened.rule %}
-            {% <section_card> %}
-            <div class="stack">
-                <header class="command-head">
-                    <div>
-                        <h2>
-                            <code>/{{ opened.card.name }}</code>
-                            {% if not opened.card.is_on %}{{ <badge label={text.commands_badge_disabled} tone="danger" /> }}{% endif %}
-                        </h2>
-                        <p>{{ opened.card.description }}</p>
-                    </div>
-                </header>
-                {% if not opened.card.is_on %}
-                    <p class="field__hint">{{ text.commands_disabled_notice }}</p>
-                {% else %}
-                    <form data-writes="PUT {{ command_access.api }}"
-                          data-body="{{ {"commandRestrictions": opened.others} | json_encode }}"
-                          data-tells-why
-                          data-guards>
-                        <fieldset class="settings-form stack"
-                                  {% if not may_configure %}disabled{% endif %}>
-                            <div class="stack" data-item="commandRestrictions">
-                                <input type="hidden" name="commandName" value="{{ rule.commandName }}">
-                                <input type="hidden" name="enabled" value="true" data-json>
-                                <input type="hidden"
-                                       name="blockedChannelIds"
-                                       value="{{ rule.blockedChannelIds | json_encode }}"
-                                       data-json>
-                                {% <field
-                                    id="roles"
-                                    label={text.commands_roles_allowed}
-                                    hint={text.commands_roles_hint}
-                                > %}{{ <multi_select
-                                    id="roles"
-                                    name="allowedRoleIds"
-                                    options={opened.roles}
-                                    values={rule.allowedRoleIds}
-                                    placeholder={text.commands_roles_all}
-                                    described_by="roles-help"
-                                /> }}{% </field> %}
-                                <h3>{{ text.commands_advanced }}</h3>
-                                <div class="field-pair">
-                                    {% <field
-                                        id="channels"
-                                        label={text.commands_channels_allowed}
-                                    > %}{{ <multi_select
-                                        id="channels"
-                                        name="allowedChannelIds"
-                                        options={opened.channels}
-                                        values={rule.allowedChannelIds}
-                                    /> }}{% </field> %}
-                                    {% <field
-                                        id="blocked-roles"
-                                        label={text.commands_roles_blocked}
-                                    > %}{{ <multi_select
-                                        id="blocked-roles"
-                                        name="blockedRoleIds"
-                                        options={opened.roles}
-                                        values={rule.blockedRoleIds}
-                                    /> }}{% </field> %}
-                                    {% <field
-                                        id="users"
-                                        label={text.commands_sec_members ~ " : " ~ text.commands_users_allow_btn}
-                                    > %}<textarea class="input" id="users" name="allowedUserIds" rows="3" placeholder="{{ text.commands_ph_user_id }}" data-lines>{{ opened.allowed_users }}</textarea>{% </field> %}
-                                    {% <field
-                                        id="blocked-users"
-                                        label={text.commands_sec_members ~ " : " ~ text.commands_users_block_btn}
-                                    > %}<textarea class="input" id="blocked-users" name="blockedUserIds" rows="3" placeholder="{{ text.commands_ph_user_id }}" data-lines>{{ opened.blocked_users }}</textarea>{% </field> %}
-                                </div>
-                            </div>
-                            {% <save_bar label={text.common_save} refused={text.common_reason_no_permission} may_save={may_configure}> %}
-                            {% if opened.card.restrictions %}
-                                <button class="btn btn-danger"
-                                        type="button"
-                                        data-writes="PUT {{ command_access.api }}"
-                                        data-body="{{ {"commandRestrictions": opened.others} | json_encode }}"
-                                        data-confirms-label="{{ text.commands_clear_all }}"
-                                        data-confirms-tone="warning"
-                                        data-confirms="{{ text.commands_clear_all }} ?"
-                                        data-tells-why>{{ text.commands_clear_all }}</button>
-                            {% endif %}
-                            {% </save_bar> %}
-                        </fieldset>
-                    </form>
-                {% endif %}
-                {% if opened.usages %}
-                    <h3>{{ text.commands_tab_structure }}</h3>
-                    <ul class="command-usages">
-                        {% for usage in opened.usages %}
-                            <li>
-                                <code>{{ usage.typed }}</code>
-                                {% if usage.description %}<p>{{ usage.description }}</p>{% endif %}
-                            </li>
-                        {% endfor %}
-                    </ul>
-                {% endif %}
-            </div>
-            {% </section_card> %}
-        {% elif command_access.commands %}
-            {% set commands = command_access.commands %}
-            <ul class="command-figures">
-                {% for figure in commands.figures %}<li>{{ figure }}</li>{% endfor %}
-            </ul>
-            <p class="field__hint">{{ text.commands_info_discord }}</p>
-            {{ <filters label={text.commands_page_title} filters={commands.filters} /> }}
-            <form role="search">
-                <input type="hidden" name="filter" value="{{ commands.filter }}">
-                <input class="input"
-                       type="search"
-                       name="q"
-                       value="{{ commands.query }}"
-                       placeholder="{{ text.commands_search_ph }}"
-                       aria-label="{{ text.commands_search_ph }}">
-            </form>
-            {% if commands.cards %}
-                <form data-writes="PUT {{ command_access.api }}"
-                      data-body="{{ {"commandRestrictions": commands.others} | json_encode }}"
-                      data-tells-why
-                      data-guards
-                      data-command-switches>
-                    <fieldset class="settings-form"{% if not may_configure %} disabled{% endif %}>
-                        {% if commands.shown and may_configure %}
-                            <label class="command-all">
-                                <span>{{ commands.shown }}</span>
-                                <input class="toggle"
-                                       type="checkbox"
-                                       role="switch"
-                                       data-checks-all
-                                       aria-label="{{ text.commands_bulk_enable }} / {{ text.commands_bulk_disable }}">
-                            </label>
-                        {% endif %}
-                        <ul class="command-list">
-                            {% for command in commands.cards %}
-                                <li>
-                                    <div>
-                                        <h2>
-                                            <a href="{{ command_access.address }}?command={{ command.name }}"><code>/{{ command.name }}</code></a>
-                                            {% if command.restrictions %}{{ <badge label={command.restrictions ~ ""} tone="success" icon="lock" /> }}{% endif %}
-                                        </h2>
-                                        <p>{{ command.description }}</p>
-                                    </div>
-                                    <input class="toggle"
-                                           type="checkbox"
-                                           role="switch"
-                                           aria-label="{{ command.switch_label }}"
-                                           {% if command.is_on %}checked{% endif %}>
-                                    <fieldset hidden
-                                              data-item="commandRestrictions"
-                                              {% if command.restrictions %} data-restricted{% elif command.is_on %} disabled{% endif %}>
-                                        <input type="hidden" name="commandName" value="{{ command.name }}">
-                                        <input type="hidden" name="enabled" value="{{ command.is_on }}" data-json>
-                                        {% if command.rule %}
-                                            {% for name in ["allowedChannelIds", "blockedChannelIds", "allowedRoleIds", "blockedRoleIds", "allowedUserIds", "blockedUserIds"] %}
-                                                <input type="hidden"
-                                                       name="{{ name }}"
-                                                       value="{{ command.rule[name] | json_encode }}"
-                                                       data-json>
-                                            {% endfor %}
-                                        {% endif %}
-                                    </fieldset>
-                                </li>
-                            {% endfor %}
-                        </ul>
-                        {{ <save_bar label={text.common_save} refused={text.common_reason_no_permission} may_save={may_configure} /> }}
-                    </fieldset>
-                </form>
-            {% else %}
-                {% <section_card flush={true}> %}{{ <empty_state title={text.commands_no_results} icon="search" /> }}{% </section_card> %}
-            {% endif %}
-        {% else %}
-            {% <section_card flush={true}> %}{{ <empty_state title={text.common_error_occurred} icon="terminal" /> }}{% </section_card> %}
-        {% endif %}
-    </div>
+    {% include "pages/dashboard/configuration/_command_access_content.html" %}
 {% endblock content %}
 {% block scripts %}
     <script {% csp %}
@@ -208,7 +27,4 @@
     <script {% csp %}
             type="module"
             src='{% static "components/forms/check_all.js" %}'></script>
-    <script {% csp %}
-            type="module"
-            src='{% static "js/pages/dashboard/configuration/command_switches.js" %}'></script>
 {% endblock scripts %}

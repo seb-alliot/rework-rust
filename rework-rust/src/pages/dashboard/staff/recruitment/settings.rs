@@ -26,7 +26,6 @@ struct Saved {
 /// As `components/recruitment/settings.html` takes them.
 #[derive(Serialize)]
 pub struct Settings {
-    writes: String,
     channels: Vec<Choice>,
     categories: Vec<Choice>,
     journal: String,
@@ -63,10 +62,6 @@ impl Settings {
             })
             .collect();
         Self {
-            writes: format!(
-                "PATCH /api/dashboard/guilds/{}/recruitment/config",
-                visit.guild_id()
-            ),
             channels: keeping(channels.unwrap_or_default(), &[&journal], "#"),
             categories: keeping(categories, &[&category], ""),
             journal: journal.unwrap_or_default(),

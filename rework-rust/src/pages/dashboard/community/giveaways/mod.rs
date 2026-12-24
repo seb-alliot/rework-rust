@@ -8,8 +8,11 @@ mod known;
 mod saved;
 mod templates;
 mod texts;
+mod writes;
 
-use runique::{axum::extract::rejection::PathRejection, prelude::*};
+use runique::{
+    axum::extract::rejection::PathRejection, http::request::Request as Page, prelude::*,
+};
 
 use crate::common::response::Failure;
 use crate::guild::giveaways;
@@ -21,8 +24,9 @@ use crate::pages::dashboard::{
     shared::{
         emojis::Emojis,
         form_choices as shared_choices,
+        htmx_forms::is_from_htmx,
         measures::PageTab,
-        member_visit::Visit,
+        member_visit::{Visit, render_page},
         page_links::link_to,
         shown_members::MemberFiles,
         translated_texts::{Texts, text, text_with, texts},
@@ -34,8 +38,14 @@ use form_choices::Choices;
 use known::{Known, Said};
 use saved::{Contests, Items, Presets, SavedSettings, Templates};
 use templates::{Row, Saved};
+pub use writes::{
+    add_template, apply_saved, change_contest, change_template, launch, new_bonus, remove_saved,
+    remove_template, rename_saved, save_settings,
+};
 
 const TEMPLATE: &str = "pages/dashboard/community/giveaways.html";
+/// What the tabs and the forms change.
+const PART: &str = "pages/dashboard/community/_giveaways_content.html";
 const PATH: &str = "/giveaways";
 const MODULE: &str = "giveaways";
 
@@ -83,7 +93,8 @@ struct GiveawaysPage {
     may_manage: bool,
     /// Who runs them is a setting of the server: administrators only.
     may_set: bool,
-    api: String,
+    /// Where its forms are sent.
+    address: String,
     /// Read without an account.
     public_address: String,
     shown: Shown,
@@ -126,11 +137,22 @@ pub async fn giveaways(
     Extension(engine): Extension<AEngine>,
     asked: Result<Path<Asked>, PathRejection>,
     visit: Visit,
+    request: Page,
 ) -> Result<Response, Failure> {
     let asked = asked.ok().and_then(|Path(Asked { tab })| tab);
+    show(&engine, &visit, request, &asked.unwrap_or_default()).await
+}
+
+/// The tab `name`: the whole page, or its part alone when htmx asks.
+async fn show(
+    engine: &AEngine,
+    visit: &Visit,
+    request: Page,
+    name: &str,
+) -> Result<Response, Failure> {
     let (shell, zone, contests, settings, templates, presets, items, channels, roles) = tokio::join!(
-        page_frame::load(&engine, &visit.member, PATH),
-        visit.timezone(&engine),
+        page_frame::load(engine, &visit.member, PATH),
+        visit.timezone(engine),
         read_answer::<Contests>(giveaways::listing::read(
             visit.engine(),
             visit.member.clone()
@@ -145,8 +167,8 @@ pub async fn giveaways(
         )),
         read_answer::<Presets>(saved_settings::read(visit.engine(), visit.member.clone())),
         read_answer::<Items>(prize_items::read(visit.engine(), visit.member.clone())),
-        shared_choices::text_channels(&visit),
-        shared_choices::roles(&visit),
+        shared_choices::text_channels(visit),
+        shared_choices::roles(visit),
     );
     let Some((shell, state)) = shell? else {
         return Ok(StatusCode::NOT_FOUND.into_response());
@@ -157,7 +179,7 @@ pub async fn giveaways(
         (answer.giveaways, answer.can_manage.as_bool() == Some(true))
     });
     let may_manage = runs_them || may_set || state.may_configure(MODULE);
-    let tab = Tab::asked(asked.as_deref(), may_manage, may_set);
+    let tab = Tab::asked(Some(name), may_manage, may_set);
     let address = link_to(visit.guild_id(), PATH);
     let known = Known::of(known::From {
         saved: settings,
@@ -168,10 +190,11 @@ pub async fn giveaways(
         channels: channels.unwrap_or_default(),
         host: shell.member_name().to_string(),
         server: shell.server_name().to_string(),
+        zone,
     });
     let shown = match tab {
         Tab::Contests => {
-            let files = MemberFiles::of(&visit, &state);
+            let files = MemberFiles::of(visit, &state);
             Shown::Contests(ContestList {
                 title: text_with("giv_list_title", &[("count", &contests.len().to_string())]),
                 cards: contests
@@ -217,7 +240,7 @@ pub async fn giveaways(
             .collect(),
         may_manage,
         may_set,
-        api: format!("/api/dashboard/guilds/{}/giveaways", visit.guild_id()),
+        address,
         public_address: format!("{}/{}{PATH}", SETTINGS.dashboard_url, visit.guild_id()),
         shown,
         known,
@@ -226,7 +249,12 @@ pub async fn giveaways(
         emojis: Emojis::of(visit.guild_id()),
         text: texts(texts::TEXTS),
     };
-    Ok(visit.show(TEMPLATE, &shell, "giveaways", &page).await)
+    let (template, shell) = if is_from_htmx(&request.headers) {
+        (PART, None)
+    } else {
+        (TEMPLATE, Some(&shell))
+    };
+    Ok(render_page(request, template, shell, "giveaways", &page))
 }
 
 /// The roles with more chances, named; a role Discord no longer lists keeps

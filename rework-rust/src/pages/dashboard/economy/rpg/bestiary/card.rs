@@ -23,7 +23,7 @@ pub struct Card {
     facts: Vec<Fact>,
     loot: Vec<Row>,
     is_on: bool,
-    /// Turns it on or off.
+    /// Turns it on or off, once `/on` or `/off` follows.
     switches: String,
     edit: String,
     edit_label: String,
@@ -57,7 +57,7 @@ struct Row {
 
 #[derive(Serialize)]
 struct Delete {
-    writes: String,
+    address: String,
     label: String,
     icon: &'static str,
     question: String,
@@ -72,7 +72,7 @@ impl Card {
         address: &str,
         known: &Known,
     ) -> Self {
-        let api = format!("{}/monsters/{}", known.api, monster.id);
+        let own = format!("{}/monsters/{}", known.home, monster.id);
         Self {
             emoji: pieces(&monster.emoji),
             name: monster.name.clone(),
@@ -100,14 +100,14 @@ impl Card {
                 })
                 .collect(),
             is_on: monster.enabled,
-            switches: format!("PATCH {api}"),
+            switches: own.clone(),
             edit: format!("{address}&edit={}", monster.id),
             edit_label: text(if monster.is_shipped() {
                 "eco_bestiary_btn_customize"
             } else {
                 "eco_btn_edit"
             }),
-            delete: (!monster.is_shipped()).then(|| Delete::of(monster, &api)),
+            delete: (!monster.is_shipped()).then(|| Delete::of(monster, &own)),
         }
     }
 }
@@ -206,18 +206,24 @@ fn facts(monster: &Monster, titles: &[Title], days: i64, known: &Known) -> Vec<F
 }
 
 impl Delete {
-    fn of(monster: &Monster, api: &str) -> Self {
-        let (label, icon, question) = if monster.overrides_global {
+    fn of(monster: &Monster, address: &str) -> Self {
+        let (deed, label, icon, question) = if monster.overrides_global {
             (
+                "restore",
                 "eco_bestiary_btn_reset",
                 "rotate-ccw",
                 "eco_bestiary_reset_confirm",
             )
         } else {
-            ("fb_delete", "trash-2", "eco_bestiary_delete_confirm")
+            (
+                "delete",
+                "fb_delete",
+                "trash-2",
+                "eco_bestiary_delete_confirm",
+            )
         };
         Self {
-            writes: format!("DELETE {api}"),
+            address: format!("{address}/{deed}"),
             label: text(label),
             icon,
             question: text_with(question, &[("name", &monster.name)]),

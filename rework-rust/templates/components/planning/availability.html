@@ -1,0 +1,69 @@
+{# When the staff is free, week after week: each paints their own hours, then sees when all
+   the members picked are free. `availability`: `address`, which takes the `cells` painted;
+   `days`, their short names; `hours`, a list of `{name, cells}`, each cell being
+   `{value, label, is_free}`, `value` its hour of the week in UTC, from Monday;
+   `team_address`, which answers with `plan_common_hours`; `people`, a list of `{id, name}`.
+   The hours are laid out in the zone of who reads. `token`: what `set token` captured of
+   the csrf tag. #}
+{% component plan_availability(availability, text, token = "") %}
+<div class="plan-availability">
+    <form id="availability-mine"
+          method="post"
+          action="{{ availability.address }}"
+          hx-post="{{ availability.address }}"
+          hx-swap="none"
+          hx-disabled-elt="find button[type=submit]"
+          data-saved="{{ text.avail_saved }}"
+          data-availability>
+        {{ token }}
+        <div class="plan-availability__head">
+            <h3>{{ text.avail_mine }}</h3>
+            <button class="btn btn-secondary btn-sm" type="submit" disabled>{{ text.avail_save }}</button>
+        </div>
+        <div class="plan-availability__scroll">
+            <div class="plan-availability__grid">
+                <span></span>
+                {% for day in availability.days %}<span class="plan-availability__day">{{ day }}</span>{% endfor %}
+                {% for hour in availability.hours %}
+                    <span class="plan-availability__hour">{{ hour.name }}</span>
+                    {% for cell in hour.cells %}
+                        <input type="checkbox"
+                               name="cells"
+                               value="{{ cell.value }}"
+                               aria-label="{{ cell.label }}"
+                               {% if cell.is_free %}checked{% endif %}>
+                    {% endfor %}
+                {% endfor %}
+            </div>
+        </div>
+    </form>
+    <form hx-get="{{ availability.team_address }}"
+          hx-trigger="change"
+          hx-include="#availability-mine [name=cells]"
+          hx-target="find [data-common]"
+          hx-swap="outerHTML show:none"
+          hx-sync="this:replace">
+        <h3>{{ text.avail_team }}</h3>
+        <div class="plan-availability__people">
+            {% for person in availability.people %}
+                <label><input class="sr-only" type="checkbox" name="people" value="{{ person.id }}">{{ person.name }}</label>
+            {% endfor %}
+        </div>
+        {% set nobody = {"is_asked": false, "slots": []} %}
+        {{ <plan_common_hours common={nobody} text={text} /> }}
+    </form>
+</div>
+{% endcomponent plan_availability %}
+{# The hours where all are free, the ones that follow being joined. `common`: `is_asked`,
+   whether somebody is picked, and `slots`, written: `lun. 18:00–20:00`. #}
+{% component plan_common_hours(common, text) %}
+<div class="plan-availability__common" data-common aria-live="polite">
+    {% if common.slots %}
+        <ul>
+            {% for slot in common.slots %}<li>{{ slot }}</li>{% endfor %}
+        </ul>
+    {% else %}
+        <p>{{ text.avail_none if common.is_asked else text.avail_pick }}</p>
+    {% endif %}
+</div>
+{% endcomponent plan_common_hours %}

@@ -1,26 +1,23 @@
 {# The level of Shield and the switches of emergency: `Shield` and `Emergency`
    of `pages/dashboard/security/anti_raid/shield.rs`. They act at once, without
-   the form of the settings. #}
-{% component raid_shield(shield, emergency, api: string, text, may_manage: bool) %}
+   the form of the settings: `raid-actions` sends the buttons to `page`.
+   `shield_form`: a `ShieldPanel`. #}
+{% component raid_shield(shield, emergency, page: string, text, may_manage: bool, shield_form) %}
 {% <section_card title="Shield" description={text.shd_desc} icon="siren"> %}
 <div class="stack">
     <div class="shield-levels">
         {% for level in shield.levels %}
             <button class="shield-level{% if level.is_current %} shield-level--{{ level.tone }}{% endif %}"
-                    type="button"
+                    type="submit"
+                    form="raid-actions"
+                    formaction="{{ page }}/shield/level"
+                    name="level"
+                    value="{{ level.number }}"
                     aria-pressed="{{ level.is_current }}"
                     {% if level.is_current or not may_manage %}disabled{% endif %}
-                    data-writes="POST {{ api }}/shield"
-                    data-body="{{ level.body }}"
                     data-confirms-label="{{ level.confirm_label }}"
                     data-confirms-tone="danger"
-                    {% if level.confirm %}data-confirms="{{ level.confirm }}"{% endif %}
-                    data-says-if="!warnings.0"
-                    data-says="{{ level.says }}"
-                    data-warns-if="warnings.0"
-                    data-warning="{{ level.partial }}"
-                    data-warning-tone="success"
-                    data-tells-why>
+                    {% if level.confirm %}data-confirms="{{ level.confirm }}"{% endif %}>
                 <span class="shield-level__title">{{ level.title }}</span>
                 <span class="shield-level__name">{{ level.name }}</span>
                 <span class="shield-level__summary">{{ level.summary }}</span>
@@ -33,9 +30,14 @@
             <p class="shield-tool__title">{{ text.shd_panel }}</p>
             <p class="shield-tool__text">{{ shield.panel }}</p>
             <form class="shield-tool__row"
-                  data-writes="POST {{ api }}/shield/panel"
-                  data-says="{{ text.slp_published }}"
-                  data-tells-why>
+                  method="post"
+                  action="{{ page }}/shield/panel"
+                  hx-post="{{ page }}/shield/panel"
+                  hx-target="#raid-now"
+                  hx-select="#raid-now"
+                  hx-swap="outerHTML show:none"
+                  data-asks-bot>
+                {% form.shield_form.runique_form %}{% form.shield_form.csrf_token %}
                 <select class="input"
                         name="channelId"
                         required
@@ -47,11 +49,10 @@
                 <button class="btn btn-secondary btn-sm"
                         {% if not may_manage %}disabled{% endif %}>{{ text.shd_publish }}</button>
                 <button class="btn btn-ghost btn-sm"
-                        type="button"
-                        data-writes="POST {{ api }}/shield/panel"
-                        data-body='{"create": true}'
-                        data-says="{{ text.shc_channel_created_published }}"
-                        data-tells-why
+                        type="submit"
+                        formnovalidate
+                        name="create"
+                        value="true"
                         {% if not may_manage %}disabled{% endif %}>
                     {{ <icon name="plus" size={15} /> }}{{ text.shd_create_channel }}
                 </button>
@@ -62,10 +63,9 @@
             <p class="shield-tool__text">{{ text.shd_status_desc }}</p>
             <div class="shield-tool__row">
                 <button class="btn btn-secondary btn-sm"
-                        type="button"
-                        data-writes="POST {{ api }}/shield/status"
-                        data-says="{{ text.shc_status_channel_created }}"
-                        data-tells-why
+                        type="submit"
+                        form="raid-actions"
+                        formaction="{{ page }}/shield/status"
                         {% if shield.has_status or not may_manage %}disabled{% endif %}>
                     {{ <icon name="volume-2" size={15} /> }}
                     {% if shield.has_status %}
@@ -83,14 +83,14 @@
 <div class="raid-controls">
     {% for control in emergency.controls %}
         <button class="raid-control{% if control.is_active %} is-active{% endif %}"
-                type="button"
-                data-writes="POST {{ api }}/{{ control.address }}"
-                data-body="{{ control.body }}"
+                type="submit"
+                form="raid-actions"
+                formaction="{{ page }}/emergency/{{ control.address }}"
+                name="active"
+                value="{% if control.is_active %}false{% else %}true{% endif %}"
                 data-confirms-label="{{ text.arx_emergency_confirm_button }}"
                 data-confirms-tone="danger"
                 {% if control.confirm %}data-confirms="{{ control.confirm }}"{% endif %}
-                data-says="{{ control.says }}"
-                data-tells-why
                 {% if not may_manage %}disabled{% endif %}>
             <span class="raid-control__head"><span>{{ control.label }}</span><span class="raid-control__dot" aria-hidden="true"></span></span>
             <span class="raid-control__help">{{ control.help }}</span>

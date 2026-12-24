@@ -1,0 +1,230 @@
+//! The team over a period: its activity, its meetings, its absences, the
+//! candidates, and how each one moderates.
+use runique::prelude::serde_json::{Value, json};
+use runique::{prelude::*, utils::aliases::ADb};
+use sea_orm::ActiveEnum;
+
+use super::{super::rounded, UNKNOWN, period::Period, sanctions::Given};
+use crate::entities::{
+    recruitment_candidature::{self as candidate, CandidatureStatus},
+    sanction_report as report,
+    staff_absence::{self as absence, AbsenceStatus},
+    staff_activity as activity, staff_meeting as meeting,
+    staff_meeting_presence::{self as presence, PresenceStatus},
+    staff_member as staff,
+};
+
+const MOST_LEADERS: usize = 15;
+/// A minute in voice is worth so many messages.
+const VOICE_WEIGHT: i64 = 2;
+
+pub(super) struct Team {
+    members: Vec<staff::Model>,
+    /// Messages and voice minutes by identifier of the team's member, in the
+    /// order they were met.
+    activity: Vec<(String, i64, i64)>,
+    /// Who wrote each report of the period.
+    reports: Vec<String>,
+    candidates: Vec<(CandidatureStatus, i64)>,
+    pub absences: u64,
+    pub meetings: usize,
+    /// How many come to a meeting, on average, with one decimal.
+    pub attendance: f64,
+}
+
+pub(super) async fn of(db: &ADb, data_id: &str, period: &Period) -> Result<Team, DbErr> {
+    let members = staff::Entity::find()
+        .filter(staff::Column::GuildId.eq(data_id))
+        .all(db);
+    let activities = activity::Entity::find()
+        .select_only()
+        .columns([
+            activity::Column::StaffUserId,
+            activity::Column::MessageCount,
+            activity::Column::VoiceMinutes,
+        ])
+        .filter(activity::Column::GuildId.eq(data_id))
+        .filter(activity::Column::ActivityDate.gte(period.start))
+        .filter(activity::Column::ActivityDate.lte(period.end))
+        .into_tuple::<(String, i32, i32)>()
+        .all(db);
+    let reports = report::Entity::find()
+        .select_only()
+        .column(report::Column::CreatedByUserId)
+        .filter(report::Column::GuildId.eq(data_id))
+        .filter(report::Column::CreatedAt.gte(period.start))
+        .filter(report::Column::CreatedAt.lte(period.end))
+        .into_tuple::<String>()
+        .all(db);
+    let candidates = candidate::Entity::find()
+        .select_only()
+        .column(candidate::Column::Status)
+        .column_as(candidate::Column::Id.count(), "candidates")
+        .filter(candidate::Column::GuildId.eq(data_id))
+        .group_by(candidate::Column::Status)
+        .into_tuple::<(CandidatureStatus, i64)>()
+        .all(db);
+    let absences = absence::Entity::find()
+        .filter(absence::Column::GuildId.eq(data_id))
+        .filter(absence::Column::Status.is_in([
+            AbsenceStatus::Pending,
+            AbsenceStatus::Approved,
+            AbsenceStatus::Acknowledged,
+        ]))
+        .count(db);
+    let (members, activities, reports, candidates, absences, (meetings, attendance)) = tokio::try_join!(
+        members,
+        activities,
+        reports,
+        candidates,
+        absences,
+        attendance(db, data_id, period),
+    )?;
+
+    let mut activity: Vec<(String, i64, i64)> = Vec::new();
+    let mut place_of: HashMap<String, usize> = HashMap::new();
+    for (member, messages, voice) in activities {
+        let place = *place_of.entry(member).or_insert_with_key(|member| {
+            activity.push((member.clone(), 0, 0));
+            activity.len() - 1
+        });
+        activity[place].1 += i64::from(messages);
+        activity[place].2 += i64::from(voice);
+    }
+    Ok(Team {
+        members,
+        activity,
+        reports,
+        candidates,
+        absences,
+        meetings,
+        attendance,
+    })
+}
+
+/// The meetings of the period, and how many come to one on average.
+async fn attendance(db: &ADb, data_id: &str, period: &Period) -> Result<(usize, f64), DbErr> {
+    let meetings: Vec<String> = meeting::Entity::find()
+        .select_only()
+        .column(meeting::Column::Id)
+        .filter(meeting::Column::GuildId.eq(data_id))
+        .filter(meeting::Column::ScheduledAt.gte(period.start))
+        .filter(meeting::Column::ScheduledAt.lte(period.end))
+        .into_tuple()
+        .all(db)
+        .await?;
+    if meetings.is_empty() {
+        return Ok((0, 0.0));
+    }
+    let held = meetings.len();
+    let came = presence::Entity::find()
+        .filter(presence::Column::MeetingId.is_in(meetings))
+        .filter(presence::Column::Status.eq(PresenceStatus::Present))
+        .count(db)
+        .await?;
+    Ok((held, rounded(came as f64 / held as f64 * 10.0) / 10.0))
+}
+
+impl Team {
+    pub fn size(&self) -> usize {
+        self.members.len()
+    }
+
+    /// The most active ones. The bot gives the identifier of their row in the
+    /// team instead of their Discord one, which opened an unknown member.
+    pub fn leaderboard(&self) -> Vec<Value> {
+        let members: HashMap<&str, &staff::Model> = self
+            .members
+            .iter()
+            .map(|member| (member.id.as_str(), member))
+            .collect();
+        let score = |messages: i64, voice: i64| messages + voice * VOICE_WEIGHT;
+        let mut leaders: Vec<_> = self
+            .activity
+            .iter()
+            .filter_map(|(id, messages, voice)| {
+                Some((*members.get(id.as_str())?, *messages, *voice))
+            })
+            .collect();
+        leaders.sort_by_key(|(_, messages, voice)| std::cmp::Reverse(score(*messages, *voice)));
+        leaders
+            .into_iter()
+            .take(MOST_LEADERS)
+            .map(|(member, messages, voice)| {
+                let name = member
+                    .display_name
+                    .as_deref()
+                    .or(member.username.as_deref());
+                json!({
+                    "userId": member.user_id,
+                    "name": name.unwrap_or(UNKNOWN),
+                    "grade": member.grade,
+                    "avatarUrl": member.avatar_url,
+                    "messages": messages,
+                    "voiceMinutes": voice,
+                    "score": score(messages, voice),
+                })
+            })
+            .collect()
+    }
+
+    /// The candidates of the server by where they are, whatever the period.
+    pub fn pipeline(&self) -> Vec<Value> {
+        self.candidates
+            .iter()
+            .map(|(status, count)| json!({ "status": status.to_value(), "count": count }))
+            .collect()
+    }
+
+    /// The sanctions and the reports of each member of the team, from who made
+    /// the most.
+    pub fn performance(&self, sanctions: &[Given]) -> Vec<Value> {
+        #[derive(Clone, Copy, Default)]
+        struct Work {
+            sanctions: i64,
+            reports: i64,
+            warns: i64,
+            bans: i64,
+        }
+        let mut works: HashMap<&str, Work> = HashMap::new();
+        for given in sanctions {
+            let work = works.entry(given.moderator().0).or_default();
+            work.sanctions += 1;
+            work.warns += i64::from(given.is_warning());
+            work.bans += i64::from(given.is_ban());
+        }
+        for author in &self.reports {
+            works.entry(author).or_default().reports += 1;
+        }
+        let mut performance: Vec<(&staff::Model, Work)> = self
+            .members
+            .iter()
+            .map(|member| {
+                let work = works.get(member.user_id.as_str());
+                (member, work.copied().unwrap_or_default())
+            })
+            .collect();
+        performance.sort_by_key(|(_, work)| std::cmp::Reverse(work.sanctions + work.reports));
+        performance
+            .into_iter()
+            .map(|(member, work)| {
+                let report_rate = if work.sanctions > 0 {
+                    rounded(work.reports as f64 / work.sanctions as f64 * 100.0) as i64
+                } else {
+                    0
+                };
+                json!({
+                    "userId": member.user_id,
+                    "username": member.username,
+                    "displayName": member.display_name,
+                    "avatarUrl": member.avatar_url,
+                    "sanctionsCount": work.sanctions,
+                    "reportsCount": work.reports,
+                    "reportRate": report_rate,
+                    "warns": work.warns,
+                    "bans": work.bans,
+                })
+            })
+            .collect()
+    }
+}

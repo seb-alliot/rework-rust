@@ -1,0 +1,51 @@
+{# `alert_form`: a `SettingsForm` of
+   `pages/dashboard/configuration/alert_settings.rs`. Alone when htmx sends it. #}
+<form class="stack"
+      id="alert-settings"
+      method="post"
+      action="{{ alert_form.action }}"
+      hx-post="{{ alert_form.action }}"
+      hx-target="this"
+      hx-swap="outerHTML"
+      hx-disabled-elt="find button[type=submit]"
+      data-saved="{{ alert_form.text.nset_saved }}"
+      data-guards>
+    {% for error in alert_form.form.form_errors %}{{ <callout text={error} level="danger" /> }}{% endfor %}
+    <fieldset class="settings-form"
+              {% if not alert_form.may_manage %}disabled{% endif %}>
+        <div class="stack">
+            {% <section_card title={alert_form.text.nset_section_discord_title} description={alert_form.text.nset_section_discord_desc} icon="message-circle"> %}
+            <div class="stack">
+                    {% <field id="id_alert_settings-moderator_role_id" label={alert_form.text.nset_moderator_role_label}> %}<div class="searchable-select bare-fields">{% form.alert_form.moderator_role_id %}</div>
+                    <p class="field__hint" id="moderator_role_id-help">{{ alert_form.text.nset_moderator_role_hint }}</p>{% </field> %}
+                    {% <field id="id_alert_settings-status_check_channel_id" label={alert_form.text.nset_alert_channel_label}> %}<div class="searchable-select bare-fields">{% form.alert_form.status_check_channel_id %}</div>{% </field> %}
+                    {% <field id="id_alert_settings-log_channel_id" label={alert_form.text.nset_log_channel_label}> %}<div class="searchable-select bare-fields">{% form.alert_form.log_channel_id %}</div>
+                    <p class="field__hint" id="log_channel_id-help">{{ alert_form.text.nset_log_channel_hint }}</p>{% </field> %}
+            </div>
+            {% </section_card> %}
+            {% <section_card title={alert_form.text.nset_section_notifications_title} description={alert_form.text.nset_section_notifications_desc} icon="bell"> %}
+            <div class="stack">
+                {% <alert_switch switch={alert_form.cloud_backup}> %}{% form.alert_form.cloud_backup %}{% </alert_switch> %}
+                {% <alert_switch switch={alert_form.debug_log}> %}{% form.alert_form.debug_log %}{% </alert_switch> %}
+                {% <alert_switch switch={alert_form.emails}> %}{% form.alert_form.email_enabled %}{% </alert_switch> %}
+                <fieldset class="settings-form alert-email"
+                          data-when="email_enabled"
+                          data-is="*"
+                          data-stays-sent
+                          {% if not alert_form.has_emails %}hidden{% endif %}>
+                    {% <field id="id_alert_settings-email" label={alert_form.text.nset_email_address_label}> %}<div class="bare-fields">{% form.alert_form.email %}</div>{% </field> %}
+                </fieldset>
+            </div>
+            {% </section_card> %}
+            {% <section_card
+                title={alert_form.text.nset_section_security_title}
+                icon="shield"
+            > %}{% <alert_switch switch={alert_form.kill_switch}> %}{% form.alert_form.kill_switch_enabled %}{% </alert_switch> %}{% </section_card> %}
+        </div>
+    </fieldset>
+    {% if alert_form.may_manage %}
+        {{ <edits_bar may_save={true} text={alert_form.text} /> }}
+    {% else %}
+        <p class="field__hint">{{ alert_form.text.nset_moderator_readonly }}</p>
+    {% endif %}
+</form>

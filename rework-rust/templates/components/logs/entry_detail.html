@@ -1,0 +1,148 @@
+{# An entry of the logs, beside the list, or in a sheet on a phone. `entry`: `id`, `actor`,
+   `{name, avatar_url, handle, boost, file}`, `file` its file for who may open it; `verb`;
+   `target`, the same with a `kind`, or `{kind: "role", name, href}`, or `{kind, name}`;
+   `when`, the day and the time; `ago`; `module`, `color`, `module_href`; `channel`;
+   `roles`, a list of `{name, href}`; `changes`, a list of `{key, lines}`, each line `{kind
+   ("added", "removed" or nothing), text}`, or `{key, before, after}`, each `{text, href}`;
+   without any, `details`, those of `log_field`, with `links`; `links`, the filled
+   `lgj_open_card` of both, `lgj_card_of`, `lgj_page_of`, `lgj_more_on_module` and
+   `lgj_more_by_actor`: `{actor, target, card, page, module, by_actor}`; `module_address`
+   and `actor_address`, the page narrowed to them; `actor_color`, `members_color`; `undo`,
+   the address that undoes it, or does it again, or none; `transcript_address`, that of a
+   `transcript_button` half an hour around it, or none; `link`, its whole address;
+   `related`, a list of `{address, time, said}`. The files and the roles open in the
+   `sheet_window` of the page. #}
+{% component log_detail(entry, text, token = "") %}
+{{ <bottom_sheet_head sheet="log-detail" title={text.lgj_detail_label} text={text} /> }}
+<aside class="logs-detail bottom-sheet__body" aria-label="{{ text.lgj_detail_label }}" data-log-detail="{{ entry.id }}">
+    <div class="logs-detail__head">
+        {{ <log_person person={entry.actor} label={entry.links.actor} /> }}
+        <button class="logs-detail__round" type="button" aria-label="{{ text.lgj_close_detail }}" data-tip="{{ text.lgj_close_detail }}" data-tip-pos="bend" data-closes-log>{{ <icon name="x" size={16} /> }}</button>
+    </div>
+    <p class="logs-detail__said">
+        {{ entry.verb }}
+        {% if entry.target %}
+            <span aria-hidden="true">→</span>
+            {% if entry.target.kind == "member" %}
+                {% set target -%}
+                    {{ <log_avatar name={entry.target.name} avatar_url={entry.target.avatar_url or ""} size="sm" /> }}{{ entry.target.name }}
+                    {% if entry.target.handle %}<small>{{ entry.target.handle }}</small>{% endif %}
+                    {% if entry.target.boost %}{{ <booster_badge step={entry.target.boost.step} title={entry.target.boost.title} size={15} /> }}{% endif %}
+                {%- endset %}
+                {% if entry.target.file %}
+                    <a class="logs-detail__member" href="{{ entry.target.file }}" data-opens-sheet aria-label="{{ entry.links.target }}">{{ target }}</a>
+                {% else %}
+                    <span class="logs-detail__member">{{ target }}</span>
+                {% endif %}
+            {% elif entry.target.href %}
+                <a class="logs-detail__role" href="{{ entry.target.href }}" data-opens-sheet aria-label="{{ text.lgj_open_role_card }}" data-tip="{{ text.lgj_open_role_card }}">{{ entry.target.name }}</a>
+            {% else %}
+                <b>{{ entry.target.name }}</b>
+            {% endif %}
+        {% endif %}
+    </p>
+    {% if entry.is_sensitive or entry.is_undone %}
+        <div class="logs-detail__tags">
+            {% if entry.is_sensitive %}<span class="logs-tag logs-tag--warning" tabindex="0" data-tip="{{ text.lgj_tip_sensitive }}" data-tip-pos="start">{{ text.lgj_tag_sensitive }}</span>{% endif %}
+            {% if entry.is_undone %}<span class="logs-tag" tabindex="0" data-tip="{{ text.lgj_tip_undone }}" data-tip-pos="start">{{ text.lgj_tag_undone }}</span>{% endif %}
+        </div>
+    {% endif %}
+    <dl class="logs-detail__facts">
+        <dt>{{ text.lgj_when }}</dt>
+        <dd>{{ entry.when }}<span> · {{ entry.ago }}</span></dd>
+        <dt>{{ text.lgj_module }}</dt>
+        <dd class="logs-detail__module"><i class="logs-dot" data-style="background: {{ entry.color }};" aria-hidden="true"></i>{{ entry.module }}</dd>
+        <dt>{{ text.lgj_channel }}</dt>
+        <dd>{{ entry.channel or "—" }}</dd>
+        {% if entry.roles %}
+            <dt>{{ text.lgj_role }}</dt>
+            <dd class="logs-detail__roles">
+                {% for role in entry.roles %}<a class="logs-detail__role" href="{{ role.href }}" data-opens-sheet>{{ role.name }}</a>{% endfor %}
+            </dd>
+        {% endif %}
+    </dl>
+    {% if entry.changes %}
+        <div class="logs-detail__changes">
+            <b class="logs-detail__title">{{ text.lgj_changes }}</b>
+            {% for change in entry.changes %}
+                <div class="logs-change">
+                    <span class="logs-change__key">{{ change.key }}</span>
+                    {% if change.lines %}
+                        <div class="logs-change__lines">
+                            {% for line in change.lines %}<div {% if line.kind %}class="is-{{ line.kind }}"{% endif %}>{% if line.kind == "added" %}+ {% elif line.kind == "removed" %}− {% endif %}{{ line.text }}</div>{% endfor %}
+                        </div>
+                    {% else %}
+                        {{ <log_change_side side={change.before} class_name="logs-change__before" /> }}
+                        <span aria-hidden="true">→</span>
+                        {{ <log_change_side side={change.after} class_name="logs-change__after" /> }}
+                    {% endif %}
+                </div>
+            {% endfor %}
+        </div>
+    {% elif entry.details %}
+        <div class="logs-detail__part log log__details">
+            {% for field in entry.details.long %}<blockquote>{{ <log_field field={field} title={text.lg_col_details} long={true} /> }}</blockquote>{% endfor %}
+            {% if entry.details.short %}<p>{% for field in entry.details.short %}{{ <log_field field={field} /> }}{% endfor %}</p>{% endif %}
+            {% if entry.details.links %}
+                <p class="log__links">
+                    {% for link in entry.details.links %}<a href="{{ link.href }}" target="_blank" rel="noopener noreferrer">{{ <icon name={link.icon} size={12} /> }}{{ link.label }}</a>{% endfor %}
+                </p>
+            {% endif %}
+        </div>
+    {% endif %}
+    <div class="logs-detail__part">
+        <b class="logs-detail__title">{{ text.lgj_other_modules }}</b>
+        <div class="logs-detail__links">
+            {% if entry.actor.file %}
+                <a href="{{ entry.actor.file }}" data-opens-sheet><i class="logs-dot" data-style="background: {{ entry.members_color }};" aria-hidden="true"></i><span>{{ entry.links.card }}</span>{{ <icon name="arrow-up-right" size={14} /> }}</a>
+            {% endif %}
+            {% if entry.module_href %}
+                <a href="{{ entry.module_href }}"><i class="logs-dot" data-style="background: {{ entry.color }};" aria-hidden="true"></i><span>{{ entry.links.page }}</span>{{ <icon name="arrow-up-right" size={14} /> }}</a>
+            {% endif %}
+            <a href="{{ entry.module_address }}" hx-get="{{ entry.module_address }}"><i class="logs-dot" data-style="background: {{ entry.color }};" aria-hidden="true"></i><span>{{ entry.links.module }}</span></a>
+            <a href="{{ entry.actor_address }}" hx-get="{{ entry.actor_address }}"><i class="logs-dot" data-style="background: {{ entry.actor_color }};" aria-hidden="true"></i><span>{{ entry.links.by_actor }}</span></a>
+        </div>
+    </div>
+    <div class="logs-detail__actions">
+        {% if entry.undo %}
+            <form method="post" action="{{ entry.undo }}" hx-post="{{ entry.undo }}" hx-target="#log-detail" hx-swap="innerHTML show:none" hx-replace-url="false" hx-disabled-elt="find button[type=submit]">
+                {{ token }}
+                <button class="btn btn-primary btn-md" type="submit">{{ <icon name="rotate-ccw" size={15} /> }}{% if entry.is_undone %}{{ text.lgj_redo }}{% else %}{{ text.lgj_undo }}{% endif %}</button>
+            </form>
+        {% endif %}
+        {% if entry.transcript_address %}
+            <span hx-replace-url="false" data-tip="{{ text.lgj_transcribe_tip }}" data-tip-pos="start">{{ <transcript_button address={entry.transcript_address} label={text.lgj_transcribe_around} /> }}</span>
+        {% endif %}
+        <button class="logs-detail__round" type="button" aria-label="{{ text.lgj_copy_entry_link }}" data-tip="{{ text.lgj_copy_entry_link }}" data-tip-pos="start" data-copies-link="{{ entry.link }}" data-says="{{ text.lgj_link_copied }}" data-fails="{{ text.lgj_copy_failed }}">{{ <icon name="link" size={16} /> }}</button>
+    </div>
+    {% if entry.related %}
+        <div class="logs-detail__part">
+            <b class="logs-detail__title">{{ text.lgj_same_person_day }}</b>
+            <div class="logs-detail__links" hx-target="#log-detail" hx-swap="innerHTML show:none" hx-replace-url="false">
+                {% for other in entry.related %}<button type="button" hx-get="{{ other.address }}"><small>{{ other.time }}</small><span>{{ other.said }}</span></button>{% endfor %}
+            </div>
+        </div>
+    {% endif %}
+</aside>
+{% endcomponent log_detail %}
+{% component log_person(person, label: string) %}
+{% set content -%}
+    {{ <log_avatar name={person.name} avatar_url={person.avatar_url or ""} size="lg" /> }}
+    <span class="logs-person__text">
+        <span class="logs-person__name"><b>{{ person.name }}</b>{% if person.boost %}{{ <booster_badge step={person.boost.step} title={person.boost.title} size={14} /> }}{% endif %}</span>
+        {% if person.handle %}<small>{{ person.handle }}</small>{% endif %}
+    </span>
+{%- endset %}
+{% if person.file %}
+    <a class="logs-person" href="{{ person.file }}" data-opens-sheet aria-label="{{ label }}">{{ content }}{{ <icon name="arrow-up-right" size={14} /> }}</a>
+{% else %}
+    <span class="logs-person">{{ content }}</span>
+{% endif %}
+{% endcomponent log_person %}
+{% component log_change_side(side, class_name: string) %}
+{% if side.href %}
+    <a class="{{ class_name }}" href="{{ side.href }}" data-opens-sheet>{{ side.text }}</a>
+{% else %}
+    <span class="{{ class_name }}">{{ side.text }}</span>
+{% endif %}
+{% endcomponent log_change_side %}

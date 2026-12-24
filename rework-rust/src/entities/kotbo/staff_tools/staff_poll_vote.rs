@@ -9,7 +9,6 @@ model! {
         poll_id: Pk [required],
         option_id: Pk [required],
         staff_user_id: Pk [required],
-        weight: float [default: 1.0],
 
         created_at: timestamp [auto_now],
     },

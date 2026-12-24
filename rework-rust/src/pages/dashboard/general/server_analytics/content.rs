@@ -12,6 +12,7 @@ use super::{
     overview::Ask,
     parts::{Ban, Bar, Shares, bars, share_of},
 };
+use crate::formulaires::automod::Picked;
 use crate::guild::access::Own;
 use crate::guild::automod::emoji_bans;
 use crate::pages::dashboard::shared::route_answers::read_answer;
@@ -219,26 +220,25 @@ pub async fn load(ask: &Ask<'_>, view: &'static str, asked: &Asked) -> Option<Co
         Some(match banned(kind, key) {
             Some(rule) => Ban {
                 label: text("eb_unban"),
-                writes: format!(
-                    "DELETE {}/emoji-bans/{}",
-                    ask.api,
+                picked: None,
+                removes: Some(format!(
+                    "{}/emoji-bans/{}/delete",
+                    ask.here,
                     urlencoding::encode(&rule.id)
-                ),
-                body: None,
+                )),
             },
             None => Ban {
                 label: text("eb_ban"),
-                writes: format!("POST {}/emoji-bans", ask.api),
-                body: Some(
-                    json!({
-                        "kind": kind,
-                        "key": key,
-                        "name": name,
-                        "iconUrl": icon,
-                        "action": "DELETE",
+                picked: Some(
+                    json!(Picked {
+                        kind: kind.to_string(),
+                        key: key.to_string(),
+                        name: name.map(str::to_string),
+                        icon_url: icon.map(str::to_string),
                     })
                     .to_string(),
                 ),
+                removes: None,
             },
         })
     };

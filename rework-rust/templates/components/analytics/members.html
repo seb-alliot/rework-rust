@@ -107,12 +107,10 @@
     {% endif %}
     <div class="members__end">
         <button class="btn btn-ghost btn-sm"
-                type="button"
+                type="submit"
                 title="{{ text.an_mem_sync_title }}"
-                data-writes="{{ members.rescans }}"
-                data-body='{"force": false}'
-                data-says="{{ text.an_mem_sync_started }}"
-                data-tells-why>
+                form="analytics-ask"
+                formaction="{{ members.rescans }}">
             {{ <icon name="refresh-cw" size={14} /> }} {{ text.anx_mem_sync }}
         </button>
     </div>

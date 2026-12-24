@@ -11,12 +11,22 @@
 //   <select data-fills="cron">                 writes the picked value in the field
 //                                              `cron`, shown when it is empty: the
 //                                              member then writes their own
+//   <div data-part-of="ID">                    belongs to the form of this id, which
+//                                              can't be around it: it holds others
 const nameOf = (field) => field.dataset.field ?? field.name;
+
+/** The form `part` depends on. */
+function formOf(part) {
+  const around = part.closest('form, [data-part-of]');
+  return around?.dataset.partOf ? document.getElementById(around.dataset.partOf) : around;
+}
+
+const partsOf = (form) => [form, ...document.querySelectorAll('[data-part-of]')].filter((part) => part === form || part.dataset.partOf === form.id);
 
 function valueFor(part) {
   const named = (fields) => [...fields].filter((field) => nameOf(field) === part.dataset.when);
   const own = named(part.closest('[data-item]')?.querySelectorAll('[name]') ?? []);
-  const fields = own.length ? own : named(part.closest('form').elements);
+  const fields = own.length ? own : named(formOf(part)?.elements ?? []);
   return fields.find(({ type, checked }) => checked || !['checkbox', 'radio'].includes(type))?.value ?? '';
 }
 
@@ -49,8 +59,11 @@ function fill(select) {
 // Before the other scripts read the form: a part not shown yet isn't sent.
 document.addEventListener('change', ({ target }) => {
   if (target.matches('[data-fills]')) fill(target);
-  target.form?.querySelectorAll(`[data-when="${nameOf(target)}"]`).forEach(follow);
-  if (target.form) release(target.form);
+  if (!target.form) return;
+  for (const part of partsOf(target.form)) {
+    part.querySelectorAll(`[data-when="${nameOf(target)}"]`).forEach((one) => { if (formOf(one) === target.form) follow(one); });
+    release(part);
+  }
 }, true);
 // A row added by `repeated_rows.js`.
 document.addEventListener('kotbo:added', ({ target }) => followAll(target));

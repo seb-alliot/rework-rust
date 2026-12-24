@@ -1,8 +1,8 @@
 {# The open candidature, and the dialogs that decide about it. `file`: a `File`
-   of `pages/dashboard/staff/recruitment/candidate_file.rs`. It is inside a part
-   of the page read again after each decision: the dialogs go with it.
-   `recruitment.js` saves the notes and shapes what the dialogs send. #}
-{% component recruitment_file(file, text) %}
+   of `pages/dashboard/staff/recruitment/candidate_file.rs`. What is decided draws the
+   whole page again: the dialogs go with it. The notes are sent when their field is
+   left, and `recruitment.js` says below it where they are. #}
+{% component recruitment_file(file, text, @csrf_token: string) %}
 {% set deciding = file.deciding %}
 <section class="section-card rc-file" aria-label="{{ file.name }}">
     <header class="rc-file__head">
@@ -43,13 +43,10 @@
             {% if deciding.accepting %}
                 {{ <button label={deciding.pass_label} variant="primary" icon="user-check" opens="rc-accept" /> }}
             {% else %}
-                <button class="btn btn-primary btn-md"
-                        type="button"
-                        data-writes="{{ file.writes }}"
-                        data-body='{"action": "oral_pass"}'
-                        data-tells-why>
+                <button class="btn btn-primary btn-md" type="submit" form="rc-pass">
                     {{ <icon name="user-check" size={15} /> }}{{ deciding.pass_label }}
                 </button>
+                {{ <action_form id="rc-pass" address={file.address ~ "/pass"} asks_bot={true} disables="[form=rc-pass]" saved={text.recruit_action_done} hidden={true} /> }}
             {% endif %}
             {% if deciding.step %}<span class="rc-file__step">{{ deciding.step }}</span>{% endif %}
             {{ <button label={text.recruit_action_oral_fail} variant="danger" icon="thumbs-down" opens="rc-fail" /> }}
@@ -90,16 +87,27 @@
         <p class="rc-file__quiet">{{ text.recruit_no_answers }}</p>
     {% endif %}
 </div>
-{% <field id="rc-notes" label={text.recruit_notes_label} hint={text.recruit_notes_hint}> %}<textarea class="input rc-file__notes"
+{% <field id="rc-notes" label={text.recruit_notes_label} hint={text.recruit_notes_hint}> %}<form method="post"
+          action="{{ file.address }}/notes"
+          hx-post="{{ file.address }}/notes"
+          hx-trigger="change"
+          hx-target="this"
+          hx-swap="none"
+          data-asks-bot
+          data-saving="{{ text.recruit_saving }}"
+          data-written="{{ text.recruit_notes_saved }}"
+          data-hint="{{ text.recruit_notes_hint }}"
+          data-notes>
+        <input type="hidden" name="runique_form" value="candidature_notes">
+        {% csrf %}
+        <input type="hidden" name="status" value="{{ file.saved_status }}">
+        <textarea class="input rc-file__notes"
           id="rc-notes"
+          name="notes"
           aria-describedby="rc-notes-help"
           placeholder="{{ text.recruit_notes_ph }}"
-          data-notes="{{ file.writes }}"
-          data-status="{{ file.saved_status }}"
-          data-saving="{{ text.recruit_saving }}"
-          data-saved="{{ text.recruit_notes_saved }}"
-          data-hint="{{ text.recruit_notes_hint }}"
-          {% if not file.may_moderate %} readonly{% endif %}>{{ file.notes }}</textarea>{% </field> %}
+          {% if not file.may_moderate %} readonly{% endif %}>{{ file.notes }}</textarea>
+    </form>{% </field> %}
 </section>
 {% if deciding and deciding.stands != "oral" %}
     {% set footer -%}
@@ -114,21 +122,25 @@
         footer={footer}
     > %}
     <form id="rc-validate-form"
-          data-writes="{{ file.writes }}"
-          data-body='{"action": "approve"}'
-          data-tells-why>
+          method="post"
+          action="{{ file.address }}/approve"
+          hx-post="{{ file.address }}/approve"
+          hx-disabled-elt="[form=rc-validate-form]"
+          data-saved="{{ text.recruit_action_done }}"
+          data-asks-bot>
+        <input type="hidden" name="runique_form" value="candidature">
+        {% csrf %}
         {% <field id="rc-validate-id" label={text.recruit_validate_field_id} hint={text.recruit_validate_field_hint} required={true}> %}
         <input class="input rc-code"
                id="rc-validate-id"
-               name="discordUserId"
+               name="discord_id"
                {% if file.discord_id %}value="{{ file.discord_id }}"{% endif %}
                required
                pattern=".*\S.*"
                title="{{ text.common_reason_fill_field }}"
                placeholder="{{ text.recruit_field_category_ph }}"
                aria-describedby="rc-validate-id-help"
-               autocomplete="off"
-               data-trimmed>
+               autocomplete="off">
         {% </field> %}
     </form>
     {% </modal> %}
@@ -146,9 +158,14 @@
         footer={footer}
     > %}
     <form id="rc-reject-form"
-          data-writes="{{ file.writes }}"
-          data-body='{"action": "reject"}'
-          data-tells-why>
+          method="post"
+          action="{{ file.address }}/reject"
+          hx-post="{{ file.address }}/reject"
+          hx-disabled-elt="[form=rc-reject-form]"
+          data-saved="{{ text.recruit_action_done }}"
+          data-asks-bot>
+        <input type="hidden" name="runique_form" value="candidature">
+        {% csrf %}
         {% <field
             id="rc-reject-reason"
             label={text.recruit_reason_label}
@@ -170,12 +187,15 @@
             close_label={text.common_close}
             footer={footer}
         > %}
-        <form class="stack"
-              id="rc-accept-form"
-              data-writes="{{ file.writes }}"
-              data-body='{"action": "oral_pass"}'
-              data-omits="hierarchyId hierarchyGrade"
-              data-tells-why>
+        <form class="stack" id="rc-accept-form"
+          method="post"
+          action="{{ file.address }}/accept"
+          hx-post="{{ file.address }}/accept"
+          hx-disabled-elt="[form=rc-accept-form]"
+          data-saved="{{ text.recruit_action_done }}"
+          data-asks-bot>
+        <input type="hidden" name="runique_form" value="accepted_candidate">
+        {% csrf %}
             {% if accepting.tutors %}
                 {% <field
                     id="rc-tutor"
@@ -237,9 +257,14 @@
     {%- endset %}
     {% <modal id="rc-fail" title={text.recruit_oral_fail_title} description={text.recruit_oral_fail_desc} close_label={text.common_close} footer={footer}> %}
     <form id="rc-fail-form"
-          data-writes="{{ file.writes }}"
-          data-body='{"action": "oral_fail"}'
-          data-tells-why>
+          method="post"
+          action="{{ file.address }}/fail"
+          hx-post="{{ file.address }}/fail"
+          hx-disabled-elt="[form=rc-fail-form]"
+          data-saved="{{ text.recruit_action_done }}"
+          data-asks-bot>
+        <input type="hidden" name="runique_form" value="candidature">
+        {% csrf %}
         {% <field
             id="rc-fail-reason"
             label={text.recruit_reason_label}

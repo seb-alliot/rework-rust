@@ -1,0 +1,148 @@
+.archipelago-chart { display: grid; gap: 0.5rem; }
+.archipelago-chart__head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem; }
+.archipelago-chart__head > p { color: var(--on-surface-variant); font-size: 0.75rem; }
+.archipelago-chart__head > div { display: flex; align-items: center; gap: 0.5rem; }
+.archipelago-chart__failure {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  padding: 2.5rem;
+  border: 1px solid color-mix(in srgb, var(--outline-variant) 30%, transparent);
+  border-radius: 0.75rem;
+  color: var(--on-surface-variant);
+  font-size: 0.875rem;
+}
+.archipelago-chart__failure[hidden], .archipelago-chart__frame[hidden] { display: none; }
+.archipelago-chart__frame {
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: var(--ratio);
+  border: 1px solid color-mix(in srgb, var(--outline-variant) 30%, transparent);
+  border-radius: 0.75rem;
+  touch-action: pan-y;
+  user-select: none;
+}
+.archipelago-chart__frame:focus-visible { outline: 2px solid var(--primary-color); }
+.archipelago-chart__frame.is-enlarged { cursor: grab; touch-action: none; }
+.archipelago-chart__frame.is-enlarged:active { cursor: grabbing; }
+/* Until its ground is there. */
+.archipelago-chart__frame[aria-busy] {
+  height: min(60vw, 520px);
+  aspect-ratio: auto;
+  background: color-mix(in srgb, var(--surface-container-highest) 60%, transparent);
+  animation: archipelago-waiting 1.8s ease-in-out infinite;
+}
+.archipelago-chart__frame[aria-busy] > * { visibility: hidden; }
+.archipelago-chart__sheet {
+  position: absolute;
+  top: calc(var(--y, 0) * 100%);
+  left: calc(var(--x, 0) * 100%);
+  width: calc(var(--zoom, 1) * 100%);
+  height: calc(var(--zoom, 1) * 100%);
+}
+.archipelago-chart__ground { position: absolute; inset: 0; width: 100%; max-width: none; height: 100%; }
+.archipelago-chart__detail {
+  position: absolute;
+  top: calc(var(--y) * 100%);
+  left: calc(var(--x) * 100%);
+  width: calc(100% / var(--zoom));
+  max-width: none;
+  height: calc(100% / var(--zoom));
+}
+
+.archipelago-life { position: absolute; inset: 0; container-type: inline-size; pointer-events: none; }
+.archipelago-life__spot,
+.archipelago-life__beacon,
+.archipelago-life__flash { position: absolute; top: calc(var(--y) * 100%); left: calc(var(--x) * 100%); }
+.archipelago-life__spot { width: 0; height: 0; }
+/* Only a boat that really sails is moved: a zoom doesn't change its fractions. */
+.archipelago-life__spot--sailing { transition: left 1.8s ease-in-out, top 1.8s ease-in-out; }
+/* Puts the point of each drawing in place: its frame is in `chart.js`. */
+.archipelago-life__anchor { position: absolute; display: block; width: max-content; }
+.archipelago-life__anchor--boat { transform: translate(calc(-46 / 94 * 100%), calc(-66 / 82 * 100%)); }
+.archipelago-life__anchor--kraken { transform: translate(-50%, calc(-54 / 78 * 100%)); }
+.archipelago-life__anchor--whale { transform: translate(calc(-62 / 112 * 100%), calc(-52 / 68 * 100%)); }
+/* Shifted from one another: a sea that moves as one would look mechanical. */
+.archipelago-life canvas { --shift: mod(var(--rank) * 0.618, 1); display: block; max-width: none; height: auto; }
+.archipelago-life__anchor--boat canvas {
+  width: max(2.5rem, calc(var(--cell) * 0.95));
+  transform-origin: 49% 85%;
+  animation: archipelago-bob 3s ease-in-out calc(var(--shift) * -3s) infinite;
+}
+.archipelago-life__anchor--kraken canvas {
+  width: max(2.75rem, calc(var(--cell) * 2));
+  transform-origin: 50% 80%;
+  animation: archipelago-sway 3.6s ease-in-out calc(var(--shift) * -3.6s) infinite;
+}
+.archipelago-life__anchor--whale canvas {
+  width: max(2.6rem, calc(var(--cell) * 1.55));
+  transform-origin: 55% 80%;
+  animation: archipelago-bob 4.8s ease-in-out infinite;
+}
+.archipelago-life__label {
+  position: absolute;
+  padding: 0.1em 0.65em;
+  border-radius: 999px;
+  background: #fff;
+  box-shadow: 0 1px 2px rgb(10 60 90 / 0.25);
+  color: #17435c;
+  font-weight: 600;
+  line-height: 1.5;
+  white-space: nowrap;
+  transform: translateX(-50%);
+}
+.archipelago-life__label--island { font-size: clamp(0.5rem, calc(var(--cell) * 0.2), 0.95rem); transform: translate(-50%, -50%); }
+.archipelago-life__label--boat { top: max(0.4rem, calc(var(--cell) * 0.14)); font-size: clamp(0.56rem, calc(var(--cell) * 0.17), 0.8rem); }
+.archipelago-life__label--boat i { display: inline-block; width: 0.55em; height: 0.55em; margin-right: 0.35em; border-radius: 50%; }
+.archipelago-life__label--whale { top: max(0.5rem, calc(var(--cell) * 0.16)); font-size: clamp(0.56rem, calc(var(--cell) * 0.17), 0.8rem); }
+.archipelago-life__label--kraken {
+  top: max(0.5rem, calc(var(--cell) * 0.2));
+  background: #5b4391;
+  color: #fff;
+  font-size: clamp(0.56rem, calc(var(--cell) * 0.2), 0.95rem);
+}
+.archipelago-life__beacon,
+.archipelago-life__flash {
+  --shift: mod(var(--rank) * 0.618, 1);
+  width: calc(var(--cell) * var(--size));
+  height: calc(var(--cell) * var(--size));
+  margin: calc(var(--cell) * var(--size) / -2) 0 0 calc(var(--cell) * var(--size) / -2);
+  border-radius: 50%;
+  opacity: 0;
+}
+.archipelago-life__beacon {
+  --size: 1.6;
+  background: radial-gradient(circle, rgb(255 236 150 / 0.95), rgb(255 236 150 / 0) 70%);
+  animation: archipelago-glow 4s ease-in-out calc(var(--shift) * -4s) infinite;
+}
+.archipelago-life__flash {
+  --size: 1.1;
+  background: radial-gradient(circle, rgb(255 255 255 / 0.95), rgb(255 246 200 / 0) 70%);
+  animation: archipelago-flash 7s linear calc(var(--shift) * -7s) infinite;
+}
+@keyframes archipelago-waiting { 50% { opacity: 0.45; } }
+@keyframes archipelago-bob {
+  0%, 100% { transform: translateY(0) rotate(-2.5deg); }
+  50% { transform: translateY(-4%) rotate(2.5deg); }
+}
+@keyframes archipelago-sway {
+  0%, 100% { transform: scale(1, 1) rotate(-1.5deg); }
+  50% { transform: scale(1.03, 0.95) rotate(1.5deg); }
+}
+@keyframes archipelago-glow {
+  0%, 100% { opacity: 0.15; }
+  50% { opacity: 0.9; }
+}
+/* A brief flash, never repeated fast: nothing that hurts to look at. */
+@keyframes archipelago-flash {
+  0%, 94%, 100% { opacity: 0; }
+  96% { opacity: 0.75; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .archipelago-chart__frame[aria-busy], .archipelago-life canvas,
+  .archipelago-life__beacon, .archipelago-life__flash { animation: none; }
+  .archipelago-life__beacon { opacity: 0.5; }
+  .archipelago-life__spot--sailing { transition: none; }
+}

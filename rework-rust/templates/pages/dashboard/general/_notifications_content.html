@@ -1,0 +1,79 @@
+{# `inbox`: a `NotificationsPage` of `pages/dashboard/general/notifications.rs`. What its
+   filters and its buttons change: alone when htmx asks. #}
+<div id="notifications"
+     data-page-part
+     hx-target="this"
+     hx-swap="outerHTML show:none">
+    {% <page_header title={inbox.text.nav_inbox} description={inbox.text.ntf_page_desc}> %}
+    {{ <button label={inbox.text.ntf_settings} href={inbox.settings} icon="settings" size="sm" /> }}
+    {% if inbox.has_unread %}
+        <button class="btn btn-primary btn-sm"
+                type="submit"
+                form="inbox-deeds"
+                formaction="{{ inbox.here }}/read-all?guild={{ inbox.guild }}">
+            {{ <icon name="check" size={15} /> }}{{ inbox.text.notif_mark_all_read }}
+        </button>
+    {% endif %}
+    {% </page_header> %}
+    {{ <action_form
+        id="inbox-deeds"
+        address={inbox.here}
+        only_htmx={true}
+        asks_bot={true}
+        disables="[form=inbox-deeds]"
+        hidden={true}
+    /> }}
+    <div class="inbox__filters" hx-boost="true">
+        {{ <filters label={inbox.text.nav_inbox} filters={inbox.tabs} /> }}
+        <form class="inbox__choices"
+              action="{{ inbox.here }}"
+              hx-get="{{ inbox.here }}"
+              hx-push-url="true"
+              data-submits-on-change>
+            {% if inbox.status %}<input type="hidden" name="status" value="{{ inbox.status }}">{% endif %}
+            {# An `id` keeps the focus once the list is there. #}
+            <select class="input"
+                    id="inbox-guild"
+                    name="guild"
+                    aria-label="{{ inbox.text.ntf_filter_server }}">
+                {% for choice in inbox.guilds %}
+                    <option value="{{ choice.value }}"
+                            {% if choice.value == inbox.guild %}selected{% endif %}>{{ choice.label }}</option>
+                {% endfor %}
+            </select>
+            <select class="input"
+                    id="inbox-category"
+                    name="category"
+                    aria-label="{{ inbox.text.ntf_filter_category }}">
+                {% for choice in inbox.categories %}
+                    <option value="{{ choice.value }}"
+                            {% if choice.value == inbox.category %}selected{% endif %}>{{ choice.label }}</option>
+                {% endfor %}
+            </select>
+        </form>
+    </div>
+    {% <section_card flush={true}> %}
+    {% if inbox.notifications %}
+        <ul class="inbox" id="inbox">
+            {% for notification in inbox.notifications %}
+                {{ <notification notification={notification} here={inbox.here} text={inbox.text} /> }}
+            {% endfor %}
+        </ul>
+        <p class="inbox__more" id="inbox-more" {% if not inbox.next %}hidden{% endif %}>
+            {% if inbox.next %}
+                <a class="btn btn-secondary btn-sm"
+                   href="{{ inbox.next }}"
+                   hx-get="{{ inbox.next }}"
+                   hx-target="#inbox"
+                   hx-select="[data-notification]"
+                   hx-select-oob="#inbox-more"
+                   hx-swap="beforeend show:none"
+                   hx-sync="this:drop">{{ <icon name="chevron-down" size={15} /> }}{{ inbox.text.ntf_load_more }}</a>
+            {% endif %}
+        </p>
+    {% else %}
+        {{ <empty_state title={inbox.text.ntf_empty_title} description={inbox.text.ntf_empty_desc} /> }}
+    {% endif %}
+    {% </section_card> %}
+</div>
+{% if inbox.is_part %}{{ <topbar_inbox inbox={shell.inbox} is_beside={true} /> }}{% endif %}

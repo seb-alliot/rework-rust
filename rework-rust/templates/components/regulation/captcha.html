@@ -1,12 +1,18 @@
-{# `captcha`: a `Captcha` of `pages/dashboard/communication/regulation/captcha.rs`. #}
-{% component regulation_captcha(captcha, server: string, text) %}
+{# `captcha`: a `Captcha` of `pages/dashboard/communication/regulation/captcha.rs`.
+   `address`: where it is saved. #}
+{% component regulation_captcha(captcha, address: string, text, @csrf_token: string) %}
 <form class="stack"
-      data-writes="PATCH {{ server }}/raid-protection"
-      data-nulls="captchaChannelId captchaUnverifiedRoleId captchaVerifiedRoleId captchaLogChannelId captchaVoiceChannelId"
-      data-numbers="captchaVoiceQueueLimit captchaTimeoutMinutes captchaMaxAttempts"
-      data-guards
-      data-changes-parts
-      data-tells-why>
+      id="captcha-form"
+      method="post"
+      action="{{ address }}"
+      hx-post="{{ address }}"
+      hx-target="this"
+      hx-select="#captcha-form"
+      hx-select-oob="#state-of-step-captcha"
+      hx-disabled-elt="find .save-bar button[type=submit]"
+      data-guards>
+    <input type="hidden" name="runique_form" value="captcha_settings">
+    {% csrf %}
     <div class="regulation-rows">
         {% <settings_row
             label={text.cap_title}

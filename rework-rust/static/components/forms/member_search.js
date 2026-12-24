@@ -138,4 +138,14 @@ function start(box) {
   });
 }
 
-document.querySelectorAll('[data-member-search]').forEach(start);
+const started = new WeakSet();
+function startAll(within) {
+  for (const box of within.querySelectorAll('[data-member-search]')) {
+    if (started.has(box)) continue;
+    started.add(box);
+    start(box);
+  }
+}
+startAll(document);
+// A part drawn again by the server.
+document.addEventListener('kotbo:added', ({ target }) => startAll(target));

@@ -1,8 +1,14 @@
 {# The drops that fell. `history`: a `History` of
-   `pages/dashboard/leveling/drops/history.rs`. `history.js` asks the page for
-   the winners of a drop. #}
+   `pages/dashboard/leveling/drops/history.rs`. `history.js` opens the
+   winners of a drop. #}
 {% component drop_history(history, text) %}
-{{ <filters label={text.drop_history_filter_label} filters={history.filters} /> }}
+<div id="drops-history"
+     data-live-part="drops_updated"
+     hx-target="this"
+     hx-swap="outerHTML show:none">
+{# Kept by the form around it, which draws the page again. #}
+<input type="hidden" name="history" value="{{ history.kind }}" data-unsent>
+<div hx-boost="true" hx-replace-url="true">{{ <filters label={text.drop_history_filter_label} filters={history.filters} /> }}</div>
 {% if not history.rows %}
     <p class="drops-empty">{{ text.drop_history_empty }}</p>
 {% else %}
@@ -17,48 +23,68 @@
                     <th>{{ text.drop_history_col_claims }}</th>
                 </tr>
             </thead>
-            <tbody data-items data-failed="{{ text.drop_history_winners_error }}">
-                {% for row in history.rows %}
-                    <tr data-drop="{{ row.id }}">
-                        <td class="drops-table__date">
-                            {% if row.winners %}
-                                <button type="button"
-                                        aria-expanded="false"
-                                        aria-controls="drop-winners-{{ row.id }}"
-                                        aria-label="{{ row.winners }}"
-                                        data-shows-winners>
-                                    {{ <icon name="chevron-right" size={13} /> }}{{ row.date }}
-                                </button>
-                            {% else %}
-                                <span>{{ row.date }}</span>
-                            {% endif %}
-                        </td>
-                        <td class="drops-table__kind">{{ row.kind }}</td>
-                        <td>{{ row.mode }}</td>
-                        <td class="drops-table__amount">
-                            {% if row.is_jackpot %}{{ <badge label={text.drop_history_jackpot} tone="warning" /> }}{% endif %}
-                            {{ row.amount }}
-                            {% if row.item %}<span> {{ <emoji_text segments={row.item.emoji} /> }} {{ row.item.name }}</span>{% endif %}
-                        </td>
-                        <td>{{ row.claims }}</td>
-                    </tr>
-                {% endfor %}
+            <tbody id="drops-history-rows">
+                {{ <drop_history_rows rows={history.rows} text={text} /> }}
             </tbody>
         </table>
     </div>
 {% endif %}
-<footer class="drops-history__more">
+{{ <drop_history_more history={history} text={text} /> }}
+</div>
+{% endcomponent drop_history %}
+{# Its rows: those older ones add to it too. #}
+{% component drop_history_rows(rows, text) %}
+{% for row in rows %}
+    <tr data-drop="{{ row.id }}">
+        <td class="drops-table__date">
+            {% if row.winners %}
+                <button type="button"
+                        aria-expanded="false"
+                        aria-controls="drop-winners-{{ row.id }}"
+                        aria-label="{{ row.winners }}"
+                        hx-get="{{ row.winners_at }}"
+                        hx-target="closest tr"
+                        hx-swap="afterend"
+                        hx-trigger="winners"
+                        data-shows-winners>
+                    {{ <icon name="chevron-right" size={13} /> }}{{ row.date }}
+                </button>
+            {% else %}
+                <span>{{ row.date }}</span>
+            {% endif %}
+        </td>
+        <td class="drops-table__kind">{{ row.kind }}</td>
+        <td>{{ row.mode }}</td>
+        <td class="drops-table__amount">
+            {% if row.is_jackpot %}{{ <badge label={text.drop_history_jackpot} tone="warning" /> }}{% endif %}
+            {{ row.amount }}
+            {% if row.item %}<span> {{ <emoji_text segments={row.item.emoji} /> }} {{ row.item.name }}</span>{% endif %}
+        </td>
+        <td>{{ row.claims }}</td>
+    </tr>
+{% endfor %}
+{% endcomponent drop_history_rows %}
+{# What follows them: older drops, or back to the latest. #}
+{% component drop_history_more(history, text) %}
+<footer class="drops-history__more" id="drops-history-more">
     {% if history.more %}
-        <a class="btn btn-secondary btn-sm" href="{{ history.more }}" data-more>{{ <icon
+        <a class="btn btn-secondary btn-sm"
+           href="{{ history.more }}"
+           hx-get="{{ history.more }}"
+           hx-target="#drops-history-more"
+           hx-swap="outerHTML show:none">{{ <icon
             name="chevron-down"
             size={15}
         /> }}{{ text.drop_history_load_more }}</a>
     {% endif %}
-    <button class="btn btn-secondary btn-sm"
-            type="button"
-            data-shows-latest
-            hidden>
-        {{ <icon name="chevron-up" size={15} /> }}{{ text.drop_history_collapse }}
-    </button>
+    {% if history.latest %}
+        <a class="btn btn-secondary btn-sm"
+           href="{{ history.latest }}"
+           hx-get="{{ history.latest }}"
+           hx-replace-url="true">{{ <icon
+            name="chevron-up"
+            size={15}
+        /> }}{{ text.drop_history_collapse }}</a>
+    {% endif %}
 </footer>
-{% endcomponent drop_history %}
+{% endcomponent drop_history_more %}

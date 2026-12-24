@@ -52,27 +52,6 @@ function followDates(form) {
   check();
 }
 
-/** `value` moved to its `index`th occurrence, the hour staying the same. */
-function moved(value, rule, index) {
-  const date = asUtc(value);
-  if (rule === 'monthly') date.setUTCMonth(date.getUTCMonth() + index);
-  else date.setUTCDate(date.getUTCDate() + index * (rule === 'biweekly' ? 14 : 7));
-  return written(date);
-}
-
-function repeat(form) {
-  form.addEventListener('kotbo:write', ({ detail }) => {
-    const { repeat: rule, times } = form.elements;
-    if (!rule?.value) return;
-    const [body] = detail.bodies;
-    const names = form.dataset.instants.split(' ');
-    detail.bodies = Array.from({ length: Number(times.value) }, (_, index) => ({
-      ...body,
-      ...Object.fromEntries(names.map((name) => [name, instantIn(zoneOf(form), moved(form.elements[name].value, rule.value, index)).toISOString()])),
-    }));
-  });
-}
-
 /** Who is away at that time, and what is already there. */
 function sayWhoIsBusy(form) {
   const line = form.querySelector('[data-plan-busy]');
@@ -117,7 +96,6 @@ function sayWhoIsBusy(form) {
 function pickMembers(picked) {
   const box = picked.parentElement.querySelector('[data-member-search]');
   const [shown, value] = box.querySelectorAll('input');
-  value.dataset.unsent = '';
   value.addEventListener('change', () => {
     if (!value.value) return;
     const id = value.value;
@@ -132,11 +110,28 @@ function pickMembers(picked) {
   });
 }
 
+/** Sends to `address` a copy of the hidden form `id` holding `fields`: several may go
+    out at once. Tells whether it went through; the page says why when it didn't. */
+export function sendForm(id, address, fields = {}) {
+  const form = document.getElementById(id).cloneNode(true);
+  form.removeAttribute('id');
+  form.setAttribute('hx-post', address);
+  for (const [name, value] of Object.entries(fields)) form.elements[name].value = value;
+  document.getElementById('planning').append(form);
+  form.dispatchEvent(new Event('kotbo:added', { bubbles: true }));
+  return new Promise((resolve) => {
+    form.addEventListener('htmx:afterRequest', ({ detail }) => {
+      form.remove();
+      resolve(detail.successful);
+    });
+    form.requestSubmit();
+  });
+}
+
 /** Starts the forms of `root`. */
 export function prepareForms(root) {
   for (const form of root.querySelectorAll('[data-plan-form]')) {
     followDates(form);
-    repeat(form);
     sayWhoIsBusy(form);
   }
   for (const select of root.querySelectorAll('[data-plan-zones]')) {

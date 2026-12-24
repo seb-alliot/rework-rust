@@ -21,6 +21,9 @@ model! {
         is_temporary: bool [default: false],
         is_deleted: bool [default: false],
         is_suspended: bool [default: false],
+        // Roles given on arrival, and accounts allowed to use it (empty = anyone).
+        join_role_ids: array(text) [nullable, default: []],
+        allowed_user_ids: array(text) [nullable, default: []],
 
         created_at: timestamp [auto_now],
         updated_at: timestamp [auto_now_update],
@@ -31,6 +34,7 @@ model! {
     meta: {
         indexes: [
             (guild_id, inviter_id) as "guild_invites_guildId_inviterId_idx",
+            (guild_id, created_at) as "guild_invites_guildId_createdAt_idx",
         ],
     },
 }

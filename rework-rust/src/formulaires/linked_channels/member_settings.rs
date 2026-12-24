@@ -1,19 +1,29 @@
-//! `PATCH …/channel-links/{group_id}/members/{member_id}`: which way a linked
-//! channel works, and how its messages are written. The bot's route
-//! (`channelLinks.ts`), which also turns the channel on and off.
+//! `POST /dashboard/{guild_id}/channel-links/{link_id}/members/{member_id}/{setting}`:
+//! which way a linked channel works, or how its messages are written; each is sent
+//! alone, as soon as it changes. The bot writes it (`channelLinks.ts`).
+use runique::prelude::serde_json::{Value, json};
 use runique::{prelude::*, translation::t};
 
 use crate::{
     entities::channel_link_group_member,
-    formulaires::shared::{leave_labels_to_page, sent_in_camel_case},
+    formulaires::shared::{leave_labels_to_page, sent_in_camel_case, settings_parts::written},
 };
 
 #[form(schema = channel_link_group_member, fields = [mode, relay_mode])]
 pub struct MemberSettings;
 
 impl MemberSettings {
-    /// `save` changes the channel of the address, `{member_id}`.
     pub const NAME: &'static str = "member";
+
+    /// `setting` alone, as the bot's route reads it; `None` for another one.
+    pub fn changed(&self, setting: &str) -> Option<Value> {
+        let column = match setting {
+            "mode" => "mode",
+            "relayMode" => "relay_mode",
+            _ => return None,
+        };
+        Some(json!({ setting: written(&self.form, column) }))
+    }
 }
 
 impl RuniqueForm for MemberSettings {

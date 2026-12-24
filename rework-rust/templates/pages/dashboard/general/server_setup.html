@@ -61,6 +61,30 @@
                     data-review="{{ setup.text.setup_review }}"
                     data-open="{{ setup.text.st_title }}">{{ setup.text.setup_hide }}</button>
         {%- endset %}
+        {# Filled in by the script with what the panel holds. #}
+        <form id="setup-language"
+              method="post"
+              action="{{ setup.here }}/language"
+              hx-post="{{ setup.here }}/language"
+              hx-swap="none"
+              data-asks-bot
+              hidden>
+            <input type="hidden" name="runique_form" value="guild">
+            {% csrf %}
+            <input type="hidden" name="language">
+        </form>
+        <form id="setup-apply"
+              method="post"
+              action="{{ setup.here }}/apply"
+              hx-post="{{ setup.here }}/apply"
+              hx-swap="none"
+              data-asks-bot
+              hidden>
+            <input type="hidden" name="runique_form" value="server_layout">
+            {% csrf %}
+            <input type="hidden" name="selection">
+            <input type="hidden" name="adopt">
+        </form>
         <div id="structure" data-structure>
             {% <section_card
                 title={setup.text.st_title}

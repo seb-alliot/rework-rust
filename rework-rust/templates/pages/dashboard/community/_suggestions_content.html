@@ -1,0 +1,67 @@
+{# `suggestions`: a `SuggestionsPage` of
+   `pages/dashboard/community/suggestions/mod.rs`. What the tabs and the forms
+   change: alone when htmx asks. #}
+<div id="suggestions"
+     data-page-part
+     data-changes-with="suggestions_updated"
+     hx-target="this"
+     hx-swap="outerHTML show:none">
+    {% set text = suggestions.text %}
+    {% set address = suggestions.address %}
+    {{ <page_header title={text.suggestions_page_title} description={text.suggestions_page_desc} /> }}
+    {% if suggestions.is_off %}
+        {{ <module_off title={text.mp_module_off_title} action={text.nav_modules} modules={suggestions.modules} /> }}
+    {% elif not suggestions.status %}
+        {% <section_card flush={true}> %}{% <empty_state
+            title={text.suggestions_load_error}
+            icon="thumbs-up"
+        > %}{{ <button
+            label={text.suggestions_retry}
+            href="?"
+            size="sm"
+            icon="refresh-cw"
+        /> }}{% </empty_state> %}{% </section_card> %}
+    {% else %}
+        <div class="stack">
+            <div id="suggestion-tabs"
+                 data-live-part="suggestions_updated"
+                 hx-boost="true" hx-replace-url="true">
+                {{ <page_tabs label={text.suggestions_tabs_label} tabs={suggestions.tabs} /> }}
+            </div>
+            <div class="beside">
+                <div class="stack">
+                    {% if suggestions.queue %}
+                        <div class="stack"
+                             id="suggestion-list"
+                             data-live-part="suggestions_updated">
+                            {{ <suggestion_queue queue={suggestions.queue} address={address} text={text} /> }}
+                        </div>
+                    {% elif suggestions.history %}
+                        <div class="stack"
+                             id="suggestion-list"
+                             data-live-part="suggestions_updated">
+                            {{ <suggestion_history history={suggestions.history} address={address} text={text} /> }}
+                        </div>
+                    {% elif suggestions.settings %}
+                        {{ <suggestion_settings settings={suggestions.settings} address={address} may_manage={suggestions.may_manage} text={text} /> }}
+                    {% endif %}
+                </div>
+                <aside id="suggestion-status"
+                       data-live-part="suggestions_updated"
+                       aria-label="{{ text.suggestions_status_title }}">
+                    {% <section_card
+                        title={text.suggestions_status_title}
+                        icon="list"
+                    > %}{{ <birthday_status_panel rows={suggestions.status} /> }}{% </section_card> %}
+                </aside>
+            </div>
+        </div>
+        {% if suggestions.decision %}
+            {{ <suggestion_decision decision={suggestions.decision} address={address} text={text} /> }}
+        {% endif %}
+        {% if suggestions.shows_voters %}{{ <suggestion_voters text={text} /> }}{% endif %}
+        {% if not suggestions.settings %}
+            {{ <action_form id="suggestion-deeds" address={address ~ "/items"} only_htmx={true} asks_bot={true} hidden={true} /> }}
+        {% endif %}
+    {% endif %}
+</div>

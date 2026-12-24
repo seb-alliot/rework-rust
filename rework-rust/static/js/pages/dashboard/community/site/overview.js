@@ -1,11 +1,9 @@
-// The overview of the site: copies its address.
+// The site: copies its address, or what a vote site asks for.
 import { notices } from 'kotbo/notices';
 
-const page = document.querySelector('[data-site]');
-
-page.addEventListener('click', async (event) => {
-  const copies = event.target.closest('[data-copies]');
+document.addEventListener('click', async ({ target }) => {
+  const copies = target.closest('[data-site] [data-copies]');
   if (!copies) return;
   await navigator.clipboard?.writeText(copies.dataset.copies);
-  notices.success(page.dataset.copied);
+  notices.success(document.querySelector('[data-site]').dataset.copied);
 });

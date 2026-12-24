@@ -6,12 +6,17 @@ mod panels;
 pub mod responses;
 mod statistics;
 mod texts;
+mod writes;
 
-use runique::prelude::*;
+use runique::{http::request::Request as Page, prelude::*};
+
+pub use writes::{
+    change_form, change_switch, create_form, new_step, remove_panel, save_panel, save_setting,
+    save_steps,
+};
 
 use crate::common::response::Failure;
 use crate::guild::custom_forms;
-use crate::guild::language;
 use crate::guild::recruitment::status_panels;
 use crate::guild::staff::poles;
 use crate::pages::dashboard::shared::route_answers::{query_in, read_answer};
@@ -19,7 +24,8 @@ use crate::pages::dashboard::{
     layout::page_frame,
     shared::{
         form_choices,
-        member_visit::Visit,
+        htmx_forms::is_from_htmx,
+        member_visit::{Visit, render_page},
         page_links::{home_of, link_to},
         translated_texts::{Texts, texts},
     },
@@ -28,14 +34,10 @@ use cards::{Card, Forms, Hierarchies};
 use panels::{PanelList, Panels};
 
 const TEMPLATE: &str = "pages/dashboard/moderation/custom_forms.html";
+/// What its forms and its buttons change, for htmx.
+const PART: &str = "pages/dashboard/moderation/_custom_forms_content.html";
 const PATH: &str = "/forms";
 const MODULE: &str = "custom_forms";
-
-/// `/language`, the one of the bot on the server.
-#[derive(Deserialize)]
-struct Language {
-    locale: String,
-}
 
 /// What `pages/dashboard/moderation/custom_forms.html` shows.
 #[derive(Serialize)]
@@ -43,6 +45,10 @@ struct FormsPage {
     is_off: bool,
     modules: String,
     may_manage: bool,
+    /// The page, before the address of a change.
+    address: String,
+    /// The clock the closing dates are written on, until the browser gives its own.
+    zone: String,
     /// `None` when the bot doesn't answer.
     content: Option<Content>,
     text: Texts,
@@ -52,27 +58,30 @@ struct FormsPage {
 struct Content {
     cards: Vec<Card>,
     panels: PanelList,
-    /// The first question of a new form.
-    first_question: &'static str,
-    /// Where a new form is built.
-    builder: String,
 }
 
 pub async fn custom_forms(
     Extension(engine): Extension<AEngine>,
     visit: Visit,
+    request: Page,
 ) -> Result<Response, Failure> {
-    let Some((shell, state)) = page_frame::load(&engine, &visit.member, PATH).await? else {
+    show(&engine, &visit, request).await
+}
+
+/// The page, or its content for htmx.
+async fn show(engine: &AEngine, visit: &Visit, request: Page) -> Result<Response, Failure> {
+    let Some((shell, state)) = page_frame::load(engine, &visit.member, PATH).await? else {
         return Ok(StatusCode::NOT_FOUND.into_response());
     };
     let id = visit.guild_id();
     let is_off = state.is_off(MODULE);
     let may_manage = visit.member.access.can_manage_settings() || state.may_configure(MODULE);
+    let zone = visit.timezone(engine).await?;
     let content = async {
         if is_off {
             return None;
         }
-        let (forms, hierarchies, panels, channels, language) = tokio::join!(
+        let (forms, hierarchies, panels, channels) = tokio::join!(
             read_answer::<Forms>(async {
                 custom_forms::read(
                     visit.engine(),
@@ -83,8 +92,7 @@ pub async fn custom_forms(
             }),
             read_answer::<Hierarchies>(poles::read(visit.engine(), visit.member.clone())),
             read_answer::<Panels>(status_panels::read(visit.engine(), visit.member.clone())),
-            form_choices::writable_channels(&visit),
-            read_answer::<Language>(language::read(visit.engine(), visit.member.clone())),
+            form_choices::writable_channels(visit),
         );
         let forms = forms?.forms;
         let hierarchies = hierarchies.unwrap_or_default().hierarchies;
@@ -92,15 +100,8 @@ pub async fn custom_forms(
             panels: PanelList::of(panels, &forms, channels.unwrap_or_default()),
             cards: forms
                 .into_iter()
-                .map(|form| Card::of(form, &hierarchies, id))
+                .map(|form| Card::of(form, &hierarchies, id, &zone))
                 .collect(),
-            // Kept in the form: in the language of the server, not the reader's.
-            first_question: if language.is_some_and(|language| language.locale == "fr") {
-                "Nom / Pseudo"
-            } else {
-                "Name / Username"
-            },
-            builder: builder_of(id, "{form.id}"),
         })
     }
     .await;
@@ -108,10 +109,21 @@ pub async fn custom_forms(
         is_off,
         modules: link_to(id, "/modules"),
         may_manage,
+        address: address_of(id),
+        zone: zone.name().to_string(),
         content,
         text: texts(texts::FORMS),
     };
-    Ok(visit.show(TEMPLATE, &shell, "forms", &page).await)
+    let template = if is_from_htmx(&request.headers) {
+        PART
+    } else {
+        TEMPLATE
+    };
+    Ok(render_page(request, template, Some(&shell), "forms", &page))
+}
+
+fn address_of(guild_id: &str) -> String {
+    link_to(guild_id, PATH)
 }
 
 /// Where a form is edited.

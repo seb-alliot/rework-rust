@@ -158,10 +158,8 @@
                 {% if item.tag %}<span class="content-bars__tag">{{ item.tag }}</span>{% endif %}
                 {% if item.ban %}
                     <button class="btn btn-ghost btn-sm"
-                            type="button"
-                            data-writes="{{ item.ban.writes }}"
-                            {% if item.ban.body %}data-body="{{ item.ban.body }}"{% endif %}
-                            data-tells-why>{{ item.ban.label }}</button>
+                            type="submit"
+                            {% if item.ban.removes %}form="analytics-change" formaction="{{ item.ban.removes }}"{% else %}form="analytics-emoji-ban" name="picked" value="{{ item.ban.picked }}"{% endif %}>{{ item.ban.label }}</button>
                 {% endif %}
                 <span class="content-bars__value">{{ item.value_label }}</span>
             </li>

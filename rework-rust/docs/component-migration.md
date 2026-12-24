@@ -112,7 +112,7 @@ These are the current Tera component templates, grouped by domain:
   carries the period and the comparison to the next view. `components/admin/server_drawer.html` is the servers of a
   segment (`?open=`). `searched_list.js` cuts a long table to its first rows with `data-first` and `data-shows-every`
 - **The page for an address that leads nowhere:** `pages/not_found.rs`. The routes of the pages go through `page()` of
-  `routes/dashboard_pages.rs`, which shows it instead of an empty 404. Under `/admin`, `administration/not_found.rs`
+  `routes/dashboard/mod.rs`, which shows it instead of an empty 404. Under `/admin`, `administration/not_found.rs`
   answers every address no route has, inside the console; elsewhere `src/frontend` still does. Both show
   `components/feedback/missing_page.html`
 - **The command palette (Ctrl K):** `layout/{command_palette,page_tabs,page_words}.rs` list the pages (`/palette`,

@@ -14,10 +14,14 @@ function tell(block) {
   said.classList.toggle('badge--success', !isWrong && count > 0);
 }
 
-const blocks = document.querySelectorAll('[data-folded-guards]');
-for (const block of blocks) {
+function start(block) {
   for (const type of ['input', 'change']) block.addEventListener(type, () => tell(block));
   // The browser can't lead to a field it doesn't show.
   block.addEventListener('invalid', () => { block.open = true; }, { capture: true });
   tell(block);
 }
+
+const startAll = (within) => within.querySelectorAll('[data-folded-guards]').forEach(start);
+startAll(document);
+// A part of the page drawn again.
+document.addEventListener('kotbo:replaced', ({ target }) => startAll(target));

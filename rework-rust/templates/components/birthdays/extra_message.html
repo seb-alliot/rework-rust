@@ -1,7 +1,7 @@
 {# A spare message, a row of `components/forms/repeated_rows.js`. #}
-{% component extra_message(value: string, text, marks, max_length: integer) %}
+{% component extra_message(message, text, marks, max_length: integer) %}
 <div class="birthday-extra" data-row>
-    {{ <macro_field name="extraMessages" label={text.bdy_extra_label} marks={marks} value={value} rows={2} max_length={max_length} is_named={false} /> }}
+    {{ <macro_field name={message.field} label={text.bdy_extra_label} marks={marks} value={message.value} rows={2} max_length={max_length} is_named={false} /> }}
     <button class="btn btn-ghost btn-sm btn-icon"
             type="button"
             data-removes

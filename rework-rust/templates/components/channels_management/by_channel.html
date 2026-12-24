@@ -1,6 +1,6 @@
-{# `list`: a `ByChannel`. The settings of a channel are written once, in the
-   template at the end: `by_channel.js` puts them in the row that is opened. #}
-{% component channel_list(list, api: string, may_manage: bool, text) %}
+{# `list`: a `ByChannel`. The server writes the settings of the channel `?channel=`
+   opens; `by_channel.js` puts those of the template in the others. #}
+{% component channel_list(list, home: string, forms, may_manage: bool, text) %}
 {% set actions -%}
     <input class="input channel-filter"
            type="search"
@@ -18,7 +18,8 @@
                  data-category="{{ channel.category or "" }}"
                  data-features="{{ channel.features }}"
                  data-also="{{ channel.also }}"
-                 {% if channel.is_manageable %}data-is-manageable{% endif %}>
+                 {% if channel.is_manageable %}data-is-manageable{% endif %}
+                 {% if channel.settings %}open{% endif %}>
             <summary>
                 {{ <icon name={channel.icon} /> }}
                 <span class="channel-row__name">{{ channel.name }}
@@ -30,63 +31,84 @@
                 </span>
                 <span class="channel-row__arrow">{{ <icon name="chevron-down" size={15} /> }}</span>
             </summary>
+            {% if channel.settings %}
+                {{ <channel_row_settings settings={channel.settings} home={home} forms={forms} may_manage={may_manage} text={text} /> }}
+            {% else %}
+                <noscript><p class="channel-row__settings"><a href="{{ home }}?channel={{ channel.id }}#channel-{{ channel.id }}">{{ text.common_edit }}</a></p></noscript>
+            {% endif %}
         </details>
     {% endfor %}
 </div>
 <div data-no-channel{% if list.channels %} hidden{% endif %}>
     {{ <empty_state title={text.cm_no_channel_matches_search} icon="hash" /> }}
 </div>
-<template id="channel-settings">
-    <div class="channel-row__settings">
-        <div class="channel-boxes">
-            {% for feature in list.features %}
-                <form data-writes="PATCH {{ api }}/by-channel/ID"
-                      data-submits-on-change
-                      data-tells-why>
-                    <input type="hidden" name="feature" value="{{ feature.key }}">
-                    <label class="check-row">
-                        <input type="checkbox"
-                               name="enabled"
-                               {% if not may_manage %}disabled{% endif %}>
-                        <span>{{ feature.label }}</span>
-                    </label>
-                </form>
-            {% endfor %}
-        </div>
-        <p class="field__hint" data-also></p>
-        {% if may_manage %}
-            <form class="channel-rename"
-                  data-writes="PATCH {{ api }}/channel/ID"
-                  data-tells-why
-                  data-rename
-                  hidden>
-                <input class="input"
-                       type="text"
-                       name="name"
-                       maxlength="100"
-                       required
-                       aria-label="{{ text.cm_bc_rename_prompt }}">
-                {{ <button label={text.cm_validate} kind="submit" variant="primary" size="sm" /> }}
-                <button class="btn btn-ghost btn-sm" type="button" data-does="stop-renaming">{{ text.common_cancel }}</button>
-            </form>
-            <div class="channel-row__buttons">
-                <button class="btn btn-secondary btn-sm"
-                        type="button"
-                        data-does="rename"
-                        data-refused="{{ text.cm_bc_cannot_edit }}">
-                    {{ <icon name="pencil" size={14} /> }}{{ text.cm_rename_title }}
-                </button>
-                <button class="btn btn-danger btn-sm"
-                        type="button"
-                        data-writes="DELETE {{ api }}/channel/ID"
-                        data-tells-why
-                        data-refused="{{ text.cm_bc_cannot_delete }}"
-                        data-confirms="{{ text.cm_bc_delete_confirm_title }}&#10;{{ text.cm_bc_delete_confirm_desc }}">
-                    {{ <icon name="trash-2" size={14} /> }}{{ text.common_delete }}
-                </button>
-            </div>
-        {% endif %}
-    </div>
-</template>
+<template id="channel-settings">{{ <channel_row_settings settings={list.blank} home={home} forms={forms} may_manage={may_manage} text={text} /> }}</template>
 {% </section_card> %}
 {% endcomponent channel_list %}
+{# `settings`: a `Settings` of `channels_management/by_channel.rs`. The ids let htmx
+   give the focus back to the box that was ticked. #}
+{% component channel_row_settings(settings, home: string, forms, may_manage: bool, text) %}
+{% set writes = home ~ "/by-channel/" ~ settings.id %}
+{% set feature_form = forms.feature %}{% set rename_form = forms.renamed %}
+<div class="channel-row__settings">
+    <div class="channel-boxes">
+        {% for feature in settings.boxes %}
+            <form method="post"
+                  action="{{ writes }}/feature"
+                  hx-post="{{ writes }}/feature"
+                  data-submits-on-change>
+                {% form.feature_form.runique_form %}{% form.feature_form.csrf_token %}
+                <input type="hidden" name="feature" value="{{ feature.key }}">
+                <label class="check-row">
+                    <input type="checkbox"
+                           id="{{ feature.key }}-{{ settings.id }}"
+                           name="enabled"
+                           {% if feature.is_on %}checked{% endif %}
+                           {% if not may_manage %}disabled{% endif %}>
+                    <span>{{ feature.label }}</span>
+                </label>
+                {% if may_manage %}<noscript><button class="btn btn-secondary btn-sm" type="submit">{{ text.common_save }}</button></noscript>{% endif %}
+            </form>
+        {% endfor %}
+    </div>
+    <p class="field__hint" data-also{% if not settings.also %} hidden{% endif %}>{{ settings.also }}</p>
+    {% if may_manage %}
+        <form class="channel-rename"
+              method="post"
+              action="{{ writes }}/rename"
+              hx-post="{{ writes }}/rename"
+              hx-disabled-elt="find button[type=submit]"
+              data-asks-bot
+              data-rename
+              hidden>
+            {% form.rename_form.runique_form %}{% form.rename_form.csrf_token %}
+            <input class="input"
+                   type="text"
+                   name="name"
+                   value="{{ settings.name }}"
+                   maxlength="100"
+                   required
+                   aria-label="{{ settings.rename_label }}">
+            {{ <button label={text.cm_validate} kind="submit" variant="primary" size="sm" /> }}
+            <button class="btn btn-ghost btn-sm" type="button" data-does="stop-renaming">{{ text.common_cancel }}</button>
+        </form>
+        {% <action_form class="channel-row__buttons" address={writes ~ "/delete"} disables="find button[type=submit]" asks_bot={true}> %}
+            <button class="btn btn-secondary btn-sm"
+                    type="button"
+                    data-does="rename"
+                    data-refused="{{ text.cm_bc_cannot_edit }}"
+                    {% if not settings.is_manageable %}disabled title="{{ text.cm_bc_cannot_edit }}"{% endif %}>
+                {{ <icon name="pencil" size={14} /> }}{{ text.cm_rename_title }}
+            </button>
+            <button class="btn btn-danger btn-sm"
+                    type="submit"
+                    data-refused="{{ text.cm_bc_cannot_delete }}"
+                    {% if not settings.is_manageable %}disabled title="{{ text.cm_bc_cannot_delete }}"{% endif %}
+                    data-confirms-tone="danger"
+                    data-confirms="{{ settings.delete_question }}">
+                {{ <icon name="trash-2" size={14} /> }}{{ text.common_delete }}
+            </button>
+        {% </action_form> %}
+    {% endif %}
+</div>
+{% endcomponent channel_row_settings %}

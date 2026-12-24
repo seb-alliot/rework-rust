@@ -1,14 +1,12 @@
 // The file of a card, asked to the server when a card is opened. Its fields
 // are saved as they change, the text once the typing stops: what differs from
-// the card the server holds is sent, nothing else. The subtasks, the links and
-// the thread are read again after each write of theirs.
+// the card the server holds is sent, nothing else (`changed` names it). The subtasks,
+// the links and the thread are drawn again by the server after each write of theirs.
 import { notices } from 'kotbo/notices';
-import { send } from 'kotbo/send';
 import { show } from 'kotbo/live-parts';
 import { applyComputedStyles } from 'kotbo/styles';
 
 const TYPING_WAIT = 700;
-const SEARCH_WAIT = 250;
 const MOST_LABELS = 10;
 const LABEL_LENGTH = 30;
 const MOST_CHECKS = 50;
@@ -16,8 +14,7 @@ const USUAL_KIND = 'TASK';
 // A change of these shows elsewhere in the file.
 const SHOWN_ELSEWHERE = ['columnId', 'type', 'assigneeId', 'parentId'];
 
-const holder = document.getElementById('dl-card-holder');
-const { here } = document.getElementById('dl').dataset;
+const holder = () => document.getElementById('dl-card-holder');
 
 let file = null; // The open file.
 let saved = null; // Its card as the server holds it.
@@ -25,44 +22,28 @@ let draft = null; // The same as the fields show it.
 let showsMore = false;
 let threadShown = 'all';
 let saveTimer;
-let searchTimer;
 // A field the server writes its own way must not be sent again and again.
 let lastSent = '';
 let going = Promise.resolve();
 
-const failure = ({ reason }) => (typeof reason === 'string' && reason) || file?.dataset.saveFailed || document.body.dataset.saveFailed;
+/** Why the server refused, in its own words. */
+function failure(xhr) {
+  try {
+    const { error } = JSON.parse(xhr.responseText);
+    if (typeof error === 'string' && error) return error;
+  } catch {
+    // Never answered, or not in JSON.
+  }
+  return file.dataset.saveFailed;
+}
 
 async function partOf(id) {
+  const { here } = document.getElementById('dl').dataset;
   const address = `${here}?card=${encodeURIComponent(id)}&part=1`;
   const response = await fetch(address);
   if (!response.ok) throw new Error(`${address}: ${response.status}`);
   return new DOMParser().parseFromString(await response.text(), 'text/html');
 }
-
-/** `2026-12-22`, where the browser is. */
-function dayOf(instant) {
-  if (!instant) return '';
-  const date = new Date(instant);
-  const two = (value) => String(value).padStart(2, '0');
-  return `${date.getFullYear()}-${two(date.getMonth() + 1)}-${two(date.getDate())}`;
-}
-
-const nameOf = (member) => member?.displayName || member?.username || member?.userId || '';
-
-/** A card of the API, as `data-saved` holds one. */
-const savedOf = (item) => ({
-  title: item.title,
-  description: item.description,
-  priority: item.priority,
-  dueDate: item.dueDate,
-  labels: item.labels ?? [],
-  checklist: (item.checklist ?? []).map(({ id, text, done }) => ({ id, text, done })),
-  type: item.type,
-  estimate: item.estimate,
-  parentId: item.parentId,
-  columnId: item.columnId,
-  assigneeId: item.staffTask?.assignee?.id ?? null,
-});
 
 /** The fields take what is saved; `keepsText` leaves what is being typed. */
 function fill(keepsText = false) {
@@ -74,7 +55,7 @@ function fill(keepsText = false) {
     columnId: saved.columnId,
     assigneeId: saved.assigneeId ?? '',
     priority: saved.priority ?? '',
-    dueDate: dayOf(saved.dueDate),
+    dueDate: saved.dueDate ?? '',
     labels: [...saved.labels],
     checklist: saved.checklist.map((entry) => ({ ...entry })),
     type: saved.type,
@@ -88,7 +69,7 @@ function fill(keepsText = false) {
   drawTitle();
 }
 
-/** What differs between the fields and the saved card, as the API takes it. */
+/** What differs between the fields and the saved card. */
 function changed() {
   const changes = {};
   const title = draft.title.trim();
@@ -96,9 +77,7 @@ function changed() {
   const description = draft.description.trim() || null;
   if (description !== (saved.description ?? null)) changes.description = description;
   if ((draft.priority || null) !== (saved.priority ?? null)) changes.priority = draft.priority || null;
-  // Noon where the browser is: the day stays the same in any zone.
-  const due = draft.dueDate ? new Date(`${draft.dueDate}T12:00:00`).toISOString() : null;
-  if (dayOf(due) !== dayOf(saved.dueDate)) changes.dueDate = due;
+  if ((draft.dueDate || null) !== (saved.dueDate ?? null)) changes.dueDate = draft.dueDate || null;
   if (JSON.stringify(draft.labels) !== JSON.stringify(saved.labels)) changes.labels = draft.labels;
   if (JSON.stringify(draft.checklist) !== JSON.stringify(saved.checklist)) changes.checklist = draft.checklist;
   if (draft.type !== saved.type) changes.type = draft.type;
@@ -138,30 +117,44 @@ function save() {
   return going;
 }
 
-async function saveNow() {
-  if (!file || !saved || !('mayEdit' in file.dataset)) return;
+/** Sends the form; done once the server answered. */
+function saveNow() {
+  if (!file || !saved || !('mayEdit' in file.dataset)) return undefined;
   const changes = changed();
-  if (!Object.keys(changes).length) return;
-  const [of, before] = [file, saved];
+  const names = Object.keys(changes);
+  if (!names.length) return undefined;
   lastSent = JSON.stringify(changes);
   say('saving');
   showError('');
-  try {
-    const { item } = await send('PATCH', of.dataset.address, changes);
-    if (file !== of) return;
-    saved = savedOf(item);
-    const line = document.getElementById('dl-state');
-    say('saved', changes.assigneeId ? line.dataset.assigned.replace('{name}', () => nameOf(item.staffTask?.assignee)) : undefined);
-    drawTitle();
-    if (SHOWN_ELSEWHERE.some((name) => name in changes)) refresh();
-  } catch (refusal) {
-    if (file !== of) return;
-    // A full step, a parent refused: the fields come back to what is saved.
-    showError(failure(refusal));
-    say('failed');
-    saved = before;
-    fill(true);
-  }
+  const form = document.getElementById('dl-card-form');
+  form.elements.changed.value = names.join(',');
+  form.elements.labels.value = JSON.stringify(draft.labels);
+  form.elements.checklist.value = JSON.stringify(draft.checklist);
+  // The thread isn't drawn again for the rest: a comment may be under edit there.
+  if (names.some((name) => SHOWN_ELSEWHERE.includes(name))) form.setAttribute('hx-select-oob', form.dataset.around);
+  else form.setAttribute('hx-select-oob', 'unset');
+  return new Promise((answered) => {
+    form.addEventListener('htmx:afterRequest', ({ detail }) => {
+      if (detail.successful) take(names);
+      else {
+        // A full step, a parent refused: the fields come back to what is saved.
+        showError(failure(detail.xhr));
+        say('failed');
+        fill(true);
+      }
+      answered();
+    }, { once: true });
+    form.dispatchEvent(new Event('kotbo:sends'));
+  });
+}
+
+/** What the server holds once it wrote `names`. */
+function take(names) {
+  const { saved: card, assigned } = document.getElementById('dl-card-saved').dataset;
+  saved = JSON.parse(card);
+  say('saved', names.includes('assigneeId') && saved.assigneeId ? assigned : undefined);
+  drawTitle();
+  if (names.some((name) => SHOWN_ELSEWHERE.includes(name))) showAround();
 }
 
 // The fields.
@@ -282,88 +275,13 @@ function showThread() {
   for (const pill of file.closest('dialog').querySelectorAll('[data-thread]')) pill.setAttribute('aria-pressed', String(pill.dataset.thread === threadShown));
 }
 
-/** Reads again what a write changed around the fields. */
-async function refresh() {
-  const of = file;
-  let content;
-  try {
-    content = await partOf(of.dataset.card);
-  } catch {
-    return;
-  }
-  if (file !== of) return;
-  for (const part of of.querySelectorAll('[data-fresh]')) {
-    const fresh = content.getElementById(part.id);
-    if (!fresh) continue;
-    part.replaceWith(document.adoptNode(fresh));
-    applyComputedStyles(fresh);
-  }
-  // The choices too, each step saying how full it is.
-  for (const select of of.querySelectorAll('[data-fresh-choices]')) {
-    const fresh = content.getElementById(select.id);
-    if (!fresh) continue;
-    select.replaceChildren(...[...fresh.options].map((option) => document.adoptNode(option)));
+/** What the server drew again around the fields takes what is under edit. */
+function showAround() {
+  for (const id of ['dl-step', 'dl-parent']) {
+    const select = document.getElementById(id);
     select.value = draft[select.dataset.field];
   }
   showThread();
-}
-
-// The cards to link.
-function showFound(found, asked) {
-  const list = document.getElementById('dl-link-results');
-  const rows = found.map((card) => {
-    const row = document.createElement('li');
-    const button = document.createElement('button');
-    const mark = document.getElementById(`dl-mark-${String(card.type).toLowerCase()}`) ?? document.getElementById('dl-mark-task');
-    const [key, title] = [document.createElement('span'), document.createElement('span')];
-    button.type = 'button';
-    button.className = 'dl-ref';
-    key.className = 'dl-ref__key';
-    key.textContent = card.key;
-    title.className = 'dl-cut dl-ref__title';
-    title.textContent = card.title;
-    button.append(mark.content.cloneNode(true), key, title);
-    button.addEventListener('click', () => link(card));
-    row.append(button);
-    return row;
-  });
-  list.replaceChildren(...rows);
-  list.hidden = !rows.length;
-  document.getElementById('dl-link-none').hidden = rows.length > 0 || !asked;
-}
-
-function look(field) {
-  clearTimeout(searchTimer);
-  const asked = field.value.trim();
-  if (!asked) {
-    showFound([], asked);
-    return;
-  }
-  const of = file;
-  searchTimer = setTimeout(async () => {
-    let found = [];
-    try {
-      const response = await fetch(`${of.dataset.search}?q=${encodeURIComponent(asked)}`);
-      if (response.ok) found = (await response.json()).items ?? [];
-    } catch {
-      // Shown as nothing found.
-    }
-    if (file !== of || field.value.trim() !== asked) return;
-    showFound(found.filter((card) => card.id !== of.dataset.card), asked);
-  }, SEARCH_WAIT);
-}
-
-async function link(card) {
-  const [type, way] = document.getElementById('dl-link-kind').value.split(':');
-  try {
-    await send('POST', `${file.dataset.address}/links`, { type, targetId: card.id, inward: way === 'in' });
-  } catch (refusal) {
-    notices.error(failure(refusal));
-    return;
-  }
-  document.getElementById('dl-link-search').value = '';
-  showFound([], '');
-  refresh();
 }
 
 // Opening and closing.
@@ -373,16 +291,18 @@ async function open(id) {
     // What the open card still has to save goes first.
     [content] = await Promise.all([partOf(id), file ? save() : null]);
   } catch {
-    notices.error(holder.dataset.failed);
+    notices.error(holder().dataset.failed);
     return;
   }
   const dialog = content.getElementById('dl-card');
   // A card the list doesn't have, in an old address for instance.
   if (!dialog) return;
-  holder.replaceChildren(document.adoptNode(dialog));
+  holder().replaceChildren(document.adoptNode(dialog));
   applyComputedStyles(dialog);
+  // Its forms are htmx's.
+  dialog.dispatchEvent(new Event('kotbo:added', { bubbles: true }));
   file = document.getElementById('dl-file');
-  saved = JSON.parse(file.dataset.saved);
+  saved = JSON.parse(document.getElementById('dl-card-saved').dataset.saved);
   draft = {};
   showsMore = false;
   threadShown = 'all';
@@ -393,12 +313,11 @@ async function open(id) {
 }
 
 function close(dialog) {
-  clearTimeout(searchTimer);
   const done = saved ? save() : going;
   done.finally(() => {
     // Unless another card was opened meanwhile.
-    if (holder.firstElementChild === dialog) {
-      holder.replaceChildren();
+    if (holder().firstElementChild === dialog) {
+      holder().replaceChildren();
       file = null;
       saved = null;
       draft = null;
@@ -421,8 +340,8 @@ document.addEventListener('keydown', (event) => {
   } else if (file) addOnEnter(event);
 });
 
-holder.addEventListener('input', ({ target }) => {
-  if (target.id === 'dl-link-search') look(target);
+document.addEventListener('input', ({ target }) => {
+  if (!file?.contains(target)) return;
   const name = target.dataset.field;
   if (!name || !draft) return;
   draft[name] = name === 'estimate' && target.value === '' ? null : target.value;
@@ -430,14 +349,14 @@ holder.addEventListener('input', ({ target }) => {
   schedule();
 });
 
-holder.addEventListener('submit', (event) => {
+document.addEventListener('submit', (event) => {
   if (event.target.id !== 'dl-card-form') return;
   event.preventDefault();
   save();
 });
 
-holder.addEventListener('click', ({ target }) => {
-  const button = target.closest('button, a');
+document.addEventListener('click', ({ target }) => {
+  const button = target.closest('#dl-card :is(button, a)');
   if (!button) return;
   const comment = button.closest('.dl-comment');
   if (button.id === 'dl-more') {
@@ -454,21 +373,30 @@ holder.addEventListener('click', ({ target }) => {
   } else if (button.matches('a.dl-ref')) save();
 });
 
-// What the file writes by itself: the page doesn't reload for it.
-document.addEventListener('kotbo:written', (event) => {
-  const { target } = event;
-  if (!target.closest?.('#dl-card')) return;
-  event.preventDefault();
-  if ('removesCard' in target.dataset) {
+// What the forms of the file wrote; the one of its fields hears of its own answer.
+document.addEventListener('htmx:afterRequest', ({ target, detail }) => {
+  const { elt, successful } = detail;
+  if (!file || !successful || elt.id === 'dl-card-form' || detail.requestConfig.verb === 'get') return;
+  if (elt.id === 'dl-card-removal') {
     // Nothing of it is left to save.
     clearTimeout(saveTimer);
     saved = null;
     target.closest('dialog').close();
     return;
   }
-  if (target.matches('#dl-subtask-form, #dl-comment-form')) target.reset();
-  refresh();
+  if (!target.closest('#dl-card')) return;
+  if (elt.matches('#dl-subtask-form, #dl-comment-form')) elt.reset();
+  if (elt.id === 'dl-link-form') {
+    document.getElementById('dl-link-search').value = '';
+    document.getElementById('dl-link-found').replaceChildren();
+  }
+  showAround();
 });
+
+// The refusal of a save is told in the file, not over the page.
+document.addEventListener('htmx:responseError', (event) => {
+  if (event.target.id === 'dl-card-form') event.stopImmediatePropagation();
+}, { capture: true });
 
 // A card named in the address opens with the page.
 const asked = new URLSearchParams(location.search).get('card');

@@ -4,15 +4,25 @@
 mod review;
 mod texts;
 
-use runique::prelude::serde_json::{Value, json};
-use runique::prelude::*;
+use runique::{
+    axum::extract::rejection::QueryRejection,
+    http::request::Request as Page,
+    prelude::{
+        serde_json::{Value, json},
+        *,
+    },
+};
 
 use self::review::{Review, Sample};
 use super::{
-    filter_tabs::{FILTERS, filter_tabs},
-    settings_cards::{self, Card, Config, Field, Row, chips, fields, number, place, switch, when},
+    answers::{blank, done, from_bot},
+    filter_tabs::{FILTERS, filter_page, filter_tabs},
+    settings_cards::{
+        self, Card, Config, Field, Row, chips, fields, number, place, read_sent, switch, when,
+    },
 };
 use crate::common::response::Failure;
+use crate::formulaires::security::{CardSettings, Kind, Setting};
 use crate::guild::access::Own;
 use crate::guild::raid_protection::spam_samples;
 use crate::guild::raid_protection::spam_settings;
@@ -21,24 +31,44 @@ use crate::pages::dashboard::{
     layout::page_frame,
     shared::{
         form_choices::{self, keeping},
+        htmx_forms::{check_action, is_from_htmx, refused, saved, saying},
         measures::PageTab,
-        member_visit::Visit,
+        member_visit::{OwnVisit, Visit, render_page},
         page_links::link_to,
         translated_texts::{Texts, text, text_with, texts},
     },
 };
 
 const TEMPLATE: &str = "pages/dashboard/security/behavioral_filter.html";
+/// What is under the tabs of the page, which its forms bring back.
+const PARTS: &str = "pages/dashboard/security/_behavioral_filter.html";
 const TAB: &str = "behavioral";
 const MODULE: &str = "raid_protection";
 /// The days the thresholds are measured on.
 const DAYS: u32 = 14;
+/// Never reached: a score goes up to 100.
+const HIGHEST_THRESHOLD: i64 = 101;
 
 /// `?shown=1` with no `pending`: every detection, not only those to judge.
 #[derive(Deserialize, Default)]
 pub struct Asked {
     pending: Option<String>,
     shown: Option<String>,
+}
+
+impl Asked {
+    fn is_pending_only(&self) -> bool {
+        self.shown.is_none() || self.pending.is_some()
+    }
+}
+
+/// The same for a form of the page, sent with the filter of the detections.
+fn is_pending_only(request: &Page) -> bool {
+    let sent = |name| {
+        let sent = request.prisme.checked_data();
+        sent.is_some_and(|sent| sent.contains_key(name))
+    };
+    !sent("shown") || sent("pending")
 }
 
 /// `/raid-protection/spam?days=14`.
@@ -90,6 +120,9 @@ struct BehavioralPage {
     is_off: bool,
     modules: String,
     tabs: Vec<PageTab>,
+    /// This page, where its forms are sent.
+    here: String,
+    may_manage: bool,
     /// `None` when the bot doesn't answer.
     content: Option<Content>,
     text: Texts,
@@ -97,7 +130,6 @@ struct BehavioralPage {
 
 #[derive(Serialize)]
 struct Content {
-    may_manage: bool,
     activation: Card,
     tiers: Tiers,
     signals: Card,
@@ -196,62 +228,178 @@ const SIGNALS: [(&str, &str, &str); 7] = [
 
 pub async fn behavioral_filter(
     Extension(engine): Extension<AEngine>,
-    Query(asked): Query<Asked>,
+    asked: Result<Query<Asked>, QueryRejection>,
     visit: Visit,
+    request: Page,
 ) -> Result<Response, Failure> {
-    let pending_only = asked.shown.is_none() || asked.pending.is_some();
-    let samples_path = if pending_only {
-        "/raid-protection/spam/samples?pending=1"
-    } else {
-        "/raid-protection/spam/samples"
+    let Query(asked) = asked.unwrap_or_default();
+    show(&engine, &visit, request, asked.is_pending_only()).await
+}
+
+/// `POST /security/filters/behavioral`
+pub async fn save_settings(
+    Extension(engine): Extension<AEngine>,
+    OwnVisit(visit): OwnVisit,
+    request: Page,
+) -> Result<Response, Failure> {
+    spam_settings::check_write(&engine.db, &visit.member).await?;
+    let page = filter_page(visit.guild_id(), TAB);
+    let written = write(&engine, &visit, &request).await;
+    if let Err(why) = written {
+        return Ok(refused(&request, why, &page).await);
+    }
+    if is_from_htmx(&request.headers) {
+        let pending_only = is_pending_only(&request);
+        let parts = show(&engine, &visit, request, pending_only).await?;
+        return Ok(saved(parts));
+    }
+    Ok(done(&request, Some("ba_config_saved"), &page).await)
+}
+
+async fn write(engine: &AEngine, visit: &Visit, request: &Page) -> Result<(), Failure> {
+    // Any day will do: only the settings are read there.
+    let Some(content) = Content::of(visit, true, false).await else {
+        let why = text("asp_config_unavailable");
+        return Err(Failure::refused(StatusCode::BAD_GATEWAY, &why));
     };
-    let settings_path = format!("/raid-protection/spam?days={DAYS}");
-    let (shell, answer, samples, channels, places, roles) = tokio::join!(
-        page_frame::load(&engine, &visit.member, FILTERS),
-        read_answer::<Answer>(async {
-            spam_settings::read(
-                visit.engine(),
-                Own(visit.member.clone()),
-                query_in(&settings_path)?,
-            )
+    let sliders = THRESHOLDS.map(|(name, ..)| Setting {
+        name: name.to_string(),
+        kind: Kind::Whole {
+            min: 0,
+            max: HIGHEST_THRESHOLD,
+        },
+    });
+    let cards = [&content.activation, &content.signals, &content.exemptions];
+    let sent = read_sent(request, cards, sliders.into()).await?;
+    spam_settings::change(engine, &visit.member, &sent).await
+}
+
+/// `POST /security/filters/behavioral/detections/{sample_id}`: spam or not. The
+/// bot weighs its signals again, which it keeps in its memory.
+pub async fn judge(
+    Extension(engine): Extension<AEngine>,
+    OwnVisit(visit): OwnVisit,
+    request: Page,
+) -> Result<Response, Failure> {
+    spam_settings::check_write(&engine.db, &visit.member).await?;
+    let page = filter_page(visit.guild_id(), TAB);
+    let sent = request.prisme.checked_data();
+    let is_spam = sent.is_some_and(|sent| sent.get("is_spam").is_some_and(|is| is == "true"));
+    let sample = request.get_path("sample_id").unwrap_or_default();
+    let path = format!(
+        "/raid-protection/spam/samples/{}/decision",
+        urlencoding::encode(sample)
+    );
+    let judged = match check_action(&request).await {
+        Ok(()) => visit
+            .send_to_bot(Method::POST, &path, &json!({ "truePositive": is_spam }))
             .await
-        }),
-        read_answer::<Samples>(async {
-            spam_samples::read(
-                visit.engine(),
-                Own(visit.member.clone()),
-                query_in(samples_path)?,
-            )
-            .await
-        }),
-        form_choices::text_channels(&visit),
-        form_choices::categories_and_channels(&visit),
-        form_choices::roles(&visit),
+            .map_err(from_bot),
+        Err(why) => Err(why),
+    };
+    if let Err(why) = judged {
+        return Ok(refused(&request, why, &page).await);
+    }
+    let said = if is_spam {
+        "asp_marked_true_positive"
+    } else {
+        "asp_marked_false_positive"
+    };
+    if is_from_htmx(&request.headers) {
+        let pending_only = is_pending_only(&request);
+        let parts = show(&engine, &visit, request, pending_only).await?;
+        return Ok(saying(parts, &text(said)));
+    }
+    Ok(done(&request, Some(said), &page).await)
+}
+
+/// The page, or its parts for htmx.
+async fn show(
+    engine: &AEngine,
+    visit: &Visit,
+    mut request: Page,
+    pending_only: bool,
+) -> Result<Response, Failure> {
+    let (shell, content) = tokio::join!(
+        page_frame::load(engine, &visit.member, FILTERS),
+        Content::of(visit, pending_only, true),
     );
     let Some((shell, state)) = shell? else {
         return Ok(StatusCode::NOT_FOUND.into_response());
     };
     let id = visit.guild_id();
     let may_manage = visit.member.access.can_manage_settings() || state.may_configure(MODULE);
-    let content = answer.map(|answer| {
-        let mut config = defaults();
-        config.extend(
-            answer
-                .config
-                .unwrap_or_default()
-                .into_iter()
-                .filter(|(_, value)| !value.is_null()),
+    let page = BehavioralPage {
+        is_off: state.is_off(MODULE),
+        modules: link_to(id, "/modules"),
+        tabs: filter_tabs(id, TAB),
+        here: filter_page(id, TAB),
+        may_manage,
+        content,
+        text: texts(texts::TEXTS),
+    };
+    let form = blank::<CardSettings>(&request, CardSettings::NAME);
+    request.context.insert("cards_form", &form);
+    let is_parts = is_from_htmx(&request.headers) && page.content.is_some();
+    let (template, shell) = if is_parts {
+        (PARTS, None)
+    } else {
+        (TEMPLATE, Some(&shell))
+    };
+    Ok(render_page(request, template, shell, "behavioral", &page))
+}
+
+impl Content {
+    /// `None` when the settings can't be read. `with_samples`: with the
+    /// detections, that a write has no use for.
+    async fn of(visit: &Visit, pending_only: bool, with_samples: bool) -> Option<Self> {
+        let samples_path = if pending_only {
+            "/raid-protection/spam/samples?pending=1"
+        } else {
+            "/raid-protection/spam/samples"
+        };
+        let settings_path = format!("/raid-protection/spam?days={DAYS}");
+        let samples = async {
+            if !with_samples {
+                return None;
+            }
+            read_answer::<Samples>(async {
+                spam_samples::read(
+                    visit.engine(),
+                    Own(visit.member.clone()),
+                    query_in(samples_path)?,
+                )
+                .await
+            })
+            .await
+        };
+        let (answer, samples, channels, places, roles) = tokio::join!(
+            read_answer::<Answer>(async {
+                spam_settings::read(
+                    visit.engine(),
+                    Own(visit.member.clone()),
+                    query_in(&settings_path)?,
+                )
+                .await
+            }),
+            samples,
+            form_choices::text_channels(visit),
+            form_choices::categories_and_channels(visit),
+            form_choices::roles(visit),
         );
-        let saved = config
+        let answer = answer?;
+        let mut config = defaults();
+        let config_saved = answer.config.unwrap_or_default().into_iter();
+        config.extend(config_saved.filter(|(_, value)| !value.is_null()));
+        let alert = config
             .get("alertChannelId")
             .and_then(Value::as_str)
             .map(str::to_string);
-        let channels = keeping(channels.unwrap_or_default(), &[&saved], "");
+        let channels = keeping(channels.unwrap_or_default(), &[&alert], "");
         let stats = answer.stats;
         let mut activation = activation(&config, &channels);
         settings_cards::settle(std::slice::from_mut(&mut activation), &config);
-        Content {
-            may_manage,
+        Some(Self {
             activation,
             tiers: tiers(&config, stats.as_ref()),
             signals: signals(&config, stats.as_ref()),
@@ -267,16 +415,8 @@ pub async fn behavioral_filter(
                 &config,
                 &channels,
             ),
-        }
-    });
-    let page = BehavioralPage {
-        is_off: state.is_off(MODULE),
-        modules: link_to(id, "/modules"),
-        tabs: filter_tabs(id, TAB),
-        content,
-        text: texts(texts::TEXTS),
-    };
-    Ok(visit.show(TEMPLATE, &shell, "behavioral", &page).await)
+        })
+    }
 }
 
 fn whole(config: &Config, name: &str) -> i64 {

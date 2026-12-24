@@ -1,5 +1,5 @@
-//! `PATCH /api/dashboard/guilds/{guild_id}/aegis`: the settings of AegisAI,
-//! which scores how toxic a message is. Unlike most settings, a value that
+//! The settings of AegisAI, which scores how toxic a message is, as its page writes
+//! them (`pages::dashboard::security::aegis`). Unlike most settings, a value that
 //! isn't accepted refuses the whole change.
 //!
 //! Reading them stays with the bot, which tells with them whether AegisAI
@@ -15,13 +15,12 @@ use crate::{
     cache::shared_with_bot::forget_server_at_once,
     common::{
         db::{create_or_change, now},
-        format::{is_discord_id, iso_date, merged},
-        request::JsonBody,
+        format::is_discord_id,
         response::Failure,
     },
-    entities::aegis_config::{ActiveModel, Column, Entity, Model},
+    entities::aegis_config::{ActiveModel, Column, Entity},
     guild::{
-        access::{InGuild, Own},
+        access::InGuild,
         features::sections::{self, Sections},
         journal,
         network::data_server,
@@ -308,7 +307,7 @@ fn discord_ids(value: &Value) -> Option<Vec<String>> {
 
 /// Refuses a member the section doesn't let configure. An administrator does
 /// everything.
-async fn enter(db: &ADb, member: &InGuild) -> Result<(), Failure> {
+pub async fn check_write(db: &ADb, member: &InGuild) -> Result<(), Failure> {
     let rights = Sections::of_any_module(db, member).await?.rights(AUTOMOD);
     if member.access.can_manage_settings() || rights.can_configure {
         Ok(())
@@ -343,15 +342,13 @@ fn told(written: &[&str], enabled: Option<bool>, consent: Option<bool>) -> Vec<S
     changes
 }
 
-pub async fn configure(
-    Extension(engine): Extension<AEngine>,
-    Own(member): Own,
-    JsonBody(body): JsonBody,
-) -> Result<Response, Failure> {
+/// Changes the settings `sent`, by the names of the bot. After `check_write`.
+pub async fn change(
+    engine: &AEngine,
+    member: &InGuild,
+    sent: &Map<String, Value>,
+) -> Result<(), Failure> {
     let db = &engine.db;
-    enter(db, &member).await?;
-    let nothing = Map::new();
-    let sent = body.as_object().unwrap_or(&nothing);
     let data_id = data_server(db, &member.guild_id).await;
     let saved = Entity::find_by_id(data_id.as_str()).one(db).await?;
 
@@ -398,14 +395,14 @@ pub async fn configure(
         return Err(Failure::Refused(StatusCode::CONFLICT, why));
     }
 
-    let config = if is_new {
-        create_or_change(db, row, &[Column::GuildId]).await?
+    if is_new {
+        create_or_change(db, row, &[Column::GuildId]).await?;
     } else {
-        row.update(db).await?
-    };
+        row.update(db).await?;
+    }
 
     // The bot reads the settings from its cache at every message.
-    forget_server_at_once(&engine, &member.guild_id).await;
+    forget_server_at_once(engine, &member.guild_id).await;
     let changes = told(&written, enabled, consent);
     if !changes.is_empty() {
         let entry = journal::Entry {
@@ -415,60 +412,7 @@ pub async fn configure(
             kind: "Settings",
             channel_id: None,
         };
-        journal::note(db, &member, entry).await;
+        journal::note(db, member, entry).await;
     }
-    Ok(Json(json!({ "config": shown(config), "saved": true })).into_response())
-}
-
-fn shown(config: Model) -> Value {
-    merged([
-        json!({
-            "guildId": config.guild_id,
-            "enabled": config.enabled,
-            "trainingConsent": config.training_consent,
-            "trainingConsentById": config.training_consent_by_id,
-            "trainingConsentAt": config.training_consent_at.as_ref().map(iso_date),
-            "trainingSync": config.training_sync,
-            "reviewThreshold": config.review_threshold,
-            "autoThreshold": config.auto_threshold,
-            "autoAction": config.auto_action,
-            "warnWeight": config.warn_weight,
-            "timeoutMinutes": config.timeout_minutes,
-            "notifyMember": config.notify_member,
-        }),
-        json!({
-            "reviewChannelId": config.review_channel_id,
-            "exemptChannelIds": config.exempt_channel_ids.unwrap_or_default(),
-            "exemptRoleIds": config.exempt_role_ids.unwrap_or_default(),
-            "analyzeMessages": config.analyze_messages,
-            "analyzeThreads": config.analyze_threads,
-            "analyzeVoiceChats": config.analyze_voice_chats,
-            "analyzeExempt": config.analyze_exempt,
-            "analyzeEdits": config.analyze_edits,
-            "analyzeNicknames": config.analyze_nicknames,
-            "analyzeTickets": config.analyze_tickets,
-            "ticketPriorityBoost": config.ticket_priority_boost,
-        }),
-        json!({
-            "conflictEnabled": config.conflict_enabled,
-            "conflictWindowSec": config.conflict_window_sec,
-            "conflictMessageThreshold": config.conflict_message_threshold,
-            "conflictSlowmodeSec": config.conflict_slowmode_sec,
-            "conflictDurationMin": config.conflict_duration_min,
-            "harassmentEnabled": config.harassment_enabled,
-            "harassmentWindowMin": config.harassment_window_min,
-            "harassmentThreshold": config.harassment_threshold,
-            "harassmentAction": config.harassment_action,
-            "harassmentLongDays": config.harassment_long_days,
-            "harassmentLongThreshold": config.harassment_long_threshold,
-        }),
-        json!({
-            "distressEnabled": config.distress_enabled,
-            "distressThreshold": config.distress_threshold,
-            "distressChannelId": config.distress_channel_id,
-            "distressCooldownHours": config.distress_cooldown_hours,
-            "createdAt": iso_date(&config.created_at),
-            "updatedAt": iso_date(&config.updated_at),
-        }),
-    ])
+    Ok(())
 }

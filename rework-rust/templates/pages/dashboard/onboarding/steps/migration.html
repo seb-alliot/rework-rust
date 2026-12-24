@@ -80,6 +80,20 @@
     footer={findings_footer}
 > %}
 <div data-findings data-said="{{ screen.said | json_encode }}">
+    {# Sent by `steps/migration.js`, without those the member unticked. #}
+    <form hx-post="{{ screen.address }}/migration"
+          hx-swap="none"
+          data-asks-bot
+          data-takes-over
+          hidden>
+        <input type="hidden" name="runique_form" value="ticked_proposals">
+        {% csrf %}
+        {% if plan %}
+            {% for finding in plan.findings %}
+                {% if finding.action %}<input type="hidden" name="keys" value="{{ finding.key }}">{% endif %}
+            {% endfor %}
+        {% endif %}
+    </form>
     {% if not plan %}
         {{ unavailable }}
     {% else %}

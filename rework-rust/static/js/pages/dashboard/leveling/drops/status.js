@@ -1,9 +1,9 @@
 // What the bot will do of each kind of drop, with the settings as they are in
 // the form: on with nothing to publish reads as blocked, not as on.
-import { KINDS, blockerOf, enabledModes, fill, follow, form, isWaiting, partOf, savedOf, settingsOf, shownTab, stateOf, tabOf } from './form_state.js';
+import { KINDS, blockerOf, enabledModes, fill, follow, form, isWaiting, savedOf, settingsOf, shownTab, stateOf, tabOf, whenDrawn } from './form_state.js';
 
-const list = document.getElementById('drops-status');
-const said = JSON.parse(list.dataset.said);
+let list;
+let said;
 const TONES = { on: 'badge--success', blocked: 'badge--warning' };
 const MINUTE = 60 * 1000;
 /** Closed drops it takes over a week to tell that half of them found nobody. */
@@ -30,7 +30,7 @@ function nextOf(kind, settings) {
 
 function channelOf(kind, settings) {
   if (!settings.channelId) return said.usualChannel;
-  return partOf(kind).querySelector('select[name="channelId"]').selectedOptions[0]?.textContent.trim() || settings.channelId;
+  return form.elements[`${kind}-channel`].selectedOptions[0]?.textContent.trim() || settings.channelId;
 }
 
 const modesOf = (settings) => enabledModes(settings).map((mode) => said[mode]).join(', ') || said.noMode;
@@ -66,7 +66,7 @@ function draw() {
   }
 }
 
-list.addEventListener('click', ({ target }) => {
+function choose({ target }) {
   const row = target.closest('[data-status-of]');
   if (!row) return;
   const kind = row.dataset.statusOf;
@@ -78,8 +78,14 @@ list.addEventListener('click', ({ target }) => {
   } else if (!target.closest('[data-shows-kind]')) return;
   tabOf(kind).click();
   list.closest('dialog')?.close();
-});
+}
 
 // The countdown to the next drop doesn't stay still while the page is open.
-setInterval(draw, 30 * 1000);
-follow(draw);
+setInterval(() => { if (list?.isConnected) draw(); }, 30 * 1000);
+
+whenDrawn(() => {
+  list = document.getElementById('drops-status');
+  said = JSON.parse(list.dataset.said);
+  list.addEventListener('click', choose);
+  follow(draw);
+});

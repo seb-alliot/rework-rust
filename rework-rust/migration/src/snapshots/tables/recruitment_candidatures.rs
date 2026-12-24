@@ -14,6 +14,7 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
                     .if_not_exists()
                     .col(ColumnDef::new(Alias::new("id")).string().not_null().primary_key())
                     .col(ColumnDef::new(Alias::new("guildId")).string().not_null())
+                    .col(ColumnDef::new(Alias::new("originGuildId")).string().null())
                     .col(ColumnDef::new(Alias::new("discordId")).string().null())
                     .col(ColumnDef::new(Alias::new("username")).string().null())
                     .col(ColumnDef::new(Alias::new("email")).string().null())

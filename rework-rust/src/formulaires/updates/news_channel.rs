@@ -19,6 +19,10 @@ pub struct NewsChannel;
 impl NewsChannel {
     /// `save` changes the server of the address, `{guild_id}`.
     pub const NAME: &'static str = "guild";
+
+    pub fn channel_id(&self) -> String {
+        self.cleaned(CHANNEL).unwrap_or_default()
+    }
 }
 
 #[async_trait]

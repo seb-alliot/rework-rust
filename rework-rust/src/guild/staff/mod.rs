@@ -19,6 +19,7 @@ pub mod manager_notes;
 pub mod meetings;
 pub mod member_sheet;
 pub mod members;
+pub mod new_evaluations;
 pub mod organisation_chart;
 pub mod organisation_schema;
 pub mod poles;

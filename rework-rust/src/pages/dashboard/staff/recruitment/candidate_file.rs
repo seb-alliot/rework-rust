@@ -19,6 +19,9 @@ use crate::pages::dashboard::{
     staff::staff_management::dates::{from_now, precisely},
 };
 
+/// The form of the page whose buttons are sent alone.
+const DEEDS: &str = "rc-deeds";
+
 #[derive(Serialize)]
 pub struct Badge {
     pub label: String,
@@ -27,7 +30,8 @@ pub struct Badge {
 
 /// What deciding takes: the right to, and who a newcomer can be entrusted to.
 pub struct Reviewing {
-    pub api: String,
+    /// The address of the page.
+    pub here: String,
     pub may_moderate: bool,
     pub tutors: Vec<Tutor>,
     pub hierarchies: Vec<Hierarchy>,
@@ -46,8 +50,8 @@ pub struct File {
     discord_id: Option<String>,
     /// The list without any candidature open.
     back: String,
-    /// `PATCH` there decides.
-    writes: String,
+    /// What is decided is sent under it.
+    address: String,
     may_moderate: bool,
     menu: Vec<MenuItem>,
     menu_label: String,
@@ -101,11 +105,13 @@ impl File {
         let sent_at = read.sent_at();
         let filled =
             |written: &Option<String>| written.clone().filter(|written| !written.is_empty());
-        let address = format!("{}/candidatures/{}", reviewing.api, read.id);
+        let address = format!("{}/candidatures/{}", reviewing.here, read.id);
         let delete = MenuItem {
             label: text("recruit_delete_tooltip"),
             icon: "trash",
-            writes: format!("DELETE {address}"),
+            sends: format!("{address}/delete"),
+            form: DEEDS,
+            tone: "danger",
             confirms: format!(
                 "{}\n\n{}",
                 text("recruit_confirm_delete_title"),
@@ -135,7 +141,7 @@ impl File {
                 .unwrap_or_default(),
             discord_id: filled(&read.discord_id),
             back,
-            writes: format!("PATCH {address}"),
+            address,
             may_moderate: reviewing.may_moderate,
             menu: if reviewing.may_moderate {
                 vec![delete]

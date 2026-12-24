@@ -1,0 +1,80 @@
+{# `economy`: an `EconomyPage` of `pages/dashboard/economy/server_economy/mod.rs`. What
+   the tabs and the forms change: alone when htmx asks. #}
+<div id="economy"
+     data-page-part
+     hx-target="this"
+     hx-swap="outerHTML show:none">
+    {% set text = economy.text %}
+    {% set content = economy.content %}
+    {% set address = economy.address %}
+    {% set home = economy.home %}
+    {% set may_manage = economy.may_manage %}
+    {% <page_header title={text.eco_page_title} description={text.eco_page_desc}> %}
+    {% if may_manage and not economy.is_off %}
+        {{ <button label={text.eco_quick_setup_title} href={economy.quick_setup} icon="sparkles" /> }}
+    {% endif %}
+    {% </page_header> %}
+    {% if economy.is_off %}
+        {{ <module_off title={text.mp_module_off_title} action={text.nav_modules} modules={economy.modules} /> }}
+    {% else %}
+        <div data-feedback="economy-action economy-settings black-market difficulty item-form player-form reset-form-profiles reset-form-items reset-form-bestiary reset-form-guilds reset-form-titles reset-form-config reset-form-all"
+             hidden></div>
+        {# Of the buttons that act at once: each says where. #}
+        {% if may_manage %}{{ <action_form address={home} id="economy-action" hidden={true} /> }}{% endif %}
+        {% if content and not content.config.enabled %}
+            {% <callout title={text.eco_paused_title} text={text.eco_paused_desc} level="warning"> %}
+            {% if may_manage %}
+                <button class="btn btn-primary btn-sm"
+                        type="submit"
+                        form="economy-action"
+                        formaction="{{ home }}/module/resume">
+                    {{ <icon name="play" size={15} /> }}{{ text.eco_paused_action }}
+                </button>
+            {% endif %}
+            {% </callout> %}
+        {% endif %}
+        <div hx-boost="true">{{ <page_tabs label={text.eco_page_title} tabs={economy.tabs} /> }}</div>
+        {% if not content %}
+            {% <section_card flush={true}> %}{% <empty_state
+                title={text.sea_load_error}
+                icon="coins"
+            > %}{{ <button
+                label={text.sea_retry}
+                href={address}
+                size="sm"
+                icon="refresh-cw"
+            /> }}{% </empty_state> %}{% </section_card> %}
+        {% else %}
+            {% set config = content.config %}
+            {% set shown = content.shown %}
+            {% if shown.kind == "settings" %}
+                {{ <economy_settings settings={shown.content} config={config} home={home} may_manage={may_manage} text={text} /> }}
+            {% elif shown.kind == "items" %}
+                {% if content.currency.has_icon %}{{ <currency_image source={config.currency_icon} /> }}{% endif %}
+                {{ <economy_items items={shown.content} currency={content.currency} address={address} may_manage={may_manage} text={text} /> }}
+                {% if shown.content.form %}
+                    {{ <item_form form={shown.content.form} address={shown.content.closes_to} text={text} /> }}
+                {% endif %}
+            {% elif shown.kind == "shop" %}
+                {% if shown.content %}
+                    {{ <economy_shop shop={shown.content} home={home} text={text} /> }}
+                {% else %}
+                    {% <section_card flush={true}> %}{% <empty_state
+                        title={text.sea_load_error}
+                        icon="shopping-bag"
+                    > %}{{ <button
+                        label={text.sea_retry}
+                        href={address}
+                        size="sm"
+                        icon="refresh-cw"
+                    /> }}{% </empty_state> %}{% </section_card> %}
+                {% endif %}
+            {% elif shown.kind == "black_market" %}
+                {{ <black_market market={shown.content} config={config} home={home} may_manage={may_manage} text={text} /> }}
+            {% else %}
+                {% if content.currency.has_icon %}{{ <currency_image source={config.currency_icon} /> }}{% endif %}
+                {{ <economy_players players={shown.content} currency={content.currency} address={address} home={home} may_manage={may_manage} text={text} /> }}
+            {% endif %}
+        {% endif %}
+    {% endif %}
+</div>

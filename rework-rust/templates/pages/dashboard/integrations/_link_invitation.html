@@ -1,0 +1,20 @@
+{# `invite`: an `Invite` of `pages/dashboard/integrations/linked_channels/mod.rs`, in the
+   place of the button that asked for it. #}
+{% if invite.is_in_topics %}
+    {{ <made_invite
+        id="link-invite"
+        url={invite.url}
+        title={text.channel_links_invite_added_topic}
+        copy={text.common_copy}
+        copied={text.channel_links_link_copied}
+    /> }}
+{% else %}
+    {{ <made_invite
+        id="link-invite"
+        url={invite.url}
+        title={text.channel_links_invite_generated}
+        hint={text.channel_links_invite_manual_hint}
+        copy={text.common_copy}
+        copied={text.channel_links_link_copied}
+    /> }}
+{% endif %}

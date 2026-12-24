@@ -156,6 +156,13 @@ pub struct Reference {
     pub done: bool,
 }
 
+/// `GET …/doing-lists/search`.
+#[derive(Deserialize)]
+pub struct SearchAnswer {
+    #[serde(default)]
+    pub items: Vec<Reference>,
+}
+
 /// `GET …/doing-lists/assignees`.
 #[derive(Deserialize)]
 pub struct AssigneesAnswer {

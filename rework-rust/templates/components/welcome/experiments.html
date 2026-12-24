@@ -2,8 +2,11 @@
    `pages/dashboard/communication/welcome_messages/experiments.rs`. A test is
    written in a window of its own; its results open at their own address.
    `experiments.js` letters the versions and says the share of each. #}
-{% component welcome_experiments(tests, api: string, text) %}
-{% set address = api ~ "/welcome-experiments" %}
+{% component welcome_experiments(tests, address: string, text, @csrf_token: string) %}
+{% set deeds = address ~ "/experiments/tests" %}
+{% if tests.can_edit %}
+    {{ <action_form id="welcome-test-deeds" address={deeds} only_htmx={true} hidden={true} /> }}
+{% endif %}
 <div class="stack" id="welcome-experiments">
     <div class="welcome-tests__head">
         <div>
@@ -32,49 +35,45 @@
                     <div class="welcome-test__text">
                         <p>
                             <b>{{ test.name }}</b>
-                            <span {% if test.since %}data-since="{{ test.since }}" data-running="{{ text.wx_status_running }}"{% endif %}>{{ <badge label={test.status} tone={test.tone} /> }}</span>
+                            <span {% if test.since %}data-since="{{ test.since }}" data-zone="{{ test.zone }}" data-running="{{ text.wx_status_running }}"{% endif %}>{{ <badge label={test.status} tone={test.tone} /> }}</span>
                         </p>
                         {% if test.hypothesis %}<p class="welcome-hint">{{ test.hypothesis }}</p>{% endif %}
                         <p class="welcome-hint">{{ test.summary }}</p>
                     </div>
                     <div class="welcome-test__actions">
                         {% if test.results %}
-                            {{ <button label={text.wx_results} size="sm" icon="bar-chart" href={test.results} /> }}
+                            <span hx-boost="true" hx-replace-url="true">{{ <button label={text.wx_results} size="sm" icon="bar-chart" href={test.results} /> }}</span>
                         {% endif %}
                         {% if tests.can_edit %}
                             {% if test.is_draft %}
                                 {% set editor = "welcome-test-" ~ test.id %}
                                 {{ <button label={text.wx_edit} size="sm" variant="ghost" icon="pencil" opens={editor} /> }}
                                 <button class="btn btn-primary btn-sm"
-                                        type="button"
-                                        data-writes="POST {{ address }}/{{ test.id }}/start"
+                                        type="submit"
+                                        form="welcome-test-deeds"
+                                        formaction="{{ deeds }}/{{ test.id }}/start"
                                         data-confirms-label="{{ text.wx_start }}"
                                         data-confirms="{{ text.wx_start_title }}&#10;&#10;{{ text.wx_start_desc }}"
-                                        data-says="{{ text.wx_started }}"
-                                        data-tells-why
                                         {% if not test.may_start %}disabled{% endif %}>
                                     {{ <icon name="play" size={15} /> }}{{ text.wx_start }}
                                 </button>
                             {% elif test.is_running %}
                                 <button class="btn btn-ghost btn-sm"
-                                        type="button"
-                                        data-writes="POST {{ address }}/{{ test.id }}/stop"
+                                        type="submit"
+                                        form="welcome-test-deeds"
+                                        formaction="{{ deeds }}/{{ test.id }}/stop"
                                         data-confirms-label="{{ text.wx_stop }}"
                                         data-confirms-tone="warning"
-                                        data-confirms="{{ text.wx_stop_title }}&#10;&#10;{{ text.wx_stop_desc }}"
-                                        data-says="{{ text.wx_stopped }}"
-                                        data-tells-why>
+                                        data-confirms="{{ text.wx_stop_title }}&#10;&#10;{{ text.wx_stop_desc }}">
                                     {{ <icon name="pause" size={15} /> }}{{ text.wx_stop }}
                                 </button>
                             {% endif %}
                             {% if not test.is_running %}
                                 <button class="btn btn-danger btn-sm btn-icon"
-                                        type="button"
-                                        data-writes="DELETE {{ address }}/{{ test.id }}"
+                                        type="submit"
+                                        form="welcome-test-deeds"
+                                        formaction="{{ deeds }}/{{ test.id }}/remove"
                                         data-confirms="{{ test.deletes }}"
-                                        data-says="{{ text.wx_deleted }}"
-                                        data-tells-why
-                                        {% if test.is_open %}data-goes-to="?"{% endif %}
                                         aria-label="{{ text.common_delete }}"
                                         title="{{ text.common_delete }}">{{ <icon name="trash-2" size={15} /> }}</button>
                             {% endif %}
@@ -88,10 +87,11 @@
         {% set shown = tests.results %}
         {% set closes -%}
             <a class="btn btn-ghost btn-sm btn-icon"
-               href=""
+               href="{{ shown.address }}"
+               hx-boost="true" hx-replace-url="true"
                aria-label="{{ text.wx_refresh }}"
                title="{{ text.wx_refresh }}">{{ <icon name="refresh-cw" size={15} /> }}</a>
-            {{ <button label={text.common_close} size="sm" variant="ghost" icon="x" href="?" icon_only={true} /> }}
+            <span hx-boost="true" hx-replace-url="true">{{ <button label={text.common_close} size="sm" variant="ghost" icon="x" href={tests.here} icon_only={true} /> }}</span>
         {%- endset %}
         {% <section_card title={shown.title} description={text.wx_results_desc} actions={closes} flush={true}> %}
         {% if not shown.table %}
@@ -100,7 +100,7 @@
             {% set table = shown.table %}
             <div class="welcome-results__advice">
                 {% <callout text={table.advice.body} level={table.advice.level} title={table.advice.title}> %}
-                {% if table.advice.ship %}{{ <welcome_ship ship={table.advice.ship} text={text} variant="primary" /> }}{% endif %}
+                {% if table.advice.ship %}{{ <welcome_ship ship={table.advice.ship} deeds={deeds} text={text} variant="primary" /> }}{% endif %}
                 {% </callout> %}
             </div>
             <div class="table-scroll">
@@ -141,7 +141,7 @@
                                 {% if tests.can_edit %}
                                     <td>
                                         {% if row.ship %}
-                                            {{ <welcome_ship ship={row.ship} text={text} variant="ghost" /> }}
+                                            {{ <welcome_ship ship={row.ship} deeds={deeds} text={text} variant="ghost" /> }}
                                         {% elif row.is_applied %}
                                             <small class="is-applied">{{ text.wx_applied }}</small>
                                         {% endif %}
@@ -161,7 +161,8 @@
     {{ <welcome_test_form
         id="welcome-test-new"
         title={text.wx_new_title}
-        writes={"POST " ~ address}
+        saves={deeds ~ "/new"}
+        adds={address ~ "/experiments/versions/new"}
         draft={tests.blank}
         tests={tests}
         text={text}
@@ -171,7 +172,8 @@
             {{ <welcome_test_form
                 id={"welcome-test-" ~ test.id}
                 title={text.wx_edit_title}
-                writes={"PATCH " ~ address ~ "/" ~ test.id}
+                saves={deeds ~ "/" ~ test.id ~ "/save"}
+                adds={address ~ "/experiments/versions/new"}
                 draft={test.draft}
                 tests={tests}
                 text={text}
@@ -181,18 +183,17 @@
 {% endif %}
 {% endcomponent welcome_experiments %}
 {# What applies a version to the server. `ship`: a `Ship`. #}
-{% component welcome_ship(ship, text, variant: string) %}
+{% component welcome_ship(ship, deeds: string, text, variant: string) %}
 <button class="btn btn-{{ variant }} btn-sm"
-        type="button"
-        data-writes="POST {{ ship.address }}"
-        data-body="{{ ship.body | json_encode }}"
+        type="submit"
+        form="welcome-test-deeds"
+        formaction="{{ deeds }}/{{ ship.test }}/versions/{{ ship.version }}/ship"
         data-confirms-label="{{ text.wx_ship }}"
-        data-confirms="{{ ship.question }}"
-        data-says="{{ text.wx_shipped }}"
-        data-tells-why>{{ text.wx_ship_short }}</button>
+        data-confirms="{{ ship.question }}">{{ text.wx_ship_short }}</button>
 {% endcomponent welcome_ship %}
-{# The window a test is written in. `draft`: a `Draft`; `writes`: what saves it. #}
-{% component welcome_test_form(id: string, title: string, writes: string, draft, tests, text) %}
+{# The window a test is written in. `draft`: a `Draft`; `saves`: where it is
+   sent; `adds`: what gives one more version. #}
+{% component welcome_test_form(id: string, title: string, saves: string, adds: string, draft, tests, text, @csrf_token: string) %}
 {% set form = id ~ "-form" %}
 {% set footer -%}
     <button class="btn btn-ghost" type="button" data-closes>{{ text.common_cancel }}</button>
@@ -202,16 +203,16 @@
 <form class="stack"
       id="{{ form }}"
       data-test-form
-      data-writes="{{ writes }}"
-      data-nulls="hypothesis"
-      data-says="{{ text.wx_saved }}"
-      data-tells-why
-      data-refuses-nameless="{{ text.wx_error_name }}"
+      method="post"
+      action="{{ saves }}"
+      hx-post="{{ saves }}"
       data-share="{{ text.wx_share }}"
       data-control="{{ text.wx_control }}"
       data-variant="{{ text.wx_variant }}"
       data-control-message="{{ text.wx_field_message_control_ph }}"
       data-variant-message="{{ text.wx_field_message_ph }}">
+    <input type="hidden" name="runique_form" value="experiment">
+    {% csrf %}
     <div class="field-pair">
         <div class="field">
             <label class="field__label" for="{{ id }}-name">
@@ -252,9 +253,16 @@
     </div>
     <div class="stack" data-rows data-most="{{ tests.most_variants }}">
         {% for variant in draft.variants %}{{ <welcome_test_variant variant={variant} text={text} /> }}{% endfor %}
-        <template>{{ <welcome_test_variant variant={tests.blank_variant} text={text} /> }}</template>
         <div>
-            <button class="btn btn-ghost btn-sm" type="button" data-adds>
+            <button class="btn btn-ghost btn-sm"
+                    type="button"
+                    data-adds
+                    hx-get="{{ adds }}"
+                    hx-include="closest [data-rows]"
+                    hx-params="variant"
+                    hx-target="closest div"
+                    hx-swap="beforebegin"
+                    hx-sync="this:queue all">
                 {{ <icon name="plus" size={15} /> }}{{ text.wx_add_variant }}
             </button>
         </div>
@@ -265,7 +273,8 @@
 {# A version of a test, a row of `components/forms/repeated_rows.js`. `variant`:
    a `VariantFields`. `experiments.js` writes its letter and its share. #}
 {% component welcome_test_variant(variant, text) %}
-<fieldset class="welcome-variant" data-row data-item="variants">
+<fieldset class="welcome-variant" data-row>
+    <input type="hidden" name="variant" value="{{ variant.at }}">
     <legend>
         <span class="welcome-variant__key" data-part="key"></span>
         <span data-part="kind"></span>
@@ -274,28 +283,26 @@
     <div class="welcome-variant__name">
         <input class="input"
                type="text"
-               name="name"
+               name="variant_{{ variant.at }}_name"
                maxlength="40"
                value="{{ variant.name }}"
                aria-label="{{ text.wx_field_variant_name }}">
         <input class="input"
                type="number"
-               name="weight"
+               name="variant_{{ variant.at }}_weight"
                min="1"
                max="100"
                value="{{ variant.weight }}"
-               data-number
                aria-label="{{ text.wx_field_weight }}">
     </div>
     <textarea class="input welcome-message welcome-message--short"
-              name="message"
+              name="variant_{{ variant.at }}_message"
               maxlength="2000"
-              data-or-null
               aria-label="{{ text.wx_field_message }}">{{ variant.message }}</textarea>
     <div class="field-pair">
         <label class="field">
             <span class="field__label">{{ text.wx_field_image }}</span>
-            <select class="input" name="imageEnabled" data-json>
+            <select class="input" name="variant_{{ variant.at }}_imageEnabled">
                 <option value="null"{% if variant.image == "null" %} selected{% endif %}>{{ text.wx_inherit }}</option>
                 <option value="true"{% if variant.image == "true" %} selected{% endif %}>{{ text.wx_image_on }}</option>
                 <option value="false"{% if variant.image == "false" %} selected{% endif %}>{{ text.wx_image_off }}</option>
@@ -303,7 +310,7 @@
         </label>
         <label class="field">
             <span class="field__label">{{ text.wx_field_thread }}</span>
-            <select class="input" name="threadEnabled" data-json>
+            <select class="input" name="variant_{{ variant.at }}_threadEnabled">
                 <option value="null"{% if variant.thread == "null" %} selected{% endif %}>{{ text.wx_inherit }}</option>
                 <option value="false"{% if variant.thread == "false" %} selected{% endif %}>{{ text.wx_thread_off }}</option>
             </select>

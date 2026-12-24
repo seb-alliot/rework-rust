@@ -1,44 +1,41 @@
 {# The banned words of the server, or those every server shares. `list`: the
-   `WordList` of `pages/dashboard/security/nickname_moderation/mod.rs`. #}
-{% component nickname_words(list, server: string, may_manage: bool, text) %}
+   `WordList` of `pages/dashboard/security/nickname_moderation/mod.rs`; `new_word`:
+   a `BannedWord`; `here`: where it is sent. #}
+{% component nickname_words(list, here: string, may_manage: bool, text, new_word) %}
 {% set edits = list.is_own and may_manage %}
 {% <section_card title={text.nm_banned_words} icon="list"> %}
 <div class="stack">
     <p class="nickname-intro">
         {{ text.nm_banned_words_desc_1 }} <strong>{{ text.nm_banned_words_global }}</strong> {{ text.nm_banned_words_desc_2 }} <strong>{{ text.nm_banned_words_custom }}</strong> {{ text.nm_banned_words_desc_3 }}
     </p>
-    {{ <page_tabs label={text.nm_banned_words} tabs={list.tabs} /> }}
+    <div hx-boost="true"
+         hx-target="#nickname-parts"
+         hx-swap="outerHTML show:none">
+        {{ <page_tabs label={text.nm_banned_words} tabs={list.tabs} /> }}
+    </div>
     {% if list.off_switch %}
         {% <callout title={text.nm_inactive} text={list.off_text} level="warning"> %}
         {% if may_manage %}
             <button class="btn btn-secondary btn-sm"
-                    type="button"
-                    data-writes="PATCH {{ server }}/nickname-moderation"
-                    data-body='{"{{ list.off_switch }}": true}'
-                    data-tells-why>{{ text.nm_enable_it }}</button>
+                    type="submit"
+                    form="nickname-settings"
+                    name="{{ list.off_switch }}"
+                    value="true">{{ text.nm_enable_it }}</button>
         {% endif %}
         {% </callout> %}
     {% endif %}
     {% if edits %}
-        <form class="nickname-adder"
-              data-writes="POST {{ server }}/banned-words"
-              data-tells-why>
-            <input class="input"
-                   id="banned-word"
-                   name="word"
-                   required
-                   maxlength="100"
-                   autocomplete="off"
-                   placeholder="{{ text.nm_word_placeholder }}"
-                   aria-label="{{ text.nm_word_placeholder }}"
-                   data-not-among="#nickname-words [data-word]"
-                   data-already="{{ text.nm_word_exists }}">
-            <select class="input" name="category" aria-label="{{ text.nm_col_category }}">
-                {% for category in list.categories %}
-                    <option value="{{ category.value }}"
-                            {% if category.picked %}selected{% endif %}>{{ category.label }}</option>
-                {% endfor %}
-            </select>
+        <form class="nickname-adder bare-fields"
+              method="post"
+              action="{{ here }}"
+              hx-post="{{ here }}"
+              hx-target="#nickname-words"
+              hx-select="#nickname-words"
+              hx-swap="outerHTML show:none"
+              hx-disabled-elt="find button[type=submit]">
+            {% for error in new_word.form_errors %}{{ <callout text={error} level="danger" /> }}{% endfor %}
+            {% form.new_word.word %}
+            {% form.new_word.category %}
             {{ <button label={text.nm_add} variant="primary" kind="submit" icon="plus" /> }}
         </form>
     {% endif %}
@@ -71,13 +68,14 @@
                             <td>
                                 {% if edits %}
                                     <button class="toggle"
-                                            type="button"
+                                            type="submit"
+                                            form="nickname-word-switch"
+                                            formaction="{{ here }}/words/{{ word.id }}/switch"
+                                            name="enabled"
+                                            value="{{ not word.is_on }}"
                                             role="switch"
                                             aria-checked="{{ word.is_on }}"
-                                            aria-label="{{ word.word }}"
-                                            data-writes="PATCH {{ server }}/banned-words/{{ word.id }}"
-                                            data-body='{"enabled": {{ not word.is_on }}}'
-                                            data-tells-why></button>
+                                            aria-label="{{ word.word }}"></button>
                                 {% elif word.is_on %}
                                     {{ <badge label={text.nm_active} tone="success" /> }}
                                 {% else %}
@@ -87,10 +85,10 @@
                             {% if edits %}
                                 <td>
                                     <button class="btn btn-ghost btn-sm btn-icon"
-                                            type="button"
-                                            data-writes="DELETE {{ server }}/banned-words/{{ word.id }}"
+                                            type="submit"
+                                            form="nickname-word-switch"
+                                            formaction="{{ here }}/words/{{ word.id }}/remove"
                                             data-undo="{{ word.removed }}"
-                                            data-tells-why
                                             aria-label="{{ word.remove }}">
                                         {{ <icon name="trash-2" size={15} /> }}
                                     </button>

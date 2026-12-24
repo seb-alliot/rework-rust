@@ -1,0 +1,13 @@
+{# The bell of the top bar. `inbox`: the `inbox` of a `Shell` of
+   `pages/dashboard/layout/page_frame.rs`. `is_beside`: it comes with a part of the page,
+   and takes the place of the one shown. #}
+{% component topbar_inbox(inbox, is_beside: bool = false) %}
+<a class="btn btn-ghost btn-sm btn-icon topbar__inbox"
+   id="topbar-inbox"
+   {% if is_beside %}hx-swap-oob="true"{% endif %}
+   href="{{ inbox.href }}"
+   aria-label="{{ inbox.label }}">
+    {{ <icon name="bell" size={17} /> }}
+    {% if inbox.count %}<span class="topbar__unread" aria-hidden="true">{{ inbox.count }}</span>{% endif %}
+</a>
+{% endcomponent topbar_inbox %}

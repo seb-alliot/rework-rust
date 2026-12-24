@@ -1,0 +1,45 @@
+{# `updates`: an `UpdatesPage` of `pages/dashboard/general/kotbo_updates.rs`. What its
+   forms change: alone when htmx asks. #}
+<div id="updates"
+     data-page-part
+     hx-target="this"
+     hx-swap="outerHTML show:none">
+    {% set text = updates.text %}
+    {{ <page_header title={text.upd_title} description={text.upd_subtitle} /> }}
+    <div class="stack">
+        {% if updates.channel %}
+            {% <section_card title={text.upd_channel_title} description={text.upd_channel_desc} icon="megaphone"> %}
+            <form class="update__channel"
+                  method="post"
+                  action="{{ updates.here }}/channel"
+                  hx-post="{{ updates.here }}/channel"
+                  hx-disabled-elt="find button[type=submit]">
+                <input type="hidden" name="runique_form" value="guild">
+                {% csrf %}
+                <select class="input"
+                        name="channelId"
+                        aria-label="{{ text.upd_channel_placeholder }}"
+                        required>
+                    <option value="">{{ text.upd_channel_placeholder }}</option>
+                    {% for option in updates.channel.options %}
+                        <option value="{{ option.id }}"
+                                {% if option.id == updates.channel.picked %}selected{% endif %}>
+                            {{ option.name }}
+                        </option>
+                    {% endfor %}
+                </select>
+                {{ <button label={text.upd_channel_save} kind="submit" variant="primary" /> }}
+            </form>
+            {% </section_card> %}
+        {% endif %}
+        {% if updates.updates %}
+            {% for update in updates.updates %}{{ <update update={update} text={text} here={updates.here} /> }}{% endfor %}
+        {% else %}
+            {% <section_card flush={true}> %}{{ <empty_state
+                title={text.upd_empty_title}
+                description={text.upd_empty_desc}
+                icon="megaphone"
+            /> }}{% </section_card> %}
+        {% endif %}
+    </div>
+</div>

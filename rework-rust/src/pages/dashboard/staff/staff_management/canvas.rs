@@ -10,6 +10,7 @@ use runique::prelude::*;
 use super::{
     Staff,
     chart::{Schema, SchemaPole},
+    here,
     organisation::PoleLook,
 };
 use crate::pages::dashboard::shared::translated_texts::{text, text_with};
@@ -79,7 +80,8 @@ pub struct Board {
     /// `org_canvas.js`.
     saved: String,
     parents: String,
-    server: String,
+    /// Where the forms are sent.
+    here: String,
 }
 
 #[derive(Serialize)]
@@ -240,7 +242,7 @@ impl Board {
                     .collect::<Vec<_>>()
             )
             .to_string(),
-            server: format!("/api/dashboard/guilds/{guild_id}/staff"),
+            here: here(guild_id),
         }
     }
 }

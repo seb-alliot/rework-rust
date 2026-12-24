@@ -1,0 +1,88 @@
+{# What Discord says the bot is doing. `status`: `{presences, interval, entries, kinds,
+   error}`; `presences`: a list of `{value, label, selected}`; `kinds`: a list of `{value,
+   label}`; `entries`: a list of `{kind, text, url}`, 20 at most. `error`: why it
+   couldn't be read. `api`: it takes `{status, intervalSeconds, entries}` with PUT.
+   To load with `forms/repeated_rows.js` and `forms/dependent_fields.js`. #}
+{% component bot_status(status, api: string, text) %}
+{% <admin_card title={text.admin_botstatus_title} description={text.admin_botstatus_desc}> %}
+{% if status.error %}
+    {{ <callout text={status.error} title={text.d7_loading_error} level="danger" /> }}
+{% else %}
+    <form class="stack"
+          data-writes="PUT {{ api }}"
+          data-body='{"entries": []}'
+          data-numbers="intervalSeconds"
+          data-says-if="status"
+          data-says="{{ text.admin_botstatus_saved }}"
+          data-tells-why>
+        <div class="bot-status__pair">
+            {% <field id="bot-presence" label={text.admin_botstatus_presence}> %}
+            <select class="input" id="bot-presence" name="status">
+                {% for presence in status.presences %}
+                    <option value="{{ presence.value }}"
+                            {% if presence.selected %}selected{% endif %}>{{ presence.label }}</option>
+                {% endfor %}
+            </select>
+            {% </field> %}
+            {% <field id="bot-status-interval" label={text.admin_botstatus_interval}> %}
+            <input class="input"
+                   id="bot-status-interval"
+                   type="number"
+                   name="intervalSeconds"
+                   min="15"
+                   max="3600"
+                   step="1"
+                   value="{{ status.interval }}"
+                   required>
+            {% </field> %}
+        </div>
+        <p class="bot-status__about">{{ text.admin_botstatus_variables }}</p>
+        <div class="stack" data-rows data-most="20">
+            {% for entry in status.entries %}
+                {{ <bot_status_entry entry={entry} kinds={status.kinds} text={text} /> }}
+            {% endfor %}
+            {% set fresh = {"kind": "CUSTOM", "text": "", "url": ""} %}
+            <template>
+                {{ <bot_status_entry entry={fresh} kinds={status.kinds} text={text} /> }}
+            </template>
+            <p class="bot-status__about bot-status__none">{{ text.admin_botstatus_empty }}</p>
+            <div class="bot-status__foot">
+                <button class="btn btn-secondary" type="button" data-adds>{{ text.admin_botstatus_add }}</button>
+                {{ <button label={text.admin_botstatus_save} kind="submit" variant="primary" /> }}
+            </div>
+        </div>
+    </form>
+{% endif %}
+{% </admin_card> %}
+{% endcomponent bot_status %}
+{% component bot_status_entry(entry, kinds, text) %}
+<fieldset class="bot-status__entry" data-row data-item="entries">
+    <select class="input"
+            name="type"
+            aria-label="{{ text.admin_botstatus_type }}">
+        {% for kind in kinds %}
+            <option value="{{ kind.value }}"
+                    {% if kind.value == entry.kind %}selected{% endif %}>{{ kind.label }}</option>
+        {% endfor %}
+    </select>
+    <input class="input"
+           name="text"
+           value="{{ entry.text }}"
+           maxlength="128"
+           placeholder="{{ text.admin_botstatus_text }}"
+           aria-label="{{ text.admin_botstatus_text }}"
+           required>
+    <fieldset data-when="type"
+              data-is="STREAMING"
+              {% if entry.kind != "STREAMING" %}hidden disabled{% endif %}>
+        <input class="input"
+               type="url"
+               name="url"
+               value="{{ entry.url }}"
+               placeholder="{{ text.admin_botstatus_url }}"
+               aria-label="{{ text.admin_botstatus_url }}"
+               required>
+    </fieldset>
+    <button class="btn btn-danger" type="button" data-removes>{{ text.admin_botstatus_remove }}</button>
+</fieldset>
+{% endcomponent bot_status_entry %}

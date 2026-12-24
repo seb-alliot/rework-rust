@@ -1,7 +1,7 @@
 {# The direction asks for an emergency access: why, and for which member only if
-   it is for one. `api`: the address of the cell on the server.
+   it is for one. `here`: the address of the page.
    `needs_second_key`: someone else approves it before it opens anything. #}
-{% component wb_emergency_access(api: string, needs_second_key: bool, text) %}
+{% component wb_emergency_access(here: string, needs_second_key: bool, text, @csrf_token: string) %}
 {% set footer -%}
     <button class="btn btn-ghost" type="button" data-closes>{{ text.common_cancel }}</button>
     <button class="btn btn-primary" type="submit" form="wb-emergency-form">{{ text.wb_bg_confirm }}</button>
@@ -9,14 +9,16 @@
 {% <modal id="wb-emergency" title={text.wb_bg_modal_title} close_label={text.common_close} size="sm" footer={footer}> %}
 <form class="stack"
       id="wb-emergency-form"
-      data-writes="POST {{ api }}/break-glass"
-      data-omits="subjectUserId"
-      data-says-if="pending"
-      data-says="{{ text.toast_wb_break_glass_pending }}"
-      data-warns-if="!pending"
-      data-warning="{{ text.toast_wb_break_glass_on }}"
-      data-warning-tone="success"
-      data-tells-why>
+      method="post"
+      action="{{ here }}/access/ask"
+      hx-post="{{ here }}/access/ask"
+      hx-swap="none"
+      hx-select-oob="#wb-above,#wb-access,#wb-section-review"
+      hx-sync="this:drop"
+      hx-disabled-elt="[form=wb-emergency-form]"
+      data-asks-bot>
+    <input type="hidden" name="runique_form" value="emergency_reading">
+    {% csrf %}
     {{ <callout text={text.wb_bg_modal_desc} level="warning" /> }}
     {% <field
         id="wb-emergency-reason"

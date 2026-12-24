@@ -19,6 +19,7 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
                     .col(ColumnDef::new(Alias::new("name")).string().null())
                     .col(ColumnDef::new(Alias::new("avatarUrl")).string().null())
                     .col(ColumnDef::new(Alias::new("delayMs")).integer().not_null().default(3000))
+                    .col(ColumnDef::new(Alias::new("roleMenuId")).string().null())
                     .to_owned()
             )
             .await?;

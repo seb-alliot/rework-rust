@@ -1,0 +1,117 @@
+{# `rpg`: an `RpgPage` of `pages/dashboard/economy/rpg/mod.rs`. What the tabs and the
+   forms change: alone when htmx asks. #}
+<div id="rpg"
+     data-page-part
+     hx-target="this"
+     hx-swap="outerHTML show:none">
+    {% set text = rpg.text %}
+    {% set content = rpg.content %}
+    {% set address = rpg.address %}
+    {% set closes_to = rpg.closes_to %}
+    {% set home = rpg.home %}
+    {% set may_manage = rpg.may_manage %}
+    {% <page_header title={text.rpg_page_title} description={text.rpg_page_desc}> %}
+    {% if not rpg.is_off %}
+        <span class="sr-only" id="public-address">{{ rpg.public_page }}</span><a class="btn btn-secondary"
+   href="{{ rpg.public_page }}"
+   target="_blank"
+   rel="noopener noreferrer"
+   title="{{ text.eco_public_page_hint }}">{{ <icon name="external-link" size={15} /> }}{{ text.eco_public_page }}</a>
+        <button class="btn btn-ghost"
+                type="button"
+                data-copies="public-address"
+                data-copied="{{ text.lot_public_copied }}"
+                title="{{ text.eco_public_page_copy }}">{{ text.lot_public_copy }}</button>
+    {% endif %}
+    {% </page_header> %}
+    {% if rpg.is_off %}
+        {{ <module_off title={text.mp_module_off_title} action={text.nav_modules} modules={rpg.modules} /> }}
+    {% else %}
+        {# Some tabs say it above what they hold. #}
+        {% set speaks = "rpg-action bestiary-file clan-bridge raid-form difficulty-1 difficulty-2 recipe-form monster-form boss-form quest-form title-form dungeon-form fish-form book-reward-form event-form guild-form tower-draft tower-reward tower-season" %}
+        {% set own_place = false %}
+        {% if content and content.shown.kind in "dungeons fishing adventures guilds tower" %}
+            {% set own_place = true %}
+        {% endif %}
+        {% if not own_place %}
+            <div data-feedback="{{ speaks }}{% if content and content.shown.kind == "titles" and content.shown.content %}{% for title in content.shown.content.titles %} title-gift-{{ loop.index }}{% endfor %}{% endif %}"
+                 hidden></div>
+        {% endif %}
+        {# Of the buttons that act at once: each says where. The bot does what some ask for. #}
+        {% if may_manage %}{{ <action_form address={home} id="rpg-action" hidden={true} asks_bot={true} /> }}{% endif %}
+        {% if content and content.is_paused %}
+            {% <callout title={text.eco_paused_title} text={text.eco_paused_desc} level="warning"> %}
+            {% if may_manage %}
+                <button class="btn btn-primary btn-sm"
+                        type="submit"
+                        form="rpg-action"
+                        formaction="{{ home }}/settings/game/on">
+                    {{ <icon name="play" size={15} /> }}{{ text.eco_paused_action }}
+                </button>
+            {% endif %}
+            {% </callout> %}
+        {% endif %}
+        <div hx-boost="true">{{ <page_tabs label={text.rpg_page_title} tabs={rpg.tabs} /> }}</div>
+        {% if own_place %}<div data-feedback="{{ speaks }}" hidden></div>{% endif %}
+        {% if not content or not content.shown.content %}
+            {% <section_card flush={true}> %}{% <empty_state
+                title={text.sea_load_error}
+                icon="swords"
+            > %}{{ <button
+                label={text.sea_retry}
+                href={address}
+                size="sm"
+                icon="refresh-cw"
+            /> }}{% </empty_state> %}{% </section_card> %}
+        {% else %}
+            {% set kind = content.shown.kind %}
+            {% set tab = content.shown.content %}
+            {% if content.currency.has_icon %}{{ <currency_image source={content.currency_icon} /> }}{% endif %}
+            {% if kind == "tower" %}
+                {{ <rpg_tower tower={tab} may_manage={may_manage} /> }}
+            {% elif kind == "recipes" %}
+                {{ <rpg_recipes recipes={tab} address={address} text={text} /> }}
+            {% elif kind == "bestiary" %}
+                {{ <rpg_bestiary bestiary={tab} currency={content.currency} may_manage={may_manage} text={text} /> }}
+            {% elif kind == "dungeons" %}
+                {{ <rpg_dungeons dungeons={tab} address={address} may_manage={may_manage} text={text} /> }}
+            {% elif kind == "fishing" %}
+                {{ <rpg_fishing fishing={tab} address={address} may_manage={may_manage} text={text} /> }}
+            {% elif kind == "raid" %}
+                {{ <rpg_raid raid={tab} address={address} may_manage={may_manage} text={text} /> }}
+            {% elif kind == "quests" %}
+                {{ <rpg_quests quests={tab} currency={content.currency} address={address} may_manage={may_manage} text={text} /> }}
+            {% elif kind == "titles" %}
+                {{ <rpg_titles titles={tab} address={address} may_manage={may_manage} text={text} /> }}
+            {% elif kind == "adventures" %}
+                {{ <rpg_adventures adventures={tab} address={address} may_manage={may_manage} text={text} /> }}
+            {% else %}
+                {{ <rpg_guilds guilds={tab} address={address} may_manage={may_manage} text={text} /> }}
+            {% endif %}
+            {# Written over the list, which stays behind. #}
+            {% if kind != "tower" and tab.form %}
+                {% if kind == "recipes" %}
+                    {{ <rpg_recipe_form form={tab.form} address={closes_to} text={text} /> }}
+                {% elif kind == "bestiary" %}
+                    {{ <rpg_monster_form form={tab.form} address={tab.form.closes_to} text={text} /> }}
+                {% elif kind == "dungeons" %}
+                    {{ <rpg_dungeon_form form={tab.form} address={closes_to} text={text} /> }}
+                {% elif kind == "fishing" and tab.form.kind == "fish" %}
+                    {{ <rpg_fish_form form={tab.form} address={closes_to} text={text} /> }}
+                {% elif kind == "fishing" %}
+                    {{ <rpg_fish_reward_form form={tab.form} address={closes_to} text={text} /> }}
+                {% elif kind == "raid" %}
+                    {{ <rpg_raid_boss_form form={tab.form} address={closes_to} text={text} /> }}
+                {% elif kind == "quests" %}
+                    {{ <rpg_quest_form form={tab.form} address={closes_to} text={text} /> }}
+                {% elif kind == "titles" %}
+                    {{ <rpg_title_form form={tab.form} address={closes_to} text={text} /> }}
+                {% elif kind == "adventures" %}
+                    {{ <rpg_adventure_form form={tab.form} address={closes_to} text={text} /> }}
+                {% else %}
+                    {{ <rpg_guild_form form={tab.form} address={closes_to} text={text} /> }}
+                {% endif %}
+            {% endif %}
+        {% endif %}
+    {% endif %}
+</div>

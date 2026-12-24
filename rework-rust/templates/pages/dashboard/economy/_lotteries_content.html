@@ -1,0 +1,132 @@
+{# `lotteries`: a `LotteriesPage` of `pages/dashboard/economy/lotteries/mod.rs`. What
+   the tabs and the buttons change: alone when htmx asks. #}
+<div id="lotteries"
+     data-page-part
+     hx-target="this"
+     hx-swap="outerHTML show:none">
+    {% set text = lotteries.text %}
+    {% set page = lotteries.content %}
+    {% set new = lotteries.opens ~ "new=1" %}
+    {% <page_header title={text.lot_page_title} description={text.lot_page_desc}> %}
+    {% if page and lotteries.may_manage and not lotteries.is_off %}
+        <div hx-boost="true">{{ <button label={text.lot_btn_new} href={new} variant="primary" icon="plus" /> }}</div>
+    {% endif %}
+    {% </page_header> %}
+    {% if lotteries.is_off %}
+        {{ <module_off title={text.mp_module_off_title} action={text.nav_modules} modules={lotteries.modules} /> }}
+    {% elif not page %}
+        {% <section_card flush={true}> %}{% <empty_state
+            title={text.lot_load_error}
+            icon="ticket"
+        > %}{{ <button
+            label={text.lot_retry}
+            href={lotteries.address}
+            size="sm"
+            icon="refresh-cw"
+        /> }}{% </empty_state> %}{% </section_card> %}
+        {{ <lottery_public address={lotteries.public_address} text={text} /> }}
+    {% else %}
+        {% set shown = page.shown %}
+        <div class="lottery-page">
+            <div class="stack">
+                {# Beside the list on a wide screen. #}
+                <button class="btn btn-secondary btn-sm lottery-page__state"
+                        type="button"
+                        data-opens="lottery-state">
+                    {{ <icon name="list" size={15} /> }}{{ text.lot_status_panel_title }}
+                </button>
+                <div hx-boost="true">{{ <page_tabs label={text.lot_tabs_label} tabs={page.tabs} /> }}</div>
+                {# Of the buttons that act at once: each says where. The bot does what the second one sends. #}
+                {% if lotteries.may_manage %}
+                    {{ <action_form address={lotteries.address} id="lottery-action" hidden={true} /> }}
+                    {{ <action_form address={lotteries.address} id="lottery-asks" hidden={true} asks_bot={true} /> }}
+                {% endif %}
+                {% if shown.kind == "current" %}
+                    {% if lotteries.may_manage %}
+                        {{ <discord_events_notice
+                            title={text.discord_events_blocked_title}
+                            description={text.discord_events_blocked_desc}
+                            can_create_events={page.can_create_events}
+                        /> }}
+                    {% endif %}
+                    {% if shown.content %}
+                        <div class="stack"
+                             data-reloads-in="60"
+                             hx-get="{{ lotteries.address }}"
+                             hx-trigger="kotbo:due">
+                            {% for card in shown.content %}
+                                <section class="lottery-card" id="lottery-{{ card.id }}">
+                                    {{ <lottery_card card={card} lotteries={lotteries} text={text} /> }}
+                                </section>
+                            {% endfor %}
+                        </div>
+                    {% else %}
+                        {% <section_card flush={true}> %}{% <empty_state title={text.lot_empty_title} description={text.lot_empty_desc} icon="ticket"> %}
+                        {% if lotteries.may_manage %}
+                            <div hx-boost="true">{{ <button label={text.lot_btn_new} href={new} variant="primary" icon="plus" size="sm" /> }}</div>
+                        {% endif %}
+                        {% </empty_state> %}{% </section_card> %}
+                    {% endif %}
+                {% elif shown.kind == "history" %}
+                    {% if shown.content %}
+                        <div class="lottery-history">
+                            {% for past in shown.content %}
+                                {# What still waits for someone stays unfolded. #}
+                                {% if past.is_opened %}
+                                    <section class="lottery-card" id="lottery-{{ past.card.id }}">
+                                        {{ <lottery_card card={past.card} lotteries={lotteries} text={text} /> }}
+                                    </section>
+                                {% else %}
+                                    <details id="lottery-{{ past.card.id }}">
+                                        <summary>
+                                            <span class="btn btn-ghost btn-sm lottery-history__folds">{{ <icon name="chevron-up" size={15} /> }}{{ text.lot_history_collapse }}</span>
+                                            <b>{{ past.card.title }}</b>{{ <badge
+                                                label={past.card.status}
+                                                tone={past.card.tone}
+                                            /> }}<small>{{ past.date }}</small><small>{{ <icon
+                                                name="ticket"
+                                                size={12}
+                                            /> }}{{ past.tickets }}</small>
+                                            {% if past.first %}<span>{{ <icon name="crown" size={12} /> }}{{ past.first }}</span>{% endif %}
+                                            {{ <icon name="chevron-down" size={14} /> }}
+                                        </summary>
+                                        <div class="lottery-card">{{ <lottery_card card={past.card} lotteries={lotteries} text={text} /> }}</div>
+                                    </details>
+                                {% endif %}
+                            {% endfor %}
+                        </div>
+                    {% else %}
+                        {% <section_card flush={true}> %}{{ <empty_state
+                            title={text.lot_history_empty_title}
+                            description={text.lot_history_empty_desc}
+                            icon="clock"
+                        /> }}{% </section_card> %}
+                    {% endif %}
+                {% elif not shown.content %}
+                    {{ <callout text={text.lot_overview_error} level="danger" /> }}
+                {% elif shown.content.is_empty %}
+                    {% <section_card flush={true}> %}{{ <empty_state
+                        title={text.lot_overview_empty_title}
+                        description={text.lot_overview_empty_desc}
+                        icon="clock"
+                    /> }}{% </section_card> %}
+                {% else %}
+                    {{ <lottery_overview overview={shown.content} text={text} /> }}
+                {% endif %}
+                {{ <lottery_public address={lotteries.public_address} text={text} /> }}
+            </div>
+            <aside aria-label="{{ text.lot_status_panel_title }}">
+                {% <section_card title={text.lot_status_panel_title} icon="list"> %}
+                {{ <lottery_state facts={page.facts} /> }}
+                {% </section_card> %}
+            </aside>
+        </div>
+        {% <modal
+            id="lottery-state"
+            title={text.lot_status_panel_title}
+            close_label={text.common_close}
+        > %}{{ <lottery_state facts={page.facts} /> }}{% </modal> %}
+        {% if page.form %}{{ <lottery_form form={page.form} closes_to={lotteries.closes_to} text={text} /> }}{% endif %}
+        {% if page.sales %}{{ <lottery_sales sales={page.sales} lotteries={lotteries} text={text} /> }}{% endif %}
+    {% endif %}
+</div>

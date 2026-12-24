@@ -1,6 +1,9 @@
 //! What the bot answers about the prestige ranking.
-use runique::prelude::serde_json::{Value, json};
-use runique::prelude::*;
+use runique::prelude::serde_json::{Map, Value, json};
+use runique::{http::request::Request as Page, prelude::*};
+
+use super::steps::percent;
+use crate::formulaires::prestige::SHOWN_IN_PERCENT;
 
 /// `/ranked`, as the bot answers it.
 #[derive(Deserialize)]
@@ -55,9 +58,7 @@ pub struct Config {
 }
 
 impl Config {
-    /// What the forms may send, as it is saved: `saved_settings.js` leaves out
-    /// of a write what didn't change. Sending the curve again would draw the
-    /// ladder again, over one set tier by tier.
+    /// What the forms may send, as it is saved.
     pub fn saved(&self) -> Value {
         json!({
             "rpPerXp": self.rp_per_xp,
@@ -79,9 +80,58 @@ impl Config {
             "ladderBaseRp": self.ladder_base_rp,
             "ladderExponent": self.ladder_exponent,
             "ladderDivisions": self.ladder_divisions,
+            "tierRolesEnabled": self.tier_roles_enabled,
+            "tierRolesExclusive": self.tier_roles_exclusive,
+            "announceChannelId": self.announce_channel_id,
+            "announcePromotions": self.announce_promotions,
+            "announceDemotions": self.announce_demotions,
             "announcePromotionMessage": self.announce_promotion_message,
             "announceDemotionMessage": self.announce_demotion_message,
+            "globalLeaderboard": self.global_leaderboard,
         })
+    }
+
+    /// What `sent` changes. Writing the curve again would draw the ladder again,
+    /// over one set tier by tier.
+    pub fn changes(&self, sent: Map<String, Value>) -> Map<String, Value> {
+        let saved = self.saved();
+        sent.into_iter()
+            .filter(|(name, sent)| !is_same(name, sent, &saved[name.as_str()]))
+            .collect()
+    }
+
+    /// The form `F` as the settings are saved, even when the request sends it.
+    pub fn form<F: RuniqueForm>(&self, request: &Page, form_name: &'static str) -> F {
+        let mut form = request.form::<F>(form_name);
+        let saved = self.saved();
+        for (name, saved) in saved.as_object().into_iter().flatten() {
+            if form.forms().fields().contains_key(name.as_str()) {
+                form.add_value(name, &written(name, saved));
+            }
+        }
+        form
+    }
+}
+
+/// A setting as its field holds it.
+fn written(name: &str, saved: &Value) -> String {
+    match (saved.as_f64(), saved) {
+        (Some(share), _) if SHOWN_IN_PERCENT.contains(&name) => percent(share).to_string(),
+        (Some(number), _) => number.to_string(),
+        (_, Value::Bool(is_on)) => is_on.to_string(),
+        (_, other) => other.as_str().unwrap_or_default().to_string(),
+    }
+}
+
+fn is_same(name: &str, sent: &Value, saved: &Value) -> bool {
+    match (sent.as_f64(), saved.as_f64()) {
+        // Shown rounded: left as it is, it says nothing of a finer share.
+        (Some(sent), Some(saved)) if SHOWN_IN_PERCENT.contains(&name) => {
+            percent(sent) == percent(saved)
+        }
+        (Some(sent), Some(saved)) => sent == saved,
+        _ if sent.is_boolean() => sent == saved,
+        _ => sent.as_str().unwrap_or_default() == saved.as_str().unwrap_or_default(),
     }
 }
 

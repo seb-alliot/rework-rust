@@ -1,0 +1,170 @@
+{# What `server_filters.html` shows under its tabs: each form brings back all of
+   it, and htmx takes the part it names there. `filters`: a `FiltersPage` of
+   `pages/dashboard/security/server_filters.rs`. #}
+{% set text = filters.text %}
+{% set content = filters.content %}
+{% set rules = content.rules %}
+{% set may_manage = filters.may_manage %}
+<div class="stack" id="server-filter-parts">
+    {% if may_manage %}
+        {# Its field is in the list of servers, inside the form of the settings. #}
+        <form id="add-server"
+              method="post"
+              action="{{ filters.here }}/listed"
+              hx-post="{{ filters.here }}/listed"
+              hx-target="#other-servers"
+              hx-select="#other-servers"
+              hx-swap="outerHTML show:none"
+              data-asks-bot>{% csrf %}</form>
+        {{ <action_form id="file-rule-removal" address={filters.here ~ "/file-rules"} target="#file-rules" select="#file-rules" swap="outerHTML show:none" hidden={true} /> }}
+    {% endif %}
+    <form class="stack"
+          id="server-filters"
+          method="post"
+          action="{{ filters.here }}"
+          hx-post="{{ filters.here }}"
+          hx-target="this"
+          hx-select="#server-filters"
+          hx-swap="outerHTML show:none"
+          hx-disabled-elt="find button[type=submit]"
+          data-saved="{{ text.am_toast_saved }}"
+          data-guards>
+        {% for error in filters_form.form_errors %}{{ <callout text={error} level="danger" /> }}{% endfor %}
+        <fieldset class="stack settings-form"
+                  {% if not may_manage %}disabled{% endif %}>
+            {% <section_card title={text.sff_servers_title} description={text.sff_servers_desc} icon="globe"> %}
+            <div class="stack">
+                <div class="field-pair">
+                    {% <hinted_field id="id_server_filters-other_invites_mode" label={text.sff_invites} hint={text.sff_invites_help}> %}{% form.filters_form.other_invites_mode %}{% </hinted_field> %}
+                    {% <hinted_field id="id_server_filters-other_forwards_mode" label={text.sff_forwards} hint={text.sff_forwards_help}> %}{% form.filters_form.other_forwards_mode %}{% </hinted_field> %}
+                    {% <hinted_field id="id_server_filters-other_tags_mode" label={text.sff_tags} hint={text.sff_tags_help}> %}{% form.filters_form.other_tags_mode %}{% </hinted_field> %}
+                </div>
+                <div class="field-pair shown-with-invites">{% form.filters_form.other_friend_invites %}</div>
+                {% <callout text={text.tam_sff_hint}> %}{{ <button
+                    label={text.tam_tab}
+                    href={content.tags_page}
+                    icon="tag"
+                    size="sm"
+                /> }}{% </callout> %}
+                {% if not content.has_jail %}
+                    <div class="shown-with-tags">
+                        {{ <callout text={text.sff_no_jail} level="warning" /> }}
+                    </div>
+                {% endif %}
+                <div class="filter-box" id="other-servers" data-rows data-page-part>
+                    <p class="filter-box__title">{{ content.server_count }}</p>
+                    {% if content.servers %}
+                        <ul class="filter-servers">
+                            {% for server in content.servers %}
+                                <li data-row>
+                                    {{ server.name }}
+                                    <input type="hidden" name="listed_servers" value="{{ server.id }}">
+                                    <button type="button"
+                                            data-removes
+                                            aria-label="{{ server.remove }}"
+                                            title="{{ server.remove }}">
+                                        {{ <icon name="x" size={13} /> }}
+                                    </button>
+                                </li>
+                            {% endfor %}
+                        </ul>
+                    {% else %}
+                        <p class="field__hint">{{ text.sff_server_list_empty }}</p>
+                    {% endif %}
+                    {% if content.has_room and may_manage %}
+                        <div class="filter-add">
+                            <input class="input"
+                                   form="add-server"
+                                   name="invite"
+                                   required
+                                   placeholder="{{ text.sff_invite_ph }}"
+                                   aria-label="{{ text.sff_invite_ph }}">
+                            <button class="btn btn-secondary btn-sm" type="submit" form="add-server">
+                                {{ <icon name="plus" size={15} /> }}{{ text.sff_add }}
+                            </button>
+                        </div>
+                    {% endif %}
+                </div>
+                <div class="field-pair filter-sanction">
+                    {% <hinted_field id="id_server_filters-other_sanction" label={text.sff_sanction} hint={text.sff_sanction_hint}> %}{% form.filters_form.other_sanction %}{% </hinted_field> %}
+                    {% form.filters_form.other_duration_min %}
+                </div>
+            </div>
+            {% </section_card> %}
+            {% <section_card title={text.sff_files_title} description={text.sff_files_desc} icon="file"> %}
+            <div class="stack">
+                {% <hinted_field id="id_server_filters-file_filter_mode" label={text.sff_server_rule} hint={text.sff_server_rule_help}> %}{% form.filters_form.file_filter_mode %}{% </hinted_field> %}
+                <div class="stack shown-with-files">
+                    {{ <file_groups groups={content.groups} name="chosen_groups" /> }}
+                    {% form.filters_form.own_extensions %}
+                    <div class="shown-with-empty-list">
+                        {{ <callout text={text.sff_whitelist_empty} level="warning" /> }}
+                    </div>
+                </div>
+                {% <settings_row
+                    label={text.sff_disguised}
+                    description={text.sff_disguised_help}
+                > %}<div class="bare-fields">{% form.filters_form.file_reject_corrupted %}</div>{% </settings_row> %}
+                <div class="field-pair filter-sanction">
+                    {% <hinted_field id="id_server_filters-file_sanction" label={text.sff_sanction} hint={text.sff_sanction_hint}> %}{% form.filters_form.file_sanction %}{% </hinted_field> %}
+                    {% form.filters_form.file_duration_min %}
+                </div>
+            </div>
+            {% </section_card> %}
+        </fieldset>
+        {{ <save_bar label={text.common_save} refused={text.common_reason_no_permission} may_save={may_manage} /> }}
+    </form>
+    <div id="file-rules" data-page-part>
+        {% <section_card title={rules.title} icon="hash"> %}
+        <div class="stack">
+            {% if rules.list %}
+                <ul class="filter-rules">
+                    {% for rule in rules.list %}
+                        <li>
+                            <div>
+                                <b>{{ rule.title }}</b>
+                                <p>{{ rule.files }}</p>
+                            </div>
+                            {% if may_manage %}
+                                <button class="btn btn-ghost btn-sm btn-icon"
+                                        type="submit"
+                                        form="file-rule-removal"
+                                        formaction="{{ filters.here }}/file-rules/{{ rule.id }}/remove"
+                                        aria-label="{{ text.sff_remove_rule }}"
+                                        title="{{ text.sff_remove_rule }}">
+                                    {{ <icon name="trash-2" size={15} /> }}
+                                </button>
+                            {% endif %}
+                        </li>
+                    {% endfor %}
+                </ul>
+            {% endif %}
+            {% if may_manage and rules.has_room %}
+                <form class="stack"
+                      id="new-file-rule"
+                      method="post"
+                      action="{{ filters.here }}/file-rules"
+                      hx-post="{{ filters.here }}/file-rules"
+                      hx-target="#file-rules"
+                      hx-select="#file-rules"
+                      hx-swap="outerHTML show:none"
+                      hx-disabled-elt="find button[type=submit]"
+                      data-guards>
+                    <div class="field-pair">
+                        {% <field
+                            id="id_file_rule-target_id"
+                            label={text.sff_target}
+                        > %}<div class="searchable-select bare-fields">{% form.new_rule.target_id %}</div>{% </field> %}
+                        {% <hinted_field id="id_file_rule-mode" label={text.sff_mode}> %}{% form.new_rule.mode %}{% </hinted_field> %}
+                    </div>
+                    {{ <file_groups groups={rules.groups} name="groups" /> }}
+                    <div class="filter-add bare-fields">
+                        {% form.new_rule.extensions %}
+                        {{ <button label={text.sff_add} kind="submit" icon="plus" size="sm" /> }}
+                    </div>
+                </form>
+            {% endif %}
+        </div>
+        {% </section_card> %}
+    </div>
+</div>

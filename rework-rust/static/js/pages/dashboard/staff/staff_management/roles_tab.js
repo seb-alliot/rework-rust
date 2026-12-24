@@ -1,32 +1,23 @@
-// The grades tab of `pages/dashboard/staff/staff_management.html`: a grade moved
-// by its handle, with the mouse or the arrow keys; the dialogs of a grade, of a
-// pole, of an import and of the clearance levels.
-import { notices } from 'kotbo/notices';
-import { moveGrade } from 'kotbo/staff-moves';
+// The grades tab of `pages/dashboard/staff/_staff_management_content.html`: a grade
+// moved by its handle, with the mouse or the arrow keys; the dialogs of a grade and of
+// a pole.
+import { move as ask } from 'kotbo/staff-moves';
 
 const plain = (text) => text.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase().trim();
 const filled = (text, values) => text.replace(/\{(\w+)\}/g, (_, name) => values[name] ?? '');
 
 // ── Moving a grade ──
-const tab = document.querySelector('.staff-roles');
-if (tab) {
-  const server = tab.dataset.server;
+function dressTab(tab) {
   // Every grade from the highest, as the bot orders them.
   const grades = JSON.parse(tab.dataset.order).map((grade) => ({ ...grade, pole: grade.pole ?? '' }));
   const saving = tab.querySelector('[data-saving]');
   let dragged = null;
 
-  async function move(id, target) {
-    try {
-      const moved = await moveGrade(server, grades, id, target, () => {
-        shown(id, target);
-        saving.hidden = false;
-      });
-      if (!moved) return;
-    } catch {
-      notices.error(tab.dataset.failed);
-    }
-    location.reload();
+  function move(id, target) {
+    if (id === target.before) return;
+    shown(id, target);
+    saving.hidden = false;
+    ask('grades', id, target);
   }
 
   /** The row where it goes, while it is saved. */
@@ -108,13 +99,12 @@ if (tab) {
   // The settings of the staff, saved as they are picked.
   const settings = tab.querySelector('.staff-global__fields');
   const said = tab.querySelector('.staff-global__saving');
-  settings?.addEventListener('kotbo:write', () => { said.textContent = settings.dataset.savingText; });
-  settings?.addEventListener('kotbo:written', () => { said.textContent = ''; });
+  settings?.addEventListener('htmx:beforeRequest', () => { said.textContent = settings.dataset.savingText; });
+  settings?.addEventListener('htmx:afterRequest', () => { said.textContent = ''; });
 }
 
 // ── A grade ──
-const gradeForm = document.querySelector('[data-grade-form]');
-if (gradeForm) {
+function dressGrade(gradeForm) {
   const isNew = gradeForm.dataset.isNew === 'true';
   const taken = JSON.parse(gradeForm.dataset.taken);
   const name = gradeForm.elements.name;
@@ -136,21 +126,21 @@ if (gradeForm) {
       check();
     }
   });
-  gradeForm.addEventListener('kotbo:write', ({ detail }) => {
-    const [body] = detail.bodies;
-    body.name = body.name.trim();
+  gradeForm.addEventListener('htmx:configRequest', ({ detail: { parameters } }) => {
     if (!isNew) return;
     // The grade takes the name of its Discord role, or the role of its name.
-    const linked = body.discordRoleId
-      ? roles.find((each) => each.id === body.discordRoleId)
-      : roles.find((each) => each.id === body.name || plain(each.name) === plain(body.name));
-    if (linked) Object.assign(body, { name: linked.name, discordRoleId: linked.id });
+    const written = name.value.trim();
+    const linked = role.value
+      ? roles.find((each) => each.id === role.value)
+      : roles.find((each) => each.id === written || plain(each.name) === plain(written));
+    if (!linked) return;
+    parameters.name = linked.name;
+    parameters.discordRoleId = linked.id;
   });
 }
 
 // ── A pole ──
-const poleForm = document.querySelector('[data-pole-form]');
-if (poleForm) {
+function dressPole(poleForm) {
   const { name, description, color, icon, poleRoleId } = poleForm.elements;
   const pick = poleForm.querySelector('[data-color-pick]');
   const separator = poleForm.elements.separatorStyle;
@@ -205,39 +195,12 @@ if (poleForm) {
   });
   icon.addEventListener('input', showIcon);
   icon.addEventListener('change', showIcon);
-  poleForm.addEventListener('kotbo:write', ({ detail }) => {
-    const [body] = detail.bodies;
-    const kind = separator.value;
-    Object.assign(body, {
-      name: body.name.trim(),
-      description: body.description?.trim() || null,
-      icon: body.icon?.trim() || null,
-      poleRoleId: body.poleRoleId === '__create__' ? null : body.poleRoleId,
-      createPoleRole: body.poleRoleId === '__create__',
-      separatorStyle: kind && kind !== 'role' ? kind : null,
-      // A style of Kotbo keeps the role made for it; otherwise the server makes one again.
-      separatorRoleId: kind === 'role' ? separatorRole.value || null : kind ? poleForm.dataset.madeSeparator || null : null,
-    });
-  });
 }
 
-// ── An import: what it did is shown in the dialog ──
-const importForm = document.querySelector('[data-import-form]');
-importForm?.addEventListener('kotbo:written', (event) => {
-  event.preventDefault();
-  const { answer } = event.detail;
-  for (const count of importForm.querySelectorAll('[data-count]')) count.textContent = answer?.[count.dataset.count] ?? 0;
-  importForm.querySelector('[data-result]').hidden = false;
-  importForm.querySelector('[data-asks]').hidden = true;
-  importForm.querySelector('[type="submit"]').hidden = true;
-  const close = importForm.querySelector('[data-done-label]');
-  close.textContent = close.dataset.doneLabel;
-  close.classList.replace('btn-ghost', 'btn-secondary');
-});
-
-// ── A clearance level: its rank is left to the bot when it is empty ──
-document.querySelector('[data-level-form]')?.addEventListener('kotbo:write', ({ detail }) => {
-  const [body] = detail.bodies;
-  body.name = body.name.trim();
-  if (body.rank === null) delete body.rank;
-});
+function dress(part) {
+  part.querySelectorAll('.staff-roles').forEach(dressTab);
+  part.querySelectorAll('[data-grade-form]').forEach(dressGrade);
+  part.querySelectorAll('[data-pole-form]').forEach(dressPole);
+}
+dress(document);
+document.addEventListener('kotbo:added', ({ target }) => target.id === 'staff' && dress(target));

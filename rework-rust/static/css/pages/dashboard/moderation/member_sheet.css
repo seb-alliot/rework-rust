@@ -1,6 +1,8 @@
 /* The sheet of a member: who they are in a column, a section beside it. */
 .member-sheet { display: grid; align-items: start; gap: 1rem; }
 .member-sheet__rail, .member-sheet__main { display: flex; min-width: 0; flex-direction: column; gap: 1rem; }
+/* Told apart by `components/layout/sheet_window.css`. */
+.member-sheet__groups { display: contents; }
 .member-sheet__actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem; }
 .member-sheet__actions .btn { justify-content: center; }
 .member-sheet__moderate { grid-column: 1 / -1; }

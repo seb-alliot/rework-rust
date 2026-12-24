@@ -2,7 +2,14 @@
 //! delay, the energy and the work at once, as `EconomyQuickSetup.svelte` and
 //! `EconomyPresetPicker.svelte`. Only those eleven fields are written: the rest
 //! of the economy doesn't depend on it.
-use runique::{prelude::*, translation::current_lang};
+use runique::{
+    http::request::Request as Page,
+    prelude::{
+        serde_json::{Map, Value, json},
+        *,
+    },
+    translation::current_lang,
+};
 
 use super::{
     MODULE,
@@ -14,14 +21,17 @@ use crate::pages::dashboard::shared::route_answers::read_answer;
 use crate::pages::dashboard::{
     layout::page_frame,
     shared::{
-        member_visit::Visit,
+        htmx_forms::is_from_htmx,
+        member_visit::{Visit, render_page},
         page_links::link_to,
         translated_texts::{Texts, number, text, text_with, texts},
     },
 };
 
 const TEMPLATE: &str = "pages/dashboard/economy/quick_setup.html";
-const PATH: &str = "/economy-setup";
+/// What picking a pace changes, for htmx.
+const PART: &str = "pages/dashboard/economy/_quick_setup_content.html";
+pub const PATH: &str = "/economy-setup";
 
 const TEXTS: &[&str] = &[
     "common_cancel",
@@ -180,7 +190,7 @@ impl Pace {
 struct QuickSetupPage {
     is_off: bool,
     modules: String,
-    api: String,
+    address: String,
     may_manage: bool,
     /// `None` when the bot doesn't answer.
     setup: Option<Setup>,
@@ -207,8 +217,6 @@ struct Card {
     is_recommended: bool,
     /// What is saved now.
     is_active: bool,
-    /// What choosing it writes.
-    fields: [(&'static str, i64); 11],
     tiles: Tiles,
 }
 
@@ -222,12 +230,28 @@ struct Tiles {
     work: String,
 }
 
+/// What choosing the pace `id` writes; `None` for one that isn't there.
+pub fn values_of(id: Option<&str>) -> Option<Value> {
+    let (.., pace) = PRESETS.iter().find(|(known, ..)| Some(*known) == id)?;
+    let values = pace.fields().into_iter();
+    let values: Map<_, _> = values
+        .map(|(name, value)| (name.to_string(), json!(value)))
+        .collect();
+    Some(Value::Object(values))
+}
+
 pub async fn quick_setup(
     Extension(engine): Extension<AEngine>,
     visit: Visit,
+    request: Page,
 ) -> Result<Response, Failure> {
+    show(&engine, &visit, request).await
+}
+
+/// The whole page, or its part for htmx.
+pub async fn show(engine: &AEngine, visit: &Visit, request: Page) -> Result<Response, Failure> {
     let (shell, answer) = tokio::join!(
-        page_frame::load(&engine, &visit.member, PATH),
+        page_frame::load(engine, &visit.member, PATH),
         read_answer::<Saved>(economy::settings::read(
             visit.engine(),
             visit.member.clone()
@@ -245,12 +269,17 @@ pub async fn quick_setup(
     let page = QuickSetupPage {
         is_off,
         modules: link_to(id, "/modules"),
-        api: format!("/api/dashboard/guilds/{id}/economy"),
+        address: link_to(id, PATH),
         may_manage,
         setup,
         text: texts(TEXTS),
     };
-    Ok(visit.show(TEMPLATE, &shell, "quick_setup", &page).await)
+    let (template, shell) = if is_from_htmx(&request.headers) {
+        (PART, None)
+    } else {
+        (TEMPLATE, Some(&shell))
+    };
+    Ok(render_page(request, template, shell, "quick_setup", &page))
 }
 
 fn setup_of(config: &Config, economy: &str) -> Setup {
@@ -265,7 +294,6 @@ fn setup_of(config: &Config, economy: &str) -> Setup {
             description: text(&format!("eco_preset_{id}_desc")),
             is_recommended,
             is_active: values == saved,
-            fields: values.fields(),
             tiles: tiles(&values),
         })
         .collect();

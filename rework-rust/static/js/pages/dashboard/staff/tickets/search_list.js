@@ -4,10 +4,13 @@
 // `data-kinds`), the rows `[data-words]` of `[data-list]`, and `[data-list-none]`
 // shown when none is left, its title written from `data-says-query` (`{q}` or
 // `{query}`), else `data-says-filter`. Ctrl or Cmd + F goes to the search, Escape
-// empties it, Enter opens the first row's `[data-first-action]`.
+// empties it, Enter opens the first row's `[data-first-action]`. A list drawn again
+// keeps what was looked for.
 const isMac = /Mac|iPhone|iPad/.test(navigator.platform);
 
-for (const box of document.querySelectorAll('[data-search-list]')) {
+const kept = { query: '', filter: '' };
+
+function dress(box) {
   const search = box.querySelector('[data-list-search]');
   const clear = box.querySelector('[data-list-clear]');
   const key = box.querySelector('[data-list-key]');
@@ -26,6 +29,8 @@ for (const box of document.querySelectorAll('[data-search-list]')) {
   };
 
   function apply() {
+    kept.query = search.value;
+    kept.filter = filter?.value ?? '';
     const wanted = query();
     const value = filter?.value ?? '';
     const shown = rows.filter((row) => {
@@ -69,12 +74,24 @@ for (const box of document.querySelectorAll('[data-search-list]')) {
       rows.find((row) => !row.hidden)?.querySelector('[data-first-action]')?.click();
     }
   });
-  addEventListener('keydown', (event) => {
-    const isShortcut = (event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'f';
-    if (!isShortcut || document.activeElement === search || document.querySelector('dialog[open]')) return;
-    event.preventDefault();
-    search.focus();
-    search.select();
-  });
+  search.value = kept.query;
+  if (filter) {
+    filter.value = kept.filter;
+    // The category of the last macro deleted is no longer there.
+    if (filter.selectedIndex < 0) filter.value = '';
+  }
   apply();
 }
+
+const dressAll = (within) => within.querySelectorAll('[data-search-list]').forEach(dress);
+dressAll(document);
+document.addEventListener('kotbo:added', ({ target }) => dressAll(target));
+
+addEventListener('keydown', (event) => {
+  const isShortcut = (event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'f';
+  const search = document.querySelector('[data-search-list] [data-list-search]');
+  if (!isShortcut || !search || document.activeElement === search || document.querySelector('dialog[open]')) return;
+  event.preventDefault();
+  search.focus();
+  search.select();
+});

@@ -8,7 +8,10 @@ use runique::prelude::serde_json::{Value, json};
 
 use super::saved::{Asset, NavItem, Site, SiteState};
 use super::themes::{self, FONTS, MODES, Palette, THEMES};
-use crate::pages::dashboard::shared::translated_texts::{date_and_time, text, text_with};
+use crate::common::crypto::random_text;
+use crate::pages::dashboard::shared::translated_texts::{
+    Texts, date_and_time, text, text_with, texts,
+};
 
 /// The label of each theme.
 const THEME_LABELS: [(&str, &str); 8] = [
@@ -68,6 +71,21 @@ const SECTIONS: [(&str, &str); 7] = [
 const MOST_ENTRIES: usize = 12;
 const MOST_UNDER_ONE: usize = 12;
 const LONGEST_LABEL: usize = 40;
+
+/// What an entry added to the menu says.
+const ENTRY_TEXTS: &[&str] = &[
+    "common_delete",
+    "ste_move_down",
+    "ste_move_up",
+    "ste_nav_add_child",
+    "ste_nav_dropdown_hint",
+    "ste_nav_label",
+    "ste_nav_target",
+    "ste_nav_target_none",
+    "ste_nav_target_page",
+    "ste_nav_target_section",
+    "ste_nav_target_url",
+];
 
 /// What `components/site/appearance.html` shows.
 #[derive(Serialize)]
@@ -168,8 +186,6 @@ struct Preview {
 #[derive(Serialize)]
 struct Menu {
     entries: Vec<Entry>,
-    /// A new entry, for the script to copy.
-    blank: Entry,
     pages: Vec<PageChoice>,
     sections: Vec<Choice>,
     most_entries: usize,
@@ -181,6 +197,10 @@ struct Menu {
 
 #[derive(Serialize)]
 struct Entry {
+    /// What its fields are named after.
+    key: String,
+    /// The key of the one it is under; empty at the top.
+    parent: String,
     id: String,
     label: String,
     /// `page`, `section`, `url` or `none`.
@@ -191,6 +211,16 @@ struct Entry {
     section: String,
     href: String,
     under: Vec<Entry>,
+}
+
+/// What `pages/dashboard/community/_site_menu_entry.html` shows.
+#[derive(Serialize)]
+pub struct NewEntry {
+    /// Where the forms go.
+    address: String,
+    entry: Entry,
+    menu: Menu,
+    text: Texts,
 }
 
 #[derive(Serialize)]
@@ -447,20 +477,11 @@ fn menu(state: &SiteState, site: &Site) -> Menu {
     let entries = site
         .navigation
         .iter()
-        .map(|item| entry(item, &pages))
+        .enumerate()
+        .map(|(index, item)| entry(item, &pages, index.to_string(), String::new()))
         .collect();
     Menu {
         entries,
-        blank: Entry {
-            id: String::new(),
-            label: String::new(),
-            kind: "section",
-            page_id: String::new(),
-            page_is_gone: false,
-            section: SECTIONS[0].0.to_string(),
-            href: String::new(),
-            under: Vec::new(),
-        },
         pages,
         sections: SECTIONS
             .iter()
@@ -479,7 +500,30 @@ fn menu(state: &SiteState, site: &Site) -> Menu {
     }
 }
 
-fn entry(item: &NavItem, pages: &[PageChoice]) -> Entry {
+/// An entry the member adds under the entry `parent`, at the top when it is empty.
+pub fn new_entry(state: &SiteState, site: &Site, parent: &str, address: String) -> NewEntry {
+    let key = random_text::<6>().map(|letters| format!("nav-{letters}"));
+    let key = key.unwrap_or_default();
+    NewEntry {
+        address,
+        entry: Entry {
+            id: key.clone(),
+            key,
+            parent: parent.to_string(),
+            label: String::new(),
+            kind: "section",
+            page_id: String::new(),
+            page_is_gone: false,
+            section: SECTIONS[0].0.to_string(),
+            href: String::new(),
+            under: Vec::new(),
+        },
+        menu: menu(state, site),
+        text: texts(ENTRY_TEXTS),
+    }
+}
+
+fn entry(item: &NavItem, pages: &[PageChoice], key: String, parent: String) -> Entry {
     let target = item.target.as_ref();
     let kind = match target.map(|target| target.kind.as_str()) {
         Some("page") => "page",
@@ -507,8 +551,11 @@ fn entry(item: &NavItem, pages: &[PageChoice]) -> Entry {
         under: item
             .children
             .iter()
-            .map(|under| entry(under, pages))
+            .enumerate()
+            .map(|(index, under)| entry(under, pages, format!("{key}-{index}"), key.clone()))
             .collect(),
+        key,
+        parent,
     }
 }
 

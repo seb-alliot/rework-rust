@@ -2,6 +2,7 @@
 //! `?part=structure` answers the panel that lays the server out alone.
 mod structure;
 mod texts;
+pub mod writes;
 
 use runique::{
     axum::{extract::rejection::QueryRejection, response::Redirect},
@@ -62,6 +63,8 @@ struct SetupPage {
     next: Vec<StepLine>,
     groups: Vec<Group>,
     presets: Vec<Preset>,
+    /// Where the panel sends what it changes.
+    here: String,
     /// The page of the plans.
     plans: String,
     text: Texts,
@@ -157,6 +160,7 @@ pub async fn setup(
                 href: link_to(id, path),
             })
             .collect(),
+        here: link_to(id, PATH),
         plans: link_to(id, "/billing"),
         text: texts(texts::TEXTS),
     };

@@ -1,0 +1,25 @@
+{# The library of icons, asked for by `icon_picker.js` at the address of the tool it is in
+   (`data-icons`): searched, sorted, 48 at a time. Sends `studio:icon` with the name of the
+   one picked. #}
+{% component studio_icon_picker(text) %}
+{% set categories = [["popular", text.studio_cat_popular], ["illustrated", text.studio_catname_illustrated], ["gaming", text.studio_catname_gaming], ["discord", text.studio_catname_discord], ["nature", text.studio_catname_nature], ["animal", text.studio_catname_animal], ["food", text.studio_catname_food], ["tech", text.studio_catname_tech], ["design", text.studio_catname_design], ["sport", text.studio_catname_sport], ["sign", text.studio_catname_sign], ["shape", text.studio_catname_shape], ["all", text.studio_cat_all]] %}
+<div class="studio-icons" data-icon-picker>
+    <input class="input" type="search" placeholder="{{ text.studio_icon_search }}" aria-label="{{ text.studio_icon_search }}" data-search>
+    <div class="studio-icons__categories" role="group" aria-label="{{ text.studio_icon_categories }}">
+        {% for category in categories %}
+            <button type="button" aria-pressed="{{ category[0] == "popular" }}" data-category="{{ category[0] }}">{{ category[1] }}</button>
+        {% endfor %}
+    </div>
+    <p class="studio-hint" data-loading>{{ text.studio_icon_loading }}</p>
+    <p class="studio-none" data-none hidden>{{ text.studio_icon_none }}</p>
+    <div class="studio-tiles studio-tiles--icons" data-grid></div>
+    <template data-tile>
+        <button class="studio-tile" type="button"><svg viewBox="0 0 24 24" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"></svg></button>
+    </template>
+    <div class="studio-icons__pages" data-pages hidden>
+        <button type="button" data-turns="-1">{{ text.studio_prev }}</button>
+        <span data-said="{{ text.studio_page }}"></span>
+        <button type="button" data-turns="1">{{ text.studio_next }}</button>
+    </div>
+</div>
+{% endcomponent studio_icon_picker %}

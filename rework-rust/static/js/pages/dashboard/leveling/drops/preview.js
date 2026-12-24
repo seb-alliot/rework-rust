@@ -2,15 +2,15 @@
 // them gives, with the settings as they are in the form. The texts of the
 // announcement are the bot's, in the language of the server.
 import { markdownOf } from 'kotbo/markdown';
-import { ITEMS, enabledModes, fill, follow, form, partOf, savedOf, settingsOf, sharedSettings, shownTab, state } from './form_state.js';
+import { ITEMS, enabledModes, fill, follow, form, partOf, savedOf, settingsOf, sharedSettings, shownTab, state, whenDrawn } from './form_state.js';
 
-const preview = document.getElementById('drops-preview');
-const said = JSON.parse(preview.dataset.said);
-const labels = state.announcement;
-const announcement = preview.querySelector('[data-announcement]');
-const modePills = preview.querySelector('[data-shown-mode]');
-const jackpot = preview.querySelector('[data-as-jackpot]');
-const MODE_NAMES = { first: said.first, race: said.race, window: said.window_mode };
+let preview;
+let said;
+let labels;
+let announcement;
+let modePills;
+let jackpot;
+let modeNames;
 /** The colours of the bot's embeds. */
 const USUAL = '#5865f2';
 const JACKPOT = '#fee75c';
@@ -41,7 +41,7 @@ function showAnnouncement(kind, settings, shared) {
 
   modePills.hidden = modes.length < 2;
   modePills.replaceChildren(...modes.map((each) => {
-    const pill = Object.assign(document.createElement('button'), { type: 'button', className: 'filters__link', textContent: MODE_NAMES[each] });
+    const pill = Object.assign(document.createElement('button'), { type: 'button', className: 'filters__link', textContent: modeNames[each] });
     pill.dataset.mode = each;
     if (each === mode) pill.setAttribute('aria-current', 'true');
     return pill;
@@ -113,16 +113,24 @@ function draw() {
   showWeek(kind, settings, shared);
 }
 
-preview.addEventListener('click', ({ target }) => {
-  const pill = target.closest('[data-mode]');
-  if (!pill) return;
-  picked = pill.dataset.mode;
-  draw();
+whenDrawn(() => {
+  preview = document.getElementById('drops-preview');
+  said = JSON.parse(preview.dataset.said);
+  labels = state.announcement;
+  announcement = preview.querySelector('[data-announcement]');
+  modePills = preview.querySelector('[data-shown-mode]');
+  jackpot = preview.querySelector('[data-as-jackpot]');
+  modeNames = { first: said.first, race: said.race, window: said.window_mode };
+  preview.addEventListener('click', ({ target }) => {
+    const pill = target.closest('[data-mode]');
+    if (!pill) return;
+    picked = pill.dataset.mode;
+    draw();
+  });
+  jackpot.addEventListener('change', (event) => {
+    // Not a setting of the form, which the preview may sit in.
+    event.stopPropagation();
+    draw();
+  });
+  follow(draw);
 });
-jackpot.addEventListener('change', (event) => {
-  // Not a setting of the form, which the preview may sit in.
-  event.stopPropagation();
-  draw();
-});
-
-follow(draw);

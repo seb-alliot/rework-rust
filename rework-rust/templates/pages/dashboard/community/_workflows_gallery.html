@@ -1,0 +1,43 @@
+{# The starting points of an automation, and the field of a shared code: of
+   `workflows.html` and `_workflows_list.html`. #}
+{% set text = workflows.text %}
+<div class="wf-gallery">
+    {% for template in workflows.templates %}
+        <a class="wf-start"
+           href="{{ template.href }}"
+           data-starts="{{ template.id }}">
+            <span class="wf-start__icon">{{ <icon name={template.icon} size={16} /> }}</span>
+            <span class="wf-start__text"><span class="wf-strong">{{ template.name }}</span><span class="wf-quiet">{{ template.description }}</span></span>
+        </a>
+    {% endfor %}
+    <a class="wf-start wf-start--blank"
+       href="{{ workflows.here }}?template=blank"
+       data-starts="blank">
+        <span class="wf-start__icon">{{ <icon name="plus" size={16} /> }}</span>
+        <span class="wf-start__text"><span class="wf-strong">{{ text.wf_start_blank }}</span><span class="wf-quiet">{{ text.wf_start_blank_desc }}</span></span>
+    </a>
+</div>
+<form class="wf-import"
+      data-imports
+      data-version="{{ text.wf_import_version }}"
+      data-invalid="{{ text.wf_import_invalid }}"
+      data-confirms-label="{{ text.wf_import }}"
+      data-moderation="{{ text.wf_import_moderation_title }}&#10;{{ text.wf_import_moderation_desc }}"
+      data-imported="{{ text.wf_imported }}"
+      data-ban="{{ text.wf_import_moderation_ban }}"
+      data-kick="{{ text.wf_import_moderation_kick }}"
+      data-timeout="{{ text.wf_import_moderation_timeout }}"
+      data-delete="{{ text.wf_import_moderation_delete }}">
+    <label class="wf-strong" for="wf-import-code">{{ text.wf_import_title }}</label>
+    <div class="wf-import__row">
+        <input class="input wf-mono"
+               id="wf-import-code"
+               name="code"
+               placeholder="{{ text.wf_import_placeholder }}"
+               autocomplete="off"
+               spellcheck="false"
+               required
+               data-unsent>
+        <button class="btn btn-primary btn-sm" type="submit">{{ text.wf_import }}</button>
+    </div>
+</form>

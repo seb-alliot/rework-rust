@@ -96,6 +96,14 @@ impl Answer {
             .max_by_key(|season| season.end_date)
     }
 
+    /// The season to change: an ended one doesn't any more.
+    pub fn edited(&self, asked: &Asked) -> Option<&Season> {
+        let id = asked.edit.as_deref()?;
+        self.seasons
+            .iter()
+            .find(|season| season.id == id && season.status != Status::Ended)
+    }
+
     pub fn board_of(&self, asked: &Asked) -> Option<&Season> {
         let id = asked.board.as_deref()?;
         self.seasons

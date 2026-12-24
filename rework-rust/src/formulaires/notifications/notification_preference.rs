@@ -1,10 +1,19 @@
 //! `PUT /api/dashboard/notifications/preferences`: how the member hears of a
 //! kind of news (`notifications::preferences::write`).
-use runique::{prelude::*, translation::t};
+use runique::{
+    prelude::{
+        serde_json::{Value, json},
+        *,
+    },
+    translation::t,
+};
 
 use crate::{
     entities::notification_preference,
-    formulaires::shared::{leave_labels_to_page, refuse},
+    formulaires::shared::{
+        leave_labels_to_page, refuse,
+        settings_parts::{ON, toggle, written},
+    },
     notifications::is_category,
 };
 
@@ -15,11 +24,26 @@ pub struct NotificationPreference;
 
 impl NotificationPreference {
     pub const NAME: &'static str = "preference";
+
+    /// The preference, as `notifications::preferences::write` reads it.
+    pub fn sent(&self) -> Value {
+        let is_on = |name: &str| written(&self.form, name) == ON;
+        json!({
+            "category": written(&self.form, "category"),
+            "dashboard": is_on("dashboard"),
+            "dm": is_on("dm"),
+            "digest": is_on("digest"),
+        })
+    }
 }
 
 #[async_trait]
 impl RuniqueForm for NotificationPreference {
     fn customize(form: &mut Forms) {
+        // Boxes of the component `toggle`.
+        for name in ["dashboard", "dm", "digest"] {
+            toggle(form, name);
+        }
         leave_labels_to_page(form);
         if let Some(category) = form.field_mut("category") {
             category.set_required(true, Some(&t(INVALID)));

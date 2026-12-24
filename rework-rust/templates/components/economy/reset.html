@@ -9,19 +9,17 @@
     <b>{{ <icon name={reset.icon} size={14} /> }}{{ reset.label }}</b><span>{{ reset.description }}</span>
 </button>
 {% endcomponent economy_reset %}
-{% component economy_reset_dialog(reset, api: string, text) %}
-{% set sent = {"component": reset.id} %}
+{% component economy_reset_dialog(reset, home: string, text, @csrf_token: string) %}
 {% set field = "reset-word-" ~ reset.id %}
-{% <modal id={"reset-" ~ reset.id} title={text.eco_reset_modal_title} close_label={text.common_close} size="sm"> %}
-<form class="stack"
-      data-writes="POST {{ api }}/reset"
-      data-body="{{ sent | json_encode }}"
-      data-tells-why>
+{% <modal id={"reset-" ~ reset.id} title={text.eco_reset_modal_title} close_label={text.common_close} size="md"> %}
+<div data-feedback="reset-form-{{ reset.id }}" hidden></div>
+{% set forgets = reset.id == "config" or reset.id == "all" %}
+{% <sent_form name="fresh_start" address={home ~ "/reset"} id={"reset-form-" ~ reset.id} forgets={forgets}> %}
+    <input type="hidden" name="component" value="{{ reset.id }}">
     <p>{{ reset.question }}</p>
     {% <field id={field} label={reset.word_label}> %}
     <input class="input"
            id="{{ field }}"
-           data-unsent
            required
            pattern="{{ reset.pattern }}"
            placeholder="{{ reset.word }}"
@@ -29,8 +27,8 @@
     {% </field> %}
     <div class="form-buttons">
         <button class="btn btn-ghost" type="button" data-closes>{{ text.eco_btn_cancel }}</button>
-        {{ <button label={reset.label} kind="submit" variant="danger" /> }}
+        {{ <button label={text.eco_confirm_delete_btn} kind="submit" variant="danger" /> }}
     </div>
-</form>
+{% </sent_form> %}
 {% </modal> %}
 {% endcomponent economy_reset_dialog %}

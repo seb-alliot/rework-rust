@@ -2,17 +2,18 @@
 // one being the theme's own. Each change redraws the preview; the form sends
 // the settings as they are kept here. As `SiteAppearance.svelte` and
 // `packages/shared/src/site/themes.ts`.
-const form = document.querySelector('[data-look]');
-const preview = document.querySelector('[data-preview]');
-const themes = JSON.parse(form.dataset.themes);
-const theme = form.elements.theme;
-const saved = form.elements.themeSettings;
-const sheet = document.querySelector('[data-site-fonts]');
+// The form that is there, drawn again once it is saved.
+let form;
+let preview;
+let themes;
+let theme;
+let saved;
+let sheet;
+let settings;
+let previewMode;
+/** The fonts the page offers. */
+let fonts;
 
-let settings = JSON.parse(saved.value);
-let previewMode = document.querySelector('[name="previewMode"]:checked').value;
-
-const FONTS = [...form.querySelector('[data-setting="font"]').options].map((option) => option.value);
 const MODES = ['auto', 'light', 'dark'];
 const BACKGROUNDS = ['plain', 'banner'];
 // The themes of the first version: the nearest of today's, and its mode.
@@ -41,15 +42,15 @@ function resolved() {
     radius,
     onAccent: readableOn(accent),
     mode: among(settings.mode, MODES) ?? oldMode ?? base.mode,
-    font: among(settings.font, FONTS) ?? base.font,
-    heading_font: among(settings.headingFont, FONTS) ?? base.heading_font,
+    font: among(settings.font, fonts) ?? base.font,
+    heading_font: among(settings.headingFont, fonts) ?? base.heading_font,
     background: among(settings.background, BACKGROUNDS) ?? BACKGROUNDS[0],
   };
 }
 
 /** The Google Fonts sheet holding both fonts. */
-function fontSheet(fonts) {
-  const families = [...new Set(fonts)].map((family) => {
+function fontSheet(used) {
+  const families = [...new Set(used)].map((family) => {
     const name = family.replace(/ /g, '+');
     // Google Fonts refuses the whole request for a weight a font lacks.
     if (family === 'Press Start 2P') return `family=${name}`;
@@ -108,7 +109,8 @@ function showPreviewIn(mode) {
   document.querySelector(`[name="previewMode"][value="${mode}"]`).checked = true;
 }
 
-form.addEventListener('click', ({ target }) => {
+document.addEventListener('click', ({ target }) => {
+  if (!form?.contains(target)) return;
   const card = target.closest('[data-theme]');
   if (card) {
     theme.value = card.dataset.theme;
@@ -124,7 +126,8 @@ form.addEventListener('click', ({ target }) => {
   }
 });
 
-form.addEventListener('input', ({ target }) => {
+document.addEventListener('input', ({ target }) => {
+  if (!form?.contains(target)) return;
   const { setting } = target.dataset;
   if (setting) {
     settings = { ...settings, [setting]: setting === 'radius' ? Number(target.value) : target.value };
@@ -137,7 +140,7 @@ form.addEventListener('input', ({ target }) => {
 });
 
 document.addEventListener('change', ({ target }) => {
-  if (target.name !== 'previewMode') return;
+  if (!form || target.name !== 'previewMode') return;
   previewMode = target.value;
   paint();
 });
@@ -161,9 +164,22 @@ function setImage(name, url) {
 // `images.js` says which image of the library was picked, and for what.
 document.addEventListener('kotbo:image-picked', ({ detail }) => setImage(detail.for, detail.url));
 
-// The free CSS is sent without the blanks around it, or as none.
-form.addEventListener('kotbo:write', ({ detail }) => {
-  for (const body of detail.bodies) body.customCss = body.customCss?.trim() || null;
-});
+function connect(event) {
+  const found = document.querySelector('[data-look]');
+  if (found === form) return;
+  form = found;
+  if (!form) return;
+  preview = document.querySelector('[data-preview]');
+  themes = JSON.parse(form.dataset.themes);
+  ({ theme, themeSettings: saved } = form.elements);
+  sheet = document.querySelector('[data-site-fonts]');
+  settings = JSON.parse(saved.value);
+  // Saved, the preview stays in the mode it was in.
+  if (event?.target === document.getElementById('st-look')) showPreviewIn(previewMode);
+  else previewMode = document.querySelector('[name="previewMode"]:checked').value;
+  fonts = [...form.querySelector('[data-setting="font"]').options].map((option) => option.value);
+  paint();
+}
 
-paint();
+document.addEventListener('kotbo:replaced', connect);
+connect();

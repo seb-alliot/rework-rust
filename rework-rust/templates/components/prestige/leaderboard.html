@@ -1,7 +1,7 @@
 {# `board`: a `Board` of `pages/dashboard/leveling/prestige/leaderboard.rs`.
-   The links of `#prestige-board` to this page are read in place by
-   `live_parts.js`: the pages of the ranking, and the file of a member. #}
-{% component prestige_board(board, api: string, may_manage: bool, text) %}
+   Its links and its search only change `#prestige-board`: the pages of the
+   ranking, and the file of a member. #}
+{% component prestige_board(board, may_manage: bool, text) %}
 {% <section_card> %}
 <div class="level-channel">
     <span class="preset-card__icon">{{ <icon name="globe" size={18} /> }}</span>
@@ -22,7 +22,7 @@
 </div>
 {% </section_card> %}
 <div class="prestige-board-head">
-    <nav class="prestige-views" aria-label="{{ text.prg_tab_leaderboard }}">
+    <nav class="prestige-views" hx-boost="true" aria-label="{{ text.prg_tab_leaderboard }}">
         <a href="{{ board.address }}"
            {% if not board.is_global %}aria-current="page"{% endif %}>{{ text.prg_board_guild }}</a>
         <a href="{{ board.global_address }}"
@@ -32,7 +32,12 @@
         <form class="level-search"
               role="search"
               action="{{ board.address }}"
-              data-in-place>
+              hx-get="{{ board.address }}"
+              hx-target="#prestige-board"
+              hx-select="#prestige-board"
+              hx-push-url="true"
+              hx-sync="this:replace"
+              hx-trigger="submit, input changed delay:300ms from:find input">
             <input class="input"
                    type="search"
                    name="q"
@@ -42,7 +47,14 @@
         </form>
     {% endif %}
 </div>
-<div class="stack" id="prestige-board" data-live-part aria-live="polite">
+<div class="stack"
+     id="prestige-board"
+     data-page-part
+     hx-boost="true"
+     hx-target="this"
+     hx-select="#prestige-board"
+     hx-swap="outerHTML show:none"
+     aria-live="polite">
     {% if board.is_global %}
         {% <section_card title={text.prg_section_global} description={text.prg_global_hint} icon="globe"> %}
         {% if not board.global %}
@@ -53,12 +65,12 @@
                     title={text.prg_global_empty}
                     description={text.prg_global_opted_out}
                     icon="globe"
-                > %}{{ <button
+                > %}<div hx-target="#prestige" hx-select="#prestige">{{ <button
                     label={text.prg_global_open_settings}
                     href={board.announcements}
                     size="sm"
                     icon="arrow-right"
-                /> }}{% </empty_state> %}
+                /> }}</div>{% </empty_state> %}
             {% endif %}
         {% else %}
             <ol class="prestige-ranking">
@@ -152,7 +164,7 @@
         {% </section_card> %}
     {% endif %}
     {% if board.file %}
-        {{ <prestige_member_file file={board.file} api={api} may_manage={may_manage} text={text} /> }}
+        {{ <prestige_member_file file={board.file} may_manage={may_manage} text={text} /> }}
 {% endif %}
 {% <section_card title={text.prg_section_streak_board} icon="activity"> %}
 {% if not board.streaks %}
@@ -176,7 +188,8 @@
 {% endcomponent prestige_board %}
 {# The file of a member: their points, how they moved, and the way to adjust
    them. `file`: a `MemberFile`. #}
-{% component prestige_member_file(file, api: string, may_manage: bool, text) %}
+{% component prestige_member_file(file, may_manage: bool, text) %}
+{% set points_form = file.form %}
 {% set closes -%}
 <a class="btn btn-secondary btn-sm" href="{{ file.closes }}">{{ text.prg_member_close }}</a>
 {%- endset %}
@@ -222,20 +235,14 @@
 <p class="field__hint">{{ text.prg_member_history_empty }}</p>
 {% endif %}
 {% if may_manage %}
-<form class="prestige-adjust" data-adjusts>
+<form class="prestige-adjust" method="post" action="{{ file.adjusts }}" hx-post="{{ file.adjusts }}" data-asks-bot>
+{% form.points_form.runique_form %}
+{% form.points_form.csrf_token %}
 <p class="field__hint">{{ text.prg_member_adjust_hint }}</p>
-{% <field id="adjust-amount" label={text.prg_member_adjust_amount}> %}
-<input class="input" id="adjust-amount" type="number" name="delta" min="1" step="1" required placeholder="100" data-number>
-{% </field> %}
-{% <field id="adjust-reason" label={text.prg_member_adjust_reason}> %}
-<input class="input" id="adjust-reason" name="reason" maxlength="200">
-{% </field> %}
-<button class="btn btn-secondary" type="button" data-writes="POST {{ api }}/members/{{ file.id }}/adjust" data-sends-form data-sign="1" data-says="{{ text.prg_member_adjusted }}" data-tells-why>
-{{ text.prg_member_adjust_add }}
-</button>
-<button class="btn btn-danger" type="button" data-writes="POST {{ api }}/members/{{ file.id }}/adjust" data-sends-form data-sign="-1" data-says="{{ text.prg_member_adjusted }}" data-tells-why>
-{{ text.prg_member_adjust_remove }}
-</button>
+{% <field id="id_points-amount" label={text.prg_member_adjust_amount}> %}<div class="bare-fields">{% form.points_form.amount %}</div>{% </field> %}
+{% <field id="id_points-reason" label={text.prg_member_adjust_reason}> %}<div class="bare-fields">{% form.points_form.reason %}</div>{% </field> %}
+<button class="btn btn-secondary" type="submit" name="way" value="give">{{ text.prg_member_adjust_add }}</button>
+<button class="btn btn-danger" type="submit" name="way" value="take">{{ text.prg_member_adjust_remove }}</button>
 </form>
 {% endif %}
 </div>

@@ -1,0 +1,97 @@
+{# The kinds of logs, one a line, by family: where each goes, a channel of its own, a test
+   and its switch. `type_settings.js` searches, filters, and says where one goes as it
+   changes. `types`: `address`, which takes, for each of the `types`, its
+   `channel_<type>` and its `on_<type>`, and answers with this component;
+   `test_address`, a `POST` with the `type` in it, answered by `saying` (`lg_test_sent`); `channels`, the groups of
+   `channel_select`; `total`; `families`, a list of `{label, rows}`; a row: `{type, label,
+   words, is_on, channel, inherited, module_channel}`, `words` what the search reads: its
+   label, its description, its family and its type; `inherited`, the name of the channel of
+   its family or of the server, or none; `module_channel`, the name of the one its module
+   sets, which goes before any other, or none; with `channel_label`, `test_label` and
+   `switch_label`, `lgs_row_channel_for`, `lg_test_label` and `lgs_row_toggle` filled. #}
+{% component log_type_settings(types, text, token = "") %}
+<div class="logs-types"
+     id="log-type-settings"
+     data-log-types
+     data-count="{{ text.lgs_types_count }}"
+     data-total="{{ types.total }}"
+     data-destination="{{ text.lgs_row_dest }}"
+     data-save-first="{{ text.lg_test_save_first }}"
+     data-nowhere="{{ text.lg_route_none }}"
+     data-test="{{ text.lgs_row_test }}">
+    <form id="log-type-test" method="post" action="{{ types.test_address }}" hidden>{{ token }}</form>
+    <div class="logs-types__bar" data-sticks>
+        <label class="logs-types__search">
+            {{ <icon name="search" size={16} /> }}
+            <input type="search" placeholder="{{ text.lgs_types_search_ph }}" aria-label="{{ text.lg_routing_search }}" autocomplete="off" data-searches data-unsent>
+        </label>
+        <div class="filters" role="group" aria-label="{{ text.lg_routing_filter }}">
+            <button class="filters__link" type="button" data-shows="all" aria-current="true">{{ text.lgs_filter_all }}<span class="filters__count"></span></button>
+            <button class="filters__link" type="button" data-shows="on">{{ text.lgs_filter_on }}<span class="filters__count"></span></button>
+            <button class="filters__link" type="button" data-shows="off">{{ text.lgs_filter_off }}<span class="filters__count"></span></button>
+            <button class="filters__link" type="button" data-shows="dedicated">{{ text.lgs_filter_dedicated }}<span class="filters__count"></span></button>
+        </div>
+        <span class="logs-types__count" role="status" aria-live="polite" data-says-count></span>
+    </div>
+    <form method="post"
+          action="{{ types.address }}"
+          hx-post="{{ types.address }}"
+          hx-target="#log-type-settings"
+          hx-swap="outerHTML show:none"
+          hx-disabled-elt="find .save-bar button"
+          data-guards
+          data-saved="{{ text.lg_events_saved }}">
+        {{ token }}
+        {% for family in types.families %}
+            <section data-family aria-label="{{ family.label }}">
+                <h3 class="logs-types__family">{{ family.label }}</h3>
+                <ul>
+                    {% for row in family.rows %}{{ <log_type_row row={row} channels={types.channels} test_address={types.test_address} text={text} /> }}{% endfor %}
+                </ul>
+            </section>
+        {% endfor %}
+        <div data-no-match hidden>{{ <empty_state title={text.lg_no_match} description={text.lg_no_match_hint} icon="search-x" /> }}</div>
+        {{ <save_bar label={text.common_save} refused={text.common_reason_no_permission} may_save={true} /> }}
+    </form>
+</div>
+{% endcomponent log_type_settings %}
+{% component log_type_row(row, channels, test_address: string, text) %}
+<li class="logs-type"
+    data-type="{{ row.type }}"
+    data-words="{{ row.words }}"
+    data-inherited="{{ row.inherited or "" }}"
+    data-module-channel="{{ row.module_channel or "" }}">
+    <div class="logs-type__text">
+        <label for="log-type-{{ row.type }}">{{ row.label }}</label>
+        <p>
+            <span data-off>{{ text.lgs_row_off }}</span>
+            <span class="logs-type__nowhere" data-goes-nowhere hidden>{{ text.lgs_row_nowhere }}</span>
+            <span data-goes-to hidden></span>
+            <span data-is-dedicated hidden>{{ <badge label={text.lgs_row_dedicated} /> }}</span>
+        </p>
+    </div>
+    <input type="hidden" name="types" value="{{ row.type }}">
+    {{ <channel_select
+        id={"log-channel-" ~ row.type}
+        name={"channel_" ~ row.type}
+        label={row.channel_label}
+        groups={channels}
+        text={text}
+        value={row.channel or ""}
+        empty_label={text.lgs_row_family_channel}
+        empty_hint={row.inherited or text.lgs_row_nowhere_short}
+        placeholder={text.lgs_row_family_channel}
+    /> }}
+    <button class="logs-type__test"
+            type="submit"
+            form="log-type-test"
+            name="type"
+            value="{{ row.type }}"
+            formaction="{{ test_address }}"
+            hx-post="{{ test_address }}"
+            hx-swap="none"
+            aria-label="{{ row.test_label }}"
+            data-tests>{{ <icon name="send" size={16} /> }}</button>
+    <input class="toggle" id="log-type-{{ row.type }}" type="checkbox" role="switch" name="on_{{ row.type }}" aria-label="{{ row.switch_label }}" {% if row.is_on %}checked{% endif %}>
+</li>
+{% endcomponent log_type_row %}

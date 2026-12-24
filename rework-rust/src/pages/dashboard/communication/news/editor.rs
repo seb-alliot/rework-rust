@@ -9,8 +9,8 @@ use crate::pages::dashboard::shared::translated_texts::text;
 pub struct Editor {
     heading: String,
     save: String,
-    writes: String,
-    says: String,
+    /// Where it is sent.
+    address: String,
     title: String,
     content: String,
     summary: String,
@@ -21,15 +21,14 @@ pub struct Editor {
 }
 
 impl Editor {
-    /// `api`: where the articles are written.
-    pub fn of(article: Option<&Article>, api: &str) -> Self {
+    /// `here`: the list.
+    pub fn of(article: Option<&Article>, here: &str) -> Self {
         let or_empty = |text: &Option<String>| text.clone().unwrap_or_default();
         match article {
             Some(article) => Self {
                 heading: text("news_edit_title"),
                 save: text("news_update_btn"),
-                writes: format!("PATCH {api}/{}", article.id),
-                says: text("news_toast_updated"),
+                address: format!("{here}/articles/{}/save", article.id),
                 title: article.title.clone(),
                 content: article.content.clone(),
                 summary: or_empty(&article.summary),
@@ -41,8 +40,7 @@ impl Editor {
             None => Self {
                 heading: text("news_create_title"),
                 save: text("news_submit_create_btn"),
-                writes: format!("POST {api}"),
-                says: text("news_toast_created"),
+                address: format!("{here}/articles/new"),
                 title: String::new(),
                 content: String::new(),
                 summary: String::new(),

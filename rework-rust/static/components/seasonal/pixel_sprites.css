@@ -1,0 +1,11 @@
+.pixel-sprite { display: block; }
+.pixel-sprite__paper { fill: var(--paper); }
+.pixel-sprite__ribbon { fill: var(--ribbon); }
+.pixel-sprite__spark { fill: var(--spark); }
+/* Two drawings that take turns: a gallop, a twinkle. */
+.pixel-sprite__frame { animation: pixel-frame 0.36s step-end infinite; }
+.pixel-sprite__frame--next { animation-delay: -0.18s; }
+@keyframes pixel-frame {
+  0% { opacity: 1; }
+  50% { opacity: 0; }
+}

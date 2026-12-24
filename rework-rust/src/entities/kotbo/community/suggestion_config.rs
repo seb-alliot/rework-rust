@@ -42,6 +42,8 @@ model! {
         categories: array(text) [nullable, default: []],
         // Le staff voit qui a voté pour et contre sur le dashboard.
         show_voters: bool [default: false],
+        // Without it, only admins see the names.
+        voters_for_moderators: bool [default: false],
 
         created_at: timestamp [auto_now],
         updated_at: timestamp [auto_now_update],

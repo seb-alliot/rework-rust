@@ -7,6 +7,7 @@
 {% block styles %}
     <link rel="stylesheet"
           href='{% static "components/feedback/callout.css" %}'>
+    <link rel="stylesheet" href='{% static "components/forms/bare_fields.css" %}'>
     <link rel="stylesheet"
           href='{% static "components/feedback/empty_state.css" %}'>
     <link rel="stylesheet" href='{% static "components/forms/field.css" %}'>
@@ -22,108 +23,10 @@
 {% endblock styles %}
 {% block content %}
     {% set text = alerts.text %}
-    {% set settings = alerts.settings %}
-    {% set server = "/api/dashboard/guilds/" ~ shell.guild_id %}
     {{ <page_header title={text.nset_page_title} description={alerts.description} /> }}
     <div class="beside">
-        {% if settings %}
-            <form class="stack"
-                  id="alert-settings"
-                  data-writes="PUT {{ server }}/notifications"
-                  data-tells-why
-                  data-guards>
-                <fieldset class="settings-form"
-                          {% if not alerts.may_manage %}disabled{% endif %}>
-                    <div class="stack">
-                        <input type="hidden"
-                               name="discordChannel"
-                               value="{{ settings.alert_channel_id }}">
-                        {% <section_card title={text.nset_section_discord_title} description={text.nset_section_discord_desc} icon="message-circle"> %}
-                        {# These are settings of the server too: written apart, after the others. #}
-                        <fieldset class="settings-form"
-                                  data-also-writes="PATCH {{ server }}/settings"
-                                  data-nulls="discordChannel logChannelId moderatorRoleId"
-                                  {% if not alerts.may_manage %}disabled{% endif %}>
-                            <div class="stack">
-                                {% <field
-                                    id="moderator-role"
-                                    label={text.nset_moderator_role_label}
-                                    hint={text.nset_moderator_role_hint}
-                                > %}{{ <searchable_select
-                                    id="moderator-role"
-                                    name="moderatorRoleId"
-                                    options={settings.roles}
-                                    value={settings.moderator_role_id}
-                                    placeholder={text.nset_moderator_role_placeholder}
-                                    described_by="moderator-role-help"
-                                    show_id={false}
-                                    no_results={text.member_search_no_results}
-                                    clear_label={text.member_search_clear}
-                                /> }}{% </field> %}
-                                {% <field
-                                    id="alert-channel"
-                                    label={text.nset_alert_channel_label}
-                                > %}{{ <searchable_select
-                                    id="alert-channel"
-                                    name="discordChannel"
-                                    options={settings.channels}
-                                    value={settings.alert_channel_id}
-                                    placeholder={text.nset_channel_placeholder}
-                                    show_id={false}
-                                    no_results={text.member_search_no_results}
-                                    clear_label={text.member_search_clear}
-                                /> }}{% </field> %}
-                                {% <field
-                                    id="log-channel"
-                                    label={text.nset_log_channel_label}
-                                    hint={text.nset_log_channel_hint}
-                                > %}{{ <searchable_select
-                                    id="log-channel"
-                                    name="logChannelId"
-                                    options={settings.channels}
-                                    value={settings.log_channel_id}
-                                    placeholder={text.nset_log_channel_placeholder}
-                                    described_by="log-channel-help"
-                                    show_id={false}
-                                    no_results={text.member_search_no_results}
-                                    clear_label={text.member_search_clear}
-                                /> }}{% </field> %}
-                            </div>
-                        </fieldset>
-                        {% </section_card> %}
-                        {% <section_card title={text.nset_section_notifications_title} description={text.nset_section_notifications_desc} icon="bell"> %}
-                        <div class="stack">
-                            {% for switch in settings.switches %}{{ <alert_switch switch={switch} /> }}{% endfor %}
-                            {{ <alert_switch switch={settings.emails} /> }}
-                            <fieldset class="settings-form alert-email"
-                                      data-when="emailEnabled"
-                                      data-is="on"
-                                      data-stays-sent
-                                      {% if not settings.emails.is_on %}hidden{% endif %}>
-                                {% <field id="alert-email" label={text.nset_email_address_label}> %}
-                                <input class="input"
-                                       id="alert-email"
-                                       name="email"
-                                       type="email"
-                                       autocomplete="email"
-                                       value="{{ settings.email }}"
-                                       placeholder="{{ text.nset_email_placeholder }}">
-                                {% </field> %}
-                            </fieldset>
-                        </div>
-                        {% </section_card> %}
-                        {% <section_card
-                            title={text.nset_section_security_title}
-                            icon="shield"
-                        > %}{{ <alert_switch switch={settings.kill_switch} /> }}{% </section_card> %}
-                    </div>
-                </fieldset>
-                {% if alerts.may_manage %}
-                    {{ <edits_bar may_save={true} text={text} /> }}
-                {% else %}
-                    <p class="field__hint">{{ text.nset_moderator_readonly }}</p>
-                {% endif %}
-            </form>
+        {% if alert_form is defined %}
+            {% include "pages/dashboard/configuration/_alert_settings_form.html" %}
         {% else %}
             {% <section_card flush={true}> %}{% <empty_state
                 title={text.sea_load_error}
@@ -135,8 +38,8 @@
         {% endif %}
         <aside class="stack">
             {% <section_card title={text.nset_status_title}> %}
-            <div class="alert-state{% if not settings %} alert-state--off{% endif %}">
-                {% if settings %}
+            <div class="alert-state{% if not alert_form is defined %} alert-state--off{% endif %}">
+                {% if alert_form is defined %}
                     {{ <icon name="check-circle" size={20} /> }}
                     <p>
                         <b>{{ text.nset_status_online }}</b>{{ text.nset_status_online_desc }}
@@ -154,25 +57,22 @@
                 <li>
                     {{ <icon name="puzzle" size={16} /> }}{{ alerts.modules }}
                 </li>
-                {% if settings %}
+                {% if alert_form is defined %}
                     <li>
-                        {{ <icon name="rss" size={16} /> }}{{ settings.feeds }}
+                        {{ <icon name="rss" size={16} /> }}{{ alerts.feeds }}
                     </li>
                 {% endif %}
             </ul>
             {% </section_card> %}
-            {% if settings %}
+            {% if alert_form is defined %}
                 {% <callout text={text.nset_reset_desc} level="danger" title={text.nset_reset_title}> %}
+                {{ <action_form id="alert-reset" address={alerts.reset} target="#alert-settings" swap="outerHTML" disables="[form=alert-reset]" saved={text.nset_saved} hidden={true} /> }}
                 <button class="btn btn-danger btn-sm"
-                        type="button"
-                        data-writes="PUT {{ server }}/notifications"
-                        data-body="{{ settings.reset.alerts | json_encode }}"
-                        data-then="PATCH {{ server }}/settings"
-                        data-then-body="{{ settings.reset.places | json_encode }}"
+                        type="submit"
+                        form="alert-reset"
                         data-confirms-label="{{ text.nset_reset_confirm_button }}"
                         data-confirms-tone="danger"
-                        data-confirms="{{ settings.reset.question }}"
-                        data-tells-why
+                        data-confirms="{{ alerts.reset_question }}"
                         {% if not alerts.may_manage %}disabled title="{{ text.nset_admin_only_error }}"{% endif %}>
                     {{ <icon name="rotate-ccw" size={14} /> }}{{ text.nset_reset_button }}
                 </button>
@@ -182,15 +82,12 @@
     </div>
 {% endblock content %}
 {% block scripts %}
-    {% if alerts.settings %}
+    {% if alert_form is defined %}
         <script {% csp %}
                 type="module"
                 src='{% static "components/forms/dependent_fields.js" %}'></script>
         <script {% csp %}
                 type="module"
                 src='{% static "components/forms/search_select.js" %}'></script>
-        <script {% csp %}
-                type="module"
-                src='{% static "js/pages/dashboard/configuration/alert_settings.js" %}'></script>
     {% endif %}
 {% endblock scripts %}

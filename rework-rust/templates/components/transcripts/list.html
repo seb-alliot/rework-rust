@@ -1,0 +1,83 @@
+{# The transcripts of a server, of messages, of tickets and of logs, filtered as one
+   writes. `transcripts`: `list_address`, which answers with `transcript_list` for a `q`,
+   a `kind`, a `from` and a `to`, both read in the `zone` sent with them; `new_address`,
+   that of a `transcript_button`; `may_write`, and what the list takes. The page holds an
+   `asked_dialog`. #}
+{% component transcripts_tab(transcripts, text) %}
+<div class="transcripts">
+    <form class="transcripts__filters"
+          id="transcript-filters"
+          method="get"
+          role="search"
+          hx-get="{{ transcripts.list_address }}"
+          hx-trigger="input changed delay:300ms from:#transcript-search, change from:#transcript-kind, change from:#transcript-since, change from:#transcript-until, submit, kotbo:reset"
+          hx-target="#transcript-list"
+          hx-swap="outerHTML show:none"
+          hx-sync="this:replace"
+          data-transcript-filters>
+        <input type="hidden" name="zone">
+        <label class="transcript-search">
+            <span class="sr-only">{{ text.tl_search_label }}</span>
+            {{ <icon name="search" size={15} /> }}
+            <input class="input" id="transcript-search" type="search" name="q" placeholder="{{ text.tl_search_ph }}" autocomplete="off">
+        </label>
+        <button class="transcripts__turn" type="button" aria-expanded="false" aria-controls="transcript-more-filters" aria-label="{{ text.lgj_filters }}" data-turns-filters>{{ <icon name="sliders-horizontal" size={18} /> }}<span data-is-filtered hidden></span></button>
+        <div class="transcripts__fields" id="transcript-more-filters">
+            <label>
+                <span>{{ text.tl_kind_label }}</span>
+                <select class="input" id="transcript-kind" name="kind">
+                    <option value="">{{ text.tl_kind_all }}</option>
+                    <option value="logs">{{ text.tl_kind_logs }}</option>
+                    <option value="messages">{{ text.tl_kind_messages }}</option>
+                    <option value="ticket">{{ text.tl_kind_ticket }}</option>
+                </select>
+            </label>
+            <label><span>{{ text.tl_from }}</span><input class="input" id="transcript-since" type="datetime-local" name="from"></label>
+            <label><span>{{ text.tl_to }}</span><input class="input" id="transcript-until" type="datetime-local" name="to"></label>
+        </div>
+        <button class="btn btn-ghost btn-sm" type="button" data-resets-filters hidden>{{ <icon name="rotate-ccw" size={15} /> }}{{ text.common_reset }}</button>
+        {% if transcripts.may_write %}{{ <transcript_button address={transcripts.new_address} label={text.tl_create_btn} variant="primary" /> }}{% endif %}
+    </form>
+    {{ <transcript_list transcripts={transcripts} text={text} /> }}
+</div>
+{% endcomponent transcripts_tab %}
+{# Read again as a transcript is written in the `asked_dialog`. `transcripts`:
+   `is_unread`, when it couldn't be; `is_filtered`; `count`, `tls_list_count` filled;
+   `total`, `tl_list_total` filled; `rows`, a list of `{address, title, about, kind,
+   is_shared}`, `address` answering with its `transcript_viewer`, `about` its channel, its
+   period and its size; `more_address`, that of this list with 30 more, or none. #}
+{% component transcript_list(transcripts, text) %}
+<div class="transcripts__list"
+     id="transcript-list"
+     hx-get="{{ transcripts.list_address }}"
+     hx-include="#transcript-filters"
+     hx-trigger="kotbo:saved from:#asked-dialog, kotbo:says from:#asked-dialog"
+     hx-target="this"
+     hx-swap="outerHTML show:none"
+     data-page-part>
+    <p class="transcripts__count" role="status" aria-live="polite">{% if not transcripts.is_unread %}{{ transcripts.count }}{% endif %}</p>
+    {% if transcripts.is_unread %}
+        {% <callout text={text.tl_err_load_list} level="danger"> %}
+        <button class="btn btn-secondary btn-sm" type="button" hx-get="{{ transcripts.list_address }}">{{ text.common_retry }}</button>
+        {% </callout> %}
+    {% elif not transcripts.rows %}
+        {{ <empty_state title={text.tls_list_none if transcripts.is_filtered else text.tl_empty_title} description={text.tkr2_no_results_desc if transcripts.is_filtered else text.tl_empty_desc} icon="file-text" /> }}
+    {% else %}
+        {% <list_group footer={transcripts.total}> %}
+        {% for row in transcripts.rows %}
+            <button class="list-row transcripts__row" type="button" hx-get="{{ row.address }}" hx-target="#asked-dialog" hx-swap="innerHTML" hx-include="unset">
+                <span class="list-row__text">
+                    <span class="list-row__label">{{ row.title or text.tl_untitled }}</span>
+                    <span class="list-row__description">{{ row.about }}</span>
+                </span>
+                {{ <badge label={row.kind} /> }}
+                {% if row.is_shared %}{{ <badge label={text.tl_shared_badge} tone="primary" /> }}{% endif %}
+            </button>
+        {% endfor %}
+        {% </list_group> %}
+        {% if transcripts.more_address %}
+            <div class="transcripts__more"><button class="btn btn-secondary btn-sm" type="button" hx-get="{{ transcripts.more_address }}" hx-disabled-elt="this">{{ text.tkr2_load_more }}</button></div>
+        {% endif %}
+    {% endif %}
+</div>
+{% endcomponent transcript_list %}

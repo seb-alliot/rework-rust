@@ -1,10 +1,10 @@
 //! What opens from the planning: everything about one of its items, and what
 //! can be done with it.
-use runique::prelude::serde_json::json;
 use runique::prelude::*;
 
 use super::{
     Rights,
+    address::Address,
     answer::{Absence, Call, Extra, Meeting, Reminder, Task},
     clock::{Clock, duration, long_day},
     items::{Item, Layer, Source, coverage_threshold},
@@ -17,6 +17,9 @@ use crate::pages::dashboard::shared::{
     page_links::link_to,
     translated_texts::{text, text_with},
 };
+
+/// The form of the buttons that act at once: `_planning_content.html`.
+pub const DEEDS: &str = "plan-deeds";
 
 #[derive(Default, Serialize)]
 pub struct Details {
@@ -84,17 +87,16 @@ struct Step {
     label: String,
     icon: &'static str,
     variant: &'static str,
-    writes: String,
-    body: String,
+    sends: String,
 }
 
 #[derive(Serialize)]
 struct Reminders {
     title: String,
     lines: Vec<ReminderLine>,
-    writes: String,
-    /// What the reminder is about, in JSON.
-    body: String,
+    sends: String,
+    /// What the reminder is about: the name of its field and its id.
+    about: (&'static str, String),
     /// The channel of a call, to be reminded there.
     channel: Option<String>,
 }
@@ -103,7 +105,7 @@ struct Reminders {
 struct ReminderLine {
     message: String,
     when: String,
-    writes: String,
+    sends: String,
 }
 
 #[derive(Serialize)]
@@ -117,7 +119,7 @@ struct Link {
 #[derive(Serialize)]
 struct Removal {
     label: String,
-    writes: String,
+    sends: String,
     /// `None` for a meeting: its own dialog asks what goes with it.
     question: Option<String>,
 }
@@ -133,9 +135,7 @@ pub struct Reader<'a> {
     /// `None` when the member can't see the doing lists.
     pub lists: Option<&'a PinLists>,
     pub guild_id: &'a str,
-    pub api: &'a str,
-    /// The planning, to which `?edit=` is added.
-    pub editing: &'a dyn Fn(&str) -> String,
+    pub address: &'a Address,
 }
 
 impl Badge {
@@ -174,19 +174,12 @@ fn presence_status(status: &str) -> Badge {
 }
 
 impl Step {
-    fn status(
-        label: &str,
-        icon: &'static str,
-        variant: &'static str,
-        writes: String,
-        to: &str,
-    ) -> Self {
+    fn of(label: &str, icon: &'static str, variant: &'static str, sends: String) -> Self {
         Self {
             label: text(label),
             icon,
             variant,
-            writes,
-            body: json!({ "status": to }).to_string(),
+            sends,
         }
     }
 }
@@ -273,23 +266,21 @@ impl Reader<'_> {
     }
 
     fn meeting(&self, meeting: &Meeting, details: Details) -> Details {
-        let api = self.api;
-        let writes = format!("PATCH {api}/meetings/{}", meeting.id);
+        let address = self.address;
+        let to = |status: &str| address.to(&format!("/meetings/{}/status/{status}", meeting.id));
         let step = match meeting.status.as_str() {
             _ if !self.rights.moderates_meetings => None,
-            "SCHEDULED" => Some(Step::status(
+            "SCHEDULED" => Some(Step::of(
                 "meetings_start_btn",
                 "play",
                 "secondary",
-                writes,
-                "IN_PROGRESS",
+                to("IN_PROGRESS"),
             )),
-            "IN_PROGRESS" => Some(Step::status(
+            "IN_PROGRESS" => Some(Step::of(
                 "meetings_finish_btn",
                 "check",
                 "secondary",
-                writes,
-                "COMPLETED",
+                to("COMPLETED"),
             )),
             _ => None,
         };
@@ -309,7 +300,7 @@ impl Reader<'_> {
         });
         Details {
             badges: vec![meeting_status(&meeting.status)],
-            answer: Answer::to(meeting, self.me, api),
+            answer: Answer::to(meeting, self.me, address),
             answer_text: match &mine {
                 Some(status) => text_with("planning_rsvp_current", &[("status", status)]),
                 None => text("planning_rsvp_question"),
@@ -341,10 +332,10 @@ impl Reader<'_> {
             edit: self
                 .rights
                 .manages_meetings
-                .then(|| (self.editing)(&meeting.id)),
+                .then(|| address.with(&[("edit", &meeting.id)])),
             removal: Some(Removal {
                 label: text("planning_detail_delete"),
-                writes: format!("DELETE {api}/meetings/{}", meeting.id),
+                sends: address.to(&format!("/meetings/{}/delete", meeting.id)),
                 question: None,
             }),
             ..details
@@ -397,21 +388,21 @@ impl Reader<'_> {
             },
             tone: "neutral",
         };
-        let writes = format!("PATCH {}/absences/{}", self.api, absence.id);
+        let address = self.address;
+        let to = |status: &str| address.to(&format!("/absences/{}/status/{status}", absence.id));
         Details {
             title: absence.reason.clone(),
             badges: vec![kind, status],
             person: Some(Face::of(absence.staff_member.as_ref())),
             steps: if self.rights.decides(absence) {
                 vec![
-                    Step::status(
+                    Step::of(
                         "planning_absence_approve",
                         "check",
                         "primary",
-                        writes.clone(),
-                        "APPROVED",
+                        to("APPROVED"),
                     ),
-                    Step::status("planning_absence_reject", "x", "danger", writes, "REJECTED"),
+                    Step::of("planning_absence_reject", "x", "danger", to("REJECTED")),
                 ]
             } else {
                 Vec::new()
@@ -422,7 +413,7 @@ impl Reader<'_> {
     }
 
     fn task(&self, task: &Task, details: Details) -> Details {
-        let writes = format!("PATCH {}/tasks/{}", self.api, task.id);
+        let to = |path: &str| self.address.to(&format!("/tasks/{}/{path}", task.id));
         let (priority, tone) = priority(&task.priority);
         let (status, status_tone) = match task.status.as_str() {
             "COMPLETED" => ("planning_task_status_completed", "success"),
@@ -430,31 +421,28 @@ impl Reader<'_> {
             _ => ("planning_task_status_pending", "primary"),
         };
         let mut steps = vec![if task.status == "COMPLETED" {
-            Step::status(
+            Step::of(
                 "planning_task_mark_todo",
                 "rotate-ccw",
                 "secondary",
-                writes.clone(),
-                "PENDING",
+                to("status/PENDING"),
             )
         } else {
-            Step::status(
+            Step::of(
                 "planning_task_mark_done",
                 "check",
                 "secondary",
-                writes.clone(),
-                "COMPLETED",
+                to("status/COMPLETED"),
             )
         }];
         let may_move = self.rights.settings || self.me == Some(task.assignee_id.as_str());
         if task.due_date.is_some() && may_move {
-            steps.push(Step {
-                label: text("pln_m_back_to_todo"),
-                icon: "inbox",
-                variant: "ghost",
-                writes: writes.clone(),
-                body: json!({ "dueDate": null }).to_string(),
-            });
+            steps.push(Step::of(
+                "pln_m_back_to_todo",
+                "inbox",
+                "ghost",
+                to("undated"),
+            ));
         }
         Details {
             badges: vec![Badge::of(priority, tone), Badge::of(status, status_tone)],
@@ -464,9 +452,11 @@ impl Reader<'_> {
                 .map(|assignee| Face::of(Some(assignee))),
             description: self.described(task.description.as_ref()),
             steps,
-            places: (task.due_date.is_none() && may_move).then_some(writes),
+            places: (task.due_date.is_none() && may_move).then(|| to("move")),
             reminders: Some(self.reminders(&task.reminders, "taskId", &task.id, None)),
-            pins: self.lists.map(|lists| lists.pins_of(&task.id)),
+            pins: self
+                .lists
+                .map(|lists| lists.pins_sent(&task.id, &to("pins"), DEEDS)),
             removal: Some(self.removal("tasks", &task.id)),
             ..details
         }
@@ -622,7 +612,7 @@ impl Reader<'_> {
     fn removal(&self, kind: &str, id: &str) -> Removal {
         Removal {
             label: text("planning_detail_delete"),
-            writes: format!("DELETE {}/{kind}/{id}", self.api),
+            sends: self.address.to(&format!("/{kind}/{id}/delete")),
             question: Some(text("planning_confirm_delete_item")),
         }
     }
@@ -630,7 +620,7 @@ impl Reader<'_> {
     fn reminders(
         &self,
         reminders: &[Reminder],
-        about: &str,
+        about: &'static str,
         id: &str,
         channel: Option<String>,
     ) -> Reminders {
@@ -659,12 +649,14 @@ impl Reader<'_> {
                     ReminderLine {
                         message: reminder.message.clone(),
                         when: format!("{at} {sent}"),
-                        writes: format!("DELETE {}/reminders/{}", self.api, reminder.id),
+                        sends: self
+                            .address
+                            .to(&format!("/reminders/{}/delete", reminder.id)),
                     }
                 })
                 .collect(),
-            writes: format!("POST {}/reminders", self.api),
-            body: json!({ about: id }).to_string(),
+            sends: self.address.to("/reminders"),
+            about: (about, id.to_owned()),
             channel,
         }
     }

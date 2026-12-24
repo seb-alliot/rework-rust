@@ -52,7 +52,7 @@
 {% <section_card title={identity.roles.title}> %}{{ <case_roles roles={identity.roles} text={text} /> }}{% </section_card> %}
 <div id="identity-history">
     {% <section_card title={text.mcm_identity_history} description={text.mcm_identity_history_desc}> %}
-    {{ <page_tabs label={text.mcm_identity_history} tabs={identity.filters} /> }}
+    <div hx-boost="true">{{ <page_tabs label={text.mcm_identity_history} tabs={identity.filters} /> }}</div>
     {% if identity.changes %}
         <ul class="case-changes">
             {% for change in identity.changes %}

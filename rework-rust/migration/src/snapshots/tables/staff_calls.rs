@@ -24,6 +24,7 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
                     .col(ColumnDef::new(Alias::new("channelType")).string().null())
                     .col(ColumnDef::new(Alias::new("discordChannelId")).string().null())
                     .col(ColumnDef::new(Alias::new("isTempChannel")).boolean().not_null().default(true))
+                    .col(ColumnDef::new(Alias::new("startNotifiedAt")).date_time().null())
                     .col(ColumnDef::new(Alias::new("createdAt")).date_time().not_null().default(Expr::current_timestamp()))
                     .col(ColumnDef::new(Alias::new("updatedAt")).date_time().not_null().default(Expr::current_timestamp()))
                     .to_owned()

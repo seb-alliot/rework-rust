@@ -1,0 +1,7 @@
+{# A field of the editor of an event, drawn by its form, beside its label: the
+   label is that of the row, not the field's own. `id`: the one the form gives it. #}
+{% component event_setting(id: string, label: string, description: string = "", stacked: bool = false) %}
+{% <settings_row label={label} description={description} label_for={id} stacked={stacked}> %}
+<div class="event-editor__field bare-fields">{{ body }}</div>
+{% </settings_row> %}
+{% endcomponent event_setting %}

@@ -2,7 +2,7 @@
    of `pages/dashboard/staff/recruitment/candidates.rs`. The filters and the
    rows are links: `live_parts.js` reads the parts again in place.
    `recruitment.js` applies the search and the two choices. #}
-{% component recruitment_board(board, text) %}
+{% component recruitment_board(board, text, @csrf_token: string) %}
 <div class="stack rc">
     <div id="rc-pills" data-live-part>
         {{ <filters label={text.recruit_tab_applications} filters={board.pills} /> }}

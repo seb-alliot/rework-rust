@@ -277,18 +277,12 @@ fn over(before: &Model, mut body: Value) -> Value {
     merged([whole_row(before), body])
 }
 
-/// `PUT /lotteries/{lottery_id}`. The bot changes an open lottery itself: its
-/// announcement on Discord follows.
-pub async fn change(
-    Extension(engine): Extension<AEngine>,
-    Own(member): Own,
-    Path(LotteryInPath { lottery_id }): Path<LotteryInPath>,
-    request: http::Request<Body>,
-) -> Result<Response, Failure> {
-    let db = &engine.db;
-    enter(db, &member).await?;
+/// The lottery `id`, for a member who may change it, with the server its data is
+/// kept under.
+async fn found(db: &ADb, member: &InGuild, id: &str) -> Result<(String, Model), Failure> {
+    enter(db, member).await?;
     let data_id = data_server(db, &member.guild_id).await;
-    let before = Entity::find_by_id(lottery_id.as_str())
+    let before = Entity::find_by_id(id)
         .filter(Column::GuildId.eq(data_id.as_str()))
         .one(db)
         .await?;
@@ -296,13 +290,24 @@ pub async fn change(
         let (status, why) = (StatusCode::NOT_FOUND, "Loterie introuvable.");
         return Err(refused_with(status, "lot_not_found", why));
     };
-    if before.status == "OPEN" {
-        return Ok(forward_to_bot(request).await);
-    }
-    let (body, _) = match json_and_request(request).await {
-        Ok(read) => read,
-        Err(refusal) => return Ok(refusal),
-    };
+    Ok((data_id, before))
+}
+
+/// Whether the bot has to change the lottery `id` itself: its announcement on
+/// Discord follows.
+pub async fn is_open(db: &ADb, member: &InGuild, id: &str) -> Result<bool, Failure> {
+    Ok(found(db, member, id).await?.1.status == "OPEN")
+}
+
+/// Changes a draft: what `body` leaves out stays.
+pub async fn change_draft(
+    engine: &AEngine,
+    member: &InGuild,
+    id: &str,
+    body: Value,
+) -> Result<Response, Failure> {
+    let db = &engine.db;
+    let (data_id, before) = found(db, member, id).await?;
     if before.status != "DRAFT" {
         let why = "Cette loterie ne peut plus être modifiée.";
         return Err(refused("lot_not_editable", why));
@@ -311,12 +316,29 @@ pub async fn change(
     let lottery = read(&over(&before, body)).map_err(invalid)?;
     check(db, &member.guild_id, &data_id, &lottery).await?;
     let lottery = ActiveModel {
-        id: Unchanged(lottery_id),
+        id: Unchanged(id.to_string()),
         ..lottery
     };
     lottery.update(db).await?;
 
     let details = format!("« {} » ({})", before.title, before.status);
-    written(&engine, &member, "Modification d'une loterie", &details).await;
+    written(engine, member, "Modification d'une loterie", &details).await;
     Ok(Json(json!({ "ok": true })).into_response())
+}
+
+/// `PUT /lotteries/{lottery_id}`: an open lottery is the bot's.
+pub async fn change(
+    Extension(engine): Extension<AEngine>,
+    Own(member): Own,
+    Path(LotteryInPath { lottery_id }): Path<LotteryInPath>,
+    request: http::Request<Body>,
+) -> Result<Response, Failure> {
+    if is_open(&engine.db, &member, &lottery_id).await? {
+        return Ok(forward_to_bot(request).await);
+    }
+    let (body, _) = match json_and_request(request).await {
+        Ok(read) => read,
+        Err(refusal) => return Ok(refusal),
+    };
+    change_draft(&engine, &member, &lottery_id, body).await
 }

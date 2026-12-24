@@ -28,7 +28,9 @@ function open(dialog) {
   dialog.querySelector('input').focus({ preventScroll: true });
 }
 
-for (const dialog of document.querySelectorAll('[data-search-of]')) {
+function dress(dialog) {
+  if (dialog.dataset.isDressed !== undefined) return;
+  dialog.dataset.isDressed = '';
   dialog.addEventListener('close', () => {
     for (const slot of dialog.querySelectorAll('[data-takes]')) {
       places.get(slot)?.replaceWith(...slot.childNodes);
@@ -43,6 +45,9 @@ for (const dialog of document.querySelectorAll('[data-search-of]')) {
     dialog.close();
   });
 }
+const dressAll = (within) => within.querySelectorAll('[data-search-of]').forEach(dress);
+dressAll(document);
+document.addEventListener('kotbo:added', ({ target }) => dressAll(target));
 
 document.addEventListener('click', ({ target }) => {
   const door = target.closest('[data-search-door]');

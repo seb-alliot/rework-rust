@@ -1,6 +1,6 @@
 {# `polls`: a `PollList` of `pages/dashboard/staff/staff_management/polls.rs`. #}
-{% component staff_polls(polls, server: string, text) %}
-<div class="staff-toolbar">
+{% component staff_polls(polls, here: string, text) %}
+<div class="staff-toolbar" hx-boost="true">
     {{ <filters label={text.sx_filter_label} filters={polls.filters} /> }}
     {{ <button label={text.sm_btn_new_poll} variant="primary" icon="plus" opens="new-poll" /> }}
 </div>
@@ -45,12 +45,12 @@
                     </div>
                     {% if polls.closes and not poll.is_closed %}
                         <button class="btn btn-ghost btn-sm btn-icon"
-                                type="button"
-                                data-writes="PATCH {{ server }}/polls/{{ poll.id }}/close"
+                                type="submit"
+                                form="staff-deeds"
+                                formaction="{{ here }}/polls/{{ poll.id }}/close"
                                 data-confirms-label="{{ text.sm_confirm_close_poll_btn }}"
                                 data-confirms-tone="warning"
                                 data-confirms="{{ text.sm_confirm_close_poll_title }}&#10;{{ text.sm_confirm_close_poll_desc }}"
-                                data-tells-why
                                 aria-label="{{ text.sm_title_close_now }}"
                                 title="{{ text.sm_title_close_now }}">
                             {{ <icon name="lock" size={15} /> }}
@@ -62,8 +62,7 @@
                      aria-label="{{ poll.title }}">
                     {% for option in poll.options %}
                         <button class="staff-poll__option{% if option.is_mine %} staff-poll__option--mine{% endif %}"
-                                type="button"
-                                {% if poll.is_closed or poll.has_voted %} disabled{% else %} data-writes="POST {{ server }}/polls/vote" data-body="{{ option.vote }}" data-tells-why{% endif %}>
+                                {% if poll.is_closed or poll.has_voted %} type="button" disabled{% else %} type="submit" form="staff-deeds" formaction="{{ here }}/polls/{{ poll.id }}/vote/{{ option.id }}"{% endif %}>
                             {% if option.share %}
                                 <i data-style="width: {{ option.share.width }}%"></i>
                             {% endif %}

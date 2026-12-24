@@ -42,118 +42,51 @@
           href='{% static "css/pages/dashboard/community/tournaments.css" %}'>
 {% endblock styles %}
 {% block content %}
-    {% set text = tournaments.text %}
-    {% set shown = tournaments.content %}
-    {% set new = tournaments.address ~ "?new=1" %}
-    {{ <page_header title={text.trn_page_title} description={text.trn_page_desc} /> }}
-    {% if tournaments.is_off %}
-        {{ <module_off title={text.mp_module_off_title} action={text.nav_modules} modules={tournaments.modules} /> }}
-    {% elif shown.kind == "studio" %}
-        {{ <tournament_studio studio={shown.content} text={text} /> }}
-    {% elif shown.kind == "sheet" %}
-        {{ <tournament_sheet sheet={shown.content} address={tournaments.address} text={text} /> }}
-    {% else %}
-        {% set list = shown.content %}
-        <div class="stack" data-reloads-in="60">
-            <div class="tournament-bar">
-                <h2 class="tournament-list-title">{{ text.trn_list_heading }}</h2>
-                {% if tournaments.may_manage %}
-                    <a class="btn btn-primary tournament-last" href="{{ new }}">{{ <icon name="plus" size={15} /> }}{{ text.trn_btn_new }}</a>
-                {% endif %}
-            </div>
-            {% if tournaments.may_manage %}
-                {{ <discord_events_notice
-                    title={text.discord_events_blocked_title}
-                    description={text.discord_events_blocked_desc}
-                    can_create_events={list.can_create_events}
-                /> }}
-            {% endif %}
-            {% if list.groups %}
-                {{ <tournament_cards list={list} /> }}
-            {% elif not list.is_known %}
-                {% <section_card flush={true}> %}{% <empty_state
-                    title={text.sea_load_error}
-                    icon="trophy"
-                > %}{{ <button
-                    label={text.sea_retry}
-                    href={tournaments.address}
-                    size="sm"
-                    icon="refresh-cw"
-                /> }}{% </empty_state> %}{% </section_card> %}
-            {% else %}
-                {% <section_card flush={true}> %}{% <empty_state title={text.trn_empty_title} description={text.trn_empty_desc} icon="trophy"> %}
-                {% if tournaments.may_manage %}
-                    {{ <button label={text.trn_btn_new} href={new} variant="primary" icon="plus" size="sm" /> }}
-                {% endif %}
-                {% </empty_state> %}{% </section_card> %}
-            {% endif %}
-        </div>
-    {% endif %}
+    {% include "pages/dashboard/community/_tournaments_content.html" %}
 {% endblock content %}
+{# The list, the sheets and the studio open in place: the scripts of them all are
+   there. #}
 {% block scripts %}
-    {% if not tournaments.is_off %}
-        {% set shown = tournaments.content %}
-        {% if shown.kind == "studio" %}
-            <script {% csp %}
-                    type="module"
-                    src='{% static "components/forms/search_select.js" %}'></script>
-            <script {% csp %}
-                    type="module"
-                    src='{% static "components/forms/multi_select.js" %}'></script>
-            <script {% csp %}
-                    type="module"
-                    src='{% static "components/forms/dependent_fields.js" %}'></script>
-            <script {% csp %}
-                    type="module"
-                    src='{% static "js/pages/dashboard/community/tournaments/tournament_studio.js" %}'></script>
-            <script {% csp %}
-                    type="module"
-                    src='{% static "components/forms/live_errors.js" %}'></script>
-            <script {% csp %}
-                    type="module"
-                    src='{% static "components/tournaments/board.js" %}'></script>
-        {% elif shown.kind == "sheet" %}
-            {% set sheet = shown.content %}
-            <script {% csp %}
-                    type="module"
-                    src='{% static "components/layout/modal.js" %}'></script>
-            <script {% csp %}
-                    type="module"
-                    src='{% static "components/tournaments/board.js" %}'></script>
-            {% if sheet.follows %}
-                <script {% csp %}
-                        type="module"
-                        src='{% static "js/pages/dashboard/community/tournaments/tournament_draw.js" %}'></script>
-            {% else %}
-                <script {% csp %}
-                        type="module"
-                        src='{% static "js/shared/reload_later.js" %}'></script>
-            {% endif %}
-            {% if sheet.shown.kind == "entrants" %}
-                <script {% csp %}
-                        type="module"
-                        src='{% static "components/forms/member_search.js" %}'></script>
-                <script {% csp %}
-                        type="module"
-                        src='{% static "components/forms/ordered_rows.js" %}'></script>
-                <script {% csp %}
-                        type="module"
-                        src='{% static "js/pages/dashboard/community/tournaments/tournament_entrants.js" %}'></script>
-            {% endif %}
-            {% if sheet.match_form %}
-                <script {% csp %}
-                        type="module"
-                        src='{% static "js/pages/dashboard/community/tournaments/tournament_places.js" %}'></script>
-            {% endif %}
-            {% if sheet.hand_layout %}
-                <script {% csp %}
-                        type="module"
-                        src='{% static "js/pages/dashboard/community/tournaments/tournament_hand_layout.js" %}'></script>
-            {% endif %}
-        {% else %}
-            <script {% csp %}
-                    type="module"
-                    src='{% static "js/shared/reload_later.js" %}'></script>
-        {% endif %}
-    {% endif %}
+    <script {% csp %}
+            type="module"
+            src='{% static "components/layout/modal.js" %}'></script>
+    <script {% csp %}
+            type="module"
+            src='{% static "js/shared/reload_later.js" %}'></script>
+    <script {% csp %}
+            type="module"
+            src='{% static "components/forms/search_select.js" %}'></script>
+    <script {% csp %}
+            type="module"
+            src='{% static "components/forms/multi_select.js" %}'></script>
+    <script {% csp %}
+            type="module"
+            src='{% static "components/forms/dependent_fields.js" %}'></script>
+    <script {% csp %}
+            type="module"
+            src='{% static "components/forms/member_search.js" %}'></script>
+    <script {% csp %}
+            type="module"
+            src='{% static "components/forms/ordered_rows.js" %}'></script>
+    <script {% csp %}
+            type="module"
+            src='{% static "components/forms/live_errors.js" %}'></script>
+    <script {% csp %}
+            type="module"
+            src='{% static "components/tournaments/board.js" %}'></script>
+    <script {% csp %}
+            type="module"
+            src='{% static "js/pages/dashboard/community/tournaments/tournament_draw.js" %}'></script>
+    <script {% csp %}
+            type="module"
+            src='{% static "js/pages/dashboard/community/tournaments/tournament_entrants.js" %}'></script>
+    <script {% csp %}
+            type="module"
+            src='{% static "js/pages/dashboard/community/tournaments/tournament_places.js" %}'></script>
+    <script {% csp %}
+            type="module"
+            src='{% static "js/pages/dashboard/community/tournaments/tournament_hand_layout.js" %}'></script>
+    <script {% csp %}
+            type="module"
+            src='{% static "js/pages/dashboard/community/tournaments/tournament_studio.js" %}'></script>
 {% endblock scripts %}

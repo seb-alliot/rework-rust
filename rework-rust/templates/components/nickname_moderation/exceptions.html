@@ -1,46 +1,41 @@
-{# The nicknames and the members the bot leaves alone: each list is sent whole,
-   `nickname_moderation.js` leaves out the one removed. `content`: the `Content`
-   of `pages/dashboard/security/nickname_moderation/mod.rs`. #}
-{% component nickname_exceptions(content, server: string, may_manage: bool, text) %}
-{% set writes = "PATCH " ~ server ~ "/nickname-moderation" %}
+{# The nicknames and the members the bot leaves alone. `content`: the `Content`
+   of `pages/dashboard/security/nickname_moderation/mod.rs`; `new_nickname`: an
+   `AllowedNickname`; `new_member`: an `ExemptMember`; `settings`: where they are
+   sent, before the name of the change, then `from`. #}
+{% component nickname_exceptions(content, settings: string, from: string, may_manage: bool, text, new_nickname, new_member) %}
 {% <section_card title={text.nm_exceptions} description={text.nm_exceptions_desc} icon="shield-check"> %}
 <div class="nickname-exceptions">
-    <form data-writes="{{ writes }}"
-          data-lists="whitelist"
-          data-changes-parts
-          data-tells-why>
+    <form id="allowed-nicknames"
+          data-live-part="nickname_moderation_updated"
+          method="post"
+          action="{{ settings }}/allow{{ from }}"
+          hx-post="{{ settings }}/allow{{ from }}"
+          hx-target="#allowed-nicknames"
+          hx-select="#allowed-nicknames"
+          hx-swap="outerHTML show:none"
+          hx-disabled-elt="find button[type=submit]"
+          data-asks-bot>
         <h3>{{ text.nm_allowed_nicks }}</h3>
         <p class="field__hint">{{ text.nm_allowed_nicks_desc }}</p>
         {% if may_manage %}
-            <div class="nickname-adder">
-                <input class="input"
-                       id="allowed-nickname"
-                       name="whitelist"
-                       required
-                       maxlength="32"
-                       autocomplete="off"
-                       placeholder="{{ text.nm_nick_placeholder }}"
-                       aria-label="{{ text.nm_nick_placeholder }}"
-                       data-not-among="#allowed-nicknames input"
-                       data-already="{{ text.nm_nick_exists }}">
+            <div class="nickname-adder bare-fields">
+                {% form.new_nickname.nickname %}
                 {{ <button label={text.nm_add} variant="primary" kind="submit" icon="plus" /> }}
             </div>
         {% endif %}
-        <div class="text-list text-list--primary"
-             id="allowed-nicknames"
-             data-live-part="nickname_moderation_updated">
+        <div class="text-list text-list--primary">
             {% if content.allowed %}
                 <ul class="text-list__items text-list__items--framed">
                     {% for item in content.allowed %}
                         <li>
-                            <input type="hidden" name="whitelist" value="{{ item.name }}">
+                            <input type="hidden" value="{{ item.name }}">
                             <span>{{ item.name }}</span>
                             {% if may_manage %}
-                                <button type="button"
-                                        data-writes="{{ writes }}"
-                                        data-keeps-others="whitelist"
+                                <button type="submit"
+                                        form="nickname-disallow"
+                                        name="nickname"
+                                        value="{{ item.name }}"
                                         data-undo="{{ item.removed }}"
-                                        data-tells-why
                                         aria-label="{{ item.remove }}">
                                     {{ <icon name="x" size={12} /> }}
                                 </button>
@@ -53,31 +48,36 @@
             {% endif %}
         </div>
     </form>
-    <form data-writes="{{ writes }}"
-          data-lists="bypass"
-          data-changes-parts
-          data-tells-why
+    <form id="exempt-members"
+          data-live-part="nickname_moderation_updated"
+          method="post"
+          action="{{ settings }}/exempt{{ from }}"
+          hx-post="{{ settings }}/exempt{{ from }}"
+          hx-target="#exempt-members"
+          hx-select="#exempt-members"
+          hx-swap="outerHTML show:none"
+          hx-disabled-elt="find button[type=submit]"
+          data-asks-bot
           data-already="{{ text.nm_bypass_exists }}">
         <h3>{{ text.nm_bypass_members }}</h3>
         <p class="field__hint">{{ text.nm_bypass_members_desc }}</p>
         {% if may_manage %}
-            {{ <member_search id="exempt-member" name="bypass" text={text} placeholder={text.nm_bypass_placeholder} /> }}
+            {% form.new_member.runique_form %}{% form.new_member.csrf_token %}
+            {{ <member_search id="exempt-member" name="member" text={text} placeholder={text.nm_bypass_placeholder} /> }}
         {% endif %}
-        <div class="text-list"
-             id="exempt-members"
-             data-live-part="nickname_moderation_updated">
+        <div class="text-list">
             {% if content.exempt %}
                 <ul class="text-list__items text-list__items--framed">
                     {% for member in content.exempt %}
                         <li>
-                            <input type="hidden" name="bypass" value="{{ member.id }}">
+                            <input type="hidden" value="{{ member.id }}">
                             {{ <linked_user member={member} /> }}
                             {% if may_manage %}
-                                <button type="button"
-                                        data-writes="{{ writes }}"
-                                        data-keeps-others="bypass"
+                                <button type="submit"
+                                        form="nickname-check"
+                                        name="member"
+                                        value="{{ member.id }}"
                                         data-undo="{{ text.nm_bypass_removed | replace(from='{id}', to=member.name) }}"
-                                        data-tells-why
                                         aria-label="{{ text.nm_remove_bypass | replace(from='{item}', to=member.name) }}">
                                     {{ <icon name="x" size={12} /> }}
                                 </button>

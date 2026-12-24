@@ -13,15 +13,22 @@ model! {
         attempts: int [default: 0],
         // PENDING | VERIFIED | FAILED | EXPIRED
         status: text [default: "PENDING"],
-        // IMAGE | VOICE
+        // IMAGE | KEYPAD | VOICE
         mode: text [default: "IMAGE"],
 
         // Message du bot contenant l'image captcha (nettoyé après vérif)
         message_id: text [nullable],
 
+        // Keypad captcha: symbols in the order of the buttons, and current input.
+        keypad: text [nullable],
+        input: text [default: ""],
+
         // Le membre attend son tour dans la file vocale : son chrono n'a pas démarré
         // et le cron d'expiration doit l'ignorer, sinon la file expulse les légitimes.
         awaiting_turn: bool [default: false],
+        // Member sent back to the captcha: roles taken, given back on success.
+        reverify: bool [default: false],
+        held_role_ids: array(text) [nullable, default: []],
 
         created_at: timestamp [auto_now],
         expires_at: timestamp [required],

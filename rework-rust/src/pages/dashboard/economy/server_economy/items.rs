@@ -1,11 +1,11 @@
 //! The items of the game: what they do, what they cost, and the form of those
 //! of the server.
-use runique::prelude::serde_json::json;
+use runique::prelude::serde_json::{Value, json};
 use runique::prelude::*;
 
 use super::Known;
 use crate::pages::dashboard::economy::{
-    difficulties::{Difficulties, Effect, Scale},
+    difficulties::{Difficulties, Effect, Preview, Scale},
     game_items::{Item, Items},
 };
 use crate::pages::dashboard::shared::{
@@ -127,6 +127,9 @@ pub struct ItemsTab {
     /// `None` when the bot doesn't answer.
     list: Option<List>,
     form: Option<ItemForm>,
+    /// The address with what is listed, once the form is closed.
+    closes_to: String,
+    adds: String,
     difficulty: Difficulties,
 }
 
@@ -174,9 +177,8 @@ struct Mark {
 #[derive(Serialize)]
 struct ItemForm {
     title: String,
-    writes: String,
-    /// What the form doesn't show, sent back as it is.
-    kept: String,
+    /// Where it is sent.
+    saves: String,
     name: String,
     description: String,
     emoji: String,
@@ -251,6 +253,8 @@ impl ItemsTab {
         let is_written = known.may_manage && (edited.is_some() || known.asked.new.is_some());
         Self {
             form: is_written.then(|| ItemForm::of(edited, known)),
+            closes_to: known.listing(""),
+            adds: known.listing("new=1"),
             difficulty: difficulties(known),
             list: items.map(|items| List::of(&items, known)),
         }
@@ -305,8 +309,8 @@ impl Card {
                 .as_ref()
                 .filter(|_| known.may_manage)
                 .map(|_| Own {
-                    edit: format!("{}?edit={}", known.address, item.id),
-                    delete: format!("DELETE {}/items/{}", known.api, item.id),
+                    edit: known.listing(&format!("edit={}", item.id)),
+                    delete: format!("{}/items/{}/delete", known.home, item.id),
                 }),
         }
     }
@@ -370,22 +374,24 @@ fn marks(item: &Item) -> Vec<Mark> {
     marks
 }
 
+/// What a level of the shop says before it is applied.
+pub const DIFFICULTY: Preview = Preview {
+    apply: "eco_bestiary_difficulty_confirm_apply",
+    explains: "eco_shop_difficulty_confirm_desc",
+    count: "eco_shop_difficulty_confirm_count",
+    row: "eco_difficulty_preview_price",
+    protected: "eco_difficulty_protected_items",
+    applied: "api_ok_apply_rpg_shop_difficulty",
+    untouched: Some("eco_shop_difficulty_toast_catalog_only"),
+};
+
 fn difficulties(known: &Known) -> Difficulties {
     Difficulties::of(
         Scale {
-            writes: format!("POST {}/items/difficulty", known.api),
-            sent: json!({}),
+            address: format!("{}/items/difficulty", known.home),
             saved: &known.config.shop_difficulty,
             advised: None,
             advice: String::new(),
-            texts: json!({
-                "apply": text("eco_bestiary_difficulty_confirm_apply"),
-                "explains": text("eco_shop_difficulty_confirm_desc"),
-                "count": text("eco_shop_difficulty_confirm_count"),
-                "row": text("eco_difficulty_preview_price"),
-                "protected": text("eco_difficulty_protected_items"),
-                "untouched": text("eco_shop_difficulty_toast_catalog_only"),
-            }),
         },
         |level| Effect {
             effect: match level.prices {
@@ -418,8 +424,11 @@ impl ItemForm {
             } else {
                 "eco_modal_create_item"
             }),
-            writes: format!("POST {}/items", known.api),
-            kept: edited.map_or_else(|| "{}".to_owned(), kept),
+            saves: format!(
+                "{}/items/save/{}",
+                known.home,
+                edited.map_or("new", |item| &item.id)
+            ),
             name: edited.map(|item| item.name.clone()).unwrap_or_default(),
             description: edited
                 .map(|item| item.description.clone())
@@ -497,9 +506,8 @@ impl ItemForm {
 
 /// The bot writes zero for what isn't sent, even what the form had no reason to
 /// show: a weapon with a speed bonus, a reward of a module that is off.
-fn kept(item: &Item) -> String {
+pub fn kept(item: &Item) -> Value {
     json!({
-        "id": item.id,
         "atkBonus": item.atk_bonus,
         "defBonus": item.def_bonus,
         "spdBonus": item.spd_bonus,
@@ -512,5 +520,4 @@ fn kept(item: &Item) -> String {
         "enchantId": item.enchant_id,
         "enchantTier": item.enchant_tier,
     })
-    .to_string()
 }

@@ -1,0 +1,10 @@
+/* In pixels of the drawing: 30 wide, the snow, and 26 high, up to the question mark. */
+.lost-reindeer { --px: 5px; position: relative; width: calc(30 * var(--px)); height: calc(26 * var(--px)); }
+.lost-reindeer > div { position: absolute; }
+.lost-reindeer__snow { bottom: 0; left: 0; }
+.lost-reindeer__deer { bottom: calc(2 * var(--px)); left: calc(4 * var(--px)); }
+.lost-reindeer__question { bottom: calc(19 * var(--px)); left: calc(17 * var(--px)); }
+.lost-reindeer--animated .lost-reindeer__deer { animation: lost-reindeer-looks 2.4s step-end infinite; }
+.lost-reindeer--animated .lost-reindeer__question { animation: lost-reindeer-wonders 0.8s step-end infinite; }
+@keyframes lost-reindeer-looks { 50% { transform: scaleX(-1); } }
+@keyframes lost-reindeer-wonders { 50% { transform: translateY(calc(-1 * var(--px))); } }

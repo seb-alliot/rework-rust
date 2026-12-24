@@ -7,6 +7,7 @@ use chrono::{DateTime, Utc};
 use chrono_tz::Tz;
 use runique::prelude::*;
 
+use super::Asked;
 use crate::pages::dashboard::shared::{
     member_visit::Visit,
     shown_members::{MemberFiles, ShownMember},
@@ -164,7 +165,7 @@ const SORTS: [(&str, &str, &str); 6] = [
 ];
 
 /// The filters of the list, by address. All texts: the query is flattened.
-#[derive(Deserialize, Default)]
+#[derive(Deserialize, Default, Clone)]
 pub struct Filters {
     q: Option<String>,
     presence: Option<String>,
@@ -173,6 +174,21 @@ pub struct Filters {
     alts: Option<String>,
     sort: Option<String>,
     dir: Option<String>,
+}
+
+impl Filters {
+    /// Their names in the address, and what they hold.
+    pub fn pairs(&self) -> [(&'static str, &Option<String>); 7] {
+        [
+            ("q", &self.q),
+            ("presence", &self.presence),
+            ("risk", &self.risk),
+            ("signal", &self.signal),
+            ("alts", &self.alts),
+            ("sort", &self.sort),
+            ("dir", &self.dir),
+        ]
+    }
 }
 
 #[derive(Serialize)]
@@ -191,8 +207,8 @@ pub struct Detections {
     sort: &'static str,
     sorts: Vec<Choice>,
     ascending: bool,
-    /// The direction the button turns to, and what it says.
-    other_dir: &'static str,
+    /// The same list the other way round, and what its button says.
+    other_dir: String,
     dir_label: String,
     count: String,
     filtered: bool,
@@ -235,10 +251,11 @@ struct ShownReason {
 impl Detections {
     pub fn of(
         mut found: Vec<Detection>,
-        filters: &Filters,
+        asked: &Asked,
         members: &MemberFiles<'_>,
         here: &str,
     ) -> Self {
+        let filters = &asked.filters;
         let pick = |asked: &Option<String>, values: &[&'static str]| {
             values
                 .iter()
@@ -300,6 +317,12 @@ impl Detections {
         });
         sort_by(&mut found, sort, ascending);
         let shown_count = found.len();
+        // Open above the list as it is filtered.
+        let report = asked.address(here);
+        let report = format!(
+            "{report}{}report=",
+            if report.contains('?') { '&' } else { '?' }
+        );
         let filtered =
             !query.is_empty() || presence != "all" || risk != "all" || signal != "all" || alts_only;
         Self {
@@ -336,7 +359,17 @@ impl Detections {
                 .map(|(value, label, _)| choice(value, text(label)))
                 .collect(),
             ascending,
-            other_dir: if ascending { "desc" } else { "asc" },
+            other_dir: {
+                let dir = if ascending { "desc" } else { "asc" };
+                let other = Asked {
+                    filters: Filters {
+                        dir: Some(dir.to_string()),
+                        ..filters.clone()
+                    },
+                    ..Asked::default()
+                };
+                other.address(here)
+            },
             dir_label: text(if ascending {
                 "da_sort_asc"
             } else {
@@ -352,7 +385,7 @@ impl Detections {
             filtered,
             shown: found
                 .iter()
-                .map(|detection| shown(detection, members, here))
+                .map(|detection| shown(detection, members, &report))
                 .collect(),
         }
     }
@@ -436,7 +469,7 @@ fn alts_of(detection: &Detection, members: &MemberFiles<'_>) -> Vec<ShownMember>
         .collect()
 }
 
-fn shown(d: &Detection, members: &MemberFiles<'_>, here: &str) -> Shown {
+fn shown(d: &Detection, members: &MemberFiles<'_>, report: &str) -> Shown {
     let reasons = d
         .evidence
         .as_ref()
@@ -471,7 +504,7 @@ fn shown(d: &Detection, members: &MemberFiles<'_>, here: &str) -> Shown {
         } else {
             String::new()
         },
-        report: format!("{here}?report={}", d.id),
+        report: format!("{report}{}", d.id),
     }
 }
 
@@ -525,7 +558,7 @@ impl Report {
         members: &MemberFiles<'_>,
         found: &[Detection],
         id: &str,
-        here: &str,
+        closes_to: &str,
         zone: &Tz,
     ) -> Option<Self> {
         let listed = found.iter().find(|detection| detection.id == id)?;
@@ -601,7 +634,7 @@ impl Report {
             joined: relative(detection.guild_joined_at.as_ref(), zone),
             age: age_label(detection.account_age_ms),
             messages: detection.message_count,
-            closes_to: here.to_string(),
+            closes_to: closes_to.to_string(),
             id: detection.id,
         })
     }

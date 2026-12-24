@@ -1,6 +1,5 @@
 // The tree of conditions of an automatic thread, drawn from the `<template id="condition">`.
 // `condition` is changed in place, as the bot reads it; `changed` is called each time.
-const template = document.querySelector('#condition');
 let drawn = 0;
 
 const RULE = { kind: 'rule', type: 'has_text' };
@@ -22,7 +21,7 @@ function hintOf({ kind, op, type, negate }, texts) {
 
 /** The element of `condition`, `depth` groups down. `remove`: none for the first one. */
 function draw(condition, depth, most, changed, remove) {
-  const element = template.content.firstElementChild.cloneNode(true);
+  const element = document.querySelector('#condition').content.firstElementChild.cloneNode(true);
   const part = (name) => element.querySelector(`[data-of="${name}"]`);
   const mayNest = depth < most - 1;
   const asks = (part('type').querySelector(`[value="${condition.type}"]`)?.dataset.asks) || '';

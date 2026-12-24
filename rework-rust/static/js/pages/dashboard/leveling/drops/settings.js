@@ -1,9 +1,13 @@
 // The form of the drops: what its fields show of one another, which tabs were
-// edited, and what is sent of it.
-import { KINDS, enabledModes, fill, follow, form, isWaiting, partOf, root, settingsOf, sharedSettings, shownTab, stateOf, tabOf } from './form_state.js';
+// edited, and which parts are sent.
+import { KINDS, enabledModes, fill, follow, form, isWaiting, partOf, root, settingsOf, sharedSettings, shownTab, stateOf, tabOf, whenDrawn } from './form_state.js';
 
 const TAB = `kotbo_drops_tab:${location.pathname}`;
-const said = JSON.parse(document.getElementById('drops-status').dataset.said);
+let said;
+/** The switches between simple and advanced that the kinds share. */
+let modes = [];
+/** What the page was drawn with: a tab that holds something else says so. */
+let opened;
 const changed = () => root.dispatchEvent(new Event('drops:changed'));
 /** Tells the scripts of the form that `field` was written by another one. */
 const written = (field, type = 'input') => field.dispatchEvent(new Event(type, { bubbles: true }));
@@ -42,7 +46,6 @@ function followWait(part) {
 }
 
 // The five kinds share one mode, simple or advanced.
-const modes = [...form.querySelectorAll('[data-shared-mode] input')];
 function shareMode(value, from) {
   for (const radio of modes) {
     if (radio.value !== value || radio.checked || radio.name === from) continue;
@@ -50,7 +53,6 @@ function shareMode(value, from) {
     radio.dispatchEvent(new Event('change'));
   }
 }
-if (modes.some((radio) => radio.checked && radio.value === 'advanced')) shareMode('advanced');
 
 function showFigures() {
   for (const figure of form.querySelectorAll('[data-reads]')) {
@@ -83,8 +85,6 @@ function showRules() {
   form.querySelector('[data-never-mentioned]').hidden = !shared.dropMentionJackpotOnly || shared.dropJackpotEnabled;
 }
 
-// What the page opened with: a tab that holds something else says so.
-const opened = { global: JSON.stringify(sharedSettings()), ...Object.fromEntries(KINDS.map((kind) => [kind, JSON.stringify(settingsOf(kind))])) };
 const isEdited = (id) => JSON.stringify(id === 'global' ? sharedSettings() : settingsOf(id)) !== opened[id];
 
 function showTabs() {
@@ -97,45 +97,58 @@ function showTabs() {
   }
 }
 
+// Only the parts that were edited are sent: another member may have changed the
+// others since the page was opened.
+function sendEdited() {
+  for (const part of form.querySelectorAll('input[name="edited"]')) part.disabled = !isEdited(part.value);
+}
+
 function draw() {
   for (const part of KINDS.map(partOf)) showModes(part);
   showFigures();
   showRules();
   showTabs();
+  sendEdited();
 }
 
-for (const type of ['input', 'change']) {
-  form.addEventListener(type, ({ target }) => {
-    const part = target.closest('[data-kind]');
-    if (part && target.name === `${part.dataset.kind}-activity-on`) setWait(part, target.checked);
-    else if (part && target.name === `${part.dataset.kind}-messages`) followWait(part);
-    if (type === 'change' && target.closest('[data-shared-mode]')) shareMode(target.value, target.name);
-    changed();
-  });
-}
-// The shared settings are sent only when they were edited: another member may
-// have changed them since the page was opened.
-form.addEventListener('kotbo:write', (event) => {
-  if (!isEdited('global')) event.detail.bodies.length = 0;
-});
-
-// The page opens again once saved: on the tab it was left on.
-new MutationObserver(() => {
-  try { sessionStorage.setItem(TAB, shownTab()); } catch { /* The first tab opens next time. */ }
+function hear({ type, target }) {
+  const part = target.closest('[data-kind]');
+  if (part && target.name === `${part.dataset.kind}-activity-on`) setWait(part, target.checked);
+  else if (part && target.name === `${part.dataset.kind}-messages`) followWait(part);
+  if (type === 'change' && target.closest('[data-shared-mode]')) shareMode(target.value, target.name);
   changed();
-}).observe(root.querySelector('[role="tablist"]'), { attributes: true, subtree: true, attributeFilter: ['aria-selected'] });
-try {
-  const last = sessionStorage.getItem(TAB);
-  if (last && last !== 'global') tabOf(last)?.click();
-} catch { /* The first tab stays shown. */ }
+}
+
+// The page is drawn again once saved: on the tab it was left on.
+function keepTab() {
+  new MutationObserver(() => {
+    try { sessionStorage.setItem(TAB, shownTab()); } catch { /* The first tab opens next time. */ }
+    changed();
+  }).observe(root.querySelector('[role="tablist"]'), { attributes: true, subtree: true, attributeFilter: ['aria-selected'] });
+  try {
+    const last = sessionStorage.getItem(TAB);
+    if (last && last !== 'global') tabOf(last)?.click();
+  } catch { /* The first tab stays shown. */ }
+}
 
 // A block folded away stays so in this browser.
-for (const fold of document.querySelectorAll('[data-fold]')) {
-  const key = `kotbo_drops_${fold.dataset.fold}_collapsed`;
-  try { fold.open = localStorage.getItem(key) !== '1'; } catch { /* Shown open. */ }
-  fold.addEventListener('toggle', () => {
-    try { localStorage.setItem(key, fold.open ? '0' : '1'); } catch { /* Kept for this visit only. */ }
-  });
+function keepFolds() {
+  for (const fold of root.querySelectorAll('[data-fold]')) {
+    const key = `kotbo_drops_${fold.dataset.fold}_collapsed`;
+    try { fold.open = localStorage.getItem(key) !== '1'; } catch { /* Shown open. */ }
+    fold.addEventListener('toggle', () => {
+      try { localStorage.setItem(key, fold.open ? '0' : '1'); } catch { /* Kept for this visit only. */ }
+    });
+  }
 }
 
-follow(draw);
+whenDrawn(() => {
+  said = JSON.parse(document.getElementById('drops-status').dataset.said);
+  modes = [...form.querySelectorAll('[data-shared-mode] input')];
+  if (modes.some((radio) => radio.checked && radio.value === 'advanced')) shareMode('advanced');
+  opened = { global: JSON.stringify(sharedSettings()), ...Object.fromEntries(KINDS.map((kind) => [kind, JSON.stringify(settingsOf(kind))])) };
+  for (const type of ['input', 'change']) form.addEventListener(type, hear);
+  keepTab();
+  keepFolds();
+  follow(draw);
+});

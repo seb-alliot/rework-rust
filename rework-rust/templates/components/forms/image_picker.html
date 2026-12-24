@@ -1,10 +1,12 @@
 {# An image taken from the computer, dropped or picked, or pasted as an https
-   link: `name` is sent with a `data:` address or the link, empty without one.
+   link: `name` is sent with the link, empty without an image, with `file` when
+   the image is in the field `file` beside it, or with `kept` while it is the one
+   already there, which was a file. The form is sent as `multipart/form-data`.
    `shape`: `avatar` or `banner`. `text`: `imgp_import`, `imgp_link`,
    `imgp_remove`, `imgp_hint`, `imgp_too_large`, `imgp_unsupported`,
    `imgp_unreadable`; `link_label` already says which image. `form`: the id of
    the form it belongs to, when it is outside it. `image_picker.js` reads the file. #}
-{% component image_picker(id: string, name: string, label: string, link_label: string, text, value: string = "", shape: string = "avatar", hint: string = "", form: string = "") %}
+{% component image_picker(id: string, name: string, file: string, label: string, link_label: string, text, value: string = "", shape: string = "avatar", hint: string = "", form: string = "") %}
 <div class="image-picker"
      data-image-picker
      data-shape="{{ shape }}"
@@ -14,7 +16,7 @@
     <span class="image-picker__label" id="{{ id }}-label">{{ label }}</span>
     <input type="hidden"
            name="{{ name }}"
-           value="{{ value }}"
+           value="{% if value is starting_with(pat="data:") %}kept{% else %}{{ value }}{% endif %}"
            {% if form %}form="{{ form }}"{% endif %}
            data-picked>
     <div class="image-picker__drop"
@@ -42,6 +44,8 @@
             </div>
             <input class="sr-only"
                    type="file"
+                   name="{{ file }}"
+                   {% if form %}form="{{ form }}"{% endif %}
                    accept="image/png,image/jpeg,image/gif,image/webp"
                    tabindex="-1"
                    aria-hidden="true"

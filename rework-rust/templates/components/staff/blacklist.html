@@ -1,6 +1,6 @@
 {# `blacklist`: a `Blacklist` of `pages/dashboard/staff/staff_management/blacklist.rs`.
    `writes`: the member adds to it too. #}
-{% component staff_blacklist(blacklist, server: string, writes: bool, text) %}
+{% component staff_blacklist(blacklist, here: string, writes: bool, text) %}
 <div class="staff-toolbar">
     <p class="staff-toolbar__text">{{ text.sm_blacklist_desc }}</p>
     {% if writes %}
@@ -32,12 +32,12 @@
                     {% endif %}
                     {% if blacklist.lifts %}
                         <button class="btn btn-ghost btn-sm"
-                                type="button"
-                                data-writes="DELETE {{ server }}/blacklist/{{ row.member.id }}"
+                                type="submit"
+                                form="staff-deeds"
+                                formaction="{{ here }}/blacklist/{{ row.member.id }}/lift"
                                 data-confirms-label="{{ text.sm_confirm_remove_btn }}"
                                 data-confirms-tone="warning"
-                                data-confirms="{{ text.sm_confirm_remove_blacklist_title }}"
-                                data-tells-why>
+                                data-confirms="{{ text.sm_confirm_remove_blacklist_title }}">
                             {{ <icon name="rotate-ccw" size={15} /> }}{{ text.sm_btn_remove_blacklist }}
                         </button>
                     {% endif %}

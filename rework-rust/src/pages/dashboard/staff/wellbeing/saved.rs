@@ -34,14 +34,14 @@ pub struct Status {
 }
 
 /// A step of the cell's own: a case put there keeps its status.
-#[derive(Deserialize, Serialize)]
+#[derive(Deserialize, Serialize, Clone)]
 pub struct Stage {
     pub id: String,
     pub label: String,
 }
 
 /// What the cell set for itself, written as the bot sends it and takes it back.
-#[derive(Deserialize, Serialize, Default)]
+#[derive(Deserialize, Serialize, Default, Clone)]
 #[serde(rename_all = "camelCase")]
 pub struct Customization {
     /// The usual ones while the cell wrote none.
@@ -66,7 +66,7 @@ pub struct Customization {
 
 /// `template`: the outline of the summary of a case filed under it; `plan_id`:
 /// the plan of tasks such a case starts with.
-#[derive(Deserialize, Serialize)]
+#[derive(Deserialize, Serialize, Clone)]
 #[serde(rename_all = "camelCase")]
 pub struct Category {
     pub id: String,
@@ -77,14 +77,14 @@ pub struct Category {
     pub plan_id: Option<String>,
 }
 
-#[derive(Deserialize, Serialize)]
+#[derive(Deserialize, Serialize, Clone)]
 #[serde(rename_all = "camelCase")]
 pub struct CrisisTask {
     pub label: String,
     pub due_hours: i64,
 }
 
-#[derive(Deserialize, Serialize)]
+#[derive(Deserialize, Serialize, Clone)]
 pub struct NoteTemplate {
     #[serde(default)]
     pub id: String,
@@ -92,7 +92,7 @@ pub struct NoteTemplate {
     pub text: String,
 }
 
-#[derive(Deserialize, Serialize)]
+#[derive(Deserialize, Serialize, Clone)]
 pub struct TaskPlan {
     pub id: String,
     pub label: String,
@@ -100,7 +100,7 @@ pub struct TaskPlan {
 }
 
 /// `due_days`: how long after the plan is applied, if the task has a date.
-#[derive(Deserialize, Serialize)]
+#[derive(Deserialize, Serialize, Clone)]
 #[serde(rename_all = "camelCase")]
 pub struct PlanTask {
     pub label: String,
@@ -137,7 +137,7 @@ pub struct CustomCounts {
     pub note_templates: i64,
 }
 
-#[derive(Deserialize, Serialize)]
+#[derive(Deserialize, Serialize, Clone)]
 pub struct Named {
     pub id: String,
     pub label: String,
@@ -410,6 +410,30 @@ pub struct EntrustedCase {
     pub category: String,
     pub severity: String,
     pub status: String,
+}
+
+/// `/wellbeing/network/cases/{id}`: what its referent reads.
+#[derive(Deserialize)]
+pub struct EntrustedAnswer {
+    pub item: EntrustedItem,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct EntrustedItem {
+    pub id: String,
+    pub subject_name: String,
+    pub summary: String,
+    #[serde(default)]
+    pub notes: Vec<NetworkNote>,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct NetworkNote {
+    pub author_name: String,
+    pub content: String,
+    pub created_at: DateTime<Utc>,
 }
 
 /// `/wellbeing/network/pool`: the members of the other cells of the network a

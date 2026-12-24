@@ -1,25 +1,25 @@
-//! `PATCH /tag-automod`: the settings of the server. Each one sent is read by
+//! The settings of the server, as the page of the tags writes them
+//! (`pages::dashboard::security::tag_automod`). Each one sent is read by
 //! itself: a value it doesn't accept is left out, the others are saved.
 use std::ops::RangeInclusive;
 
-use runique::prelude::serde_json::{Value, json};
-use runique::{prelude::*, translation::t};
+use runique::prelude::serde_json::{Map, Value, json};
+use runique::prelude::*;
 
 use super::{
-    Doing, MILDEST_ACTION, SANCTION_MINUTES, action, discord_id, enter, note, one_of, tell_changed,
-    whole, whole_or_none,
+    MILDEST_ACTION, SANCTION_MINUTES, action, discord_id, note, one_of, tell_changed, whole,
+    whole_or_none,
 };
 use crate::{
     cache::shared_with_bot::forget_server_at_once,
     common::{
         db::create_or_change,
         format::{iso_date, merged},
-        request::JsonBody,
         response::Failure,
         sent_values::{length, text},
     },
     entities::tag_automod_config::{ActiveModel, Column, Model},
-    guild::access::Own,
+    guild::access::InGuild,
 };
 
 /// The roles, and the members, a server can exempt.
@@ -270,17 +270,14 @@ fn tags(sent: &[Value]) -> Vec<String> {
     kept
 }
 
-pub async fn configure(
-    Extension(engine): Extension<AEngine>,
-    Own(member): Own,
-    JsonBody(body): JsonBody,
-) -> Result<Response, Failure> {
+/// Writes the settings `sent` names. Whoever calls it has checked the rights of
+/// the member.
+pub async fn change(
+    engine: &AEngine,
+    member: &InGuild,
+    sent: &Map<String, Value>,
+) -> Result<(), Failure> {
     let db = &engine.db;
-    enter(db, &member, Doing::Writing).await?;
-    let Some(sent) = body.as_object() else {
-        let why = t("api.tag_automod_invalid");
-        return Err(Failure::refused(StatusCode::BAD_REQUEST, &why));
-    };
     // The settings name channels and roles of this server: they stay its own
     // in a network.
     let guild_id = member.guild_id.as_str();
@@ -298,13 +295,13 @@ pub async fn configure(
         }
     }
 
-    let saved = create_or_change(db, row, &[Column::GuildId]).await?;
+    create_or_change(db, row, &[Column::GuildId]).await?;
 
     let details = format!("Champs : {}", written.join(", "));
-    note(db, &member, "Réglages de l'automod des tags", &details).await;
-    forget_server_at_once(&engine, &member.guild_id).await;
+    note(db, member, "Réglages de l'automod des tags", &details).await;
+    forget_server_at_once(engine, &member.guild_id).await;
     tell_changed(guild_id);
-    Ok(Json(json!({ "config": shown(saved) })).into_response())
+    Ok(())
 }
 
 /// The settings of a server that never saved any.

@@ -33,13 +33,14 @@
     </button>
 </span>
 {% endcomponent emoji_adder %}
-{% component emojis(emojis, lang: string) %}
+{# With `inline`, it is part of the page, as wide and as high as what holds it, and what
+   is picked is sent as `kotbo:picked`. #}
+{% component emojis(emojis, lang: string, inline: bool = false) %}
 {% set text = emojis.text %}
 {% set catalog = "data/emojis/" ~ lang ~ ".json" %}
-<div class="emojis"
+<div class="emojis{% if inline %} emojis--inline{% endif %}"
      id="emoji-panel"
-     popover
-     role="dialog"
+     {% if inline %}role="group"{% else %}popover role="dialog"{% endif %}
      aria-label="{{ text.d1_emoji_open_picker }}"
      data-catalog="{{ catalog | static }}"
      data-server-emojis="{{ emojis.server_emojis }}"
@@ -50,7 +51,7 @@
             <input class="input"
                    type="search"
                    data-part="search"
-                   autofocus
+                   {% if not inline %}autofocus{% endif %}
                    autocomplete="off"
                    placeholder="{{ text.d1_emoji_search }}"
                    aria-label="{{ text.d1_emoji_search }}">

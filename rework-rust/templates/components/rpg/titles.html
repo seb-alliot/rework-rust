@@ -1,9 +1,9 @@
 {# The titles the players wear. `titles`: a `TitlesTab` of
    `pages/dashboard/economy/rpg/titles.rs`. #}
-{% component rpg_titles(titles, address: string, may_manage: bool, text) %}
+{% component rpg_titles(titles, address: string, may_manage: bool, text, @csrf_token: string) %}
 {% set actions -%}
     {% if may_manage %}
-        {{ <button label={text.eco_title_create} href={address ~ "?new=1"} variant="primary" size="sm" icon="plus" /> }}
+        <div hx-boost="true">{{ <button label={text.eco_title_create} href={address ~ "?new=1"} variant="primary" size="sm" icon="plus" /> }}</div>
     {% endif %}
 {%- endset %}
 {% <section_card title={text.eco_titles_title} description={text.eco_titles_desc} icon="award" actions={actions}> %}
@@ -25,10 +25,11 @@
                             <li>
                                 {{ owner.name }}
                                 {% if may_manage %}
-                                    <button type="button"
-                                            data-writes="{{ owner.revokes }}"
+                                    <button type="submit"
+                                            form="rpg-action"
+                                            formaction="{{ owner.revokes }}"
                                             data-confirms="{{ owner.question }}"
-                                            data-tells-why
+                                            data-confirms-tone="danger"
                                             aria-label="{{ owner.question }}"
                                             title="{{ text.eco_title_revoke }}">
                                         {{ <icon name="x" size={11} /> }}
@@ -39,32 +40,33 @@
                     </ul>
                 {% endif %}
                 {% if title.players %}
-                    <form class="rpg-grant"
-                          data-writes="{{ title.grants }}"
-                          data-needs-one="userId"
-                          data-needs-one-text="{{ text.eco_title_grant_placeholder }}"
-                          data-tells-why>
-                        {{ <searchable_select
-                            id={"grant-" ~ title.id}
-                            name="userId"
-                            options={title.players}
-                            placeholder={text.eco_title_grant_placeholder}
-                        /> }}{{ <button
-                            label={text.eco_title_grant}
-                            kind="submit"
-                            size="sm"
-                        /> }}
-                    </form>
+                    {% <sent_form name="title_gift" address={title.grants} id={"title-gift-" ~ loop.index} class=""> %}
+                        <fieldset class="settings-form rpg-grant"
+                                  data-needs-one="userId"
+                                  data-needs-one-text="{{ text.eco_title_grant_placeholder }}">
+                            {{ <searchable_select
+                                id={"grant-" ~ title.id}
+                                name="userId"
+                                options={title.players}
+                                placeholder={text.eco_title_grant_placeholder}
+                            /> }}{{ <button
+                                label={text.eco_title_grant}
+                                kind="submit"
+                                size="sm"
+                            /> }}
+                        </fieldset>
+                    {% </sent_form> %}
                 {% endif %}
             </section>
             {% if may_manage %}
-                <footer>
+                <footer hx-boost="true">
                     {{ <button label={text.eco_bestiary_btn_customize} href={title.edit} variant="ghost" size="sm" icon="edit-3" /> }}
                     <button class="btn btn-ghost btn-sm btn-icon"
-                            type="button"
-                            data-writes="{{ title.delete }}"
+                            type="submit"
+                            form="rpg-action"
+                            formaction="{{ title.delete }}"
                             data-confirms="{{ title.question }}"
-                            data-tells-why
+                            data-confirms-tone="danger"
                             aria-label="{{ text.eco_btn_delete }}"
                             title="{{ text.eco_btn_delete }}">
                         {{ <icon name="trash-2" size={15} /> }}
@@ -76,16 +78,12 @@
 </ul>
 {% </section_card> %}
 {% endcomponent rpg_titles %}
-{% component rpg_title_form(form, address: string, text) %}
-<form class="stack"
-      data-writes="{{ form.writes }}"
-      data-body="{{ form.kept }}"
-      data-goes-to="{{ address }}"
-      data-tells-why
-      data-guards
-      data-live-errors
-      data-title-form>
-    {% <section_card title={form.title} icon="award"> %}
+{% component rpg_title_form(form, address: string, text, @csrf_token: string) %}
+{% <modal id="edits-title-form" title={form.title} close_label={text.common_close} size="md" closes_to={address}> %}
+<div data-feedback="title-form" hidden></div>
+{% <sent_form name="title_details" address={form.saves} id="title-form" checks={true}> %}
+    <input type="hidden" name="kept" value="{{ form.kept }}">
+    {% <section_card> %}
     <div class="stack">
         <div class="rpg-titled">
             <div class="field">
@@ -128,6 +126,7 @@
         {% endfor %}
     </div>
     {% </section_card> %}
-    {{ <rpg_form_end address={address} text={text} /> }}
-</form>
+    {{ <rpg_form_end text={text} /> }}
+{% </sent_form> %}
+{% </modal> %}
 {% endcomponent rpg_title_form %}

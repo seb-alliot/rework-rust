@@ -21,6 +21,8 @@ model! {
     },
     {
         guild_id: text [required],
+        // Guild of the network where the row was created.
+        origin_guild_id: text [nullable],
 
         // Identifying fields (can be submitted or parsed)
         discord_id: text [nullable],

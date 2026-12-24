@@ -3,12 +3,17 @@
 //!
 //! Creating and changing a configuration stay with the bot: it checks the
 //! channel on Discord and the conditions with the code the dashboard shares.
+//! The rules that name the threads are changed here, one at a time; the bot writes
+//! the journal once the configuration is saved with them.
+pub mod naming_rules;
+
 use runique::prelude::serde_json::{Value, json};
 use runique::{prelude::*, translation::t, utils::aliases::ADb};
 use sea_orm::TransactionTrait;
 
 use crate::guild::{
     access::{InGuild, Own},
+    channels::thread_rows,
     features::sections::{self, Sections},
     journal, save,
 };
@@ -29,7 +34,7 @@ const JOURNAL: &str = "Auto-Thread";
 const MOST_IN_CHANNEL: usize = 10;
 const LONGEST_NAME: usize = 80;
 
-pub(super) enum Doing {
+pub(crate) enum Doing {
     Reading,
     Writing,
     Removing,
@@ -37,7 +42,7 @@ pub(super) enum Doing {
 
 /// Refuses a server where the module is off, and a member its section doesn't
 /// let do this. The module covers everything the channels page manages.
-pub(super) async fn enter(db: &ADb, member: &InGuild, doing: Doing) -> Result<(), Failure> {
+pub(crate) async fn enter(db: &ADb, member: &InGuild, doing: Doing) -> Result<(), Failure> {
     let rights = Sections::of(db, member, AUTO_THREAD)
         .await?
         .rights(AUTO_THREAD);
@@ -230,6 +235,7 @@ pub async fn remove(
         .filter(Column::Id.eq(id))
         .exec(db)
         .await?;
+    thread_rows::settle(&engine, guild_id, &removed.id).await;
 
     changed(&engine, guild_id).await;
     let entry = journal::Entry {
@@ -241,6 +247,37 @@ pub async fn remove(
     };
     journal::note(db, &member, entry).await;
     Ok(Json(json!({ "ok": true })).into_response())
+}
+
+/// Turns the configurations of a channel on or off, from the view by channel. One
+/// that has none is given the usual one.
+pub(crate) async fn turn_in_channel(
+    engine: &AEngine,
+    guild_id: &str,
+    channel_id: &str,
+    is_on: bool,
+) -> Result<(), DbErr> {
+    let db = &engine.db;
+    if is_on && of_channel(guild_id, channel_id).count(db).await? == 0 {
+        ActiveModel {
+            guild_id: Set(guild_id.to_string()),
+            channel_id: Set(channel_id.to_string()),
+            naming_mode: Set("first_line".to_string()),
+            ..Default::default()
+        }
+        .insert(db)
+        .await?;
+    } else {
+        Entity::update_many()
+            .col_expr(Column::Enabled, Expr::value(is_on))
+            .col_expr(Column::UpdatedAt, Expr::value(now()))
+            .filter(Column::GuildId.eq(guild_id))
+            .filter(Column::ChannelId.eq(channel_id))
+            .exec(db)
+            .await?;
+    }
+    changed(engine, guild_id).await;
+    Ok(())
 }
 
 /// To call after any write. The server keeps the list of the channels where a

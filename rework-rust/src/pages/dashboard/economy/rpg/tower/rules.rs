@@ -2,11 +2,7 @@
 //! gets, what a climb gives.
 use runique::prelude::*;
 
-use super::{
-    clan::ClanTower,
-    leaderboards::{self, floor},
-    settings::{Change, Settings},
-};
+use super::{clan::ClanTower, leaderboards::floor, settings::Settings};
 use crate::pages::dashboard::{
     economy::rpg::{Known, figures::Figure},
     shared::{
@@ -42,9 +38,6 @@ const GUIDE: [&str; 7] = [
 
 #[derive(Serialize)]
 pub struct Rules {
-    writes: String,
-    /// What this form leaves out.
-    kept: String,
     name: String,
     emoji: String,
     description: String,
@@ -88,16 +81,16 @@ struct More {
 
 #[derive(Serialize)]
 struct ClanCard {
-    switch: Change,
-    text: String,
+    is_on: bool,
+    /// Said while it is on, and while it is off.
+    texts: [String; 2],
     /// The server has no clans.
     is_missing_clans: bool,
 }
 
 #[derive(Serialize)]
 struct Reset {
-    writes: String,
-    body: String,
+    address: String,
     label: String,
     icon: &'static str,
     question: String,
@@ -143,23 +136,20 @@ impl More {
 }
 
 impl ClanCard {
-    fn of(clan: &ClanTower, api: &str) -> Self {
+    fn of(clan: &ClanTower) -> Self {
         Self {
-            switch: clan.switch(api),
-            text: text(if clan.settings.enabled {
-                "eco_tower_clan_card_on"
-            } else {
-                "eco_tower_clan_card_off"
-            }),
+            is_on: clan.settings.enabled,
+            texts: ["eco_tower_clan_card_on", "eco_tower_clan_card_off"].map(text),
             is_missing_clans: !clan.clans_enabled,
         }
     }
 }
 
 impl Reset {
-    fn of(everything: bool, api: &str) -> Self {
-        let (label, question, explains, icon) = if everything {
+    fn of(everything: bool, home: &str) -> Self {
+        let (what, label, question, explains, icon) = if everything {
             (
+                "everything",
                 "eco_tower_reset_all_btn",
                 "eco_tower_reset_all_confirm",
                 "eco_tower_reset_all_confirm_desc",
@@ -167,6 +157,7 @@ impl Reset {
             )
         } else {
             (
+                "players",
                 "eco_tower_reset_players_btn",
                 "eco_tower_reset_players_confirm",
                 "eco_tower_reset_players_confirm_desc",
@@ -174,8 +165,7 @@ impl Reset {
             )
         };
         Self {
-            writes: format!("POST {api}/tower/reset"),
-            body: leaderboards::reset(everything),
+            address: format!("{home}/tower/{what}/reset"),
             label: text(label),
             icon,
             question: format!("{}\n\n{}", text(question), text(explains)),
@@ -189,8 +179,6 @@ impl Rules {
         let channel = &settings.announce_channel_id;
         let compressed = settings.is_compressed();
         Self {
-            writes: Settings::writes(known.api),
-            kept: settings.with(|_| {}),
             name: settings.name.clone(),
             emoji: settings.emoji.clone(),
             description: settings.description.clone(),
@@ -225,9 +213,9 @@ impl Rules {
             currency_emoji: settings.currency_emoji.clone(),
             shards: settings.shards(),
             more_shards: More::of(settings.more_shards()),
-            clan: clan.map(|clan| ClanCard::of(clan, known.api)),
+            clan: clan.map(|clan| ClanCard::of(clan)),
             resets: if known.may_manage {
-                vec![Reset::of(false, known.api), Reset::of(true, known.api)]
+                vec![Reset::of(false, known.home), Reset::of(true, known.home)]
             } else {
                 Vec::new()
             },

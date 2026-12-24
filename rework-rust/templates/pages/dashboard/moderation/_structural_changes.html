@@ -1,0 +1,151 @@
+{# The changes of the server: `logs.changes`, the `StructuralChanges` of
+   `pages/dashboard/moderation/discord_logs/structural_changes.rs`. #}
+{% set content = logs.changes %}
+{% set filters = content.filters %}
+<div class="log-intro">
+    <div>
+        <h2>{{ text.audit_title }}</h2>
+        <p>{{ text.audit_subtitle }}</p>
+    </div>
+</div>
+{% if content.is_paused %}{{ <callout text={text.audit_disabled_notice} level="warning" /> }}{% endif %}
+{% if content.settings %}
+    {% set settings = content.settings %}
+    <details class="change-settings"{% if settings.is_open %} open{% endif %}>
+        <summary class="btn btn-secondary btn-sm">
+            {{ <icon name="settings" size={14} /> }}{{ text.audit_config_title }}
+        </summary>
+        <form class="stack"
+              method="post"
+              action="{{ settings.action }}"
+              hx-post="{{ settings.action }}"
+              hx-disabled-elt="find button[type=submit]"
+              data-asks-bot
+              data-saved="{{ text.audit_saved }}"
+              data-guards>
+            {% for error in settings.form.form_errors %}{{ <callout text={error} level="danger" /> }}{% endfor %}
+            {# Every field is written: the first brings the token, the last the trap for robots. #}
+            {% <section_card title={text.audit_config_title} icon="settings"> %}
+            <div class="settings-list">
+                {% <settings_row label={text.audit_config_enabled}> %}<div class="bare-fields">{% form.settings.enabled %}</div>{% </settings_row> %}
+                {% <settings_row label={text.audit_capture_messages}> %}<div class="bare-fields">{% form.settings.capture_messages %}</div>{% </settings_row> %}
+                {% <settings_row label={text.audit_capture_members}> %}<div class="bare-fields">{% form.settings.capture_members %}</div>{% </settings_row> %}
+                {% <settings_row label={text.audit_capture_roles}> %}<div class="bare-fields">{% form.settings.capture_roles %}</div>{% </settings_row> %}
+                {% <settings_row label={text.audit_capture_channels}> %}<div class="bare-fields">{% form.settings.capture_channels %}</div>{% </settings_row> %}
+                <div class="field-pair">
+                    <div class="field">
+                        {% form.settings.retention_days %}
+                        <p class="field__hint" id="retention-help">{{ text.audit_retention_help }}</p>
+                    </div>
+                    {% form.settings.ignored_channels %}
+                    <div class="field">
+                        {% form.settings.ignored_members %}
+                        <p class="field__hint" id="ignored-members-help">{{ text.audit_ignored_help }}</p>
+                    </div>
+                </div>
+            </div>
+            {% </section_card> %}
+            {{ <save_bar label={text.common_save} refused={text.common_reason_no_permission} may_save={true} /> }}
+        </form>
+    </details>
+{% endif %}
+<form class="log-filters"
+      role="search"
+      action="{{ filters.address }}"
+      hx-get="{{ filters.address }}"
+      hx-replace-url="true"
+      hx-trigger="submit, input changed delay:300ms from:find input[type=search]"
+      hx-sync="this:replace"
+      hx-boost="true"
+      data-submits-on-change>
+    <input class="input log-filters__text"
+           id="change-search"
+           type="search"
+           name="q"
+           value="{{ filters.query }}"
+           placeholder="{{ text.audit_filter_search }}"
+           aria-label="{{ text.audit_filter_search }}">
+    <select class="input" id="change-type" name="type" aria-label="{{ filters.kinds[0].label }}">
+        {% for option in filters.kinds %}
+            <option value="{{ option.value }}"{% if option.picked %} selected{% endif %}>{{ option.label }}</option>
+        {% endfor %}
+    </select>
+    <select class="input" id="change-executor" name="executor"
+            aria-label="{{ filters.executors[0].label }}">
+        {% for option in filters.executors %}
+            <option value="{{ option.value }}"{% if option.picked %} selected{% endif %}>{{ option.label }}</option>
+        {% endfor %}
+    </select>
+    <label>
+        {{ text.audit_filter_from }}
+        <input class="input" id="change-from" type="date" name="from" value="{{ filters.from }}">
+    </label>
+    <label>
+        {{ text.audit_filter_to }}
+        <input class="input" id="change-to" type="date" name="to" value="{{ filters.to }}">
+    </label>
+    <p>{{ content.total }}</p>
+    {% if filters.is_filtered %}
+        {{ <button label={text.audit_filter_reset} href={filters.address} icon="rotate-ccw" size="sm" variant="ghost" /> }}
+    {% endif %}
+</form>
+{% if not content.events %}
+    {% <section_card flush={true}> %}{{ <empty_state title={text.audit_no_events} icon="git-compare" /> }}{% </section_card> %}
+{% else %}
+    <ul class="changes">
+        {% for event in content.events %}
+            <li>
+                <details>
+                    <summary>
+                        <span class="changes__icon" data-style="color: {{ event.color }}">{{ <icon name={event.icon} /> }}</span>
+                        <span class="changes__title"><b>{{ event.label }}</b> {{ event.target }}<small>{{ event.date }} · {{ text.audit_by }} {{ event.executor }}
+                            {% if event.channel %}· #{{ event.channel }}{% endif %}
+                        </small></span>
+                        <span class="changes__open">{{ text.audit_view_diff }}</span><span class="changes__close">{{ text.audit_hide_diff }}</span>
+                    </summary>
+                    <div class="stack">
+                        {% if event.reason %}
+                            <p>
+                                <b>{{ text.audit_reason }} :</b> {{ event.reason }}
+                            </p>
+                        {% endif %}
+                        {% for change in event.changes %}
+                            <section>
+                                <h3>{{ change.label }}</h3>
+                                {% if change.comparison %}
+                                    {{ <text_comparison comparison={change.comparison} text={text} /> }}
+                                {% elif change.items %}
+                                    <p class="changes__items">
+                                        {% for item in change.items %}{{ <badge label={item.label} tone={item.tone} /> }}{% endfor %}
+                                    </p>
+                                {% else %}
+                                    <div class="changes__values">
+                                        <p>
+                                            <small>{{ text.audit_before }}</small>{{ change.before }}
+                                        </p>
+                                        <p>
+                                            <small>{{ text.audit_after }}</small>{{ change.after }}
+                                        </p>
+                                    </div>
+                                {% endif %}
+                            </section>
+                        {% endfor %}
+                    </div>
+                </details>
+            </li>
+        {% endfor %}
+    </ul>
+    <nav class="change-pages" aria-label="{{ content.pages }}" hx-boost="true" hx-swap="outerHTML show:window:top">
+        <span>{{ content.pages }}</span>
+        {% if content.previous %}
+            {{ <button label={text.audit_previous} href={content.previous} size="sm" icon="chevron-left" /> }}
+        {% else %}
+            {{ <button label={text.audit_previous} disabled={true} size="sm" icon="chevron-left" /> }}
+        {% endif %}
+        {% if content.next %}
+            {{ <button label={text.audit_next} href={content.next} size="sm" icon="chevron-right" /> }}
+        {% else %}
+            {{ <button label={text.audit_next} disabled={true} size="sm" icon="chevron-right" /> }}
+        {% endif %}
+    </nav>
+{% endif %}

@@ -6,6 +6,8 @@
 {% block styles %}
     <link rel="stylesheet" href='{% static "components/actions/tabs.css" %}'>
     <link rel="stylesheet" href='{% static "components/data/badge.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/feedback/inline_feedback.css" %}'>
     <link rel="stylesheet" href='{% static "components/forms/field.css" %}'>
     <link rel="stylesheet"
           href='{% static "components/forms/search_select.css" %}'>
@@ -15,40 +17,12 @@
           href='{% static "css/pages/dashboard/communication/news.css" %}'>
 {% endblock styles %}
 {% block content %}
-    {% set text = news.text %}
-    {% <page_header title={text.news_page_title} description={text.news_page_desc_admin}> %}
-    {% if news.editor %}
-        <a class="btn btn-secondary" href="{{ news.here }}">{{ text.news_back_to_list }}</a>
-    {% elif news.may_edit %}
-        <a class="btn btn-primary" href="{{ news.new_href }}">{{ text.news_create_btn }}</a>
-    {% endif %}
-    {% </page_header> %}
-    {% if news.editor %}
-        {{ <news_editor editor={news.editor} categories={news.categories} here={news.here} text={text} /> }}
-    {% else %}
-        <div class="nw-tabs">
-            {{ <page_tabs label={text.news_page_title} tabs={news.tabs} /> }}
-        </div>
-        {% if news.shows_channels %}
-            {{ <news_category_channels linked={news.category_channels} categories={news.categories} text={text} /> }}
-        {% elif news.articles %}
-            {{ <news_articles
-                articles={news.articles}
-                feed={news.feed}
-                public_page={news.public_page}
-                categories={news.categories}
-                new_href={news.new_href}
-                text={text}
-            /> }}
-        {% else %}
-            <section class="section-card nw-failed">
-                <p>{{ text.news_load_error }}</p>
-                <a class="btn btn-secondary btn-sm" href="">{{ text.common_retry }}</a>
-            </section>
-        {% endif %}
-    {% endif %}
+    {% include "pages/dashboard/communication/_news_content.html" %}
 {% endblock content %}
 {% block scripts %}
+    <script {% csp %}
+            type="module"
+            src='{% static "components/feedback/page_feedback.js" %}'></script>
     <script {% csp %}
             type="module"
             src='{% static "components/actions/copy.js" %}'></script>

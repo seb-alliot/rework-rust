@@ -1,13 +1,11 @@
 // The cases of the cell as a list, or in columns: kept by filter, search and
-// tag, sorted, and counted again when one changes. The bin is read when it is opened, and a
-// case leaves it put back, or erased once two members of the cell asked.
-import { asks, notices } from 'kotbo/notices';
-import { send } from 'kotbo/send';
+// tag, sorted, and counted again when one changes. The bin is read when it is opened.
+import { notices } from 'kotbo/notices';
 
 const list = document.getElementById('wb-list');
 const rowsBox = document.getElementById('wb-rows');
 const bin = document.getElementById('wb-bin');
-const { api, loadFailed } = list.dataset;
+const { loadFailed } = list.dataset;
 const [search, tagKept, sort] = ['[data-search]', '[data-tag-kept]', '[data-sort]'].map((field) => list.querySelector(field));
 
 const ACTIVE = ['OPEN', 'MONITORING'];
@@ -113,6 +111,7 @@ export function draw() {
   count();
   if (showsBin()) return;
   const all = cases();
+  list.querySelector('[data-no-case]').hidden = all.length > 0;
   for (const row of all) row.parentElement.hidden = !(KEEPS[filter](row) && isAsked(row));
   rowsBox.append(...all.sort(ORDERS[sort.value]).map((row) => row.parentElement));
   list.querySelector('[data-none-kept]').hidden = !all.length || shownCases().length > 0;
@@ -155,61 +154,47 @@ export function remove(id) {
   draw();
 }
 
+/** What the server answers for a part of the page, written by it. */
+async function part(name) {
+  const read = document.createElement('template');
+  try {
+    const response = await fetch(`${location.pathname}?${new URLSearchParams({ part: name })}`);
+    if (response.ok) read.innerHTML = await response.text();
+  } catch { /* Said by who asked. */ }
+  return read.content;
+}
+
+/** The lines of the cases, and of the people, as they are now. Whether the server gave them. */
+export async function refresh() {
+  const fresh = await part('list');
+  const rows = fresh.querySelector('[data-rows]');
+  if (!rows) {
+    notices.error(loadFailed);
+    return false;
+  }
+  const opened = cases().find((row) => row.hasAttribute('aria-current'))?.dataset.case;
+  rowsBox.replaceChildren(...rows.children);
+  if (opened) caseOf(opened)?.setAttribute('aria-current', 'true');
+  if (showsBin()) filter = 'active';
+  draw();
+  list.dispatchEvent(new CustomEvent('wb:list-read', { detail: { people: fresh.querySelector('[data-people]') } }));
+  return true;
+}
+
 async function readBin() {
   const binned = bin.querySelector('[data-binned]');
-  let read;
-  try {
-    const response = await fetch(`${location.pathname}?part=bin`);
-    read = response.ok && await response.text();
-  } catch { /* Said below. */ }
-  // Written by the page's own server.
-  if (read) binned.innerHTML = read;
-  if (!read || binned.querySelector('[data-unread]')) notices.error(loadFailed);
+  const fresh = await part('bin');
+  const isRead = fresh.childElementCount > 0 && !fresh.querySelector('[data-unread]');
+  if (isRead) binned.replaceChildren(fresh);
+  else notices.error(loadFailed);
 }
 
-let busy = false;
-/** One write at a time in the bin; a refusal is said with the bot's words. */
-async function inBin(button, write) {
-  if (busy) return;
-  busy = true;
-  button.disabled = true;
-  try {
-    await write();
-  } catch (error) {
-    notices.error((typeof error.reason === 'string' && error.reason) || button.dataset.failed);
-  } finally {
-    busy = false;
-    button.disabled = false;
-  }
-}
-
-list.addEventListener('click', async ({ target }) => {
+list.addEventListener('click', ({ target }) => {
   const picked = target.closest('[data-filter]');
-  if (picked) {
-    filter = picked.dataset.filter;
-    draw();
-    if (showsBin()) readBin();
-    return;
-  }
-  const restores = target.closest('[data-restores]');
-  if (restores) {
-    inBin(restores, async () => {
-      const { item } = await send('POST', `${api}/cases/${encodeURIComponent(restores.dataset.restores)}/restore`);
-      notices.success(restores.dataset.says);
-      // The list is read again from the server, and opens on the case put back.
-      location.assign(`${location.pathname}?${new URLSearchParams({ case: item.id })}`);
-    });
-    return;
-  }
-  const erases = target.closest('[data-erases]');
-  if (!erases) return;
-  const { confirms, confirmsLabel, confirmsTone } = erases.dataset;
-  if (confirms && !await asks(confirms, { confirmLabel: confirmsLabel, tone: confirmsTone })) return;
-  inBin(erases, async () => {
-    await send('POST', erases.dataset.erases);
-    notices.success(erases.dataset.says);
-    await readBin();
-  });
+  if (!picked) return;
+  filter = picked.dataset.filter;
+  draw();
+  if (showsBin()) readBin();
 });
 search.addEventListener('input', draw);
 tagKept?.addEventListener('change', draw);

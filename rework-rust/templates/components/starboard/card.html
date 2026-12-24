@@ -1,5 +1,5 @@
 {# `card`: a `Card` of `pages/dashboard/community/starboard/cards.rs`. #}
-{% component starboard_card(card, api: string, text) %}
+{% component starboard_card(card, address: string, text) %}
 <li class="starred">
     <div class="starred__head">
         {{ <linked_user member={card.author} detail={card.place} /> }}
@@ -40,17 +40,17 @@
         <div class="starred__buttons">
             <a class="btn btn-ghost btn-sm btn-icon"
                href="{{ card.history }}"
+               hx-boost="true" hx-replace-url="true"
                aria-label="{{ card.history_label }}"
                title="{{ card.history_label }}">{{ <icon name="user" size={15} /> }}</a>
             {% if card.exclusion %}
                 <button class="btn btn-ghost btn-sm btn-icon"
-                        type="button"
-                        data-writes="PATCH {{ api }}"
-                        data-body="{{ card.exclusion.body }}"
-                        data-tells-why
+                        type="submit"
+                        form="starboard-deeds"
+                        formaction="{{ address }}/excluded/{{ card.author_id }}"
                         data-confirms-label="{{ text.starboard_exclude_confirm }}"
                         data-confirms-tone="danger"
-                        data-confirms="{{ card.exclusion.confirms }}"
+                        data-confirms="{{ card.exclusion }}"
                         aria-label="{{ text.starboard_exclude_title }}"
                         title="{{ text.starboard_exclude_title }}">
                     {{ <icon name="user-x" size={15} /> }}
@@ -59,16 +59,16 @@
             {% if card.removal %}
                 {% if card.state == "blocked" %}
                     <button class="btn btn-secondary btn-sm"
-                            type="button"
-                            data-writes="POST {{ api }}/entries/{{ card.id }}/unblock"
-                            data-tells-why>
+                            type="submit"
+                            form="starboard-deeds"
+                            formaction="{{ address }}/entries/{{ card.id }}/unblock">
                         {{ <icon name="rotate-ccw" size={15} /> }}{{ text.starboard_unblock_action }}
                     </button>
                 {% else %}
                     <button class="btn btn-secondary btn-sm"
-                            type="button"
-                            data-writes="POST {{ api }}/entries/{{ card.id }}/block"
-                            data-tells-why
+                            type="submit"
+                            form="starboard-deeds"
+                            formaction="{{ address }}/entries/{{ card.id }}/block"
                             data-confirms-label="{{ text.starboard_block_confirm }}"
                             data-confirms-tone="danger"
                             data-confirms="{{ card.removal }}">

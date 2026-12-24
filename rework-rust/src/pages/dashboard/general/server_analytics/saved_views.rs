@@ -26,9 +26,9 @@ struct Saved {
 pub struct SavedViews {
     views: Vec<Shown>,
     count: usize,
-    /// `POST …`, and the view of the moment it sends with the name.
-    writes: String,
-    body: String,
+    /// Where the view of the moment, `payload`, is saved under a name.
+    save_to: String,
+    payload: String,
 }
 
 #[derive(Serialize)]
@@ -37,7 +37,7 @@ struct Shown {
     href: String,
     /// « Shared », or « From the team » for someone else's.
     badge: Option<String>,
-    /// `DELETE …` and its label, for one's own.
+    /// Where to remove it and its label, for one's own.
     removes: Option<String>,
     remove_label: String,
 }
@@ -50,7 +50,7 @@ pub async fn load(ask: &Ask<'_>, tab: &str) -> SavedViews {
     ))
     .await
     .unwrap_or_default();
-    let address = format!("{}/analytics/views", ask.api);
+    let address = format!("{}/views", ask.here);
     SavedViews {
         count: saved.len(),
         views: saved
@@ -67,11 +67,11 @@ pub async fn load(ask: &Ask<'_>, tab: &str) -> SavedViews {
                 }),
                 removes: view
                     .mine
-                    .then(|| format!("DELETE {address}/{}", urlencoding::encode(&view.id))),
+                    .then(|| format!("{address}/{}/delete", urlencoding::encode(&view.id))),
                 remove_label: text_with("anx_views_delete", &[("name", &view.name)]),
             })
             .collect(),
-        writes: format!("POST {address}"),
-        body: json!({ "payload": ask.settings.saved(tab) }).to_string(),
+        save_to: format!("{address}/save"),
+        payload: json!(ask.settings.saved(tab)).to_string(),
     }
 }

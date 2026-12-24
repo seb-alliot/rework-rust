@@ -1,9 +1,14 @@
 //! What the forms of several themes do beyond a single call to Runique.
+mod action_form;
 mod lists;
+pub mod page_form;
+pub mod role_tier_lines;
+pub mod settings_parts;
 mod typed_word;
 
 use runique::{prelude::*, translation::t};
 
+pub use action_form::ActionForm;
 pub use lists::{ids_in, once_each, texts_in, texts_kept_in};
 pub use typed_word::add_typed_word;
 

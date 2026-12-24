@@ -1,0 +1,9 @@
+{# The cards found to link one to: a `FoundCards` of
+   `pages/dashboard/staff/doing_lists/mod.rs`. #}
+{% if found.cards %}
+    {{ <doing_list_found cards={found.cards} /> }}
+{% elif found.is_asked %}
+    {{ <doing_list_found none={found.text.dl_link_no_result} /> }}
+{% else %}
+    {{ <doing_list_found /> }}
+{% endif %}

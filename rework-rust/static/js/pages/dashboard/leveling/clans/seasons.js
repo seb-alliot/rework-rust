@@ -1,6 +1,6 @@
 // The seasons of the clans: `components/clans/seasons.html`. Counts the time the
-// season has left, and plans it: the dates are read and written where the member
-// is, and sent as instants.
+// season has left, and plans it: the dates are written where the member is, whose
+// zone is sent with them.
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
 const DAY = 24 * HOUR;
@@ -8,9 +8,13 @@ const DAY = 24 * HOUR;
 const USUAL_LENGTH = 90 * DAY;
 
 const language = document.documentElement.lang;
-const form = document.getElementById('clan-planning');
-const { startDate, startTime, endDate, endTime } = form.elements;
-const saved = { start: form.dataset.startsAt, end: form.dataset.endsAt };
+// Those of the tab, drawn again when it is saved.
+let form;
+let startDate;
+let startTime;
+let endDate;
+let endTime;
+let saved;
 let text = {};
 
 const filled = (name, values) => text[name].replace(/\{(\w+)\}/g, (_, key) => values[key] ?? '');
@@ -69,8 +73,9 @@ function check() {
 
 const validDate = (instant) => (instant && !Number.isNaN(new Date(instant).getTime()) ? new Date(instant) : null);
 
-form.addEventListener('input', check);
-form.addEventListener('click', ({ target }) => {
+document.addEventListener('input', ({ target }) => form && target.form === form && check());
+document.addEventListener('click', ({ target }) => {
+  if (!form?.contains(target)) return;
   const months = Number(target.closest('[data-months]')?.dataset.months);
   if (months) {
     const [start, end] = [new Date(), new Date()];
@@ -83,16 +88,19 @@ form.addEventListener('click', ({ target }) => {
     fill(start, new Date(start.getTime() + (length > 0 ? length : USUAL_LENGTH)));
   }
 });
-// `kotbo:write` doesn't bubble: caught on its way down.
-document.addEventListener('kotbo:write', ({ target, detail }) => {
-  if (target !== form) return;
-  detail.bodies = [{
-    clanSeasonStartsAt: instantOf(startDate, startTime).toISOString(),
-    clanSeasonEndsAt: instantOf(endDate, endTime).toISOString(),
-  }];
-}, true);
-document.addEventListener('kotbo:replaced', drawSeason);
 
-drawSeason();
+function start() {
+  drawSeason();
+  const shown = document.getElementById('clan-planning');
+  if (shown === form) return;
+  form = shown;
+  if (!form) return;
+  ({ startDate, startTime, endDate, endTime } = form.elements);
+  form.elements.timezone.value = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  saved = { start: form.dataset.startsAt, end: form.dataset.endsAt };
+  fill(validDate(saved.start), validDate(saved.end));
+}
+start();
 setInterval(drawSeason, MINUTE);
-fill(validDate(saved.start), validDate(saved.end));
+// The tab, or its season alone, drawn again.
+document.addEventListener('kotbo:added', start);

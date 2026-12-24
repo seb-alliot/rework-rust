@@ -3,47 +3,51 @@
 // the article drawn as it will read while it is written.
 import { notices } from 'kotbo/notices';
 
-// The list.
-const search = document.querySelector('[data-search]');
-const category = document.querySelector('[data-category-filter]');
-const rows = [...document.querySelectorAll('[data-articles] tbody tr')];
+// The list. What it is filtered by stays while it is drawn again.
+const asked = { words: '', category: '' };
 
 function filterRows() {
-  const words = search.value.toLowerCase();
+  const none = document.querySelector('.nw-list [data-none]');
+  if (!none) return;
+  const table = document.querySelector('[data-articles]');
+  const words = asked.words.toLowerCase();
   let kept = 0;
-  for (const row of rows) {
-    const isKept = row.dataset.words.includes(words) && (!category.value || row.dataset.category === category.value);
+  for (const row of table?.querySelectorAll('tbody tr') ?? []) {
+    const isKept = row.dataset.words.includes(words) && (!asked.category || row.dataset.category === asked.category);
     row.hidden = !isKept;
     kept += isKept;
   }
-  const table = document.querySelector('[data-articles]');
   if (table) table.hidden = !kept;
-  document.querySelector('[data-none]').hidden = kept > 0;
-}
-search?.addEventListener('input', filterRows);
-category?.addEventListener('change', filterRows);
-
-// A form says which of its fields the bot needs: none may be left blank.
-const NEEDED = { 'nw-form': ['title', 'content'], 'nw-link-form': ['category', 'channelId'] };
-for (const [id, names] of Object.entries(NEEDED)) {
-  // Before the page's own listener, which would send it.
-  document.getElementById(id)?.addEventListener('submit', (event) => {
-    const form = event.currentTarget;
-    if (names.every((name) => form.elements[name].value.trim())) return;
-    event.preventDefault();
-    event.stopPropagation();
-    notices.error(form.dataset.needsBoth);
-  });
+  none.hidden = kept > 0;
 }
 
-// The link of a category is sent without the spaces around its names.
-document.getElementById('nw-link-form')?.addEventListener('kotbo:write', ({ detail }) => {
-  const [body] = detail.bodies;
-  body.category = body.category.trim();
-  const subcategory = (body.subcategory ?? '').trim();
-  if (subcategory) body.subcategory = subcategory;
-  else delete body.subcategory;
+function showList() {
+  const search = document.querySelector('.nw-list [data-search]');
+  if (!search) return;
+  search.value = asked.words;
+  document.querySelector('[data-category-filter]').value = asked.category;
+  filterRows();
+}
+document.addEventListener('input', ({ target }) => {
+  if (!target.matches('.nw-list [data-search]')) return;
+  asked.words = target.value;
+  filterRows();
 });
+document.addEventListener('change', ({ target }) => {
+  if (!target.matches('[data-category-filter]')) return;
+  asked.category = target.value;
+  filterRows();
+});
+
+// A form names the fields the bot needs: none may be left blank. Heard before htmx,
+// which would send it.
+document.addEventListener('submit', (event) => {
+  const form = event.target;
+  if (!form.dataset.needs || form.dataset.needs.split(' ').every((name) => form.elements[name].value.trim())) return;
+  event.preventDefault();
+  event.stopPropagation();
+  notices.error(form.dataset.needsBoth);
+}, { capture: true });
 
 // The preview. Markdown is read as the public page reads it: titles, bold,
 // italic, links, quotes and lists, on a text escaped first.
@@ -71,10 +75,10 @@ const drawn = (text) => escaped(text)
   .replace(/^- (.*$)/gim, '<li>$1</li>')
   .replace(/\n/g, '<br/>');
 
-const form = document.getElementById('nw-form');
-const preview = document.querySelector('[data-preview]');
-
 function drawPreview() {
+  const form = document.getElementById('nw-form');
+  const preview = document.querySelector('[data-preview]');
+  if (!form || !preview) return;
   const shown = (name) => preview.querySelector(`[data-shows="${name}"]`);
   const { title, summary, imageUrl, category: under, subcategory, content } = form.elements;
   shown('title').textContent = title.value || preview.dataset.noTitle;
@@ -91,7 +95,12 @@ function drawPreview() {
   if (content.value) text.innerHTML = drawn(content.value);
   else text.replaceChildren(Object.assign(document.createElement('p'), { className: 'nw-preview__none', textContent: preview.dataset.noContent }));
 }
-if (form && preview) {
-  form.addEventListener('input', drawPreview);
+
+document.addEventListener('input', ({ target }) => { if (target.form?.id === 'nw-form') drawPreview(); });
+
+function show() {
+  showList();
   drawPreview();
 }
+document.addEventListener('kotbo:added', show);
+show();

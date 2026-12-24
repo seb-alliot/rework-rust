@@ -13,7 +13,7 @@ use runique::{prelude::*, translation::t, utils::aliases::ADb};
 
 pub use self::{
     appeals::{read, read_one},
-    change_settings::change as write_settings,
+    change_settings::{save as save_settings, turns_module},
     settings::read as read_settings,
 };
 use crate::guild::{access::InGuild, features::sections::Sections, network::data_server};
@@ -29,11 +29,6 @@ use crate::{
 /// The section the appeals belong to. Its routes answer with the module off:
 /// the page is where it is turned on.
 const BAN_APPEALS: &str = "ban_appeals";
-
-#[derive(Deserialize)]
-pub struct MemberInPath {
-    user_id: String,
-}
 
 /// Refuses those who neither administer the dashboard nor moderate the
 /// appeals.
@@ -83,23 +78,22 @@ pub async fn read_blacklist(
     Ok(Json(json!({ "entries": entries })).into_response())
 }
 
-/// `DELETE /appeals/blacklist/{user_id}`: the member may appeal again. For
-/// the administrators.
+/// Lets the member `user_id` appeal again. Whoever calls it may change the settings
+/// of the server.
 pub async fn remove_from_blacklist(
-    Extension(engine): Extension<AEngine>,
-    member: InGuild,
-    Path(MemberInPath { user_id }): Path<MemberInPath>,
-) -> Result<Response, Failure> {
+    engine: &AEngine,
+    member: &InGuild,
+    user_id: &str,
+) -> Result<(), Failure> {
     let db = &engine.db;
-    enter(db, &member).await?;
     let data_id = data_server(db, &member.guild_id).await;
     blacklist::Entity::delete_many()
         .filter(blacklist::Column::GuildId.eq(data_id))
         .filter(blacklist::Column::UserId.eq(user_id))
         .exec(db)
         .await?;
-    forget_server_at_once(&engine, &member.guild_id).await;
-    Ok(Json(json!({ "ok": true })).into_response())
+    forget_server_at_once(engine, &member.guild_id).await;
+    Ok(())
 }
 
 /// What became of the contested sanctions of one moderator.

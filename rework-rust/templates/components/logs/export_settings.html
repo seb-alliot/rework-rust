@@ -1,0 +1,52 @@
+{# What a file of the logs holds, in the `asked_dialog`. `export`: `address`, which answers
+   with the file for a `format`, a `scope`, the `columns` and `pseudonymize`, sent with the
+   `state` of the page, `{name, value}`; `summary_address`, which answers with
+   `log_export_footer` for the same; `scopes`, `{value, label}`, `lgj_export_view` and
+   `lgj_export_all` filled; `columns`, `{name, label, is_on}`; `footer`, that of
+   `log_export_footer`. #}
+{% component log_export(export, text) %}
+{% set footer -%}{{ <log_export_footer footer={export.footer} text={text} /> }}{%- endset %}
+{% set formats = [{"value": "csv", "label": "CSV"}, {"value": "json", "label": "JSON"}] %}
+{% <modal id="log-export-dialog" title={text.lgj_export_title} close_label={text.common_close} footer={footer}> %}
+<form class="logs-form"
+      id="log-export"
+      method="get"
+      action="{{ export.address }}"
+      hx-get="{{ export.summary_address }}"
+      hx-trigger="change"
+      hx-target="#log-export-footer"
+      hx-swap="outerHTML"
+      hx-sync="this:replace"
+      data-logs-export>
+    {% for field in export.state %}<input type="hidden" name="{{ field.name }}" value="{{ field.value }}">{% endfor %}
+    <div class="logs-form__part">
+        <span class="logs-form__label" aria-hidden="true">{{ text.lgj_export_format }}</span>
+        {{ <segmented name="format" label={text.lgj_export_format} options={formats} value="csv" slides={true} /> }}
+    </div>
+    <div class="logs-form__part">
+        <span class="logs-form__label" aria-hidden="true">{{ text.lgj_export_content }}</span>
+        {{ <segmented name="scope" label={text.lgj_export_content} options={export.scopes} value="view" slides={true} /> }}
+    </div>
+    <div class="logs-form__part">
+        <span class="logs-form__label" id="log-export-columns">{{ text.lgj_export_columns }}</span>
+        <div class="logs-form__chips" role="group" aria-labelledby="log-export-columns">
+            {% for column in export.columns %}
+                <label><input class="sr-only" type="checkbox" name="columns" value="{{ column.name }}" {% if column.is_on %}checked{% endif %}><span>{{ column.label }}</span></label>
+            {% endfor %}
+        </div>
+    </div>
+    <div class="logs-form__switch">
+        <span>{{ text.lgj_export_pseudonymize }}</span>
+        {{ <toggle name="pseudonymize" label={text.lgj_export_pseudonymize} /> }}
+    </div>
+</form>
+{% </modal> %}
+{% endcomponent log_export %}
+{# `footer`: `summary`, `lgj_export_summary` filled; `is_empty`, without a column or a line. #}
+{% component log_export_footer(footer, text) %}
+<div class="logs-export-footer" id="log-export-footer">
+    <span role="status" aria-live="polite">{{ footer.summary }}</span>
+    <button class="btn btn-secondary btn-md" type="button" data-closes>{{ text.common_cancel }}</button>
+    <button class="btn btn-primary btn-md" type="submit" form="log-export" {% if footer.is_empty %}disabled{% endif %}>{{ <icon name="download" size={15} /> }}{{ text.lgj_export_go }}</button>
+</div>
+{% endcomponent log_export_footer %}

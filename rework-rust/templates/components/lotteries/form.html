@@ -1,84 +1,89 @@
-{# `form`: a `Form` of `pages/dashboard/economy/lotteries/form.rs`. #}
-{% component lottery_form(form, text) %}
+{# The window that writes a lottery, with its look on its side. `form`: a `Form` of
+   `pages/dashboard/economy/lotteries/form.rs`; `closes_to`: the address once it is
+   closed. `lottery_form.js` says what the bot would refuse, opens the side, and puts the
+   button of each offer there. #}
+{% component lottery_form(form, closes_to: string, text, @csrf_token: string) %}
 {% set limits = form.limits %}
-<form class="stack lottery-form"
-      data-writes="{{ form.writes }}"
-      data-body="{{ form.body }}"
-      data-nulls="{% if not form.is_open %}channelId {% endif %}requestChannelId"
-      data-instants="endsAt"
-      data-goes-to="{{ form.after }}"
-      data-tells-why
-      data-guards
-      data-live-errors
-      data-rules="{{ form.rules | json_encode }}">
-    {% <section_card title={form.title} description={form.subtitle} icon="ticket"> %}
-    <div class="stack">
-        {% <field id="lottery-name" label={text.lot_field_title} required={true}> %}
-        <input class="input"
-               id="lottery-name"
-               name="title"
-               required
-               pattern=".*\S.*"
-               data-refused="{{ form.rules.title }}"
-               maxlength="{{ limits.title }}"
-               value="{{ form.name }}"
-               placeholder="{{ text.lot_title_ph }}">
-        {% </field> %}
-        {% <field
-            id="lottery-text"
-            label={text.lot_field_description}
-            hint={text.lot_description_hint}
-        > %}<textarea class="input" id="lottery-text" name="description" rows="3" maxlength="{{ limits.description }}" aria-describedby="lottery-text-help">{{ form.description }}</textarea>{% </field> %}
-        {% <field id="lottery-end" label={text.lot_field_ends_at} hint={text.lot_ends_at_hint} required={true}> %}
-        <div class="lottery-end">
+<dialog class="modal modal--lg lottery-window"
+        id="edits-lottery"
+        aria-labelledby="edits-lottery-title"
+        data-closes-to="{{ closes_to }}">
+    {% <sent_form name="lottery_form" address={form.saves} id="lottery-form" class="lottery-form" asks_bot={form.is_open}> %}
+    <div class="lottery-window__box">
+        <header class="modal__header">
+            <div class="modal__titles">
+                <h2 class="modal__title" id="edits-lottery-title">{{ form.title }}</h2>
+                <p class="modal__description">{{ form.subtitle }}</p>
+            </div>
+            <button class="btn btn-ghost btn-sm btn-icon"
+                    type="button"
+                    data-closes
+                    aria-label="{{ text.common_close }}">
+                {{ <icon name="x" size={14} /> }}
+            </button>
+        </header>
+        <div class="modal__body stack">
+            {% if form.is_open %}{{ <callout text={text.lot_editor_locked} /> }}{% endif %}
+            {% <field id="lottery-name" label={text.lot_field_title}> %}
+            <input class="input"
+                   id="lottery-name"
+                   name="title"
+                   required
+                   pattern=".*\S.*"
+                   maxlength="{{ limits.title }}"
+                   value="{{ form.name }}"
+                   placeholder="{{ text.lot_title_ph }}">
+            {% </field> %}
+            {% <field
+                id="lottery-text"
+                label={text.lot_field_description}
+                hint={text.lot_description_hint}
+            > %}<textarea class="input" id="lottery-text" name="description" rows="3" maxlength="{{ limits.description }}" aria-describedby="lottery-text-help">{{ form.description }}</textarea>{% </field> %}
+            {% <field id="lottery-end" label={text.lot_field_ends_at} hint={text.lot_ends_at_hint}> %}
+            {% if form.is_open %}<input type="hidden" name="shownEnd" value="{{ form.ends_at }}">{% endif %}
             <input class="input"
                    id="lottery-end"
                    type="datetime-local"
                    name="endsAt"
                    required
-                   data-instant="{{ form.ends_at }}"
-                   {% if form.is_open %}data-if-changed{% endif %}
+                   value="{{ form.ends_at }}"
                    aria-describedby="lottery-end-help">
-            <span role="group" aria-label="{{ text.lot_quick_durations }}">
+            <span class="lottery-dates"
+                  role="group"
+                  aria-label="{{ text.lot_quick_durations }}">
                 {% for date in form.quick_dates %}
                     <button class="btn btn-ghost btn-sm"
                             type="button"
                             data-ends-in-days="{{ date.days }}">{{ date.label }}</button>
                 {% endfor %}
             </span>
-        </div>
-        {% </field> %}
-        <div class="field-pair">
-            {% <field id="most-in-total" label={text.lot_field_max_total} hint={text.lot_max_total_hint}> %}
-            <input class="input"
-                   id="most-in-total"
-                   type="number"
-                   name="maxTickets"
-                   data-number
-                   data-refused="{{ form.rules.in_total }}"
-                   min="1"
-                   max="{{ limits.in_total }}"
-                   value="{{ form.max_in_total or "" }}"
-                   placeholder="{{ text.lot_max_total_ph }}"
-                   aria-describedby="most-in-total-help"
-                   {% if form.is_open %}disabled{% endif %}>
             {% </field> %}
-            {% <field id="most-per-member" label={text.lot_field_max_tickets} hint={text.lot_max_tickets_hint} required={true}> %}
-            <input class="input"
-                   id="most-per-member"
-                   type="number"
-                   name="maxTicketsPerMember"
-                   data-number
-                   data-refused="{{ form.rules.per_member }}"
-                   required
-                   min="0"
-                   max="{{ limits.per_member }}"
-                   value="{{ form.max_per_member }}"
-                   aria-describedby="most-per-member-help"
-                   {% if form.is_open %}disabled{% endif %}>
-            {% </field> %}
-        </div>
-        <div class="field-pair">
+            <div class="field-pair">
+                {% <field id="most-in-total" label={text.lot_field_max_total} hint={text.lot_max_total_hint}> %}
+                <input class="input"
+                       id="most-in-total"
+                       type="number"
+                       name="maxTickets"
+                       min="1"
+                       max="{{ limits.in_total }}"
+                       value="{{ form.max_in_total or "" }}"
+                       placeholder="{{ text.lot_max_total_ph }}"
+                       aria-describedby="most-in-total-help"
+                       {% if form.is_open %}disabled{% endif %}>
+                {% </field> %}
+                {% <field id="most-per-member" label={text.lot_field_max_tickets} hint={text.lot_max_tickets_hint}> %}
+                <input class="input"
+                       id="most-per-member"
+                       type="number"
+                       name="maxTicketsPerMember"
+                       required
+                       min="0"
+                       max="{{ limits.per_member }}"
+                       value="{{ form.max_per_member }}"
+                       aria-describedby="most-per-member-help"
+                       {% if form.is_open %}disabled{% endif %}>
+                {% </field> %}
+            </div>
             {% <field
                 id="lottery-channel"
                 label={text.lot_field_channel}
@@ -93,6 +98,29 @@
                 show_id={false}
                 disabled={form.is_open}
             /> }}{% </field> %}
+            <div class="lottery-requests{% if form.request_channel_id %} lottery-requests--kept{% endif %}">
+                {% <field
+                    id="request-channel"
+                    label={text.lot_field_request_channel}
+                    hint={text.lot_request_channel_hint}
+                > %}{{ <searchable_select
+                    id="request-channel"
+                    name="requestChannelId"
+                    options={form.request_channels}
+                    value={form.request_channel_id}
+                    placeholder={text.lot_request_channel_none}
+                    described_by="request-channel-help"
+                    show_id={false}
+                /> }}{% </field> %}
+            </div>
+            <label class="lottery-wheel">
+                <input class="checkbox"
+                       type="checkbox"
+                       name="wheelAnimation"
+                       {% if form.has_wheel %}checked{% endif %}>
+                <span>{{ text.lot_field_wheel }}<small class="field__hint">{{ text.lot_wheel_hint }}</small></span>
+            </label>
+            {% if not form.is_open %}<input type="hidden" name="shown" value="requiredRoleIds">{% endif %}
             {% <field
                 id="lottery-roles"
                 label={text.lot_field_required_roles}
@@ -106,143 +134,140 @@
                 described_by="lottery-roles-help"
                 disabled={form.is_open}
             /> }}{% </field> %}
-        </div>
-        {% <settings_row
-            label={text.lot_field_wheel}
-            description={text.lot_wheel_hint}
-        > %}{{ <toggle
-            name="wheelAnimation"
-            label={text.lot_field_wheel}
-            checked={form.has_wheel}
-        /> }}{% </settings_row> %}
-    </div>
-    {% </section_card> %}
-    {% <section_card title={text.lot_offers_heading} description={text.lot_offers_desc} icon="ticket"> %}
-    <div class="stack">
-        {% if form.economy_advice %}
-            <p class="lottery-refusal">
-                {{ <icon name="alert-triangle" size={13} /> }}{{ form.economy_advice }}
-            </p>
-        {% endif %}
-        <div class="lottery-rows"
-             data-offers
-             {% if not form.is_open %}data-rows data-most="{{ limits.offers }}"{% endif %}>
-            {% for row in form.offers %}
-                {% for kind in form.offer_kinds %}
-                    {% if kind.id == row.kind %}{{ <lottery_offer kind={kind} form={form} row={row} text={text} /> }}{% endif %}
-                {% endfor %}
-            {% endfor %}
-            {% if not form.is_open %}
-                {% for kind in form.offer_kinds %}
-                    <template data-kind="{{ kind.id }}">{{ <lottery_offer kind={kind} form={form} text={text} /> }}</template>
-                {% endfor %}
-                <p class="lottery-adds">
-                    {% for kind in form.offer_kinds %}
-                        <button class="btn btn-secondary btn-sm"
-                                type="button"
-                                data-adds="{{ kind.id }}">
-                            {{ <icon name="plus" size={14} /> }}{{ kind.name }}
-                        </button>
+            <section>
+                <h3>
+                    {{ <icon name="ticket" size={15} /> }}{{ text.lot_offers_heading }}
+                </h3>
+                <p class="lottery-quiet">{{ text.lot_offers_desc }}</p>
+                <div class="lottery-rows"
+                     data-offers
+                     data-rows
+                     data-most="{{ limits.offers }}">
+                    <input type="hidden" name="offers" value="" data-listed>
+                    {% for row in form.offers %}
+                        {% for kind in form.offer_kinds %}
+                            {% if kind.id == row.kind %}{{ <lottery_offer kind={kind} form={form} row={row} text={text} /> }}{% endif %}
+                        {% endfor %}
                     {% endfor %}
-                </p>
+                    <div class="lottery-adds">
+                        <p class="field__error" role="alert" data-offers-refusal hidden></p>
+                        {% if not form.is_open %}
+                            {{ <lottery_adds list="offers" address={form.adds} label={text.lot_offer_add} /> }}
+                        {% endif %}
+                    </div>
+                </div>
+            </section>
+            <section>
+                <h3>
+                    {{ <icon name="award" size={15} /> }}{{ text.lot_prizes_heading }}
+                </h3>
+                <p class="lottery-quiet">{{ text.lot_prizes_desc }}</p>
+                <div class="lottery-rows"
+                     data-prizes
+                     data-rows
+                     data-ends
+                     data-most="{{ limits.prizes }}">
+                    {% if not form.is_open %}<input type="hidden" name="prizes" value="" data-listed>{% endif %}
+                    {% for row in form.prizes %}
+                        {% for kind in form.prize_kinds %}
+                            {% if kind.id == row.kind %}{{ <lottery_prize kind={kind} form={form} row={row} text={text} /> }}{% endif %}
+                        {% endfor %}
+                    {% endfor %}
+                    <div class="lottery-adds">
+                        <p class="field__error" role="alert" data-prizes-refusal hidden></p>
+                        {% if not form.is_open %}
+                            {{ <lottery_adds list="prizes" address={form.adds} label={text.lot_prize_add} /> }}
+                        {% endif %}
+                    </div>
+                </div>
+            </section>
+            <section aria-label="{{ text.lot_preview_heading }}"
+                     data-lottery-preview
+                     data-rules="{{ form.rules | json_encode }}"
+                     data-zone="{{ form.zone }}"
+                     data-usual-title="{{ text.lot_title_ph }}"
+                     data-usual-color="{{ form.color.usual }}"
+                     data-usual-mine="{{ text.lot_mine_button_default }}">
+                <h3>
+                    {{ <icon name="eye" size={15} /> }}{{ text.lot_preview_heading }}
+                </h3>
+                <p class="field__error" role="alert" data-look-refusal hidden></p>
+                {{ <lottery_preview form={form} text={text} /> }}
+            </section>
+            {% if form.advice %}<p class="lottery-advice" data-advice="{{ form.advice.kinds }}" hidden>{{ form.advice.text }}</p>{% endif %}
+            {{ <callout text={text.lot_editor_explainer} /> }}
+        </div>
+        <footer class="modal__footer">
+            <button class="btn btn-ghost" type="button" data-closes>{{ text.common_cancel }}</button>
+            {% if form.is_edited %}
+                {{ <button label={form.save} kind="submit" variant="primary" icon="check" /> }}
+            {% else %}
+                {{ <button label={form.save} kind="submit" variant="primary" icon="plus" /> }}
             {% endif %}
-        </div>
-        <div class="lottery-requests{% if form.request_channel_id %} lottery-requests--kept{% endif %}">
-            {% <field
-                id="request-channel"
-                label={text.lot_field_request_channel}
-                hint={text.lot_request_channel_hint}
-            > %}{{ <searchable_select
-                id="request-channel"
-                name="requestChannelId"
-                options={form.request_channels}
-                value={form.request_channel_id}
-                placeholder={text.lot_request_channel_none}
-                described_by="request-channel-help"
-                show_id={false}
-            /> }}{% </field> %}
-        </div>
+        </footer>
     </div>
-    {% </section_card> %}
-    {% <section_card title={text.lot_prizes_heading} description={text.lot_prizes_desc} icon="award"> %}
-    <div class="stack">
-        {% if form.is_open %}
-            <ol class="lottery-chips" data-prizes>
-                {% for row in form.prizes %}
-                    <li data-reads="{{ row.label }}">
-                        <b>#{{ loop.index }}</b>{{ row.label }}
-                    </li>
-                {% endfor %}
-            </ol>
-        {% else %}
-            {% for refusal in form.refusals %}
-                <p class="lottery-refusal">
-                    {{ <icon name="alert-triangle" size={13} /> }}{{ refusal }}
-                </p>
-            {% endfor %}
-            <div class="lottery-rows lottery-rows--ranked"
-                 data-prizes
-                 data-rows
-                 data-most="{{ limits.prizes }}">
-                {% for row in form.prizes %}
-                    {% for kind in form.prize_kinds %}
-                        {% if kind.id == row.kind %}{{ <lottery_prize kind={kind} form={form} row={row} text={text} /> }}{% endif %}
-                    {% endfor %}
-                {% endfor %}
-                {% for kind in form.prize_kinds %}
-                    <template data-kind="{{ kind.id }}">{{ <lottery_prize kind={kind} form={form} text={text} /> }}</template>
-                {% endfor %}
-                <p class="lottery-adds">
-                    {% for kind in form.prize_kinds %}
-                        <button class="btn btn-secondary btn-sm"
-                                type="button"
-                                data-adds="{{ kind.id }}">
-                            {{ <icon name="plus" size={14} /> }}{{ kind.name }}
-                        </button>
-                    {% endfor %}
-                </p>
+    <button class="lottery-window__tab"
+            type="button"
+            data-side
+            aria-expanded="false"
+            aria-controls="lottery-look"
+            aria-label="{{ text.lot_look_title }}"
+            title="{{ text.lot_look_title }}">
+        {{ <icon name="chevron-right" size={16} /> }}
+        <i data-side-mark hidden></i>
+    </button>
+    <aside class="lottery-window__side"
+           id="lottery-look"
+           aria-label="{{ text.lot_look_title }}"
+           hidden>
+        <header>
+            <div>
+                <b>{{ text.lot_look_title }}</b><small>{{ text.lot_appearance_desc }}</small>
             </div>
-        {% endif %}
-    </div>
-    {% </section_card> %}
-    {% <section_card title={text.lot_look_title} description={text.lot_appearance_desc} icon="palette"> %}
-    <div class="stack">
-        <div class="field-pair">
-            {{ <optional_color color={form.color} reset={text.reaction_roles_embed_color_reset} /> }}
-            {% <field id="image" label={text.lot_field_image_url} hint={text.lot_image_url_hint}> %}
+            <button class="btn btn-ghost btn-sm btn-icon"
+                    type="button"
+                    data-side
+                    aria-label="{{ text.common_close }}">
+                {{ <icon name="x" size={14} /> }}
+            </button>
+        </header>
+        <div class="lottery-look">{{ <optional_color color={form.color} reset={text.reaction_roles_embed_color_reset} /> }}</div>
+        <div class="lottery-look">
+            {% <field id="lottery-image" label={text.lot_field_image_url} hint={text.lot_image_url_hint}> %}
             <input class="input"
-                   id="image"
+                   id="lottery-image"
                    type="url"
                    name="appearance.imageUrl"
                    pattern="https://.*"
-                   data-refused="{{ form.rules.image_url }}"
                    maxlength="{{ limits.image_url }}"
                    value="{{ form.image_url }}"
                    placeholder="https://"
-                   aria-describedby="image-help">
+                   aria-describedby="lottery-image-help">
             {% </field> %}
         </div>
-        <fieldset class="settings-form" data-mine-button>
-            <legend class="field__label">{{ text.lot_mine_button_heading }}</legend>
+        <div class="lottery-look" data-mine-button>
+            <b>{{ text.lot_mine_button_heading }}</b>
             {{ <lottery_button_look prefix="appearance.mineButton" look={form.mine_button} usual={text.lot_mine_button_default} form={form} text={text} /> }}
-        </fieldset>
-        <section data-lottery-preview
-                 data-usual-title="{{ text.lot_title_ph }}"
-                 data-usual-color="{{ form.color.usual }}"
-                 data-usual-mine="{{ text.lot_mine_button_default }}">
-            <h3>
-                {{ <icon name="eye" size={15} /> }}{{ text.lot_preview_heading }}
-            </h3>
-            {{ <lottery_preview form={form} text={text} /> }}
-        </section>
-    </div>
-    {% </section_card> %}
-    {{ <callout text={text.lot_editor_explainer} /> }}
-    <div class="form-buttons">
-        {{ <button label={text.common_cancel} href={form.after} variant="ghost" /> }}{{ <button label={form.save} kind="submit" variant="primary" /> }}
-    </div>
-</form>
+        </div>
+        <div class="lottery-looks" data-offer-looks></div>
+        <p class="field__error" role="alert" data-offers-refusal hidden></p>
+    </aside>
+    {% </sent_form> %}
+</dialog>
 {% endcomponent lottery_form %}
+{# One more line, paid or won in coins at first. #}
+{% component lottery_adds(list: string, address: string, label: string) %}
+<button class="btn btn-secondary btn-sm"
+        type="button"
+        data-adds
+        hx-get="{{ address }}/{{ list }}/line?kind=COINS"
+        hx-include="closest [data-rows]"
+        hx-target="closest .lottery-adds"
+        hx-swap="beforebegin"
+        hx-sync="this:queue all">
+    {{ <icon name="plus" size={14} /> }}{{ label }}
+</button>
+{% endcomponent lottery_adds %}
 {# The announcement on Discord: `lottery_form.js` fills it as the form is written. #}
 {% component lottery_preview(form, text) %}
 {% <discord_scope> %}

@@ -1,6 +1,6 @@
-//! `/api/dashboard/guilds/{guild_id}/linked-accounts`,
-//! `/detections/{user_id}/…` and `/members/{user_id}/link`: the accounts
-//! suspected or confirmed to be one member's.
+//! `/api/dashboard/guilds/{guild_id}/linked-accounts`, `/members/{user_id}/link`
+//! and what the page `/security/accounts` writes: the accounts suspected or
+//! confirmed to be one member's.
 //!
 //! Listing the detections and scanning the members stay with the bot: both
 //! read the members Discord gives it.
@@ -8,12 +8,13 @@ mod decisions;
 mod detections;
 mod links;
 mod pairing;
+pub mod settings;
 
 use runique::{prelude::*, translation::t, utils::aliases::ADb};
 
 pub use self::{
-    detections::{dismiss, link as link_detected, restore},
-    links::{decide, read, remove},
+    detections::{check_detection_decision, dismiss, link as link_detected, restore},
+    links::{check_link_decision, check_link_removal, decide, read, remove},
     pairing::{link_member, unlink_member},
 };
 use crate::common::response::Failure;

@@ -2,7 +2,13 @@
 //! what to say for each.
 use runique::prelude::serde_json::{Map, Value};
 
-use crate::pages::dashboard::shared::translated_texts::{text, text_with};
+use crate::{
+    bot::relay::Refusal,
+    pages::dashboard::shared::{
+        refusal_texts,
+        translated_texts::{text, text_with},
+    },
+};
 
 const REASONS: [(&str, &str); 54] = [
     ("slug_too_short", "ste_err_slug_short"),
@@ -71,4 +77,14 @@ pub fn reasons() -> String {
     let scam = text_with("ste_err_scam_link", &[("domain", "{detail}")]);
     said.insert("scam_link".to_string(), Value::String(scam));
     Value::Object(said).to_string()
+}
+
+/// Why the bot, or a route of the site, refused: its code, else what it said.
+pub fn why(refusal: Refusal) -> String {
+    let given = [refusal.code.as_deref(), refusal.message.as_deref()];
+    let known = REASONS
+        .iter()
+        .find(|(code, _)| given.contains(&Some(*code)))
+        .map(|(_, name)| text(name));
+    known.unwrap_or_else(|| refusal_texts::why(refusal))
 }

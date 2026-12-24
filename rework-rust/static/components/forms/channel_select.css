@@ -1,0 +1,121 @@
+.channel-select { position: relative; display: inline-block; }
+.channel-select--multiple { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+.channel-select__button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  width: 100%;
+  min-width: 12.5rem;
+  height: 2.25rem;
+  padding: 0 0.75rem 0 0.875rem;
+  border: 1px solid var(--outline-variant);
+  border-radius: 0.75rem;
+  background: var(--surface-container);
+  color: var(--on-surface);
+  font-family: inherit;
+  font-size: 0.875rem;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+}
+.channel-select__button > span, .channel-select__chip > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.channel-select__button.is-empty > span, .channel-select__button .icon { color: var(--on-surface-variant); }
+.channel-select__button:disabled, .channel-select__chip:disabled { opacity: 0.5; cursor: not-allowed; }
+.channel-select__chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  max-width: 14rem;
+  height: 1.875rem;
+  padding: 0 0.625rem 0 0.75rem;
+  border: 1px solid var(--outline-variant);
+  border-radius: 999px;
+  background: var(--surface-container);
+  color: var(--on-surface);
+  font-family: inherit;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  cursor: pointer;
+}
+.channel-select__chip--add { padding: 0 0.75rem; color: var(--on-surface-variant); }
+.channel-select__menu {
+  position: fixed;
+  inset: auto;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--outline-variant);
+  border-radius: 1rem;
+  background: var(--surface);
+  box-shadow: 0 18px 44px -12px rgb(0 0 0 / 0.3);
+  color: var(--on-surface);
+}
+.channel-select__menu:popover-open { display: flex; }
+.channel-select__search {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 0.5rem;
+  height: 2.25rem;
+  margin: 0.5rem 0.5rem 0.25rem;
+  padding: 0 0.625rem;
+  border-radius: 0.75rem;
+  background: var(--surface-container);
+}
+.channel-select__search .icon { color: var(--on-surface-variant); }
+.channel-select__search input {
+  flex: 1;
+  min-width: 0;
+  height: 2.125rem;
+  border: 0;
+  background: transparent;
+  color: var(--on-surface);
+  font-family: inherit;
+  font-size: 0.875rem;
+  outline-offset: 6px;
+}
+.channel-select__list { padding: 0.25rem 0.5rem 0.5rem; overflow-y: auto; overscroll-behavior: contain; }
+.channel-select__group {
+  padding: 0.625rem 0.625rem 0.25rem;
+  color: var(--on-surface-variant);
+  font-size: 0.6875rem;
+  font-variant-caps: all-small-caps;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+.channel-select__option {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  width: 100%;
+  padding: 0.5rem 0.625rem;
+  border: 0;
+  border-radius: 0.625rem;
+  background: none;
+  color: var(--on-surface);
+  font-family: inherit;
+  font-size: 0.875rem;
+  text-align: left;
+  cursor: pointer;
+}
+.channel-select__option.is-active { background: var(--surface-container); }
+.channel-select__option[aria-disabled="true"] { opacity: 0.5; cursor: not-allowed; }
+.channel-select__option[aria-selected="true"] { font-weight: 600; }
+.channel-select__option > i { width: 0.75rem; color: var(--on-surface-variant); font-style: normal; }
+.channel-select__option > b { flex: 1; overflow: hidden; font-weight: inherit; text-overflow: ellipsis; white-space: nowrap; }
+.channel-select__option > small { font-size: 0.75rem; }
+.channel-select__option--empty > b { font-weight: 600; }
+.channel-select__option--empty > small { color: var(--on-surface-variant); }
+.channel-select__option::after { width: 1rem; color: var(--primary-color); font-weight: 800; text-align: right; content: ""; }
+.channel-select__option[aria-selected="true"]::after { content: "✓"; }
+.channel-select__line { height: 1px; margin: 0.375rem 0; background: var(--outline-variant); }
+.channel-select__none { padding: 1rem; color: var(--on-surface-variant); font-size: 0.875rem; text-align: center; }
+@media (prefers-reduced-motion: no-preference) {
+  .channel-select__menu:popover-open { animation: channel-select-pop 0.14s ease; }
+}
+@keyframes channel-select-pop {
+  from { opacity: 0; transform: translateY(-4px); }
+  to { opacity: 1; transform: none; }
+}

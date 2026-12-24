@@ -8,7 +8,7 @@ model! {
     {
         guild_id: text [required],
         name: text [required],
-        // "CHANNEL_RESET", "SERVER_BACKUP", "DATA_EXPORT", "SEND_MESSAGE"
+        // See SCHEDULED_TASK_TYPES in @kotbo/shared.
         kind: text [required, column: "type"],
         // Expression Cron (ex: "0 0 * * *")
         cron: text [required],
@@ -32,15 +32,24 @@ model! {
         // redeclencherait chaque annee.
         run_once: bool [default: false],
 
+        // LAUNCH_GIVEAWAY: template launched each time; `targetId` replaces its channel.
+        giveaway_template_id: Pk [nullable],
+
+        // LAUNCH_XP_BOOST: multiplier and length of the boost.
+        xp_boost_multiplier: float [nullable],
+        xp_boost_hours: int [nullable],
+
         created_at: timestamp [auto_now],
         updated_at: timestamp [auto_now_update],
     },
     relations: {
+        belongs_to: GiveawayTemplate via giveaway_template_id [set_null, cascade] as "scheduled_tasks_giveawayTemplateId_fkey",
         belongs_to: Guild via guild_id [cascade, cascade] as "scheduled_tasks_guildId_fkey",
     },
     meta: {
         indexes: [
             (guild_id) as "scheduled_tasks_guildId_idx",
+            (giveaway_template_id) as "scheduled_tasks_giveawayTemplateId_idx",
         ],
     },
 }

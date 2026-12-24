@@ -1,0 +1,2 @@
+{# `shown`: a `Shown<Vec<QuestionRow>>` of `pages/dashboard/moderation/event_editor/rows.rs`. #}
+{% for row in shown.row %}{{ <quiz_question row={row} text={shown.text} /> }}{% endfor %}

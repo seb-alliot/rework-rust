@@ -8,6 +8,7 @@ use super::{
     prizes::{Fact, Names, Offered, Prize, Prizes},
     titles,
 };
+use crate::formulaires::economy::role_playing::MOST_FLOORS;
 use crate::guild::economy::dungeons;
 use crate::pages::dashboard::shared::route_answers::read_answer;
 use crate::pages::dashboard::shared::{
@@ -136,7 +137,7 @@ struct Card {
     name: String,
     description: String,
     is_on: bool,
-    /// Turns it on or off.
+    /// Turns it on or off, once `/on` or `/off` follows.
     switches: String,
     is_broken: bool,
     floors: Vec<Row>,
@@ -171,7 +172,9 @@ struct Holder {
 #[derive(Serialize)]
 struct Form {
     title: String,
-    writes: String,
+    saves: String,
+    /// Gives one more floor.
+    adds: String,
     /// What the form leaves out: a part that is off is sent as nothing.
     kept: String,
     name: String,
@@ -275,7 +278,7 @@ fn missing(boss: &str) -> String {
 
 impl Card {
     fn of(dungeon: &Dungeon, roles: &[Choice], known: &Known) -> Self {
-        let address = format!("{}/dungeons/{}", known.api, dungeon.id);
+        let address = format!("{}/dungeons/{}", known.home, dungeon.id);
         let wait = if dungeon.cooldown_hours > 0 {
             text_with(
                 "eco_dungeon_cooldown_value",
@@ -293,7 +296,7 @@ impl Card {
             name: dungeon.name.clone(),
             description: dungeon.description.clone(),
             is_on: dungeon.enabled,
-            switches: format!("PATCH {address}"),
+            switches: address.clone(),
             is_broken: dungeon.floors.iter().any(|floor| !floor.found),
             floors: dungeon.floors.iter().map(Row::of).collect(),
             needs: [
@@ -309,7 +312,7 @@ impl Card {
                     .as_ref()
                     .unwrap_or(&winner.user_id)
                     .clone(),
-                resets: format!("DELETE {address}/first-clear"),
+                resets: format!("{address}/forget-first"),
                 question: format!(
                     "{}\n\n{}",
                     text("eco_dungeon_first_clear_reset_confirm"),
@@ -325,7 +328,7 @@ impl Card {
                 ],
             ),
             edit: format!("{}?edit={}", known.address, dungeon.id),
-            delete: format!("DELETE {address}"),
+            delete: format!("{address}/delete"),
             question: format!(
                 "{}\n\n{}",
                 text_with("eco_dungeon_delete_confirm", &[("name", &dungeon.name)]),
@@ -384,14 +387,15 @@ impl Form {
                 });
             }
         }
-        let most_floors = answer.limits.floors_max;
+        let most_floors = answer.limits.floors_max.min(MOST_FLOORS);
         Self {
             title: text(if edited.is_some() {
                 "eco_dungeon_modal_edit"
             } else {
                 "eco_dungeon_modal_new"
             }),
-            writes: format!("POST {}/dungeons", known.api),
+            saves: format!("{}/dungeons/save", known.home),
+            adds: known.adds("dungeons", edited.map(|dungeon| dungeon.id.as_str())),
             kept: kept.to_string(),
             name: edited
                 .map(|dungeon| dungeon.name.clone())

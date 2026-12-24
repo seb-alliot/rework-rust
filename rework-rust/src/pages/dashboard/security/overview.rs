@@ -1,10 +1,18 @@
 //! `/dashboard/{guild_id}/security`: the audit of the server, its score and
 //! what it found, as `SecurityAudit.svelte`. The filters are those of the
-//! address: `?severity=`, `?category=`, `?resolved=1`.
+//! address: `?severity=`, `?category=`, `?resolved=1`; its fixes send them too.
 use chrono_tz::Tz;
-use runique::prelude::serde_json::json;
-use runique::prelude::*;
+use runique::{
+    axum::extract::rejection::QueryRejection,
+    http::request::Request as Page,
+    prelude::{
+        serde_json::{Value, json},
+        *,
+    },
+    success, warning,
+};
 
+use super::answers::from_bot;
 use crate::common::response::Failure;
 use crate::guild::access::Own;
 use crate::guild::raid_protection::security_audit;
@@ -12,13 +20,16 @@ use crate::pages::dashboard::shared::route_answers::{query_in, read_answer};
 use crate::pages::dashboard::{
     layout::page_frame,
     shared::{
-        member_visit::Visit,
+        htmx_forms::{check_action, is_from_htmx, leaving_for, refused, saying, saying_partly},
+        member_visit::{OwnVisit, Visit, render_page},
         page_links::{link_to, query_of},
         translated_texts::{Texts, number, text, text_with, texts},
     },
 };
 
 const TEMPLATE: &str = "pages/dashboard/security/overview.html";
+/// All it shows, for htmx.
+const PARTS: &str = "pages/dashboard/security/_overview.html";
 const PATH: &str = "/security";
 const MODULE: &str = "raid_protection";
 /// The circumference of the score's ring, its radius being 52.
@@ -30,13 +41,11 @@ const TEXTS: &[&str] = &[
     "common_retry",
     "mp_module_off_title",
     "nav_modules",
-    "sa_fix_applied",
     "sax_all",
     "sax_admins",
     "sax_apply",
     "sax_bots",
     "sax_bulk_desc",
-    "sax_bulk_result",
     "sax_bulk_title",
     "sax_by_category",
     "sax_by_category_desc",
@@ -50,7 +59,6 @@ const TEXTS: &[&str] = &[
     "sax_findings",
     "sax_members",
     "common_refresh",
-    "sa_refreshed",
     "sax_risky_desc",
     "sax_show_all",
     "sax_show_resolved",
@@ -143,19 +151,59 @@ struct FindingLink {
     label: String,
 }
 
-/// What the address asks.
-#[derive(Default, Deserialize)]
+/// What the address asks, or what a fix sent.
+#[derive(Default, Deserialize, Serialize)]
 pub struct Asked {
     severity: Option<String>,
     category: Option<String>,
     resolved: Option<String>,
 }
 
+impl Asked {
+    fn sent(request: &Page) -> Self {
+        let sent = |name: &str| {
+            let sent = request.prisme.checked_data()?.get(name)?;
+            (!sent.is_empty()).then(|| sent.clone())
+        };
+        Self {
+            severity: sent("severity"),
+            category: sent("category"),
+            resolved: sent("resolved"),
+        }
+    }
+
+    fn address(&self, guild_id: &str) -> String {
+        address(
+            guild_id,
+            self.severity.as_deref(),
+            self.category.as_deref(),
+            self.resolved.as_deref() == Some("1"),
+        )
+    }
+}
+
+/// The page, filtered.
+fn address(
+    guild_id: &str,
+    severity: Option<&str>,
+    category: Option<&str>,
+    shows_resolved: bool,
+) -> String {
+    let query = query_of(&[
+        ("severity", severity.unwrap_or_default()),
+        ("category", category.unwrap_or_default()),
+        ("resolved", if shows_resolved { "1" } else { "" }),
+    ]);
+    link_to(guild_id, &format!("{PATH}{query}"))
+}
+
 #[derive(Serialize)]
 struct OverviewPage {
     is_off: bool,
     modules: String,
-    audit: String,
+    /// The page, where its fixes are sent.
+    here: String,
+    asked: Asked,
     /// `None` when the bot doesn't answer.
     shown: Option<Shown>,
     text: Texts,
@@ -172,7 +220,6 @@ struct Shown {
     counts: [i64; 4],
     safe_fixes: Vec<SafeFix>,
     safe_summary: String,
-    bulk_says: String,
     bulk_run: String,
     bulk_risky: Option<String>,
     risky: Option<String>,
@@ -245,7 +292,8 @@ struct EntityChip {
 #[derive(Serialize)]
 struct FixButton {
     label: String,
-    body: String,
+    /// The finding it fixes.
+    id: String,
     confirms: Option<String>,
 }
 
@@ -283,12 +331,125 @@ fn score_tone(score: i64) -> &'static str {
 
 pub async fn overview(
     Extension(engine): Extension<AEngine>,
-    Query(asked): Query<Asked>,
+    asked: Result<Query<Asked>, QueryRejection>,
     visit: Visit,
+    request: Page,
+) -> Result<Response, Failure> {
+    let Query(asked) = asked.unwrap_or_default();
+    show(&engine, &visit, request, asked).await
+}
+
+/// `POST /security/fixes/one`: fixes the finding `findingId`. The bot changes the
+/// server on Discord, as it does for all of them.
+pub async fn fix_finding(
+    Extension(engine): Extension<AEngine>,
+    OwnVisit(visit): OwnVisit,
+    request: Page,
+) -> Result<Response, Failure> {
+    let sent = request.prisme.checked_data();
+    let body = json!({ "findingId": sent.and_then(|sent| sent.get("findingId")) });
+    let fixed = ask_bot(&visit, &request, "/raid-protection/audit/fix", &body).await;
+    let said = fixed.map(|answer| {
+        let said = answer.get("message").and_then(Value::as_str);
+        Said::Done(said.map_or_else(|| text("sa_fix_applied"), str::to_string))
+    });
+    answer(&engine, &visit, request, said).await
+}
+
+/// `POST /security/fixes/all`: makes all those that can't break anything.
+pub async fn fix_all(
+    Extension(engine): Extension<AEngine>,
+    OwnVisit(visit): OwnVisit,
+    request: Page,
+) -> Result<Response, Failure> {
+    #[derive(Default, Deserialize)]
+    #[serde(default)]
+    struct Outcome {
+        applied: Vec<Named>,
+        failed: Vec<Named>,
+    }
+    #[derive(Deserialize)]
+    struct Named {
+        title: String,
+    }
+    let path = "/raid-protection/audit/fix-all";
+    let fixed = ask_bot(&visit, &request, path, &json!({})).await;
+    let said = fixed.map(|answer| {
+        let Outcome { applied, failed } = serde_json::from_value(answer).unwrap_or_default();
+        if failed.is_empty() {
+            let count = applied.len().to_string();
+            return Said::Done(text_with("sa_fixes_applied", &[("count", &count)]));
+        }
+        let failed: Vec<&str> = failed.iter().map(|fix| fix.title.as_str()).collect();
+        Said::Partly(format!(
+            "{} : {}",
+            text("sax_bulk_result"),
+            failed.join(", ")
+        ))
+    });
+    answer(&engine, &visit, request, said).await
+}
+
+/// What the page says once the bot has answered.
+enum Said {
+    Done(String),
+    Partly(String),
+}
+
+async fn ask_bot(
+    visit: &Visit,
+    request: &Page,
+    path: &str,
+    body: &Value,
+) -> Result<Value, Failure> {
+    check_action(request).await?;
+    visit
+        .send_to_bot(Method::POST, path, body)
+        .await
+        .map_err(from_bot)
+}
+
+/// The page once it is fixed, or why it isn't.
+async fn answer(
+    engine: &AEngine,
+    visit: &Visit,
+    request: Page,
+    said: Result<Said, Failure>,
+) -> Result<Response, Failure> {
+    let asked = Asked::sent(&request);
+    let page = asked.address(visit.guild_id());
+    let said = match said {
+        Ok(said) => said,
+        Err(why) => return Ok(refused(&request, why, &page).await),
+    };
+    if !is_from_htmx(&request.headers) {
+        match said {
+            Said::Done(said) => {
+                success!(request.notices => said);
+            }
+            Said::Partly(said) => {
+                warning!(request.notices => said);
+            }
+        }
+        return Ok(leaving_for(&request, &page));
+    }
+    let parts = show(engine, visit, request, asked).await?;
+    Ok(match said {
+        Said::Done(said) => saying(parts, &said),
+        Said::Partly(said) => saying_partly(parts, &said),
+    })
+}
+
+/// The page, or its parts for htmx.
+async fn show(
+    engine: &AEngine,
+    visit: &Visit,
+    request: Page,
+    asked: Asked,
 ) -> Result<Response, Failure> {
     let (shell, zone, answer) = tokio::join!(
-        page_frame::load(&engine, &visit.member, PATH),
-        visit.timezone(&engine),
+        page_frame::load(engine, &visit.member, PATH),
+        visit.timezone(engine),
         read_answer::<Answer>(async {
             security_audit::read(
                 visit.engine(),
@@ -312,11 +473,17 @@ pub async fn overview(
     let page = OverviewPage {
         is_off,
         modules: link_to(id, "/modules"),
-        audit: format!("/api/dashboard/guilds/{id}/raid-protection/audit"),
+        here: link_to(id, PATH),
+        asked,
         shown,
         text: texts(TEXTS),
     };
-    Ok(visit.show(TEMPLATE, &shell, "overview", &page).await)
+    let (template, shell) = if is_from_htmx(&request.headers) {
+        (PARTS, None)
+    } else {
+        (TEMPLATE, Some(&shell))
+    };
+    Ok(render_page(request, template, shell, "overview", &page))
 }
 
 fn shown(guild: &str, report: Report, asked: &Asked, zone: &Tz) -> Shown {
@@ -330,17 +497,7 @@ fn shown(guild: &str, report: Report, asked: &Asked, zone: &Tz) -> Shown {
         .filter(|value| report.categories.iter().any(|each| each.category == *value));
     let shows_resolved = asked.resolved.as_deref() == Some("1");
     let address = |severity: Option<&str>, category: Option<&str>, resolved: bool| {
-        link_to(
-            guild,
-            &format!(
-                "{PATH}{}",
-                query_of(&[
-                    ("severity", severity.unwrap_or_default()),
-                    ("category", category.unwrap_or_default()),
-                    ("resolved", if resolved { "1" } else { "" }),
-                ])
-            ),
-        )
+        address(guild, severity, category, resolved)
     };
     let problems: Vec<&Finding> = report
         .findings
@@ -420,7 +577,6 @@ fn shown(guild: &str, report: Report, asked: &Asked, zone: &Tz) -> Shown {
                 ("points", &safe_points.to_string()),
             ],
         ),
-        bulk_says: text_with("sa_fixes_applied", &[("count", &safe.len().to_string())]),
         bulk_run: text_with("sax_bulk_run", &[("count", &safe.len().to_string())]),
         bulk_risky: (risky > 0)
             .then(|| text_with("sax_bulk_risky", &[("count", &risky.to_string())])),
@@ -535,7 +691,7 @@ fn shown(guild: &str, report: Report, asked: &Asked, zone: &Tz) -> Shown {
                     recommendation: finding.recommendation.clone(),
                     fix: finding.fix.as_ref().map(|fix| FixButton {
                         label: fix.label.clone(),
-                        body: json!({ "findingId": finding.id }).to_string(),
+                        id: finding.id.clone(),
                         confirms: fix
                             .risky
                             .then(|| format!("{}\n\n{}", fix.label, text("sax_risky_desc"))),

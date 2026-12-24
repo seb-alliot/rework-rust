@@ -1,6 +1,6 @@
 //! The form of a season, new or saved. The bot checks what it is sent.
-use chrono::TimeDelta;
-use runique::prelude::*;
+use chrono::{NaiveDate, TimeDelta};
+use runique::{http::request::Request as Page, prelude::*};
 
 use super::{
     Reader,
@@ -8,87 +8,165 @@ use super::{
     answer::{Season, Status},
     prizes::Prize,
 };
+use crate::formulaires::leveling::{PrizeLine, PrizeList, REWARDS, SeasonDetails, TIERS};
 use crate::pages::dashboard::shared::{
     assignable_roles::Refusal,
     form_choices::{Choice, keeping},
     translated_texts::{text, text_with},
 };
 
-/// The bot's own limits.
-const LONGEST_NAME: u32 = 80;
-const MOST_REWARDS: u32 = 10;
-const MOST_TIERS: u32 = 5;
-const LOWEST_RANK: i64 = 100;
-const HIGHEST_TIER: i64 = 10_000_000;
-const MOST_COINS: i64 = 1_000_000;
-
 const USUAL_LENGTH: TimeDelta = TimeDelta::days(30);
 
+/// The form, and what the page shows around its fields.
 #[derive(Serialize)]
-pub struct Form {
+pub struct Editor {
+    form: SeasonDetails,
     title: String,
     description: String,
     save: String,
-    /// `POST /api/…` for a new season, `PATCH /api/…/{id}` for another.
-    writes: String,
-    /// Where it leads once saved, or left.
+    /// Where it is sent, and its lines are asked for.
+    action: String,
+    lines: String,
+    /// Where it leads when it is left.
     after: String,
-    name: String,
-    longest_name: u32,
-    start: DateTime<Utc>,
-    /// The XP of each member was read that day: it doesn't change any more.
-    keeps_start: bool,
     start_hint: String,
-    end: DateTime<Utc>,
+    has_channel: bool,
     /// Its first day has come but another season is running.
     waits: Option<String>,
-    channels: Vec<Choice>,
-    channel_id: String,
-    renews: bool,
-    reminds: bool,
-    roles: Vec<Choice>,
-    /// Why some of them can't be given.
+    /// Why some of the roles can't be given.
     refusals: Vec<String>,
-    top_role_id: String,
-    rewards: Rows,
-    tiers: Rows,
+    rewards: Lines,
+    tiers: Lines,
     economy_is_off: bool,
     announcements: Vec<Announcement>,
 }
 
 /// The rewards for a rank, or for an amount of XP.
 #[derive(Serialize)]
-struct Rows {
-    rows: Vec<Row>,
-    most_rows: u32,
-    highest: i64,
-    most_coins: i64,
+struct Lines {
+    rows: Vec<Line>,
+    most_rows: usize,
 }
 
-/// As `components/seasons/prize_fields.html` takes it.
+/// As `components/seasons/prize_rows.html` takes it: the names of its fields.
 #[derive(Serialize)]
-struct Row {
+pub struct Line {
     /// The rank, or the XP.
-    from: i64,
-    role_id: String,
-    coins: i64,
+    from: String,
+    role: String,
+    coins: String,
+    back: String,
     is_taken_back: bool,
 }
 
-impl Form {
-    pub fn of(edited: Option<&Season>, reader: &Reader) -> Self {
+/// The first and the last instant a season is shown with.
+struct Dates {
+    start: DateTime<Utc>,
+    end: DateTime<Utc>,
+}
+
+impl Dates {
+    fn of(edited: Option<&Season>, reader: &Reader) -> Self {
+        if let Some(season) = edited {
+            return Self {
+                start: season.start_date,
+                end: season.end_date,
+            };
+        }
         let now = Utc::now();
         // A season can't open before the one under way ends.
-        let earliest = reader.answer.active_season.as_ref().map_or(now, |active| {
-            now.max(active.end_date + TimeDelta::seconds(1))
-        });
-        let start = edited.map_or(earliest, |season| season.start_date);
-        let keeps_start = edited.is_some_and(|season| season.status == Status::Active);
-        let channel_id = edited.and_then(|season| season.announce_channel_id.clone());
-        let roles = reader
-            .roles
-            .choices(&edited.map(Season::role_ids).unwrap_or_default());
         let running = reader.answer.active_season.as_ref();
+        let start = running.map_or(now, |running| {
+            Ord::max(now, running.end_date + TimeDelta::seconds(1))
+        });
+        Self {
+            start,
+            end: start + USUAL_LENGTH,
+        }
+    }
+}
+
+fn is_under_way(edited: Option<&Season>) -> bool {
+    edited.is_some_and(|season| season.status == Status::Active)
+}
+
+/// The form with its choices: filled from what was sent, else empty.
+pub fn sent(request: &Page, edited: Option<&Season>, reader: &Reader) -> SeasonDetails {
+    let mut form = request.form::<SeasonDetails>(SeasonDetails::NAME);
+    let channel_id = edited.and_then(|season| season.announce_channel_id.clone());
+    let channels = keeping(reader.channels.clone(), &[&channel_id], "");
+    let roles = roles_for(edited, reader);
+    form.offer(named(channels), &named(roles));
+    if is_under_way(edited) {
+        form.lock_start(day_of(&Dates::of(edited, reader).start, reader));
+    }
+    form
+}
+
+fn roles_for(edited: Option<&Season>, reader: &Reader) -> Vec<Choice> {
+    let saved = edited.map(Season::role_ids).unwrap_or_default();
+    reader.roles.choices(&saved)
+}
+
+pub fn named(choices: Vec<Choice>) -> Vec<(String, String)> {
+    choices
+        .into_iter()
+        .map(|Choice { id, name }| (id, name))
+        .collect()
+}
+
+fn day_of(at: &DateTime<Utc>, reader: &Reader) -> NaiveDate {
+    at.with_timezone(&reader.zone).date_naive()
+}
+
+/// The form as the season is saved.
+fn saved(request: &Page, edited: Option<&Season>, reader: &Reader) -> SeasonDetails {
+    let mut form = sent(request, edited, reader);
+    let dates = Dates::of(edited, reader);
+    form.show_dates(day_of(&dates.start, reader), day_of(&dates.end, reader));
+    let Some(season) = edited else {
+        return form;
+    };
+    form.show_name(&season.name);
+    form.show_channel(season.announce_channel_id.as_deref().unwrap_or_default());
+    form.show_top_role(season.top_role_id.as_deref().unwrap_or_default());
+    form.show_switches(season.auto_renew, season.remind_before_end);
+    show_prizes(&mut form, &REWARDS, season.rewards(), |target| target.rank);
+    show_prizes(&mut form, &TIERS, season.tiers(), |target| target.min_xp);
+    form
+}
+
+fn show_prizes<For>(
+    form: &mut SeasonDetails,
+    list: &PrizeList,
+    prizes: &[Prize<For>],
+    from: fn(&For) -> i64,
+) {
+    for (at, prize) in prizes.iter().enumerate() {
+        let line = PrizeLine {
+            from: Some(from(&prize.target)),
+            role_id: prize.role_id.as_deref().unwrap_or_default(),
+            coins: prize.coins,
+            is_taken_back: prize.rotate,
+        };
+        form.show_line(list, at, &line);
+    }
+}
+
+impl Editor {
+    /// `action`: where it is sent; `refused`: the form as it was sent, with its
+    /// errors.
+    pub fn of(
+        request: &Page,
+        action: String,
+        edited: Option<&Season>,
+        refused: Option<SeasonDetails>,
+        reader: &Reader,
+    ) -> Self {
+        let form = refused.unwrap_or_else(|| saved(request, edited, reader));
+        let keeps_start = is_under_way(edited);
+        let running = reader.answer.active_season.as_ref();
+        let has_begun = Dates::of(edited, reader).start <= Utc::now();
         Self {
             title: text(if edited.is_some() {
                 "sea_edit_title"
@@ -104,71 +182,57 @@ impl Form {
             } else {
                 "sea_btn_create"
             }),
-            writes: edited.map_or_else(
-                || format!("POST {}", reader.api),
-                |season| format!("PATCH {}/{}", reader.api, season.id),
-            ),
+            action,
+            lines: format!("{}/lines", reader.address),
             after: if keeps_start {
                 reader.address.to_owned()
             } else {
                 reader.all_address()
             },
-            name: edited.map(|season| season.name.clone()).unwrap_or_default(),
-            longest_name: LONGEST_NAME,
-            start,
-            keeps_start,
             start_hint: text(if keeps_start {
                 "sea_start_locked_hint"
             } else {
                 "sea_start_hint"
             }),
-            end: edited.map_or(start + USUAL_LENGTH, |season| season.end_date),
+            has_channel: form.has_channel(),
             waits: running
-                .filter(|_| !keeps_start && start <= now)
+                .filter(|_| !keeps_start && has_begun)
                 .map(|running| text_with("sea_editor_queued", &[("name", &running.name)])),
-            channels: keeping(reader.channels.clone(), &[&channel_id], ""),
-            channel_id: channel_id.unwrap_or_default(),
-            renews: edited.is_some_and(|season| season.auto_renew),
-            reminds: edited.is_some_and(|season| season.remind_before_end),
             refusals: reader
                 .roles
-                .refusals(&roles)
+                .refusals(&roles_for(edited, reader))
                 .into_iter()
                 .map(Refusal::reason)
                 .collect(),
-            roles,
-            top_role_id: edited
-                .and_then(|season| season.top_role_id.clone())
-                .unwrap_or_default(),
-            rewards: Rows {
-                rows: rows_of(edited.map(Season::rewards), |target| target.rank),
-                most_rows: MOST_REWARDS,
-                highest: LOWEST_RANK,
-                most_coins: MOST_COINS,
-            },
-            tiers: Rows {
-                rows: rows_of(edited.map(Season::tiers), |target| target.min_xp),
-                most_rows: MOST_TIERS,
-                highest: HIGHEST_TIER,
-                most_coins: MOST_COINS,
-            },
+            rewards: Lines::of(&form, &REWARDS),
+            tiers: Lines::of(&form, &TIERS),
             economy_is_off: !reader.economy_is_on,
             announcements: edited
                 .map(|season| announcements::of(season, reader))
                 .unwrap_or_default(),
+            form,
         }
     }
 }
 
-fn rows_of<For>(prizes: Option<&[Prize<For>]>, from: fn(&For) -> i64) -> Vec<Row> {
-    prizes
-        .unwrap_or_default()
-        .iter()
-        .map(|prize| Row {
-            from: from(&prize.target),
-            role_id: prize.role_id.clone().unwrap_or_default(),
-            coins: prize.coins,
-            is_taken_back: prize.rotate,
-        })
-        .collect()
+impl Lines {
+    fn of(form: &SeasonDetails, list: &PrizeList) -> Self {
+        let lines = form.lines(list).into_iter();
+        Self {
+            rows: lines.map(|at| Line::at(form, list, at)).collect(),
+            most_rows: list.most_lines,
+        }
+    }
+}
+
+impl Line {
+    pub fn at(form: &SeasonDetails, list: &PrizeList, at: usize) -> Self {
+        Self {
+            from: list.field(at, "from"),
+            role: list.field(at, "role"),
+            coins: list.field(at, "coins"),
+            back: list.field(at, "back"),
+            is_taken_back: form.is_taken_back(list, at),
+        }
+    }
 }

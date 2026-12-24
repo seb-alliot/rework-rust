@@ -18,6 +18,9 @@ model! {
         // null = jusqu'à levée manuelle (ou disparition de la cause pour SERVER_TAG
         // et DISCORD_QUARANTINE).
         release_at: timestamp [nullable],
+        // Padlock set in the nickname, and the nickname before it (null = none).
+        nick_locked: bool [default: false],
+        nick_before: text [nullable],
         created_at: timestamp [auto_now],
     },
     relations: {

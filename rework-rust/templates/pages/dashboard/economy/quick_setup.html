@@ -5,113 +5,17 @@
 {% endblock title %}
 {% block styles %}
     <link rel="stylesheet"
+          href='{% static "components/feedback/inline_feedback.css" %}'>
+    <link rel="stylesheet"
           href='{% static "components/forms/preset_cards.css" %}'>
     <link rel="stylesheet"
           href='{% static "css/pages/dashboard/economy/quick_setup.css" %}'>
 {% endblock styles %}
 {% block content %}
-    {% set text = quick_setup.text %}
-    {{ <page_header title={text.eco_quick_setup_title} description={text.eco_quick_setup_desc} /> }}
-    {% if quick_setup.is_off %}
-        {{ <module_off title={text.mp_module_off_title} action={text.nav_modules} modules={quick_setup.modules} /> }}
-    {% elif not quick_setup.setup %}
-        <p class="paces-note paces-note--large">{{ text.eco_config_load_failed }}</p>
-    {% else %}
-        {% set setup = quick_setup.setup %}
-        <div class="stack paces">
-            <header class="paces-intro">
-                <h2>{{ text.eco_presets_title }}</h2>
-                <p>{{ text.eco_presets_desc }}</p>
-            </header>
-            {% if not setup.is_on %}<p class="paces-note">{{ text.eco_presets_module_off }}</p>{% endif %}
-            <form class="stack"
-                  data-writes="PATCH {{ quick_setup.api }}/config"
-                  data-tells-why
-                  data-guards>
-                <fieldset class="settings-form preset-cards"
-                          {% if not quick_setup.may_manage %}disabled{% endif %}>
-                    <legend class="sr-only">{{ text.eco_presets_title }}</legend>
-                    {% for card in setup.cards %}
-                        <label class="preset-card{% if card.is_active %} preset-card--active{% endif %}">
-                            <input class="sr-only"
-                                   type="radio"
-                                   name="preset"
-                                   value="{{ card.id }}"
-                                   data-unsent
-                                   {% if card.is_active %}checked{% endif %}>
-                            <span class="preset-card__head">
-                                <span class="preset-card__icon">{{ <icon name={card.icon} size={18} /> }}</span>
-                                <b>{{ card.name }}</b>
-                                {% if card.is_active %}
-                                    <span class="preset-card__badge preset-card__badge--active">{{ text.eco_presets_active }}</span>
-                                {% else %}
-                                    <span class="preset-card__badge preset-card__badge--picked">{{ text.eco_presets_selected }}</span>
-                                    {% if card.is_recommended %}<span class="preset-card__badge">{{ text.eco_presets_recommended }}</span>{% endif %}
-                                {% endif %}
-                            </span>
-                            <span class="preset-card__text">{{ card.description }}</span>
-                            {{ <pace_figures tiles={card.tiles} text={text} /> }}
-                        </label>
-                    {% endfor %}
-                    <a class="preset-card preset-card--custom{% if setup.custom %} preset-card--active{% endif %}"
-                       href="{{ setup.detail }}">
-                        <span class="preset-card__head">
-                            <span class="preset-card__icon">{{ <icon name="settings" size={18} /> }}</span>
-                            <b>{{ text.eco_preset_custom_name }}</b>
-                            {% if setup.custom %}
-                                <span class="preset-card__badge preset-card__badge--active">{{ text.eco_presets_active }}</span>
-                            {% endif %}
-                        </span>
-                        <span class="preset-card__text">{{ text.eco_preset_custom_desc }}</span>
-                        {% if setup.custom %}
-                            {{ <pace_figures tiles={setup.custom} text={text} /> }}
-                        {% else %}
-                            <span class="preset-card__more">{{ text.eco_presets_open_advanced }}{{ <icon name="arrow-right" size={14} /> }}</span>
-                        {% endif %}
-                    </a>
-                </fieldset>
-                {% for card in setup.cards %}
-                    <fieldset class="settings-form"
-                              data-when="preset"
-                              data-is="{{ card.id }}"
-                              {% if not card.is_active %}hidden disabled{% endif %}>
-                        {% for field in card.fields %}
-                            <input type="hidden"
-                                   name="{{ field[0] }}"
-                                   value="{{ field[1] }}"
-                                   data-number>
-                        {% endfor %}
-                    </fieldset>
-                {% endfor %}
-                {% if setup.currency_note %}<p class="paces-currency">{{ setup.currency_note }}</p>{% endif %}
-                <div class="save-bar">
-                    {% if quick_setup.may_manage %}
-                        <p data-shown-edited hidden>{{ text.eco_presets_save_hint }}</p>
-                        <p class="unless-edited">{{ text.eco_presets_already_saved }}</p>
-                        <button class="btn btn-ghost"
-                                type="button"
-                                data-reverts
-                                data-shown-edited
-                                hidden>{{ text.common_cancel }}</button>
-                        <button class="btn btn-primary"
-                                type="submit"
-                                data-needs-edits
-                                disabled
-                                title="{{ text.common_reason_no_changes }}">
-                            {{ <icon name="check" size={15} /> }}{{ text.eco_presets_save }}
-                        </button>
-                    {% else %}
-                        <p>{{ text.common_reason_no_permission }}</p>
-                    {% endif %}
-                </div>
-            </form>
-        </div>
-    {% endif %}
+    {% include "pages/dashboard/economy/_quick_setup_content.html" %}
 {% endblock content %}
 {% block scripts %}
-    {% if quick_setup.setup %}
-        <script {% csp %}
-                type="module"
-                src='{% static "components/forms/dependent_fields.js" %}'></script>
-    {% endif %}
+    <script {% csp %}
+            type="module"
+            src='{% static "components/feedback/page_feedback.js" %}'></script>
 {% endblock scripts %}

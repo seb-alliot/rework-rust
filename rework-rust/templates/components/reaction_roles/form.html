@@ -1,7 +1,7 @@
 {# The dialog that writes a menu of roles. `form`: a `Form` of
    `pages/dashboard/community/reaction_roles/form.rs`; `presets` and `new_href`:
    what a new menu starts from; `here`: the page, which the dialog closes to. #}
-{% component reaction_role_form(form, presets, new_href: string, here: string, emojis, lang: string, text) %}
+{% component reaction_role_form(form, presets, new_href: string, here: string, emojis, text, @csrf_token: string) %}
 {% set first = 0 %}
 {% if form.is_new %}
     {% set first = 1 %}
@@ -25,22 +25,24 @@
     closes_to={here}
 > %}
 <template data-options="roles">
-    {% for role in form.roles %}
+    {% for role in form.offers.roles %}
         <option value="{{ role.id }}" data-search-id="{{ role.id }}">{{ role.name }}</option>
     {% endfor %}
 </template>
 <form class="rr-form"
       id="rr-form"
       novalidate
-      data-writes="{{ form.writes }}"
-      data-says="{{ form.says }}"
-      data-goes-to="{{ here }}"
-      data-tells-why
+      method="post"
+      action="{{ form.writes }}"
+      hx-post="{{ form.writes }}"
+      hx-disabled-elt="#rr-dialog button[type='submit']"
+      data-asks-bot
       data-known="{{ form.known }}"
       data-saved-channel="{{ form.saved_channel_id }}"
-      data-longest-label="{{ form.longest_label }}"
+      data-longest-label="{{ form.offers.longest_label }}"
       data-discard-label="{{ text.reaction_roles_discard_confirm }}"
       data-discard="{{ text.reaction_roles_discard_title }}&#10;&#10;{{ text.reaction_roles_discard_desc }}"
+      {% if form.preset_failed %}data-refused-preset="{{ text.reaction_roles_preset_error }}"{% endif %}
       data-incomplete="{{ text.reaction_roles_all_buttons_required_error }}"
       data-pick-channel="{{ text.common_reason_pick_channel }}"
       data-title-none="{{ text.reaction_roles_field_title_ph }}"
@@ -53,14 +55,16 @@
       data-blocked-missing="{{ text.reaction_roles_blocked_missing }}"
       data-blocked-no-permission="{{ text.reaction_roles_blocked_no_permission }}"
       data-blocked-too-high="{{ text.reaction_roles_blocked_too_high }}">
-    {% if form.preset_failed %}{{ <callout text={text.reaction_roles_preset_error} level="danger" /> }}{% endif %}
+    <input type="hidden" name="runique_form" value="role_menu">
+    {% csrf %}
+    <div data-feedback="rr-form rr-deeds" hidden></div>
     {% if form.is_new %}
         <section class="rr-step">
             <p class="rr-step__title">
                 <span class="rr-step__number">1</span>{{ text.reaction_roles_presets_title }}<span class="rr-step__note">{{ text.reaction_roles_step_optional }}</span>
             </p>
             <p class="rr__quiet">{{ text.reaction_roles_presets_desc }}</p>
-            <div class="rr-step__presets">
+            <div class="rr-step__presets" hx-boost="true" hx-replace-url="true">
                 {% for preset in presets %}
                     <a class="btn btn-secondary btn-sm" href="{{ preset.href }}">{{ <icon name={preset.icon} size={14} /> }}{{ preset.label }}</a>
                 {% endfor %}
@@ -86,10 +90,15 @@
              data-buttons
              data-most="{{ form.most_buttons }}"
              data-least="1">
-            {% for row in form.rows %}{{ <reaction_role_row row={row} form={form} emojis={emojis} text={text} /> }}{% endfor %}
-            <template>{{ <reaction_role_row row={form.blank} form={form} emojis={emojis} text={text} /> }}</template>
+            {% for row in form.rows %}{{ <reaction_role_row row={row} offers={form.offers} emojis={emojis} text={text} /> }}{% endfor %}
             <div>
-                <button class="btn btn-ghost btn-sm" type="button" data-adds>
+                <button class="btn btn-ghost btn-sm" type="button"
+                        data-adds
+                        hx-get="{{ here }}/buttons/new"
+                        hx-include="closest [data-rows]"
+                        hx-target="closest div"
+                        hx-swap="beforebegin"
+                        hx-sync="this:queue all">
                     {{ <icon name="plus" size={14} /> }}{{ text.reaction_roles_add_button }}
                 </button>
             </div>
@@ -188,14 +197,15 @@
         </div>
     </details>
 </form>
-{{ <emojis emojis={emojis} lang={lang} /> }}
 {% </modal> %}
 {% endcomponent reaction_role_form %}
 {# A button of the menu. Its color and its second click show under it while the
-   secondary options are open. #}
-{% component reaction_role_row(row, form, emojis, text) %}
+   secondary options are open. `row` and `offers`: the `Row` and the `Offers` of
+   `pages/dashboard/community/reaction_roles/form.rs`. #}
+{% component reaction_role_row(row, offers, emojis, text) %}
 {% set key = row.key %}
-<fieldset class="rr-row" data-row data-item="options">
+<fieldset class="rr-row" data-row>
+    <input type="hidden" name="button" value="{{ key }}">
     <p class="rr-row__line"
        hidden
        data-line="{{ text.reaction_roles_row_label }}"></p>
@@ -209,7 +219,7 @@
         {% <emoji_adder emojis={emojis}> %}
         <input class="input rr-row__emoji"
                type="text"
-               name="emoji"
+               name="button_{{ key }}_emoji"
                value="{{ row.emoji }}"
                placeholder="+"
                autocomplete="off"
@@ -217,18 +227,17 @@
         {% </emoji_adder> %}
         <input class="input"
                type="text"
-               name="label"
+               name="button_{{ key }}_label"
                value="{{ row.label }}"
-               maxlength="{{ form.longest_label }}"
+               maxlength="{{ offers.longest_label }}"
                autocomplete="off"
                aria-label="{{ text.reaction_roles_field_label }}">
         <div class="rr-row__role">
             {% if row.new_role %}
                 <div class="rr-new" data-new-role>
                     <input type="hidden"
-                           name="newRole"
-                           value="{{ row.new_role.sent }}"
-                           data-json>
+                           name="button_{{ key }}_newRole"
+                           value="{{ row.new_role.sent }}">
                     <p class="rr-new__chip">
                         <span class="rr-new__color"
                               data-style="background: {{ row.new_role.color }};"></span>{{ row.new_role.chip }}
@@ -245,8 +254,8 @@
             <div data-role-pick{% if row.new_role %} hidden{% endif %}>
                 {{ <searchable_select
                     id={"rr-role-" ~ key}
-                    name="roleId"
-                    options={form.roles}
+                    name={"button_" ~ key ~ "_roleId"}
+                    options={offers.roles}
                     options_from="roles"
                     value={row.role_id}
                     placeholder={text.reaction_roles_select_role_ph}
@@ -271,11 +280,10 @@
         </p>
         <fieldset class="rr-picks">
             <legend>{{ text.reaction_roles_button_style }}</legend>
-            {% for style in form.styles %}
+            {% for style in offers.styles %}
                 <label class="rr-pick rr-pick--{{ style.value }}">
                     <input type="radio"
-                           name="style-{{ key }}"
-                           data-field="style"
+                           name="button_{{ key }}_style"
                            value="{{ style.value }}"
                            {% if style.value == row.style %}checked{% endif %}>
                     <span>{{ style.label }}</span>
@@ -284,11 +292,10 @@
         </fieldset>
         <fieldset class="rr-picks" data-own-click>
             <legend>{{ text.reaction_roles_button_mode }}</legend>
-            {% for click in form.second_clicks %}
+            {% for click in offers.second_clicks %}
                 <label class="rr-pick">
                     <input type="radio"
-                           name="mode-{{ key }}"
-                           data-field="mode"
+                           name="button_{{ key }}_mode"
                            value="{{ click.value }}"
                            {% if click.value == row.mode %}checked{% endif %}>
                     <span>{{ click.label }}</span>

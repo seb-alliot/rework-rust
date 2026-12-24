@@ -2,9 +2,9 @@
 //! server.
 //!
 //! Its settings, its events, its ranking, and what a ladder or the loss of
-//! points for inactivity would change, are answered here. The roles of each
-//! tier stay with the bot, which writes them on Discord; so does the page as a
-//! whole, which shows how far that writing went.
+//! points for inactivity would change, are answered here, as is the role each
+//! tier gives. Making these roles and giving them stay with the bot, which writes
+//! on Discord; so does the page as a whole, which shows how far that writing went.
 pub mod change_settings;
 pub mod events;
 pub mod global_ranking;
@@ -13,6 +13,7 @@ mod ladder;
 pub mod ladder_impact;
 pub mod leaderboard;
 pub mod member_sheet;
+pub mod tier_roles;
 
 use runique::utils::aliases::ADb;
 

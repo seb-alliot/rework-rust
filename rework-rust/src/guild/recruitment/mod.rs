@@ -6,4 +6,5 @@
 //! bot: each of them posts on Discord. The forms are in `recruitment_forms`.
 pub mod candidatures;
 pub mod eligible_tutors;
+pub mod settings;
 pub mod status_panels;

@@ -1,11 +1,16 @@
 {# `access`: an `AccessRequests`. #}
-{% component access_requests(access, api: string, may_manage: bool, text) %}
+{% component access_requests(access, address: string, forms, may_manage: bool, text) %}
 {% set request = access.request %}
 <form class="stack"
-      data-writes="PATCH {{ api }}"
-      data-nulls="tempVoiceAccessRequest.notifyChannelId tempVoiceModPermissions.reservationFallbackChannelId"
-      data-tells-why
+      id="access-requests"
+      method="post"
+      action="{{ address }}"
+      hx-post="{{ address }}"
+      hx-disabled-elt="#access-requests button[type=submit]:not([disabled])"
+      data-asks-bot
+      data-saved="{{ text.nset_saved }}"
       data-guards>
+    {% set access_form = forms.access %}{% form.access_form.runique_form %}{% form.access_form.csrf_token %}
     <fieldset class="stack settings-form"
               {% if not may_manage %}disabled{% endif %}>
         {% <section_card> %}
@@ -14,25 +19,25 @@
                 label={text.cm_ar_title}
                 description={text.cm_ar_desc}
             > %}{{ <toggle
-                name="tempVoiceAccessRequest.enabled"
+                name="enabled"
                 label={text.cm_ar_title}
                 checked={request.enabled}
             /> }}{% </settings_row> %}
             <fieldset class="stack settings-form"
-                      data-when="tempVoiceAccessRequest.enabled"
+                      data-when="enabled"
                       data-is="*"
                       data-stays-sent
                       {% if not request.enabled %}hidden{% endif %}>
-                {{ <options id="responders" name="tempVoiceAccessRequest.responders" label={text.cm_ar_responders_label} options={access.responders} /> }}
+                {{ <options id="responders" name="responders" label={text.cm_ar_responders_label} options={access.responders} /> }}
                 {{ <choice_cards
-                    name="tempVoiceAccessRequest.notifyVia"
+                    name="notifyVia"
                     label={text.cm_ar_notify_label}
                     options={access.notified}
                     value={request.notify_via}
                     hint={text.cm_ar_notify_fallback_hint}
                 /> }}
                 <fieldset class="settings-form"
-                          data-when="tempVoiceAccessRequest.notifyVia"
+                          data-when="notifyVia"
                           data-is="CHANNEL"
                           data-stays-sent
                           {% if request.notify_via != "CHANNEL" %}hidden{% endif %}>
@@ -41,7 +46,7 @@
                         label={text.cm_ar_dedicated_channel_label}
                     > %}{{ <searchable_select
                         id="request-channel"
-                        name="tempVoiceAccessRequest.notifyChannelId"
+                        name="notifyChannelId"
                         options={access.channels}
                         value={request.notify_channel_id or ""}
                         placeholder={text.cm_select_channel_placeholder}
@@ -53,22 +58,20 @@
                     <input class="input"
                            id="request-expiry"
                            type="number"
-                           name="tempVoiceAccessRequest.requestExpiresMinutes"
+                           name="requestExpiresMinutes"
                            min="1"
                            max="1440"
                            value="{{ request.request_expires_minutes }}"
-                           data-number
                            aria-describedby="request-expiry-help">
                     {% </field> %}
                     {% <field id="request-cooldown" label={text.cm_ar_cooldown_label} hint={text.cm_ar_cooldown_hint}> %}
                     <input class="input"
                            id="request-cooldown"
                            type="number"
-                           name="tempVoiceAccessRequest.denyCooldownMinutes"
+                           name="denyCooldownMinutes"
                            min="1"
                            max="1440"
                            value="{{ request.deny_cooldown_minutes }}"
-                           data-number
                            aria-describedby="request-cooldown-help">
                     {% </field> %}
                 </div>
@@ -82,8 +85,7 @@
                     <label>
                         <span>{{ permission.label }}</span>
                         <select class="input"
-                                name="tempVoiceModPermissions.{{ permission.name }}"
-                                data-json>
+                                name="{{ permission.name }}">
                             {% for option in permission.options %}
                                 <option value="{{ option.value }}"{% if option.picked %} selected{% endif %}>{{ option.label }}</option>
                             {% endfor %}
@@ -96,7 +98,7 @@
                 label={text.cm_ar_admin_panel_compact_title}
                 description={text.cm_ar_admin_panel_compact_desc}
             > %}{{ <toggle
-                name="tempVoiceModPermissions.panelCompactMode"
+                name="panelCompactMode"
                 label={text.cm_ar_admin_panel_compact_title}
                 checked={access.is_compact}
             /> }}{% </settings_row> %}
@@ -110,7 +112,7 @@
                 hint={text.cm_ar_reservation_roles_hint}
             > %}{{ <multi_select
                 id="reservable-roles"
-                name="tempVoiceModPermissions.reservableRoleIds"
+                name="reservableRoleIds"
                 options={access.roles}
                 values={access.reservable}
                 placeholder={text.cm_ar_reservation_roles_placeholder}
@@ -121,12 +123,12 @@
             <div class="field-pair">
                 {{ <options
                     id="overflow"
-                    name="tempVoiceModPermissions.reservationOverflow"
+                    name="reservationOverflow"
                     label={text.cm_ar_reservation_overflow_label}
                     options={access.overflows}
                 /> }}
                 <fieldset class="settings-form"
-                          data-when="tempVoiceModPermissions.reservationOverflow"
+                          data-when="reservationOverflow"
                           data-is="MOVE"
                           data-stays-sent
                           {% if access.overflow != "MOVE" %}hidden{% endif %}>
@@ -136,7 +138,7 @@
                         hint={text.cm_ar_reservation_fallback_hint}
                     > %}{{ <searchable_select
                         id="fallback-channel"
-                        name="tempVoiceModPermissions.reservationFallbackChannelId"
+                        name="reservationFallbackChannelId"
                         options={access.voices}
                         value={access.fallback_channel or ""}
                         placeholder={text.cm_select_channel_placeholder}
@@ -146,7 +148,7 @@
                 </fieldset>
                 {{ <options
                     id="reservation-fallback"
-                    name="tempVoiceModPermissions.reservationFallbackMode"
+                    name="reservationFallbackMode"
                     label={text.cm_tv_panel_reservation_fallback_label}
                     options={access.fallbacks}
                     hint={text.cm_tv_panel_reservation_fallback_hint}

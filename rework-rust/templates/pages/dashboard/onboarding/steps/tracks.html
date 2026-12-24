@@ -24,8 +24,26 @@
 {% <onboarding_screen frame={screen.frame} footer={footer}> %}
 <div class="tracks"
      data-said="{{ screen.said | json_encode }}"
-     data-language="{{ screen.language }}"
-     data-timezone="{{ screen.timezone }}">
+     data-language="{{ screen.saved.language }}"
+     data-timezone="{{ screen.saved.timezone }}">
+    {# Filled and sent by `steps/tracks.js`, before the next step. #}
+    <form hx-post="{{ screen.address }}/language"
+          hx-swap="none"
+          data-asks-bot
+          data-writes-language
+          hidden>
+        <input type="hidden" name="runique_form" value="guild">
+        {% csrf %}
+        <input type="hidden" name="language">
+    </form>
+    <form hx-post="{{ screen.address }}/timezone"
+          hx-swap="none"
+          data-writes-timezone
+          hidden>
+        <input type="hidden" name="runique_form" value="guild">
+        {% csrf %}
+        <input type="hidden" name="timezone">
+    </form>
     <div class="tracks__welcome">
         {{ <kotbo_mark size={60} halo={true} /> }}
         <h1>{{ screen.title }}</h1>

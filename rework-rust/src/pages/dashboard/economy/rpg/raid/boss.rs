@@ -39,7 +39,7 @@ struct Line {
 #[derive(Serialize)]
 pub struct Form {
     title: String,
-    writes: String,
+    saves: String,
     kept: String,
     name: String,
     emoji: String,
@@ -99,7 +99,7 @@ impl Card {
                 })
                 .collect(),
             edit: format!("{}?edit={}", known.address, boss.id),
-            delete: format!("DELETE {}/raid/bosses/{}", known.api, boss.id),
+            delete: format!("{}/bosses/{}/delete", known.home, boss.id),
             question: text_with("eco_raid_delete_confirm", &[("name", &boss.name)]),
         }
     }
@@ -124,7 +124,7 @@ impl Form {
                 || text("eco_raid_modal_create"),
                 |boss| text_with("eco_raid_modal_edit", &[("name", &boss.name)]),
             ),
-            writes: format!("POST {}/raid/bosses", known.api),
+            saves: format!("{}/bosses/save", known.home),
             kept: edited
                 .map_or_else(|| json!({}), |boss| json!({ "id": boss.id }))
                 .to_string(),

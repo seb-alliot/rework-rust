@@ -1,0 +1,57 @@
+//! The team that runs the server: `pages/dashboard/staff/`, without the pages
+//! that have a file of their own.
+use super::page;
+use crate::pages::dashboard::staff::{doing_lists, recruitment, staff_evaluations, tutoring};
+use runique::prelude::*;
+
+pub fn routes() -> Routes {
+    urlpatterns! {
+        "/dashboard/{guild_id}/doing-lists" => page(doing_lists::doing_lists).post(doing_lists::create_list), name = "server_doing_lists",
+        "/dashboard/{guild_id}/doing-lists/{list_id}" => page(doing_lists::doing_lists), name = "server_doing_list",
+        "/dashboard/{guild_id}/doing-lists/{list_id}/details" => post(doing_lists::change_list), name = "server_doing_list_change",
+        "/dashboard/{guild_id}/doing-lists/{list_id}/delete" => post(doing_lists::remove_list), name = "server_doing_list_delete",
+        "/dashboard/{guild_id}/doing-lists/{list_id}/steps" => post(doing_lists::add_step), name = "server_doing_list_steps",
+        "/dashboard/{guild_id}/doing-lists/{list_id}/steps/{column_id}" => post(doing_lists::change_step), name = "server_doing_list_step",
+        "/dashboard/{guild_id}/doing-lists/{list_id}/steps/{column_id}/delete" => post(doing_lists::remove_step), name = "server_doing_list_step_delete",
+        "/dashboard/{guild_id}/doing-lists/{list_id}/steps/{column_id}/to/{place}" => post(doing_lists::move_step), name = "server_doing_list_step_move",
+        "/dashboard/{guild_id}/doing-lists/{list_id}/cards" => post(doing_lists::add_card), name = "server_doing_list_cards",
+        "/dashboard/{guild_id}/doing-lists/{list_id}/cards/{item_id}" => post(doing_lists::change_card), name = "server_doing_list_card",
+        "/dashboard/{guild_id}/doing-lists/{list_id}/cards/{item_id}/delete" => post(doing_lists::remove_card), name = "server_doing_list_card_delete",
+        "/dashboard/{guild_id}/doing-lists/{list_id}/cards/{item_id}/to/{column_id}" => post(doing_lists::move_card), name = "server_doing_list_card_move",
+        "/dashboard/{guild_id}/doing-lists/{list_id}/cards/{item_id}/linkable" => page(doing_lists::linkable), name = "server_doing_list_card_linkable",
+        "/dashboard/{guild_id}/doing-lists/{list_id}/cards/{item_id}/links" => post(doing_lists::add_link), name = "server_doing_list_card_links",
+        "/dashboard/{guild_id}/doing-lists/{list_id}/cards/{item_id}/links/{link_id}/delete" => post(doing_lists::remove_link), name = "server_doing_list_card_link_delete",
+        "/dashboard/{guild_id}/doing-lists/{list_id}/cards/{item_id}/comments" => post(doing_lists::add_comment), name = "server_doing_list_card_comments",
+        "/dashboard/{guild_id}/doing-lists/{list_id}/cards/{item_id}/comments/{event_id}" => post(doing_lists::change_comment), name = "server_doing_list_card_comment",
+        "/dashboard/{guild_id}/doing-lists/{list_id}/cards/{item_id}/comments/{event_id}/delete" => post(doing_lists::remove_comment), name = "server_doing_list_card_comment_delete",
+        "/dashboard/{guild_id}/evaluations" => page(staff_evaluations::evaluations), name = "server_evaluations",
+        "/dashboard/{guild_id}/recruitment" => page(recruitment::recruitment), name = "server_recruitment",
+        "/dashboard/{guild_id}/recruitment/candidatures.csv" => page(recruitment::export::csv), name = "server_recruitment_csv",
+        "/dashboard/{guild_id}/recruitment/candidatures.json" => page(recruitment::export::json), name = "server_recruitment_json",
+        "/dashboard/{guild_id}/recruitment/settings" => post(recruitment::change_settings), name = "server_recruitment_settings",
+        "/dashboard/{guild_id}/recruitment/google-forms" => post(recruitment::create_form), name = "server_recruitment_google_forms",
+        "/dashboard/{guild_id}/recruitment/google-forms/{form_id}/key" => post(recruitment::renew_key), name = "server_recruitment_renew_key",
+        "/dashboard/{guild_id}/recruitment/google-forms/{form_id}/delete" => post(recruitment::remove_form), name = "server_recruitment_remove_form",
+        "/dashboard/{guild_id}/recruitment/candidatures/{candidature_id}/approve" => post(recruitment::approve), name = "server_recruitment_approve",
+        "/dashboard/{guild_id}/recruitment/candidatures/{candidature_id}/reject" => post(recruitment::reject), name = "server_recruitment_reject",
+        "/dashboard/{guild_id}/recruitment/candidatures/{candidature_id}/pass" => post(recruitment::pass), name = "server_recruitment_pass",
+        "/dashboard/{guild_id}/recruitment/candidatures/{candidature_id}/accept" => post(recruitment::accept), name = "server_recruitment_accept",
+        "/dashboard/{guild_id}/recruitment/candidatures/{candidature_id}/fail" => post(recruitment::fail), name = "server_recruitment_fail",
+        "/dashboard/{guild_id}/recruitment/candidatures/{candidature_id}/notes" => post(recruitment::write_notes), name = "server_recruitment_write_notes",
+        "/dashboard/{guild_id}/recruitment/candidatures/{candidature_id}/delete" => post(recruitment::remove), name = "server_recruitment_remove",
+        "/dashboard/{guild_id}/tutoring" => page(tutoring::tutoring).post(tutoring::create), name = "server_tutoring",
+        "/dashboard/{guild_id}/tutoring/{view}" => page(tutoring::tutoring), name = "server_tutoring_view",
+        "/dashboard/{guild_id}/tutoring/programs/rhythm" => post(tutoring::change_rhythm), name = "server_tutoring_rhythm",
+        "/dashboard/{guild_id}/tutoring/programs/objectives/{item_id}" => post(tutoring::save_objective), name = "server_tutoring_objective",
+        "/dashboard/{guild_id}/tutoring/programs/objectives/{item_id}/delete" => post(tutoring::remove_objective), name = "server_tutoring_objective_delete",
+        "/dashboard/{guild_id}/tutoring/{view}/objectives/{item_id}" => post(tutoring::note_objective), name = "server_tutoring_progress",
+        "/dashboard/{guild_id}/tutoring/{view}/missions-list" => post(tutoring::open_missions), name = "server_tutoring_missions_list",
+        "/dashboard/{guild_id}/tutoring/{view}/missions" => post(tutoring::add_mission), name = "server_tutoring_missions",
+        "/dashboard/{guild_id}/tutoring/{view}/logs" => post(tutoring::add_log), name = "server_tutoring_logs",
+        "/dashboard/{guild_id}/tutoring/{view}/reports" => post(tutoring::add_report), name = "server_tutoring_reports",
+        "/dashboard/{guild_id}/tutoring/{view}/decision" => post(tutoring::decide), name = "server_tutoring_decision",
+        "/dashboard/{guild_id}/tutoring/{view}/details" => post(tutoring::change_details), name = "server_tutoring_details",
+        "/dashboard/{guild_id}/tutoring/{view}/delete" => post(tutoring::remove), name = "server_tutoring_delete",
+        "/dashboard/{guild_id}/evaluations/generate" => post(staff_evaluations::generate), name = "server_evaluations_generate",
+    }
+}

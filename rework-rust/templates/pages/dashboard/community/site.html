@@ -3,235 +3,67 @@
 {% block title %}
     {{ site.text.nav_site }} · {{ shell.guild.name }}
 {% endblock title %}
+{# The tabs change in place: the styles and the scripts of them all are there. #}
 {% block styles %}
-    <link rel="stylesheet" href='{% static "components/actions/tabs.css" %}'>
-    <link rel="stylesheet" href='{% static "components/actions/filters.css" %}'>
     <link rel="stylesheet"
-          href='{% static "components/feedback/empty_state.css" %}'>
+          href='{% static "components/actions/filters.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/actions/segmented.css" %}'>
+    <link rel="stylesheet" href='{% static "components/actions/tabs.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/analytics/bar_list.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/analytics/metric_tabs.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/analytics/series_chart.css" %}'>
     <link rel="stylesheet"
           href='{% static "components/feedback/callout.css" %}'>
     <link rel="stylesheet"
-          href='{% static "components/layout/section_card.css" %}'>
+          href='{% static "components/feedback/empty_state.css" %}'>
     <link rel="stylesheet" href='{% static "components/forms/field.css" %}'>
     <link rel="stylesheet" href='{% static "components/forms/toggle.css" %}'>
-    {% if site.overview %}
-        {% if site.overview.traffic %}
-            <link rel="stylesheet"
-                  href='{% static "components/analytics/metric_tabs.css" %}'>
-            <link rel="stylesheet"
-                  href='{% static "components/analytics/series_chart.css" %}'>
-            <link rel="stylesheet"
-                  href='{% static "components/analytics/bar_list.css" %}'>
-            <link rel="stylesheet"
-                  href='{% static "components/site/funnel_card.css" %}'>
-        {% endif %}
-    {% endif %}
-    {% if site.content or site.appearance or site.gallery or site.growth %}
-        <link rel="stylesheet" href='{% static "components/layout/modal.css" %}'>
-    {% endif %}
-    {% if site.appearance or site.gallery %}
-        <link rel="stylesheet"
-              href='{% static "components/actions/segmented.css" %}'>
-    {% endif %}
-    {% if site.gallery %}
-        <link rel="stylesheet"
-              href='{% static "components/site/template_thumb.css" %}'>
-    {% endif %}
-    {% if site.appearance %}
-        <link rel="stylesheet"
-              href="{{ site.appearance.look.preview.font_sheet }}"
-              data-site-fonts>
-    {% endif %}
+    <link rel="stylesheet" href='{% static "components/layout/modal.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/layout/section_card.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/site/funnel_card.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/site/template_thumb.css" %}'>
     <link rel="stylesheet"
           href='{% static "css/pages/dashboard/community/site.css" %}'>
 {% endblock styles %}
 {% block content %}
-    {% set text = site.text %}
-    {% <page_header title={text.nav_site} description={text.ste_page_desc}> %}
-    {% if site.site_url %}
-        <a class="btn btn-ghost btn-sm"
-           href="{{ site.site_url }}"
-           target="_blank"
-           rel="noopener">{{ <icon name="external-link" size={15} /> }}{{ text.ste_open_site }}</a>
-    {% endif %}
-    {% </page_header> %}
-    <div class="stack st-page"
-         data-site
-         data-api="{{ site.api }}"
-         data-here="{{ site.here }}"
-         data-tab="{{ site.tab }}"
-         data-reasons="{{ site.reasons }}"
-         data-failed="{{ text.ste_err_generic }}"
-         data-copied="{{ text.ste_link_copied }}">
-        {% if site.is_off %}
-            {{ <module_off title={text.mp_module_off_title} action={text.nav_modules} modules={site.modules} /> }}
-        {% elif site.state == "missing" %}
-            {% <section_card> %}{% <empty_state
-                title={text.ste_load_error}
-                icon="alert-circle"
-            > %}<a class="btn btn-secondary btn-sm" href="">{{ <icon
-                name="refresh-cw"
-                size={15}
-            /> }}{{ text.common_retry }}</a>{% </empty_state> %}{% </section_card> %}
-        {% elif site.state == "none" %}
-            {% <section_card> %}{{ <empty_state title={text.ste_no_site} description={text.ste_no_site_desc} icon="globe" /> }}{% </section_card> %}
-            {# ── No site yet: Kotbo composes one from the server ─────────────────────── #}
-        {% elif site.state == "composing" %}
-            <div class="st-composing" role="status" aria-live="polite" data-composes>
-                <p class="st-strong">{{ text.ste_instant_composing }}</p>
-                <p class="st-quiet">{{ text.ste_instant_composing_desc }}</p>
-                <div class="st-composing__bones" aria-hidden="true">
-                    <span></span><span></span>
-                </div>
-            </div>
-            {# ── Composing failed: an address and a kind of community ────────────────── #}
-        {% elif site.state == "wizard" %}
-            {% set wizard = site.wizard %}
-            {% <section_card title={text.ste_create_title} description={text.ste_create_desc} icon="globe"> %}
-            <form class="st-wizard"
-                  data-writes="POST {{ site.api }}"
-                  data-says="{{ text.ste_created_toast }}"
-                  data-goes-to="{{ site.here }}"
-                  data-tells-why
-                  data-site-wizard
-                  data-base="{{ wizard.base_url }}"
-                  data-too-short="{{ text.ste_err_slug_short }}"
-                  data-too-long="{{ text.ste_err_slug_long }}"
-                  data-invalid="{{ text.ste_err_slug_invalid }}"
-                  data-reserved="{{ text.ste_err_slug_reserved }}">
-                <div class="field">
-                    <label class="field__label" for="st-slug">{{ text.ste_create_address }}</label>
-                    <input class="input st-mono"
-                           id="st-slug"
-                           name="slug"
-                           maxlength="40"
-                           value="{{ wizard.slug }}"
-                           aria-describedby="st-slug-help"
-                           autocomplete="off"
-                           required>
-                    <p class="field__hint" id="st-slug-help" data-slug-help>
-                        {{ wizard.base_url }}
-                        {% if wizard.slug %}
-                            {{ wizard.slug }}
-                        {% else %}
-                            …
-                        {% endif %}
-                    </p>
-                </div>
-                <fieldset class="st-kinds">
-                    <legend>{{ text.ste_create_type }}</legend>
-                    <div class="st-kinds__list">
-                        {% for kind in wizard.kinds %}
-                            <label class="st-kind">
-                                <input type="radio"
-                                       name="template"
-                                       value="{{ kind.key }}"
-                                       {% if loop.first %}checked{% endif %}>
-                                <span class="st-kind__icon" data-style="--accent: {{ kind.accent }};">{{ <icon name={kind.icon} size={20} /> }}</span>
-                                <span class="st-kind__text"><span class="st-kind__name">{{ kind.label }}</span><span class="st-kind__description">{{ kind.description }}</span></span>
-                            </label>
-                        {% endfor %}
-                    </div>
-                </fieldset>
-                <p class="st-quiet">{{ text.ste_create_note }}</p>
-                <div class="st-end">
-                    <button class="btn btn-primary"
-                            type="submit"
-                            title="{{ text.ste_reason_slug_missing }}"
-                            data-creates>
-                        {{ <icon name="plus" size={16} /> }}{{ text.ste_create_button }}
-                    </button>
-                </div>
-            </form>
-            {% </section_card> %}
-        {% else %}
-            {# ── An MCP agent editing the site: filled by `site/agent_banner.js` ─────── #}
-            {% set agent = site.agent %}
-            <div class="st-agent"
-                 role="status"
-                 hidden
-                 data-agent
-                 data-site-id="{{ agent.site_id }}"
-                 {% if agent.may_manage %}data-may-manage{% endif %}
-                 data-active="{{ agent.active }}"
-                 data-since="{{ agent.since }}"
-                 data-interrupted="{{ agent.interrupted }}"
-                 data-interrupted-toast="{{ text.ste_agent_interrupted_toast }}"
-                 data-allowed-toast="{{ text.ste_agent_allowed_toast }}">
-                <span class="st-agent__dot" aria-hidden="true"></span>
-                <div class="st-agent__text">
-                    <p class="st-strong" data-agent-title></p>
-                    <p class="st-small" data-agent-detail></p>
-                </div>
-                <button class="btn btn-danger btn-sm"
-                        type="button"
-                        hidden
-                        data-agent-interrupts>
-                    {{ <icon name="x-circle" size={15} /> }}{{ text.ste_agent_interrupt }}
-                </button>
-                <button class="btn btn-secondary btn-sm"
-                        type="button"
-                        hidden
-                        data-agent-allows>{{ text.ste_agent_allow }}</button>
-            </div>
-            {% if site.is_unplugged %}
-                {{ <callout text={text.ste_module_off_desc} level="warning" title={text.ste_module_off_title} /> }}
-            {% endif %}
-            {% if site.suspended %}
-                {{ <callout text={site.suspended} level="danger" title={text.ste_suspended_title} /> }}
-            {% endif %}
-            {{ <page_tabs label={text.nav_site} tabs={site.tabs} /> }}
-            <div class="stack" data-site-content>
-                {% if site.overview %}
-                    {{ <site_overview overview={site.overview} api={site.api} here={site.here} text={text} /> }}
-                {% endif %}
-                {% if site.content %}{{ <site_content content={site.content} api={site.api} text={text} /> }}{% endif %}
-                {% if site.appearance %}{{ <site_appearance appearance={site.appearance} api={site.api} text={text} /> }}{% endif %}
-                {% if site.growth %}{{ <site_growth growth={site.growth} api={site.api} here={site.here} text={text} /> }}{% endif %}
-                {% if site.settings %}{{ <site_settings settings={site.settings} api={site.api} text={text} /> }}{% endif %}
-            </div>
-            {% if site.gallery %}{{ <site_gallery gallery={site.gallery} api={site.api} text={text} /> }}{% endif %}
-        {% endif %}
-    </div>
+    {% include "pages/dashboard/community/_site_content.html" %}
 {% endblock content %}
 {% block scripts %}
-    {% if site.state == "composing" or site.state == "wizard" %}
-        <script {% csp %}
-                type="module"
-                src='{% static "js/pages/dashboard/community/site/creation.js" %}'></script>
-    {% endif %}
-    {% if site.state == "shown" %}
-        <script {% csp %}
-                type="module"
-                src='{% static "js/pages/dashboard/community/site/agent_banner.js" %}'></script>
-        <script {% csp %}
-                type="module"
-                src='{% static "js/pages/dashboard/community/site/overview.js" %}'></script>
-        {% if site.content or site.appearance or site.gallery or site.growth %}
-            <script {% csp %}
-                    type="module"
-                    src='{% static "components/layout/modal.js" %}'></script>
-        {% endif %}
-        {% if site.growth %}
-            <script {% csp %}
-                    type="module"
-                    src='{% static "js/pages/dashboard/community/site/growth.js" %}'></script>
-        {% endif %}
-        {% if site.settings %}
-            <script {% csp %}
-                    type="module"
-                    src='{% static "js/pages/dashboard/community/site/settings.js" %}'></script>
-        {% endif %}
-        {% if site.appearance %}
-            <script {% csp %}
-                    type="module"
-                    src='{% static "js/pages/dashboard/community/site/appearance.js" %}'></script>
-            <script {% csp %}
-                    type="module"
-                    src='{% static "js/pages/dashboard/community/site/images.js" %}'></script>
-            <script {% csp %}
-                    type="module"
-                    src='{% static "js/pages/dashboard/community/site/menu.js" %}'></script>
-        {% endif %}
-    {% endif %}
+    <script {% csp %}
+            type="module"
+            src='{% static "components/forms/dependent_fields.js" %}'></script>
+    <script {% csp %}
+            type="module"
+            src='{% static "components/layout/modal.js" %}'></script>
+    <script {% csp %}
+            type="module"
+            src='{% static "js/pages/dashboard/community/site/creation.js" %}'></script>
+    <script {% csp %}
+            type="module"
+            src='{% static "js/pages/dashboard/community/site/agent_banner.js" %}'></script>
+    <script {% csp %}
+            type="module"
+            src='{% static "js/pages/dashboard/community/site/overview.js" %}'></script>
+    <script {% csp %}
+            type="module"
+            src='{% static "js/pages/dashboard/community/site/appearance.js" %}'></script>
+    <script {% csp %}
+            type="module"
+            src='{% static "js/pages/dashboard/community/site/images.js" %}'></script>
+    <script {% csp %}
+            type="module"
+            src='{% static "js/pages/dashboard/community/site/menu.js" %}'></script>
+    <script {% csp %}
+            type="module"
+            src='{% static "js/pages/dashboard/community/site/growth.js" %}'></script>
+    <script {% csp %}
+            type="module"
+            src='{% static "js/pages/dashboard/community/site/settings.js" %}'></script>
 {% endblock scripts %}

@@ -1,19 +1,24 @@
 //! `GET /raid-protection/spam`: the settings of the anti-spam, and what its
 //! scores of the last days say about the thresholds to choose.
 //!
-//! Changing the settings stays with the bot.
-use runique::prelude::serde_json::{Value, json};
-use runique::{prelude::*, utils::aliases::ADb};
+//! The page of the filter writes them with `change`.
+use runique::prelude::serde_json::{Map, Value, json};
+use runique::{prelude::*, translation::t, utils::aliases::ADb};
 use sea_orm::Condition;
 
 use super::{Doing, enter};
 use crate::{
-    common::{db::now, format::iso_date, response::Failure},
+    cache::shared_with_bot::forget_server_at_once,
+    common::{db::now, format::iso_date, response::Failure, whole_row::changed_row},
     entities::{
         spam_detection_config as settings, spam_detection_sample as sample,
         spam_signal_weight as signal_weight,
     },
-    guild::{access::Own, network::data_server},
+    guild::{
+        access::{InGuild, Own},
+        journal,
+        network::data_server,
+    },
 };
 
 /// The days the statistics look back, when none is asked.
@@ -66,6 +71,74 @@ pub async fn read(
     });
     let answer = json!({ "config": settings.as_ref().map(shown), "stats": stats });
     Ok(Json(answer).into_response())
+}
+
+/// Refuses a member who may not change the settings.
+pub async fn check_write(db: &ADb, member: &InGuild) -> Result<(), Failure> {
+    enter(db, member, Doing::Writing).await
+}
+
+/// Changes the settings `sent`, by the names of the bot: only those of the page.
+/// After `check_write`.
+pub async fn change(
+    engine: &AEngine,
+    member: &InGuild,
+    sent: &Map<String, Value>,
+) -> Result<(), Failure> {
+    let row = of_server(&engine.db, &member.guild_id).await?;
+    let changed = changed_row(&row, sent)?;
+    // A harder sanction must not come before a softer one.
+    let thresholds = [
+        &changed.log_threshold,
+        &changed.delete_threshold,
+        &changed.timeout_threshold,
+        &changed.ban_threshold,
+    ];
+    if !thresholds
+        .map(|threshold| threshold.clone().unwrap())
+        .is_sorted()
+    {
+        let why = t("api.spam_thresholds_out_of_order");
+        return Err(Failure::refused(StatusCode::BAD_REQUEST, &why));
+    }
+    changed.update(&engine.db).await?;
+
+    forget_server_at_once(engine, &member.guild_id).await;
+    let names: Vec<&str> = sent.keys().map(String::as_str).collect();
+    journal::note(
+        &engine.db,
+        member,
+        journal::Entry {
+            module: "AntiSpam",
+            action: "Mise à jour de la configuration anti-spam",
+            details: &names.join(", "),
+            kind: "Manuel",
+            channel_id: None,
+        },
+    )
+    .await;
+    Ok(())
+}
+
+/// The settings of the server, the usual ones the first time they are changed.
+async fn of_server(db: &ADb, guild_id: &str) -> Result<settings::Model, DbErr> {
+    if let Some(saved) = settings::Entity::find_by_id(guild_id).one(db).await? {
+        return Ok(saved);
+    }
+    let first = settings::ActiveModel {
+        guild_id: Set(guild_id.to_owned()),
+        created_at: Set(now()),
+        updated_at: Set(now()),
+        ..Default::default()
+    };
+    settings::Entity::insert_many([first])
+        .on_conflict_do_nothing()
+        .exec_without_returning(db)
+        .await?;
+    settings::Entity::find_by_id(guild_id)
+        .one(db)
+        .await?
+        .ok_or_else(|| DbErr::RecordNotFound(format!("spam_detection_configs {guild_id}")))
 }
 
 /// What the scores since `days` would have done, range by range, and which

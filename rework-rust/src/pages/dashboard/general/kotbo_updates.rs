@@ -1,13 +1,19 @@
 //! `/dashboard/{guild_id}/updates`: Kotbo's announcements, with their polls and
 //! the feedback they ask for.
+pub mod writes;
+
 use chrono_tz::Tz;
-use runique::{axum::extract::rejection::QueryRejection, prelude::*};
+use runique::{
+    axum::extract::rejection::QueryRejection, http::request::Request as Page, prelude::*,
+};
 
 use crate::pages::dashboard::{
     layout::page_frame,
     shared::{
         form_choices::{self, Choice},
-        member_visit::Visit,
+        htmx_forms::is_from_htmx,
+        member_visit::{Visit, render_page},
+        page_links::link_to,
         translated_texts::{Texts, day, day_and_time, number, text, text_with, texts},
     },
 };
@@ -19,6 +25,8 @@ use crate::{
 };
 
 const TEMPLATE: &str = "pages/dashboard/general/kotbo_updates.html";
+/// What its forms change, for htmx.
+const PART: &str = "pages/dashboard/general/_kotbo_updates_content.html";
 const PATH: &str = "/updates";
 
 const TEXTS: &[&str] = &[
@@ -52,6 +60,8 @@ struct UpdatesPage {
     /// For who manages the settings.
     channel: Option<ChannelChoice>,
     updates: Vec<Update>,
+    /// Where the forms are sent.
+    here: String,
     text: Texts,
 }
 
@@ -74,6 +84,8 @@ struct Update {
     date: String,
     is_closed: bool,
     is_asked: bool,
+    /// Shown first, when the page opens on it.
+    takes_focus: bool,
     poll: Option<Poll>,
     feedback: Option<Feedback>,
 }
@@ -103,17 +115,28 @@ pub async fn updates(
     Extension(engine): Extension<AEngine>,
     asked: Result<Query<Asked>, QueryRejection>,
     visit: Visit,
+    request: Page,
 ) -> Result<Response, Failure> {
     let Query(asked) = asked.unwrap_or_default();
+    show(&engine, &visit, request, &asked).await
+}
+
+async fn show(
+    engine: &AEngine,
+    visit: &Visit,
+    request: Page,
+    asked: &Asked,
+) -> Result<Response, Failure> {
     let (shell, latest, zone, channel) = tokio::join!(
-        page_frame::load(&engine, &visit.member, PATH),
+        page_frame::load(engine, &visit.member, PATH),
         announcements::latest(&engine.db, &visit.member.session.user_id),
-        visit.timezone(&engine),
-        ChannelChoice::read(&engine, &visit),
+        visit.timezone(engine),
+        ChannelChoice::read(engine, visit),
     );
     let (Some((shell, _)), zone) = (shell?, zone?) else {
         return Ok(StatusCode::NOT_FOUND.into_response());
     };
+    let is_part = is_from_htmx(&request.headers);
     let emojis = Emojis::plain();
     let page = UpdatesPage {
         channel: channel?,
@@ -121,12 +144,21 @@ pub async fn updates(
             .into_iter()
             .map(|update| {
                 let is_asked = asked.id.as_deref() == Some(update.id.as_str());
-                Update::of(update, is_asked, &emojis, &zone)
+                Update {
+                    takes_focus: is_asked && !is_part,
+                    ..Update::of(update, is_asked, &emojis, &zone)
+                }
             })
             .collect(),
+        here: link_to(visit.guild_id(), PATH),
         text: texts(TEXTS),
     };
-    Ok(visit.show(TEMPLATE, &shell, "updates", &page).await)
+    let (template, shell) = if is_part {
+        (PART, None)
+    } else {
+        (TEMPLATE, Some(&shell))
+    };
+    Ok(render_page(request, template, shell, "updates", &page))
 }
 
 impl ChannelChoice {
@@ -197,6 +229,7 @@ impl Update {
             date: day(&published_at, zone),
             is_closed,
             is_asked,
+            takes_focus: false,
             poll,
             feedback,
         }

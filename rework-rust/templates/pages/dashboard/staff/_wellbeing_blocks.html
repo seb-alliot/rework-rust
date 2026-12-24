@@ -1,0 +1,5 @@
+{# `part`: a `BlocksPart` of `pages/dashboard/staff/wellbeing/writes.rs`: the blocks of the
+   cell's own words, as they were kept. #}
+{% for block in part.blocks.blocks %}
+    {{ <wb_own_block block={block} words={part.blocks} here={part.here} text={part.text} out_of_band={part.out_of_band} /> }}
+{% endfor %}

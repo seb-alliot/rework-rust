@@ -36,6 +36,8 @@ pub struct StaffOverview {
     notes: Option<Notes>,
     /// On one's own profile only.
     resignation: Option<Resigning>,
+    /// The one holding the staff: the main one of a network.
+    server: String,
 }
 
 #[derive(Serialize)]
@@ -99,7 +101,8 @@ struct ReportLine {
 struct Notes {
     lines: Vec<NoteLine>,
     kinds: Vec<NoteKind>,
-    writes: String,
+    /// The Discord id of the member they are about.
+    about: String,
 }
 
 #[derive(Serialize)]
@@ -114,7 +117,7 @@ struct NoteLine {
     heading: Option<Heading>,
     content: String,
     said: String,
-    deletes: String,
+    id: String,
 }
 
 #[derive(Serialize)]
@@ -126,7 +129,6 @@ struct Heading {
 #[derive(Serialize)]
 struct Resigning {
     pending: Option<Pending>,
-    writes: String,
 }
 
 #[derive(Serialize)]
@@ -140,7 +142,6 @@ impl StaffOverview {
     pub fn of(answer: &StaffAnswer, resignations: Option<&[Resignation]>, zone: &Tz) -> Self {
         let staff = &answer.staff_member;
         let shown = &answer.visibility;
-        let api = format!("/api/dashboard/guilds/{}/staff", staff.guild_id);
         let mut figures = vec![
             Figure::new(
                 "Messages".to_string(),
@@ -165,8 +166,6 @@ impl StaffOverview {
                 text("pf_active_received"),
             ));
         }
-        let notes_api = format!("{api}/{}/notes", staff.user_id);
-
         Self {
             figures,
             restriction: answer.is_blacklisted.then(|| Restriction {
@@ -206,7 +205,7 @@ impl StaffOverview {
                 lines: answer
                     .notes_about
                     .iter()
-                    .map(|note| note_line(note, &notes_api, zone))
+                    .map(|note| note_line(note, zone))
                     .collect(),
                 kinds: NOTE_KINDS
                     .iter()
@@ -215,7 +214,7 @@ impl StaffOverview {
                         label: text(label),
                     })
                     .collect(),
-                writes: format!("POST {notes_api}"),
+                about: staff.user_id.clone(),
             }),
             resignation: resignations.map(|resignations| Resigning {
                 pending: resignations
@@ -228,8 +227,8 @@ impl StaffOverview {
                             &[("date", &written(one.created_at.as_ref(), zone))],
                         ),
                     }),
-                writes: format!("POST {api}/resignations"),
             }),
+            server: staff.guild_id.clone(),
         }
     }
 }
@@ -321,7 +320,7 @@ fn report_line(report: &MentorReport, zone: &Tz) -> ReportLine {
     }
 }
 
-fn note_line(note: &Note, api: &str, zone: &Tz) -> NoteLine {
+fn note_line(note: &Note, zone: &Tz) -> NoteLine {
     let kind = note.category.as_deref().unwrap_or("NOTE");
     let title = filled(&note.title);
     let author = note.author.as_ref();
@@ -345,6 +344,6 @@ fn note_line(note: &Note, api: &str, zone: &Tz) -> NoteLine {
                 ("author", &author),
             ],
         ),
-        deletes: format!("DELETE {api}/{}", note.id),
+        id: note.id.clone(),
     }
 }

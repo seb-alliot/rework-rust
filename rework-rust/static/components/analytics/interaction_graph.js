@@ -229,7 +229,13 @@ function face(node, className) {
   return wrap;
 }
 
+const started = new WeakSet();
+
 function start(root) {
+  if (started.has(root)) return;
+  started.add(root);
+  // The window outlives the graph, which htmx may replace.
+  const onceGone = new AbortController();
   const { nodes, edges } = JSON.parse(root.dataset.graph);
   const canvas = root.querySelector('[data-graph-canvas]');
   const view = root.querySelector('[data-graph-view]');
@@ -466,12 +472,13 @@ function start(root) {
     drag = { x: event.clientX - state.panX, y: event.clientY - state.panY };
   });
   addEventListener('mousemove', (event) => {
+    if (!root.isConnected) return onceGone.abort();
     if (!drag) return;
     state.panX = event.clientX - drag.x;
     state.panY = event.clientY - drag.y;
     place();
-  });
-  addEventListener('mouseup', () => { drag = null; });
+  }, { signal: onceGone.signal });
+  addEventListener('mouseup', () => { drag = null; }, { signal: onceGone.signal });
   canvas.addEventListener('wheel', (event) => {
     event.preventDefault();
     state.zoom = event.deltaY < 0 ? Math.min(state.zoom * 1.1, 2.5) : Math.max(state.zoom / 1.1, 0.4);
@@ -535,4 +542,6 @@ function start(root) {
   lightNodes();
 }
 
-for (const root of document.querySelectorAll('[data-interaction-graph]')) start(root);
+const startAll = (within) => within.querySelectorAll('[data-interaction-graph]').forEach(start);
+startAll(document);
+document.addEventListener('kotbo:added', ({ target }) => startAll(target));

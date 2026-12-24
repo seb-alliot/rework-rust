@@ -21,6 +21,8 @@ model! {
         // Tournoi par équipes : l'inscrit est le capitaine, ses coéquipiers à côté.
         team_name: text [nullable],
         team_member_ids: array(text) [nullable, default: []],
+        // Invited by the captain, no answer yet.
+        pending_member_ids: array(text) [nullable, default: []],
 
         created_at: timestamp [auto_now],
     },

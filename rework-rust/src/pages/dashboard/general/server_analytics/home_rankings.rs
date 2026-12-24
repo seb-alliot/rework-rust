@@ -47,6 +47,7 @@ pub async fn load(
         settings: &settings,
         zone,
         api: String::new(),
+        here: String::new(),
         may_delete_any: false,
     };
     let (id, title, icon, dimension) = match ranked {

@@ -133,6 +133,8 @@ pub struct MapEditor {
     /// What the script starts from, safe between the tags of a `script`.
     data: String,
     writes: String,
+    /// What to say once they are saved.
+    saved: String,
     /// Draws a floor as the players will see it.
     previews: String,
     smallest: i64,
@@ -208,6 +210,11 @@ impl MapEditor {
         Self {
             data: data.to_string().replace('<', "\\u003c"),
             writes: format!("POST {}/{path}/layout", known.api),
+            saved: text(if is_clan {
+                "api_ok_save_rpg_clan_tower_layout"
+            } else {
+                "api_ok_save_rpg_tower_layout"
+            }),
             previews: format!("POST {}/tower/preview", known.api),
             smallest: limits.map_size.min,
             largest: limits.map_size.max,

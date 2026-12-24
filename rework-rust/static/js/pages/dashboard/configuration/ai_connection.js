@@ -1,53 +1,12 @@
 // `pages/dashboard/configuration/ai_connection.html`, as `MCPSettings.svelte`:
-// the form of a new key and what it shows once made, the direct links, the
-// guide of each assistant, and the widget to embed.
-import { notices } from 'kotbo/notices';
-
-const page = document.querySelector('[data-connection]');
-const fill = (text, values) => text.replace(/\{(\w+)\}/g, (_, key) => values[key] ?? '');
-
+// the form of a new key, the guide of each assistant, and the widget to embed. A
+// direct link is copied as soon as it is made.
 /** Writes `value` in a `copy_row`: in its code, and in what its button copies. */
 function fillRow(row, value) {
   row.querySelector('.copy-row__value').textContent = value;
   row.querySelector('[data-copies]').dataset.copies = value;
 }
-
-async function read(address) {
-  const response = await fetch(address, { headers: { Accept: 'application/json' } });
-  if (!response.ok) throw new Error(String(response.status));
-  return response.json();
-}
-
-/** A link that opens the server without a key, valid for a while. */
-async function directLink(address) {
-  const answer = await read(address);
-  return answer?.directUrl ? answer : null;
-}
-
-// ── Direct links ────────────────────────────────────────────────────────────
-
-for (const part of document.querySelectorAll('[data-direct]')) {
-  const button = part.querySelector('[data-generates]');
-  const made = part.querySelector('.ai-direct__made');
-  button.addEventListener('click', async () => {
-    const label = button.textContent;
-    button.disabled = true;
-    button.textContent = button.dataset.generating;
-    try {
-      const link = await directLink(part.dataset.direct);
-      if (!link) throw new Error('no link');
-      fillRow(made.querySelector('.copy-row'), link.directUrl);
-      made.querySelector('[data-expiry]').textContent = fill(page.dataset.expires, { date: new Date(link.expiresAt).toLocaleDateString(document.documentElement.lang) });
-      made.hidden = false;
-      button.hidden = true;
-      await navigator.clipboard.writeText(link.directUrl).catch(() => {});
-    } catch {
-      notices.error(page.dataset.directFailed);
-      button.disabled = false;
-      button.textContent = label;
-    }
-  });
-}
+const fill = (text, values) => text.replace(/\{(\w+)\}/g, (_, key) => values[key] ?? '');
 
 // ── The widget ──────────────────────────────────────────────────────────────
 
@@ -76,15 +35,14 @@ if (widget) {
 
 // ── A new key ───────────────────────────────────────────────────────────────
 
-const form = document.getElementById('ai-new-key');
-if (form) {
+/** The form of a new key, in the dialog htmx puts in the page. */
+function dress(form) {
   const dialog = form.closest('dialog');
   const name = form.elements.name;
   const boxes = [...form.querySelectorAll('[name="permissions"]')];
   const submit = dialog.querySelector('[type="submit"][form="ai-new-key"]');
   const summary = dialog.querySelector('[data-summary]');
   const ticked = () => boxes.filter((box) => box.checked).map((box) => box.value);
-  let isMade = false;
 
   const show = () => {
     const now = ticked();
@@ -126,37 +84,14 @@ if (form) {
   form.addEventListener('input', show);
   form.addEventListener('change', show);
   show();
-
-  form.addEventListener('kotbo:write', ({ detail }) => {
-    for (const body of detail.bodies) body.name = String(body.name ?? '').trim();
-  });
-
-  // The secret is shown once: the page doesn't reload before it is closed.
-  form.addEventListener('kotbo:written', async (event) => {
-    const made = event.detail.answer;
-    if (!made?.fullKey) return;
-    event.preventDefault();
-    isMade = true;
-    const created = dialog.querySelector('[data-created]');
-    fillRow(created.querySelector('[data-created-id] .copy-row'), made.id);
-    fillRow(created.querySelector('[data-created-secret] .copy-row'), made.fullKey);
-    form.hidden = true;
-    created.hidden = false;
-    dialog.querySelector('.modal__title').textContent = form.dataset.createdTitle;
-    dialog.querySelector('.modal__description')?.remove();
-    dialog.classList.replace('modal--lg', 'modal--md');
-    dialog.querySelector('[data-form-footer]').hidden = true;
-    dialog.querySelector('[data-done]').hidden = false;
-    const link = await directLink(`${form.dataset.writes.split(' ')[1]}/${made.id}/direct-url`).catch(() => null);
-    if (link) {
-      const direct = created.querySelector('[data-created-direct]');
-      fillRow(direct.querySelector('.copy-row'), link.directUrl);
-      direct.hidden = false;
-    }
-  });
-  dialog.querySelector('[data-done]').addEventListener('click', () => dialog.close());
-  dialog.addEventListener('close', () => { if (isMade) location.reload(); });
 }
+
+const formIn = (part) => part.querySelector('#ai-new-key');
+if (formIn(document)) dress(formIn(document));
+document.addEventListener('kotbo:added', ({ target }) => {
+  if (formIn(target)) dress(formIn(target));
+  if (target.matches?.('[data-direct-made]')) navigator.clipboard.writeText(target.querySelector('[data-copies]').dataset.copies).catch(() => {});
+});
 
 // ── The guide of each assistant ─────────────────────────────────────────────
 

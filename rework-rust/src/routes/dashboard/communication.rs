@@ -1,0 +1,55 @@
+//! What the bot posts for the server: `pages/dashboard/communication/`.
+use super::page;
+use crate::pages::dashboard::communication::{
+    embed_builder, message_campaigns, news, regulation, social_networks, welcome_messages,
+};
+use runique::prelude::*;
+
+pub fn routes() -> Routes {
+    urlpatterns! {
+        "/dashboard/{guild_id}/embed-builder" => page(embed_builder::embed_builder), name = "server_embed_builder",
+        "/dashboard/{guild_id}/embed-builder/send" => post(embed_builder::send_message), name = "server_embed_builder_send",
+        "/dashboard/{guild_id}/news" => page(news::news), name = "server_news",
+        "/dashboard/{guild_id}/news/{tab}" => page(news::news), name = "server_news_tab",
+        "/dashboard/{guild_id}/news/articles/new" => post(news::create_article), name = "server_news_create_article",
+        "/dashboard/{guild_id}/news/articles/{article_id}/{deed}" => post(news::change_article), name = "server_news_change_article",
+        "/dashboard/{guild_id}/news/configs/new" => post(news::link_category), name = "server_news_link_category",
+        "/dashboard/{guild_id}/news/configs/{link_id}/remove" => post(news::unlink_category), name = "server_news_unlink_category",
+        "/dashboard/{guild_id}/social-networks" => page(social_networks::social_networks), name = "server_social_networks",
+        "/dashboard/{guild_id}/social-networks/{tab}" => page(social_networks::social_networks), name = "server_social_networks_tab",
+        "/dashboard/{guild_id}/social-networks/{tab}/follows/save" => post(social_networks::save_follow), name = "server_social_networks_save",
+        "/dashboard/{guild_id}/social-networks/{tab}/follows/{follow_id}/remove" => post(social_networks::unfollow), name = "server_social_networks_unfollow",
+        "/dashboard/{guild_id}/regulation" => page(regulation::regulation), name = "server_regulation",
+        "/dashboard/{guild_id}/regulation/{tab}" => page(regulation::regulation), name = "server_regulation_tab",
+        "/dashboard/{guild_id}/regulation/publication/channel" => post(regulation::choose_channel), name = "server_regulation_channel",
+        "/dashboard/{guild_id}/regulation/publication/publish" => post(regulation::publish), name = "server_regulation_publish",
+        "/dashboard/{guild_id}/regulation/articles/new" => post(regulation::add_article), name = "server_regulation_add_article",
+        "/dashboard/{guild_id}/regulation/articles/order" => post(regulation::order_articles), name = "server_regulation_order_articles",
+        "/dashboard/{guild_id}/regulation/articles/{article_id}" => post(regulation::save_article), name = "server_regulation_save_article",
+        "/dashboard/{guild_id}/regulation/articles/{article_id}/{deed}" => post(regulation::change_article), name = "server_regulation_change_article",
+        "/dashboard/{guild_id}/regulation/verification/acceptance" => post(regulation::choose_role), name = "server_regulation_role",
+        "/dashboard/{guild_id}/regulation/verification/acceptance/{state}" => post(regulation::switch_acceptance), name = "server_regulation_acceptance",
+        "/dashboard/{guild_id}/regulation/verification/captcha" => post(regulation::save_captcha), name = "server_regulation_captcha",
+        "/dashboard/{guild_id}/regulation/verification/identity" => post(regulation::check_identity), name = "server_regulation_identity",
+        "/dashboard/{guild_id}/regulation/verification/identity/deploy" => post(regulation::deploy_identity), name = "server_regulation_identity_deploy",
+        "/dashboard/{guild_id}/announcement" => page(welcome_messages::announcement), name = "server_announcement",
+        "/dashboard/{guild_id}/announcement/{tab}" => page(welcome_messages::announcement), name = "server_announcement_tab",
+        "/dashboard/{guild_id}/welcome" => page(welcome_messages::welcome), name = "server_welcome",
+        "/dashboard/{guild_id}/welcome/{tab}" => page(welcome_messages::welcome), name = "server_welcome_tab",
+        "/dashboard/{guild_id}/announcement/{tab}/save" => post(welcome_messages::save_settings), name = "server_announcement_save",
+        "/dashboard/{guild_id}/announcement/autoroles/rescan" => post(welcome_messages::rescan_roles), name = "server_announcement_rescan",
+        "/dashboard/{guild_id}/announcement/experiments/tests/new" => post(welcome_messages::create_experiment), name = "server_announcement_create_test",
+        "/dashboard/{guild_id}/announcement/experiments/tests/{test_id}/{deed}" => post(welcome_messages::change_experiment), name = "server_announcement_change_test",
+        "/dashboard/{guild_id}/announcement/experiments/tests/{test_id}/versions/{version}/ship" => post(welcome_messages::ship_version), name = "server_announcement_ship_version",
+        "/dashboard/{guild_id}/announcement/experiments/versions/new" => page(welcome_messages::new_version), name = "server_announcement_new_version",
+        "/dashboard/{guild_id}/announcement/thread/pages/new" => page(welcome_messages::new_page), name = "server_announcement_new_page",
+        "/dashboard/{guild_id}/announcement/thread/pages/save" => post(welcome_messages::save_pages), name = "server_announcement_save_pages",
+        "/dashboard/{guild_id}/announcement/thread/steps/new" => page(welcome_messages::new_step), name = "server_announcement_new_step",
+        "/dashboard/{guild_id}/announcement/thread/steps/save" => post(welcome_messages::save_steps), name = "server_announcement_save_steps",
+        "/dashboard/{guild_id}/campaigns" => page(message_campaigns::campaigns), name = "server_campaigns",
+        "/dashboard/{guild_id}/campaigns/audience" => post(message_campaigns::count_audience), name = "server_campaigns_audience",
+        "/dashboard/{guild_id}/campaigns/messages/new" => post(message_campaigns::create_campaign), name = "server_campaigns_create",
+        "/dashboard/{guild_id}/campaigns/messages/{campaign_id}/{deed}" => post(message_campaigns::change_campaign), name = "server_campaigns_change",
+        "/dashboard/{guild_id}/campaigns/steps/new" => page(message_campaigns::new_step), name = "server_campaigns_new_step",
+    }
+}

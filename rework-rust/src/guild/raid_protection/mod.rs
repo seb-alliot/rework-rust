@@ -2,14 +2,14 @@
 //! defends itself, what members report, the invitations waiting for the
 //! staff, and the messages the anti-spam weighed.
 //!
-//! Changing the settings and everything that locks the server stay with the
-//! bot: it applies them on Discord.
+//! Everything that locks the server stays with the bot: it applies it on Discord.
 pub mod file_rules;
 pub mod invite_lineage;
 pub mod invite_requests;
 pub mod jail;
 pub mod reports;
 pub mod security_audit;
+mod sent_values;
 pub mod settings;
 pub mod spam_samples;
 pub mod spam_settings;

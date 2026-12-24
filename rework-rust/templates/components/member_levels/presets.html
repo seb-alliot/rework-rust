@@ -1,13 +1,21 @@
 {# `presets`: a `Presets` of `pages/dashboard/leveling/member_levels/presets.rs`. #}
-{% component level_presets(presets, api: string, may_manage: bool, text) %}
+{% component level_presets(presets, address: string, may_manage: bool, text) %}
+{% set preset_form = presets.form %}
 <header class="levels-intro">
     <h2>{{ text.lv_presets_title }}</h2>
     <p>{{ text.lv_presets_desc }}</p>
 </header>
 <form class="stack"
-      data-writes="PATCH {{ api }}"
-      data-tells-why
+      method="post"
+      action="{{ address }}"
+      hx-post="{{ address }}"
+      hx-disabled-elt="find .save-bar button[type=submit]"
+      data-asks-bot
+      data-saved="{{ text.lv_toast_saved }}"
       data-guards>
+    {% form.preset_form.runique_form %}
+    {% form.preset_form.csrf_token %}
+    {% for error in preset_form.form_errors %}{{ <callout text={error} level="danger" /> }}{% endfor %}
     <fieldset class="settings-form preset-cards"
               {% if not may_manage %}disabled{% endif %}>
         <legend class="sr-only">{{ text.lv_presets_title }}</legend>
@@ -17,7 +25,6 @@
                        type="radio"
                        name="preset"
                        value="{{ card.id }}"
-                       data-unsent
                        {% if card.is_active %}checked{% endif %}>
                 <span class="preset-card__head">
                     <span class="preset-card__icon">{{ <icon name={card.icon} size={18} /> }}</span>
@@ -49,13 +56,6 @@
 {% endif %}
 </a>
 </fieldset>
-{% for card in presets.cards %}
-<fieldset class="settings-form" data-when="preset" data-is="{{ card.id }}"{% if not card.is_active %} hidden disabled{% endif %}>
-{% for field in card.fields %}
-<input type="hidden" name="{{ field[0] }}" value="{{ field[1] }}" data-number>
-{% endfor %}
-</fieldset>
-{% endfor %}
 <div class="save-bar">
 {% if may_manage %}
 <p data-shown-edited hidden>{{ text.lv_presets_save_hint }}</p>
@@ -70,27 +70,36 @@
 </div>
 </form>
 {% if may_manage %}
-{% <section_card> %}
-<div class="level-channel" data-channel-made="{{ text.lv_setup_channel_done }}">
-<span class="preset-card__icon">{{ <icon name="bell" size={18} /> }}</span>
-<div>
-<b>{{ text.lv_setup_channel_title }}</b>
-<p>
-<span data-said>{{ presets.channel.said }}</span>
-{% if presets.channel.changes %}
-<a href="{{ presets.channel.changes }}">{{ presets.channel.changes_label }}</a>
-{% endif %}
-</p>
-</div>
-{% if presets.channel.may_create %}
-<button class="btn btn-primary" type="button" data-makes-channel data-writes="POST {{ api }}/level-up-channel" data-tells-why>
-{{ <icon name="sparkles" size={15} /> }}{{ text.lv_create_channel }}
-</button>
-{% endif %}
-</div>
-{% </section_card> %}
+{{ <level_up_channel channel={presets.channel} address={address} text={text} /> }}
 {% endif %}
 {% endcomponent level_presets %}
+{# Where the levels are announced, and what makes a channel for it. `channel`: a
+   `LevelUpChannel` of the same file. #}
+{% component level_up_channel(channel, address: string, text) %}
+<div id="level-up-channel"
+     hx-target="this"
+     hx-swap="outerHTML show:none">
+    {% <section_card> %}
+    <div class="level-channel">
+        <span class="preset-card__icon">{{ <icon name="bell" size={18} /> }}</span>
+        <div>
+            <b>{{ text.lv_setup_channel_title }}</b>
+            <p>
+                <span>{{ channel.said }}</span>
+                {% if channel.changes %}<a href="{{ channel.changes }}">{{ channel.changes_label }}</a>{% endif %}
+            </p>
+        </div>
+        {% if channel.may_create %}
+            {% <action_form address={address ~ "/presets/channel"} asks_bot={true}> %}
+                <button class="btn btn-primary" type="submit">
+                    {{ <icon name="sparkles" size={15} /> }}{{ text.lv_create_channel }}
+                </button>
+            {% </action_form> %}
+        {% endif %}
+    </div>
+    {% </section_card> %}
+</div>
+{% endcomponent level_up_channel %}
 {% component preset_figures(shown) %}
 <span class="level-tiles">
 {% for tile in shown.tiles %}

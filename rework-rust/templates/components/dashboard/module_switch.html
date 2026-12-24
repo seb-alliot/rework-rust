@@ -1,16 +1,15 @@
 {# What turns a module on or off. `switch`: a `Switch` of
-   `pages/dashboard/configuration/modules.rs`. #}
+   `pages/dashboard/configuration/modules.rs`, sent by the form of its page. #}
 {% component module_switch(switch, refused: string, confirm_label: string) %}
 <button class="toggle"
-        type="button"
+        type="submit"
+        form="module-switch-form"
+        formaction="{{ switch.address }}"
+        name="status"
+        value="{{ switch.status }}"
         role="switch"
         aria-checked="{{ switch.is_on }}"
         aria-label="{{ switch.label }}"
-        data-writes="{{ switch.writes }}"
-        data-body="{{ switch.body }}"
-        data-says-if="pending"
-        data-says="{{ switch.deferred }}"
-        data-tells-why
         data-confirms-label="{{ confirm_label }}"
         data-confirms-tone="warning"
         {% if switch.question %}data-confirms="{{ switch.question }}"{% endif %}

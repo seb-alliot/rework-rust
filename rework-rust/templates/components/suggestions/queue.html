@@ -1,5 +1,5 @@
 {# `queue`: a `Queue` of `pages/dashboard/community/suggestions/queue.rs`. #}
-{% component suggestion_queue(queue, api: string, text) %}
+{% component suggestion_queue(queue, address: string, text) %}
 <div class="kpi-tiles">
     {% for figure in queue.figures %}{{ <kpi_tile label={figure.label} value={figure.value} /> }}{% endfor %}
 </div>
@@ -7,33 +7,33 @@
     {% <callout
         title={text.suggestions_advice_channel_title}
         text={text.suggestions_advice_channel_desc}
-    > %}{{ <button
+    > %}<div hx-boost="true" hx-replace-url="true">{{ <button
         label={text.suggestions_advice_channel_action}
         href={queue.settings}
         icon="settings"
         size="sm"
-    /> }}{% </callout> %}
+    /> }}</div>{% </callout> %}
 {% endif %}
 {% if queue.stale %}
     {% <callout
         title={queue.stale.title}
         text={queue.stale.text}
         level="warning"
-    > %}{{ <button
+    > %}<div hx-boost="true" hx-replace-url="true">{{ <button
         label={text.suggestions_advice_stale_action}
         href={queue.stale.oldest_first}
         icon="arrow-down"
         size="sm"
-    /> }}{% </callout> %}
+    /> }}</div>{% </callout> %}
 {% endif %}
 {% if queue.quiet %}{{ <callout title={text.suggestions_advice_quiet_title} text={queue.quiet} /> }}{% endif %}
 {% set sorts -%}
-    {{ <filters label={text.suggestions_sort_label} filters={queue.sorts} /> }}
+    <div hx-boost="true" hx-replace-url="true">{{ <filters label={text.suggestions_sort_label} filters={queue.sorts} /> }}</div>
 {%- endset %}
 {% <section_card title={text.suggestions_queue_title} icon="inbox" actions={sorts}> %}
 {% if queue.cards %}
     <ul class="suggestions">
-        {% for card in queue.cards %}{{ <suggestion_card card={card} api={api} text={text} /> }}{% endfor %}
+        {% for card in queue.cards %}{{ <suggestion_card card={card} address={address} text={text} /> }}{% endfor %}
     </ul>
     {% if queue.is_cut %}<p class="suggestions__cut">{{ queue.is_cut }}</p>{% endif %}
 {% else %}
@@ -53,6 +53,7 @@
                 </div>
                 <a class="btn btn-ghost btn-sm btn-icon"
                    href="{{ category.href }}"
+                   hx-boost="true" hx-replace-url="true"
                    aria-label="{{ category.label }}"
                    title="{{ category.label }}">{{ <icon name="list" size={15} /> }}</a>
             </li>

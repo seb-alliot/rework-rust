@@ -1,16 +1,19 @@
 {# `settings`: a `Settings` of
    `pages/dashboard/community/suggestions/settings.rs`. #}
-{% component suggestion_settings(settings, api: string, may_manage: bool, text) %}
+{% component suggestion_settings(settings, address: string, may_manage: bool, text, @csrf_token: string) %}
 {% set config = settings.config %}
 <form class="stack"
-      data-writes="PATCH {{ api }}/config"
-      data-body='{"voteThreshold": null, "pinAtThreshold": false}'
-      data-nulls="channelId"
-      data-lists="categories"
-      data-tells-why
+      method="post"
+      action="{{ address }}/settings"
+      hx-post="{{ address }}/settings"
+      hx-disabled-elt="find .save-bar button[type=submit]"
+      data-asks-bot
       data-guards
       data-live-errors
-      data-version="{{ config | json_encode }}">
+      data-settings-version="{{ config | json_encode }}">
+    <input type="hidden" name="runique_form" value="suggestion_settings">
+    <input type="hidden" name="roles_shown" value="{{ settings.roles_shown }}">
+    {% csrf %}
     <fieldset class="stack settings-form"
               {% if not may_manage %}disabled{% endif %}>
         {% <section_card title={text.suggestions_publish_heading} description={text.suggestions_publish_desc} icon="send"> %}
@@ -173,7 +176,6 @@
                 described_by="allowed-roles-help"
                 most={settings.most_roles}
                 full={settings.roles_full}
-                if_changed={true}
                 disabled={not may_manage}
             /> }}{% </field> %}
             {% <folded_guards title={text.suggestions_guards_heading} description={text.suggestions_guards_desc} said={settings.guards}> %}
@@ -216,14 +218,11 @@
             <h2 class="section-card__title">{{ text.suggestions_refresh_heading }}</h2>
             <p class="section-card__description">{{ text.suggestions_refresh_desc }}</p>
         </div>
-        <button class="btn btn-secondary btn-sm"
-                type="button"
-                data-writes="POST {{ api }}/refresh"
-                data-stays
-                data-tells-why
-                data-says="{{ text.suggestions_refresh_started | replace(from='{count}', to='{total}') }}">
+        {% <action_form address={address ~ "/messages/refresh"} asks_bot={true} disables="find button"> %}
+        <button class="btn btn-secondary btn-sm" type="submit">
             {{ <icon name="refresh-cw" size={15} /> }}{{ text.suggestions_refresh_action }}
         </button>
+        {% </action_form> %}
     </div>
     {% </section_card> %}
 {% endif %}

@@ -1,10 +1,17 @@
-{# `tab`: an `EntrantsTab` of `community/tournaments/entrants.rs`. Its dialogs are
-   filled by `tournament_entrants.js` from the button that opens them. #}
-{% component tournament_entrants(tab, text) %}
+{# `tab`: an `EntrantsTab` of `community/tournaments/entrants.rs`. What changes a
+   row opens in it: `entrant_forms.html`, put there by `tournament_entrants.js`. #}
+{% component tournament_entrants(tab, text, @csrf_token: string) %}
 {% if tab.adds %}
     <div class="tournament-adds">
         {% if not tab.has_teams %}
-            <form data-writes="{{ tab.adds.writes }}" data-tells-why>
+            <form method="post"
+                  action="{{ tab.sends }}/add"
+                  hx-post="{{ tab.sends }}/add"
+                  hx-replace-url="false"
+                  hx-disabled-elt="find button[type=submit]"
+                  data-asks-bot>
+                <input type="hidden" name="runique_form" value="tournament_entrant">
+                {% csrf %}
                 {% <field id="add-member" label={text.trn_add_member}> %}
                 <div class="tournament-adds__line">
                     {{ <member_search
@@ -23,7 +30,14 @@
                 {% </field> %}
             </form>
         {% endif %}
-        <form data-writes="{{ tab.adds.writes }}" data-tells-why>
+        <form method="post"
+              action="{{ tab.sends }}/add"
+              hx-post="{{ tab.sends }}/add"
+              hx-replace-url="false"
+              hx-disabled-elt="find button[type=submit]"
+              data-asks-bot>
+            <input type="hidden" name="runique_form" value="tournament_entrant">
+            {% csrf %}
             {% <field id="add-name" label={tab.adds.label} hint={tab.adds.hint}> %}
             <div class="tournament-adds__line">
                 <input class="input"
@@ -44,15 +58,20 @@
     {{ <button label={text.trn_paste_btn} variant="ghost" size="sm" icon="clipboard-list" opens="paste-names" /> }}
     {% <modal id="paste-names" title={text.trn_paste_title} close_label={text.common_close}> %}
     <form class="stack"
-          data-writes="{{ tab.adds.writes }}/bulk"
-          data-tells-why
+          method="post"
+          action="{{ tab.sends }}/paste"
+          hx-post="{{ tab.sends }}/paste"
+          hx-replace-url="false"
+          hx-disabled-elt="find button[type=submit]"
+          data-asks-bot
           data-pastes>
+        <input type="hidden" name="runique_form" value="tournament_names">
+        {% csrf %}
         {% <field
             id="pasted-names"
             label={text.trn_paste_label}
             hint={text.trn_paste_hint}
-        > %}<textarea class="input" id="pasted-names" rows="10" aria-describedby="pasted-names-help"></textarea>{% </field> %}
-        <input type="hidden" name="names" value="[]" data-json>
+        > %}<textarea class="input" id="pasted-names" name="names" rows="10" aria-describedby="pasted-names-help"></textarea>{% </field> %}
         <p class="tournament-quiet"
            role="status"
            data-duplicates="{{ text.trn_paste_duplicates }}"
@@ -68,12 +87,30 @@
     {% </modal> %}
 {% endif %}
 {% if tab.entrants %}
-    {% if tab.order %}<p class="tournament-quiet">{{ text.trn_entrants_order_hint }}</p>{% endif %}
+    {% if tab.has_order %}
+        {# Moved rows are already in their place: only a refusal draws them again, and the
+           page isn't dimmed meanwhile. `order_entrants` then names the page. #}
+        <form id="entrants-order"
+              method="post"
+              hx-post="{{ tab.sends }}/order"
+              hx-replace-url="false"
+              hx-target="this"
+              hx-sync="this:queue all"
+              data-asks-bot
+              hidden>
+            {% csrf %}
+        </form>
+    {% endif %}
+    {% if tab.has_order %}<p class="tournament-quiet">{{ text.trn_entrants_order_hint }}</p>{% endif %}
     <ol class="tournament-rows"
-        {% if tab.order %}data-order="PUT {{ tab.order }}" data-order-name="entrantIds"{% endif %}>
+        {% if tab.has_order %}data-order-form="entrants-order"{% endif %}>
         {% for entrant in tab.entrants %}
-            <li data-id="{{ entrant.id }}" data-name="{{ entrant.name }}">
-                {% if tab.order %}
+            <li data-id="{{ entrant.id }}" data-name="{{ entrant.name }}" data-user="{{ entrant.user_id }}">
+                {% if tab.has_order %}
+                    <input type="hidden"
+                           name="entrantIds"
+                           value="{{ entrant.id }}"
+                           form="entrants-order">
                     <span class="tournament-rows__grip"
                           draggable="true"
                           aria-hidden="true"
@@ -92,7 +129,7 @@
                 <span class="tournament-rows__text"><span {% if entrant.is_withdrawn %}class="is-withdrawn"{% endif %}>{{ entrant.name }}</span><small>{{ entrant.detail }}</small></span>
                 {% if tab.is_editable %}
                     <span class="tournament-rows__actions">
-                        {% if tab.order %}
+                        {% if tab.has_order %}
                             <button class="btn btn-ghost btn-sm btn-icon"
                                     type="button"
                                     data-shifts="-1"
@@ -111,9 +148,8 @@
                         {% if entrant.edit %}
                             <button class="btn btn-ghost btn-sm btn-icon"
                                     type="button"
-                                    data-opens="edit-entrant"
-                                    data-sent-to="{{ entrant.edit.writes }}"
-                                    aria-haspopup="dialog"
+                                    data-opens-row="edit-entrant"
+                                    data-sent-to="{{ entrant.edit.sends }}"
                                     aria-label="{{ entrant.edit.label }}">
                                 {{ <icon name="pencil" size={15} /> }}
                             </button>
@@ -137,9 +173,9 @@
                                 {% endif %}
                                 {{ player.name }}
                                 {% if player.remove %}
-                                    <button type="button"
-                                            data-writes="{{ player.remove.writes }}"
-                                            data-tells-why
+                                    <button type="submit"
+                                            form="tournament-deeds"
+                                            formaction="{{ player.remove.sends }}"
                                             aria-label="{{ player.remove.label }}">
                                         {{ <icon name="x" size={12} /> }}
                                     </button>
@@ -149,9 +185,8 @@
                         {% if entrant.team.add %}
                             <button class="btn btn-ghost btn-sm btn-icon"
                                     type="button"
-                                    data-opens="add-player"
-                                    data-sent-to="{{ entrant.team.add.writes }}"
-                                    aria-haspopup="dialog"
+                                    data-opens-row="add-player"
+                                    data-sent-to="{{ entrant.team.add.sends }}"
                                     aria-label="{{ entrant.team.add.label }}">
                                 {{ <icon name="user-plus" size={15} /> }}
                             </button>

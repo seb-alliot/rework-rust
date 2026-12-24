@@ -1,0 +1,29 @@
+/* The behavioral filter, screen by screen: `components/security/antispam.html`. Its chips
+   are those of `settings_cards.css`. */
+.antispam { display: flex; flex-direction: column; gap: 1.5rem; }
+.antispam__screens { display: flex; flex-direction: column; gap: 1.5rem; }
+.antispam__fields { display: flex; flex-direction: column; gap: 1.5rem; min-width: 0; margin: 0; padding: 0; border: 0; }
+.antispam__title h2 { font-size: 1.125rem; font-weight: 600; letter-spacing: -0.01em; line-height: 1.25; outline: none; }
+.antispam__title p { max-width: 65ch; margin-top: 0.25rem; color: var(--on-surface-variant); font-size: 0.875rem; }
+.antispam__title .btn + h2 { margin-top: 0.5rem; }
+.antispam__state { flex: none; color: var(--on-surface-variant); font-size: 0.75rem; font-variant-numeric: tabular-nums; }
+.antispam .list-row > .channel-select { flex: 1; }
+.antispam__number { flex: none; width: 7rem; }
+.antispam__message { width: 100%; resize: vertical; }
+.list-row:has([name="shadowMode"]:checked) .antispam__acts, .list-row:has([name="shadowMode"]:not(:checked)) .antispam__observes { display: none; }
+.antispam__slider { display: flex; align-items: center; gap: 0.75rem; }
+.antispam__slider input { width: 100%; accent-color: var(--primary-color); }
+.antispam__slider output { flex: none; width: 2rem; font-size: 0.875rem; font-variant-numeric: tabular-nums; font-weight: 600; text-align: right; }
+.antispam__scores { padding: 1rem; }
+.antispam__bands { display: flex; align-items: flex-end; gap: 0.25rem; height: 6rem; }
+.antispam__bands > div { display: flex; flex: 1; flex-direction: column; align-items: center; justify-content: flex-end; gap: 0.25rem; min-width: 0; }
+.antispam__bands i { width: 100%; border-radius: 0.25rem 0.25rem 0 0; background: var(--outline-variant); }
+.antispam__bands [data-band="delete"] i { background: var(--primary-color); }
+.antispam__bands [data-band="timeout"] i { background: var(--warning-color); }
+.antispam__bands [data-band="ban"] i { background: var(--error-color); }
+.antispam__bands span { color: var(--on-surface-variant); font-size: 0.6875rem; font-variant-numeric: tabular-nums; }
+.antispam__scores p { margin-top: 0.75rem; color: var(--on-surface-variant); font-size: 0.75rem; }
+.antispam__none { padding: 0 0.25rem; color: var(--on-surface-variant); font-size: 0.875rem; }
+.antispam__places { max-height: 12rem; margin-top: 0.5rem; overflow-y: auto; }
+.antispam__save { position: sticky; z-index: 10; bottom: 1rem; display: flex; align-items: center; gap: 0.5rem; margin-top: 1.5rem; padding: 0.75rem 1rem; border: 1px solid color-mix(in srgb, var(--primary-color) 40%, transparent); border-radius: 0.75rem; background: color-mix(in srgb, var(--surface-container-high) 95%, transparent); box-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1); }
+.antispam__save p { flex: 1; font-size: 0.875rem; }

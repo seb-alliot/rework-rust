@@ -1,7 +1,7 @@
 //! `GET /api/dashboard/guilds/{guild_id}/channels-management/by-channel`: each
 //! channel of the server with what the bot does in it.
 //!
-//! Turning a feature on or off there stays with the bot.
+//! The dashboard turns them on or off with `formulaires::channels_management::ChannelFeature`.
 use runique::prelude::serde_json::{Map, Value, json};
 use runique::{prelude::*, translation::t};
 use sea_orm::DerivePartialModel;

@@ -1,41 +1,46 @@
 {# The creatures the players fight. `bestiary`: a `BestiaryTab` of
    `pages/dashboard/economy/rpg/bestiary/mod.rs`. #}
-{% component rpg_bestiary(bestiary, currency, api: string, may_manage: bool, text) %}
+{% component rpg_bestiary(bestiary, currency, may_manage: bool, text, @csrf_token: string) %}
 {% set actions -%}
     {% if may_manage %}
-        {{ <button label={text.eco_bestiary_create_boss} href={bestiary.new_boss} variant="primary" size="sm" icon="plus" /> }}
-        {{ <button label={text.eco_bestiary_create_monster} href={bestiary.new_monster} size="sm" icon="plus" /> }}
+        <span class="section-card__actions" hx-boost="true">{{ <button label={text.eco_bestiary_create_boss} href={bestiary.new_boss} variant="primary" size="sm" icon="plus" /> }}
+        {{ <button label={text.eco_bestiary_create_monster} href={bestiary.new_monster} size="sm" icon="plus" /> }}</span>
         <a class="btn btn-ghost btn-sm"
            href="{{ bestiary.exports }}"
            download="{{ bestiary.export_name }}"
            title="{{ text.eco_bestiary_export_hint }}">{{ <icon name="download" size={15} /> }}{{ text.eco_bestiary_export }}</a>
-        <label class="btn btn-ghost btn-sm rpg-import"
+        {# Sent by `js/pages/dashboard/economy/rpg.js`, once read and confirmed. #}
+        {% <sent_form name="bestiary_file" id="bestiary-file" address={bestiary.import.address} class="rpg-import" files={true}> %}
+        <label class="btn btn-ghost btn-sm"
                title="{{ text.eco_bestiary_import_hint }}">
             {{ <icon name="upload" size={15} /> }}{{ text.eco_bestiary_import }}
             <input class="sr-only"
                    type="file"
+                   name="bestiary"
                    accept="application/json,.json"
-                   data-imports="{{ bestiary.import.writes }}"
+                   data-imports
                    data-confirms-label="{{ text.eco_bestiary_import_confirm_apply }}"
                    data-question="{{ bestiary.import.question }}"
-                   data-unreadable="{{ text.eco_bestiary_import_invalid }}"
-                   data-lost="{{ text.eco_bestiary_import_dropped_loot }}">
+                   data-unreadable="{{ text.eco_bestiary_import_invalid }}">
         </label>
+        {% </sent_form> %}
     {% endif %}
 {%- endset %}
 {% <section_card title={text.eco_bestiary_title} description={text.eco_bestiary_desc} icon="ghost" actions={actions}> %}
 <div class="stack">
     {% if bestiary.clan_bridge is not none %}
+        {% <sent_form name="clan_bridge" address={bestiary.saves_bridge} id="clan-bridge" guards={true} keeps="yes"> %}
         {% <settings_row
             label={text.eco_bestiary_clan_bridge_title}
             description={text.eco_bestiary_clan_bridge_desc}
-        > %}{{ <rpg_switch
-            writes={"PATCH " ~ api ~ "/config"}
+        > %}{{ <toggle
             name="clanPointsFromRpg"
-            is_on={bestiary.clan_bridge}
             label={text.eco_bestiary_clan_bridge_title}
-            may_change={may_manage}
+            checked={bestiary.clan_bridge}
+            disabled={not may_manage}
         /> }}{% </settings_row> %}
+        <div data-shown-edited hidden>{{ <edits_bar may_save={may_manage} text={text} /> }}</div>
+        {% </sent_form> %}
     {% endif %}
     <details class="rpg-scales" open>
         <summary>
@@ -43,6 +48,7 @@
         </summary>
         {% for scale in bestiary.scales %}
             {{ <difficulties
+                id={"difficulty-" ~ loop.index}
                 difficulty={scale.difficulty}
                 title={scale.label}
                 description={scale.difficulty.advice}
@@ -53,7 +59,7 @@
             /> }}
         {% endfor %}
     </details>
-    {{ <filters label={text.eco_bestiary_title} filters={bestiary.filters} /> }}
+    <div hx-boost="true">{{ <filters label={text.eco_bestiary_title} filters={bestiary.filters} /> }}</div>
     {% if not bestiary.monsters %}{{ <empty_state title={text.eco_bestiary_empty} icon="ghost" /> }}{% endif %}
     <ul class="rpg-cards">
         {% for monster in bestiary.monsters %}
@@ -103,13 +109,12 @@
                     {% if monster.is_on %}
                         {% set switch_label = text.eco_bestiary_btn_disable %}
                     {% endif %}
-                    <footer>
+                    <footer hx-boost="true">
                         {{ <button label={monster.edit_label} href={monster.edit} variant="ghost" size="sm" icon="edit-3" /> }}
                         <button class="btn btn-ghost btn-sm btn-icon"
-                                type="button"
-                                data-writes="{{ monster.switches }}"
-                                data-body='{"enabled": {{ not monster.is_on }}}'
-                                data-tells-why
+                                type="submit"
+                                form="rpg-action"
+                                formaction="{{ monster.switches }}/{% if monster.is_on %}off{% else %}on{% endif %}"
                                 aria-label="{{ switch_label }}"
                                 title="{{ switch_label }}">
                             {% if monster.is_on %}
@@ -120,10 +125,11 @@
                         </button>
                         {% if monster.delete %}
                             <button class="btn btn-ghost btn-sm btn-icon"
-                                    type="button"
-                                    data-writes="{{ monster.delete.writes }}"
+                                    type="submit"
+                                    form="rpg-action"
+                                    formaction="{{ monster.delete.address }}"
                                     data-confirms="{{ monster.delete.question }}"
-                                    data-tells-why
+                                    data-confirms-tone="danger"
                                     aria-label="{{ monster.delete.label }}"
                                     title="{{ monster.delete.label }}">
                                 {{ <icon name={monster.delete.icon} size={15} /> }}

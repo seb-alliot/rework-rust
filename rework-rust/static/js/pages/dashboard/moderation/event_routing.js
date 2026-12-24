@@ -1,18 +1,16 @@
 // The kinds of events the bot writes and their channels, in `[data-event-routing]`:
 // the search, the filters and the counts follow what the member changes, before
 // it is saved.
-const page = document.querySelector('[data-event-routing]');
-
 const plain = (text) => text.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase().trim();
 const filled = (text, values) => text.replace(/\{(\w+)\}/g, (_, name) => values[name]);
 
-function follow() {
+function follow(page) {
   const rows = [...page.querySelectorAll('[data-event]')].map((element) => ({
     element,
     words: plain(element.dataset.event),
-    isOn: element.querySelector('[name="enabled"]'),
-    channel: element.querySelector('[name="channelId"]'),
-    test: element.querySelector('[data-writes]'),
+    isOn: element.querySelector('[name^="enabled_"]'),
+    channel: element.querySelector('[name^="channel_"]'),
+    test: element.querySelector('[data-tests]'),
   }));
 
   // The channels are in the page once, not once by event. `search_select.js`
@@ -85,4 +83,6 @@ function follow() {
   show();
 }
 
-if (page) follow();
+document.querySelectorAll('[data-event-routing]').forEach(follow);
+// Drawn again by htmx. `search_select.js` waits for `kotbo:added`, sent next.
+document.addEventListener('kotbo:replaced', ({ target }) => target.querySelectorAll('[data-event-routing]').forEach(follow));
