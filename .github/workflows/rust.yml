@@ -1,0 +1,189 @@
+name: Rust
+
+# Le serveur Rust (`rework-rust/`), a part de la Quality Gate du bot et du
+# dashboard : il ne tourne que si son code change.
+on:
+  pull_request:
+    paths:
+      - 'rework-rust/**'
+      - '.github/workflows/rust.yml'
+  push:
+    branches: [main, recette]
+    paths:
+      - 'rework-rust/**'
+      - '.github/workflows/rust.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Un nouveau push annule la CI encore en cours sur la meme branche ou PR.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.head_ref || github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+  # Le runner a peu de disque : ni compilation incrementale, ni symboles de debogage.
+  CARGO_INCREMENTAL: '0'
+  CARGO_PROFILE_DEV_DEBUG: '0'
+  # Lu a la compilation par les macros de Runique.
+  DB_ENGINE: postgres
+  # La version utilisee en local : une plus recente ajoute des avertissements,
+  # donc des echecs sans changement du code. A monter volontairement.
+  RUST_VERSION: '1.97.1'
+
+defaults:
+  run:
+    working-directory: rework-rust
+
+jobs:
+  check:
+    name: Rust / Format & clippy
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Install Rust
+        run: |
+          rustup toolchain install "$RUST_VERSION" --profile minimal --component rustfmt,clippy
+          rustup default "$RUST_VERSION"
+
+      # Les migrations et la liste des tables sont ecrites par
+      # `runique makemigrations` : elles restent telles quelles.
+      - name: Check formatting
+        run: >
+          find src tests -name '*.rs' ! -path src/entities/mod.rs -print0
+          | xargs -0 rustfmt --check --edition 2024
+
+      # Meme si le format est refuse, pour voir les deux rapports d'un coup.
+      - name: Cache cargo
+        if: ${{ !cancelled() }}
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            ~/.cargo/git/db
+            rework-rust/target
+          key: rust-${{ runner.os }}-${{ env.RUST_VERSION }}-${{ hashFiles('rework-rust/Cargo.lock') }}
+          restore-keys: rust-${{ runner.os }}-${{ env.RUST_VERSION }}-
+
+      # Toutes les crates, `migration` comprise. `--locked` : le Cargo.lock
+      # commite doit etre a jour.
+      - name: Clippy
+        if: ${{ !cancelled() }}
+        run: cargo clippy --workspace --locked -- -D warnings
+
+  # Un vrai demarrage, sur une base et un Redis vides : ce que clippy ne voit
+  # pas. Deux routes a la meme adresse, un template casse ou une migration qui
+  # ne passe pas arretent le job.
+  boot:
+    name: Rust / Demarrage du serveur
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    # Les versions du docker-compose.
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: kotbo
+          POSTGRES_PASSWORD: kotbo
+          POSTGRES_DB: kotbo
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U kotbo -d kotbo"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    # Valeurs factices, pour ce job seulement. `prod` : en `dev`, le serveur
+    # lance aussi Vite et le bot. Rien n'appelle Discord sur les pages chargees.
+    env:
+      RUNIQUE_ENV: prod
+      IP_SERVER: 127.0.0.1
+      PORT: '3000'
+      DATABASE_URL: postgres://kotbo:kotbo@127.0.0.1:5432/kotbo
+      REDIS_URL: redis://127.0.0.1:6379
+      DASHBOARD_URL: http://127.0.0.1:3000
+      SECRET_KEY: ci-valeur-factice-ci-valeur-factice-0123456789
+      JWT_SECRET: ci-valeur-factice-ci-valeur-factice-9876543210
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Install Rust
+        run: |
+          rustup toolchain install "$RUST_VERSION" --profile minimal
+          rustup default "$RUST_VERSION"
+
+      # Un cache a part : clippy ne produit pas les memes fichiers.
+      - name: Cache cargo
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            ~/.cargo/git/db
+            rework-rust/target
+          key: rust-boot-${{ runner.os }}-${{ env.RUST_VERSION }}-${{ hashFiles('rework-rust/Cargo.lock') }}
+          restore-keys: rust-boot-${{ runner.os }}-${{ env.RUST_VERSION }}-
+
+      # Le serveur et le programme des migrations.
+      - name: Build
+        run: cargo build --workspace --locked
+
+      # Le programme que `runique migration up` lance.
+      - name: Apply the migrations
+        run: ./target/debug/migration up
+
+      - name: Start the server
+        run: |
+          nohup ./target/debug/rework-rust > "$RUNNER_TEMP/server.log" 2>&1 &
+          server=$!
+          for _ in $(seq 60); do
+            if curl -fs -m 5 -o /dev/null "$DASHBOARD_URL/health/db"; then
+              echo "Le serveur repond."
+              exit 0
+            fi
+            if ! kill -0 "$server" 2>/dev/null; then
+              echo "::error::Le serveur s'est arrete au demarrage."
+              exit 1
+            fi
+            sleep 1
+          done
+          echo "::error::Le serveur ne repond pas apres 60 essais."
+          exit 1
+
+      - name: Load the pages
+        run: |
+          check() {
+            local body
+            if ! body=$(curl -fsS -m 10 "$DASHBOARD_URL$1"); then
+              echo "::error::$1 ne repond pas correctement."
+              return 1
+            fi
+            if [[ "$body" != *"$2"* ]]; then
+              echo "::error::$1 repond sans « $2 »."
+              return 1
+            fi
+            echo "$1 : OK"
+          }
+          check /health/db '"ok":true'
+          check /health/redis '"ok":true'
+          check /login 'class="login"'
+
+      - name: Show the server log
+        if: ${{ failure() }}
+        run: cat "$RUNNER_TEMP/server.log" || echo "Le serveur n'a pas ete lance."
