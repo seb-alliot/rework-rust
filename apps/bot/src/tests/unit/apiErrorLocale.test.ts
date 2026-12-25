@@ -156,7 +156,7 @@ describe('catalogue anglais des erreurs de l\'API', () => {
   }
 
   /** Back-office, et réponses lues par une sonde ou un robot plutôt que par quelqu'un. */
-  const NOT_PUBLIC = new Set(['adminSites.ts', 'health.ts', 'stats.ts', 'og.ts', 'ogWrapped.ts']);
+  const NOT_PUBLIC = new Set(['adminSites.ts', 'health.ts', 'internal.ts', 'stats.ts', 'og.ts', 'ogWrapped.ts']);
 
   const routes = [
     ...files(path.join(API, 'routes/dashboard')),
