@@ -70,3 +70,5 @@ Les primitives d'interface, `Papicon` et **Analytics v3** de `apps/dashboard` s'
 - **`@kotbo/ui/styles`** : jetons Sand / Night (`tokens.css`) et CSS autonome sans Tailwind (`components.css`), importés avant `app.css` pour que le thème Kotbo reste prioritaire, tout en permettant à **AegisAI** d'appliquer ses surcharges visuelles modernes (`--kotbo-chart-card-radius: 1.25rem`, palette bleu/slate).
 
 Les fichiers locaux de `apps/dashboard/src/lib/` conservent leurs points d'entrée en wrappers fins + pont Paraglide (`src/lib/kotboUiBridge.ts`), détaillés dans [`docs/kotbo-ui.md`](./docs/kotbo-ui.md).
+
+# Pas fini
