@@ -4,10 +4,8 @@ use runique::prelude::serde_json::{Value, json};
 use runique::{http::request::Request as Page, prelude::*};
 
 use super::{Asked, NAME, PART, PATH, StaffServerPage, load};
-use base::{
-    bot::relay::Refusal,
-    common::web::{request::JsonBody, response::Failure},
-};
+use base_bot::relay::Refusal;
+use base_web::{request::JsonBody, response::Failure};
 use dashboard_frame::{
     integrations::say_failed_action,
     visit::member_visit::{OwnVisit, Visit, render_page},

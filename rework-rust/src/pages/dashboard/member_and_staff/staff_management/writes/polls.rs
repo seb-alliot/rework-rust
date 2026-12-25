@@ -6,7 +6,7 @@ use runique::{
 
 use super::{Done, Then, answer, clock_of, instant, words};
 use crate::staff_management::polls;
-use base::common::web::{request::JsonBody, response::Failure};
+use base_web::{request::JsonBody, response::Failure};
 use dashboard_frame::{
     staff::answers::{answer_of_write, by_bot, named, sent_form_and_values},
     visit::member_visit::{OwnVisit, Visit},

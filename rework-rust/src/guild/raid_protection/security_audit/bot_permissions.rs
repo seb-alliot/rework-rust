@@ -5,7 +5,7 @@ use super::{
     reading::Read,
     report::{Category, Report, Severity},
 };
-use base::discord::rights::permissions::{
+use base_discord::rights::permissions::{
     BAN_MEMBERS, KICK_MEMBERS, MANAGE_GUILD, MANAGE_MESSAGES, MANAGE_NICKNAMES, MANAGE_ROLES,
     MANAGE_WEBHOOKS, MODERATE_MEMBERS, VIEW_AUDIT_LOG,
 };

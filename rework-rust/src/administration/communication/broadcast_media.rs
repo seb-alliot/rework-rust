@@ -3,7 +3,7 @@
 //! session: the token in the address is the secret.
 use runique::{axum::http::header, prelude::*, translation::t};
 
-use base::common::web::response::Failure;
+use base_web::response::Failure;
 use entities_kotbo_admin::broadcast_media::{Column, Entity};
 
 /// The address may end with the image's extension, for Discord's preview.

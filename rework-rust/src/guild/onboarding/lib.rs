@@ -12,16 +12,12 @@ use runique::translation::t;
 use runique::{prelude::*, utils::aliases::ADb};
 
 use self::acquisition::Step;
-use base::{
-    cache::shared_with_bot::forget_server_at_once,
-    common::{
-        database::db::{now, read_column},
-        web::{
-            request::JsonBody,
-            response::{Failure, json_error},
-        },
-    },
-    settings::SETTINGS,
+use base_cache::shared_with_bot::forget_server_at_once;
+use base_database::db::{now, read_column};
+use base_settings::SETTINGS;
+use base_web::{
+    request::JsonBody,
+    response::{Failure, json_error},
 };
 use entities_servers::guild;
 use guild_core::{access::InGuild, modules::plan, not_found, save};

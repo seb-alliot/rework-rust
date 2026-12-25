@@ -10,11 +10,11 @@ use runique::{
 
 use super::network_cases::{servers_around, sharing_cells};
 use crate::{CLOSED, Cell, people::team};
-use base::{
-    bot::relay::forward_to_bot,
-    common::{web::response::Failure, writing::format::is_discord_id},
-    discord::{people::identities, server_content::server},
-};
+use base_bot::relay::forward_to_bot;
+use base_discord::server_content::server;
+use base_discord_people::identities;
+use base_web::response::Failure;
+use base_writing::format::is_discord_id;
 use entities_support::{guild_network_member as network, wellbeing_case as case};
 use guild_core::access::InGuild;
 

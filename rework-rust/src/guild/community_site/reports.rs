@@ -10,10 +10,9 @@ use runique::{
 };
 
 use super::is_row_id;
-use base::common::{
-    security::crypto::sha256_hex,
-    web::{request::VisitorIp, response::Failure, sent_values::cut_text},
-};
+use base_security::crypto::sha256_hex;
+use base_web::{request::VisitorIp, response::Failure};
+use base_writing::sent_values::cut_text;
 use entities_websites::{
     community_site as site,
     site_report::{ActiveModel, Column, Entity},

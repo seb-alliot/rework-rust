@@ -10,7 +10,7 @@ path = "lib.rs"
 doctest = false
 
 [dependencies]
-base.workspace = true
+base_writing.workspace = true
 entities_kotbo_admin.workspace = true
 entities_servers.workspace = true
 form_shared.workspace = true

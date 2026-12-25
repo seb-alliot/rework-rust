@@ -30,7 +30,8 @@ use self::{
     staff_activity::StaffActivity,
     staff_overview::StaffOverview,
 };
-use base::{auth::signed_in::SignedIn, common::web::response::Failure};
+use base_auth::signed_in::SignedIn;
+use base_web::response::Failure;
 use dashboard_frame::{
     layout::page_frame,
     visit::member_visit::{Visit, render_page},

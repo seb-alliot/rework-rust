@@ -14,7 +14,8 @@ use crate::{
     show,
     writes::{rules_in, sent_field},
 };
-use base::{bot::presence, common::web::response::Failure};
+use base_bot::presence;
+use base_web::response::Failure;
 use dashboard_frame::{
     security::{
         answers::{from_bot, in_place_of},

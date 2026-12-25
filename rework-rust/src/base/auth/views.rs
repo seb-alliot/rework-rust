@@ -15,19 +15,15 @@ use super::{
     },
     session::{SessionError, close_session, open_session, session_of},
 };
-use crate::{
-    bot::relay::forward_to_bot,
-    common::{
-        security::crypto::random_text,
-        web::{
-            request::{is_from_dashboard, non_empty, valid_discord_id},
-            response::{json_error, missing_settings_response, redirect_with_cookies, set_cookies},
-        },
-        writing::format::iso_date,
-    },
-    discord::requests::oauth,
-    settings::SETTINGS,
+use base_bot::relay::forward_to_bot;
+use base_discord::requests::oauth;
+use base_security::crypto::random_text;
+use base_settings::SETTINGS;
+use base_web::{
+    request::{is_from_dashboard, non_empty, valid_discord_id},
+    response::{json_error, missing_settings_response, redirect_with_cookies, set_cookies},
 };
+use base_writing::format::iso_date;
 
 #[derive(Deserialize)]
 pub struct LoginQuery {

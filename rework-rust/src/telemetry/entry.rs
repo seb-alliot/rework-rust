@@ -2,7 +2,7 @@
 //! `packages/contracts`: a text it makes up never reaches the database.
 use runique::prelude::serde_json::Value;
 
-use base::common::writing::format::is_discord_id;
+use base_writing::format::is_discord_id;
 
 const EVENTS: [&str; 17] = [
     "page_view",

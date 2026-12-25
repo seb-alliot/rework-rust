@@ -13,7 +13,7 @@ use crate::{
     shield::{Emergency, Shield, Waiting},
     vision::{Panel, UPLOAD_BATCH},
 };
-use base::common::web::response::Failure;
+use base_web::response::Failure;
 use dashboard_frame::{
     layout::page_frame,
     security::answers::blank,

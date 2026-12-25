@@ -15,7 +15,7 @@ use runique::prelude::*;
 
 use self::answer::Person;
 use super::safe_color;
-use base::common::writing::format::without_accents;
+use base_writing::format::without_accents;
 use tools::{
     figures::measures::PageTab,
     page::page_links::query_of,

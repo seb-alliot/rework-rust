@@ -3,7 +3,7 @@
 use runique::prelude::serde_json::{self, Value, json};
 
 pub(crate) use crate::formulaires::adventure::raid_spells::spell_choices;
-use base::common::web::sent_values::{clamped, number, text};
+use base_writing::sent_values::{clamped, number, text};
 
 /// A number as JavaScript writes it: a whole one without decimals.
 fn number_as_json(number: f64) -> Value {

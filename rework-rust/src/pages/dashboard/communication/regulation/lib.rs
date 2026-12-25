@@ -14,7 +14,7 @@ use runique::{http::request::Request as Page, prelude::*};
 
 use arrival::Arrival;
 use articles::{Published, Rules};
-use base::common::web::response::Failure;
+use base_web::response::Failure;
 use dashboard_frame::{
     layout::page_frame,
     people::role_rights::RoleRights,

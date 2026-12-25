@@ -5,7 +5,7 @@ use std::collections::BTreeMap;
 use runique::prelude::*;
 
 use super::answers::{Channel, Server, Servers, Source};
-use crate::layout::{figures::discord_image, searched_list::ListTools};
+use administration_frame::{figures::discord_image, searched_list::ListTools};
 use tools::writing::translated_texts::text;
 
 /// The channels others can follow, as Discord numbers them.

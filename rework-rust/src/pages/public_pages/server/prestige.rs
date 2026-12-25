@@ -6,7 +6,7 @@ use super::{
     Face, GuildInPath, Notice, Server, open_public_page, rendered, safe_color, short_number,
     texts_with_frame,
 };
-use base::bot::relay::{Refusal, read_from_bot_or_why};
+use base_bot::relay::{Refusal, read_from_bot_or_why};
 use tools::{
     answers::refusal_texts,
     writing::translated_texts::{Texts, number, text, text_with},

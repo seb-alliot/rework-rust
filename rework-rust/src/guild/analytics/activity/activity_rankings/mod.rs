@@ -15,7 +15,8 @@ use crate::{
         scope::Scope,
     },
 };
-use base::{bot::relay::forward_to_bot, common::web::response::Failure};
+use base_bot::relay::forward_to_bot;
+use base_web::response::Failure;
 use guild_core::access::InGuild;
 use ranking::Ranking;
 

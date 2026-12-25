@@ -5,10 +5,9 @@ use runique::prelude::serde_json::{Value, json};
 use runique::{prelude::*, translation::t};
 
 use super::{PICTURE, SUGGESTIONS};
-use base::{
-    common::{database::db::read_column, web::response::Failure},
-    discord::people::identities,
-};
+use base_database::db::read_column;
+use base_discord_people::identities;
+use base_web::response::Failure;
 use entities_community_life::{
     suggestion::{Column, Entity},
     suggestion_config as config,

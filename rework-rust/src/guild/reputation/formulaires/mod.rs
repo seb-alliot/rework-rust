@@ -5,7 +5,7 @@ mod tier_editor;
 
 use runique::prelude::StatusCode;
 
-use base::common::web::response::Failure;
+use base_web::response::Failure;
 
 pub use member_points::{MemberReset, PointsAdjustment};
 pub use reputation_settings::ReputationSettings;

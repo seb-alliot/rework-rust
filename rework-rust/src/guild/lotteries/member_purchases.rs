@@ -5,10 +5,8 @@ use runique::prelude::serde_json::Value;
 use runique::prelude::*;
 
 use super::{LOTTERY, admins_only, refused_with as refused, stored};
-use base::common::{
-    web::response::Failure,
-    writing::format::{is_discord_id, iso_date},
-};
+use base_web::response::Failure;
+use base_writing::format::{is_discord_id, iso_date};
 use entities_games::{lottery, lottery_entry as entry, lottery_purchase as purchase};
 use guild_core::{access::InGuild, features::sections::Sections, network::data_server};
 

@@ -10,16 +10,11 @@ use runique::{
 use sea_orm::Condition;
 
 use crate::{enter, enter_to_write};
-use base::{
-    cache::shared_with_bot::forget_server_at_once,
-    common::{
-        web::{
-            request::JsonBody,
-            response::Failure,
-            sent_values::{cut_text, length},
-        },
-        writing::format::iso_date,
-    },
+use base_cache::shared_with_bot::forget_server_at_once;
+use base_web::{request::JsonBody, response::Failure};
+use base_writing::{
+    format::iso_date,
+    sent_values::{cut_text, length},
 };
 use entities_measures::analytics_saved_view::{ActiveModel, Column, Entity, Model};
 use guild_core::access::{InGuild, Own};

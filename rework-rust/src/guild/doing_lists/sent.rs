@@ -7,9 +7,9 @@ use runique::prelude::{
     serde_json::{Value, json},
 };
 
-use base::common::{
-    web::sent_values::{cut_text, date_in, text},
-    writing::format::number_in_base_36,
+use base_writing::{
+    format::number_in_base_36,
+    sent_values::{cut_text, date_in, text},
 };
 
 /// The modules whose elements a list may pin, one by one, once it is linked to

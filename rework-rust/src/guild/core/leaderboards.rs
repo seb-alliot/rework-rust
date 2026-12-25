@@ -5,7 +5,8 @@ use runique::{db::sql_dialect::like_pattern, prelude::*, utils::aliases::ADb};
 use sea_orm::{Condition, QueryTrait};
 use sea_query::{Asterisk, Func};
 
-use base::{common::web::sent_values::number, discord::people::identities::Identity};
+use base_discord_people::identities::Identity;
+use base_writing::sent_values::number;
 use entities_servers::member_profile::{Column as Profile, Entity as Profiles};
 
 pub const PAGE_SIZE: u64 = 25;

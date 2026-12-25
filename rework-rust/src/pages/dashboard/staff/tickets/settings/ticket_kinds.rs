@@ -9,7 +9,7 @@ use super::{
     choices::{Lists, is_gone, picked_choices, string, strings},
     questions::Question,
 };
-use base::common::security::crypto::{hex, random_bytes};
+use base_security::crypto::{hex, random_bytes};
 use tools::{
     forms::form_choices::Choice,
     writing::translated_texts::{text, text_with},

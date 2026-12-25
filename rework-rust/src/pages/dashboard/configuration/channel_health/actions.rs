@@ -7,7 +7,8 @@ use runique::{
 };
 
 use super::{PATH, Tab, show};
-use base::{cache::shared_with_bot::forget_server_at_once, common::web::response::Failure};
+use base_cache::shared_with_bot::forget_server_at_once;
+use base_web::response::Failure;
 use dashboard_frame::visit::member_visit::{OwnVisit, Visit};
 use forms_channels_management::{AppliedPreset, JudgedChannel, ResolvedAlert};
 use guild_channels::health::channel_health::{Doing, enter};

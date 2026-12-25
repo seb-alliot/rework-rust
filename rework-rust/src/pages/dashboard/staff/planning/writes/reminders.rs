@@ -3,7 +3,7 @@ use runique::{http::request::Request as Page, prelude::*};
 
 use super::{Then, answer, clock_of, named, planning_of, sent};
 use crate::{TASKS, clock::read_field, read_browser_address};
-use base::common::web::{request::JsonBody, response::Failure};
+use base_web::{request::JsonBody, response::Failure};
 use dashboard_frame::{
     staff::answers::answer_of_write,
     visit::member_visit::{OwnVisit, Visit},

@@ -14,15 +14,11 @@ use runique::{prelude::*, utils::aliases::ADb};
 use sea_orm::TransactionTrait;
 
 use crate::formulaires::DashboardLooks;
-use base::{
-    cache::shared_with_bot::forget_server_at_once,
-    common::{
-        database::db::{now, set_if_present},
-        web::{
-            request::{JsonBody, keep_sent_null},
-            response::{Failure, json_error},
-        },
-    },
+use base_cache::shared_with_bot::forget_server_at_once;
+use base_database::db::{now, set_if_present};
+use base_web::{
+    request::{JsonBody, keep_sent_null},
+    response::{Failure, json_error},
 };
 use entities_settings::dashboard_user_settings::{ActiveModel, Column, Entity, Model};
 use guild_core::access::Own;

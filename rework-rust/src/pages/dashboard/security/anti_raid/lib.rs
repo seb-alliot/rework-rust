@@ -18,7 +18,8 @@ use runique::{
     axum::extract::rejection::QueryRejection, http::request::Request as Page, prelude::*,
 };
 
-use base::common::{web::response::Failure, writing::format::is_discord_id};
+use base_web::response::Failure;
+use base_writing::format::is_discord_id;
 use dashboard_frame::visit::member_visit::Visit;
 use page_content::show;
 use page_settings_cards::Config;

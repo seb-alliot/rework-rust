@@ -2,7 +2,7 @@
 //! another server to the network. The bot's route (`billing.ts`).
 use runique::{prelude::*, translation::t};
 
-use base::common::writing::format::is_discord_id;
+use base_writing::format::is_discord_id;
 use entities_support::guild_network_member;
 use form_shared::{leave_labels_to_page, name_field_as, refuse};
 

@@ -6,7 +6,7 @@ use super::{
     answer::{Collection, Server},
     size,
 };
-use crate::layout::figures::{Fact, NOTHING, day, discord_image};
+use administration_frame::figures::{Fact, NOTHING, day, discord_image};
 use tools::writing::{
     local_dates::{DatedText, LocalDate},
     translated_texts::{number, text, text_with},

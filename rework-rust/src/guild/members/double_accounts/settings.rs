@@ -10,7 +10,7 @@ use runique::{
 use sea_orm::ActiveValue::Unchanged;
 
 use super::DOUBLE_ACCOUNTS;
-use base::cache::shared_with_bot::forget_server_at_once;
+use base_cache::shared_with_bot::forget_server_at_once;
 use entities_settings::dashboard_feature_config::{ActiveModel, Column, Entity};
 use guild_core::{access::InGuild, journal};
 

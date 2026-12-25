@@ -9,7 +9,8 @@ use runique::prelude::*;
 
 use super::bestiary::Bestiary;
 use crate::{enter, formulaires::drops_in};
-use base::common::{web::response::Failure, writing::format::iso_date};
+use base_web::response::Failure;
+use base_writing::format::iso_date;
 use entities_games::rpg_monster::Model;
 use guild_core::{access::InGuild, network::data_server};
 

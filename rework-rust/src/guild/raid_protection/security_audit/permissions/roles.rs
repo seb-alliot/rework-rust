@@ -6,7 +6,7 @@ use crate::security_audit::{
     reading::Read,
     report::{Fix, Report, Severity, listed},
 };
-use base::discord::{
+use base_discord::{
     rights::permissions::{ADMINISTRATOR, MANAGE_ROLES},
     server_content::server::{Member, Role},
 };

@@ -2,7 +2,8 @@
 use runique::prelude::{serde_json::Value, *};
 
 use crate::visit::member_visit::Visit;
-use base::{bot::relay::Refusal, common::web::response::Failure};
+use base_bot::relay::Refusal;
+use base_web::response::Failure;
 use tools::answers::refusal_texts;
 
 /// What the bot answers at `path` of the server's API, or its refusal in its own words.

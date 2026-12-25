@@ -6,8 +6,9 @@ use runique::{
 use sea_orm::SqlErr;
 
 use super::refused;
-use crate::communication::feature_pages::text::{Content, texts};
-use base::common::web::{response::Failure, sent_values};
+use crate::feature_pages::text::{Content, texts};
+use base_web::response::Failure;
+use base_writing::sent_values;
 
 const LONGEST_KEY: usize = 60;
 

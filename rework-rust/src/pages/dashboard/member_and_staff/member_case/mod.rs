@@ -15,7 +15,8 @@ use runique::{
 };
 
 use self::tabs::{LayoutAnswer, Tab};
-use base::common::{web::response::Failure, writing::format::is_discord_id};
+use base_web::response::Failure;
+use base_writing::format::is_discord_id;
 use dashboard_frame::{
     layout::page_frame,
     people::shown_members::MemberFiles,
@@ -25,7 +26,7 @@ use guild_core::access::Own;
 use guild_members::member_file::sheet_layout;
 use opened_case::{Case, Content, is_in_window};
 use page_member_sheet::case_file::{CaseFile, Profile};
-use page_server_analytics::member_views::member_curve;
+use server_analytics_frame::drawing::member_curve;
 use tools::{
     answers::route_answers::read_answer,
     forms::htmx_forms::{is_from_htmx, leaving_for},

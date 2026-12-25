@@ -9,7 +9,7 @@ use runique::prelude::serde_json::{self, Value};
 use runique::{axum::extract::Request, prelude::*};
 
 use super::{is_plain, rendered};
-use base::bot::relay::read_from_bot;
+use base_bot::relay::read_from_bot;
 use frontend::{is_preview_crawler, serve_link_preview};
 use tools::{
     discord::discord_conversation::{Conversation, ShownMessage},

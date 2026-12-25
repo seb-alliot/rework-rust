@@ -24,7 +24,7 @@ use runique::{
 };
 
 use super::{Servers, rounded};
-use base::common::database::db::now;
+use base_database::db::now;
 use event::{Actor, Event, shortened, shortened_to};
 
 const MEMBERSHIP: &str = "membership";

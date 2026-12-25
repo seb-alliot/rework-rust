@@ -17,11 +17,9 @@ use crate::{
     address::{self, OnlyPublic, Unreachable},
     events::API_VERSION,
 };
-use base::common::{
-    database::db::now,
-    security::{crypto::hex, secret_box},
-    web::sent_values::cut_text,
-};
+use base_database::db::now;
+use base_security::{crypto::hex, secret_box};
+use base_writing::sent_values::cut_text;
 use entities_channels::{outgoing_webhook as webhook, outgoing_webhook_delivery as delivery};
 use reqwest::{Client, header::CONTENT_TYPE, redirect::Policy};
 

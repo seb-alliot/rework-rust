@@ -2,7 +2,7 @@
 //! split or to archive. By hand: the bot changes it on Discord, nothing is saved.
 use runique::{prelude::*, translation::t};
 
-use base::common::writing::format::is_discord_id;
+use base_writing::format::is_discord_id;
 
 #[derive(Serialize, Debug, Clone)]
 #[serde(transparent)]

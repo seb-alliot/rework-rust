@@ -13,7 +13,7 @@ use super::{
     thread::{self, PageRow, StepRow, channel_link},
     writes::{answer, everything_in, sent_form},
 };
-use base::common::web::response::Failure;
+use base_web::response::Failure;
 use dashboard_frame::{
     communication::answers::ask_bot,
     visit::{

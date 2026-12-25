@@ -6,7 +6,7 @@ use runique::{
 
 use super::here;
 use crate::{PART, saved::Resource, setup::resources::Help, texts};
-use base::common::web::{request::JsonBody, response::Failure};
+use base_web::{request::JsonBody, response::Failure};
 use dashboard_frame::{
     staff::answers::{by_bot, from_bot, sent_form_and_values},
     visit::member_visit::{OwnVisit, render_page},

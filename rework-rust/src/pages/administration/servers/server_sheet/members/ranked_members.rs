@@ -4,8 +4,8 @@ use super::{
     bot_answers::{Active, Age, Link, Moderator, Source, Staff, Tag},
     how_long_they_stay::retention,
 };
-use crate::layout::figures::{Ranked, voice};
-use base::common::writing::format::is_discord_id;
+use administration_frame::figures::{Ranked, voice};
+use base_writing::format::is_discord_id;
 use tools::writing::translated_texts::{number, text, text_with};
 
 pub(super) fn age(age: &Age) -> Ranked {
@@ -21,13 +21,13 @@ pub(super) fn age(age: &Age) -> Ranked {
 }
 
 pub(super) fn sheet_of(guild_id: &str) -> Option<String> {
-    is_discord_id(guild_id).then(|| format!("{}/{guild_id}", crate::servers::server_sheet::PARENT))
+    is_discord_id(guild_id).then(|| format!("{}/{guild_id}", crate::server_sheet::PARENT))
 }
 
 pub(super) fn worn_tag(tag: Tag) -> Ranked {
     let href = sheet_of(&tag.guild_id);
     let ranked = Ranked::new(tag.name.unwrap_or(tag.guild_id), tag.count)
-        .sub(tag.tag.unwrap_or_default())
+        .said_beside(tag.tag.unwrap_or_default())
         .image(tag.icon_url.as_deref());
     match href {
         Some(href) => ranked.leading_to(href),
@@ -41,7 +41,7 @@ pub(super) fn active(member: Active) -> Ranked {
         about = format!("{about} · {}", text("cns_staff"));
     }
     Ranked::new(member.name, member.messages)
-        .sub(about)
+        .said_beside(about)
         .image(member.avatar_url.as_deref())
 }
 
@@ -67,7 +67,7 @@ pub(super) fn moderator(member: Moderator) -> Ranked {
         "cns_moderator_undeclared"
     };
     Ranked::new(member.name, member.sanctions)
-        .sub(text(about))
+        .said_beside(text(about))
         .image(member.avatar_url.as_deref())
 }
 
@@ -79,7 +79,7 @@ pub(super) fn source(source: &Source) -> Ranked {
         "unknown" => text("cns_source_unknown"),
         other => other.to_string(),
     };
-    Ranked::new(label, source.joined).sub(retention(source.retention))
+    Ranked::new(label, source.joined).said_beside(retention(source.retention))
 }
 
 pub(super) fn link(link: Link) -> Ranked {
@@ -87,5 +87,5 @@ pub(super) fn link(link: Link) -> Ranked {
     if link.is_vanity {
         about = format!("{about} · {}", text("cns_link_vanity"));
     }
-    Ranked::new(link.label.unwrap_or(link.code), link.joined).sub(about)
+    Ranked::new(link.label.unwrap_or(link.code), link.joined).said_beside(about)
 }

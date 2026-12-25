@@ -5,7 +5,7 @@ use runique::{
 
 use super::{Answer, Asked, page_content::show, settings, tab_of};
 use crate::settings::Places;
-use base::common::web::response::Failure;
+use base_web::response::Failure;
 use dashboard_frame::{
     security::answers::show_page_again,
     visit::{

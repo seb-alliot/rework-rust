@@ -7,10 +7,8 @@ use crate::{
     command_rules::{self, Rule, discord_ids},
     enter, note,
 };
-use base::{
-    cache::shared_with_bot::forget_server_at_once,
-    common::web::{request::JsonBody, response::Failure},
-};
+use base_cache::shared_with_bot::forget_server_at_once;
+use base_web::{request::JsonBody, response::Failure};
 use guild_core::access::InGuild;
 
 const COMMANDS: [&str; 4] = ["rpg", "raid", "market", "tower"];

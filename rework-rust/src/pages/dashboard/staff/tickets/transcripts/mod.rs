@@ -8,7 +8,7 @@ use chrono_tz::Tz;
 use runique::{prelude::*, translation::current_lang};
 
 use super::{PATH, Rights};
-use base::settings::SETTINGS;
+use base_settings::SETTINGS;
 use bot_answers::{ListAnswer, ReadAnswer, Summary};
 use dashboard_frame::{people::shown_members::MemberFiles, visit::member_visit::Visit};
 use guild_tickets::records::transcript_reading;

@@ -8,11 +8,8 @@ use sea_orm::ActiveValue;
 
 use super::{enter, record_write};
 use crate::formulaires::{DisciplineSettings, StaffPlaces};
-use base::common::web::{
-    request::JsonBody,
-    response::Failure,
-    sent_values::{is_truthy, number},
-};
+use base_web::{request::JsonBody, response::Failure};
+use base_writing::sent_values::{is_truthy, number};
 use entities_servers::guild;
 use form_shared::{
     sent_columns::{checked, keep_unsent},

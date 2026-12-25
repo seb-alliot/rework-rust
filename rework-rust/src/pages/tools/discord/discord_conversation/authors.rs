@@ -5,7 +5,7 @@ use super::{
     Conversation,
     api_messages::{ApiMessage, ApiUser},
 };
-use base::discord::people::identities::image_format;
+use base_discord_people::identities::image_format;
 
 pub(super) const CDN: &str = "https://cdn.discordapp.com";
 

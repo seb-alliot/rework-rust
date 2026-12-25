@@ -4,7 +4,7 @@
 //! ignored.
 use runique::prelude::{serde_json::Value, *};
 
-use base::common::web::sent_values::{cut_text, number};
+use base_writing::sent_values::{cut_text, number};
 use entities_games::shop_settings::{self, ActiveModel};
 use form_shared::page_form::{
     Field, PageForm,

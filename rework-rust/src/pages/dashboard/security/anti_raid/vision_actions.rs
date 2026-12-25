@@ -13,7 +13,7 @@ use super::{
     actions::{answer, answer_at, id_in_path, pass_on, sent_field, tell_bot},
     settings::VISION_SANCTIONS,
 };
-use base::common::web::response::Failure;
+use base_web::response::Failure;
 use dashboard_frame::visit::{
     member_visit::{OwnVisit, Visit},
     server_choices,

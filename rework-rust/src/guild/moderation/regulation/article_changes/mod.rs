@@ -14,13 +14,10 @@ use runique::{
 use sea_orm::TransactionTrait;
 
 use article_order::{hold_order, renumber, sent_rank};
-use base::{
-    cache::shared_with_bot::forget_server_at_once,
-    common::{
-        database::db::set_if_present,
-        web::{request::JsonBody, response::Failure, sent_values::text},
-    },
-};
+use base_cache::shared_with_bot::forget_server_at_once;
+use base_database::db::set_if_present;
+use base_web::{request::JsonBody, response::Failure};
+use base_writing::sent_values::text;
 use entities_servers::guild_regulation_article::{ActiveModel, Column, Entity, Model};
 use guild_core::{
     access::{InGuild, Own},

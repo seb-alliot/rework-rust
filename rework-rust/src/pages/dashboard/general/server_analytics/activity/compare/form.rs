@@ -5,11 +5,11 @@ use super::{
     TAB,
     segments::{Kind, LETTERS},
 };
-use crate::{
+use server_analytics_frame::{
     drawing::chart_card::SERIES,
-    tools::filters::{Choice, Field, Settings},
+    filters::{Choice, Field, Settings},
 };
-use ::tools::writing::translated_texts::{text, text_with};
+use tools::writing::translated_texts::{text, text_with};
 
 #[derive(Serialize)]
 pub(super) struct Form {

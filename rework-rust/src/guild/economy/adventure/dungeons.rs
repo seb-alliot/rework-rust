@@ -6,11 +6,11 @@ use runique::prelude::serde_json::{Value, json};
 use runique::prelude::*;
 
 use crate::{creatures::bestiary::Bestiary, enter, formulaires::MOST_FLOORS};
-use base::{
-    bot::relay::forward_to_bot,
-    common::{database::whole_row::whole_row, web::response::Failure, writing::format::iso_date},
-    discord::people::present_members::{Known, known_members},
-};
+use base_bot::relay::forward_to_bot;
+use base_database::whole_row::whole_row;
+use base_discord_people::present_members::{Known, known_members};
+use base_web::response::Failure;
+use base_writing::format::iso_date;
 use entities_games::{
     rpg_dungeon::{Column, Entity},
     rpg_dungeon_run as run,

@@ -4,13 +4,9 @@ use runique::prelude::serde_json::{Value, json};
 use runique::{prelude::*, translation::t};
 
 use super::{Doing, change_settings, enter, ladder};
-use base::{
-    cache::{self, shared_with_bot::forget_server_at_once},
-    common::{
-        database::db::create_or_change,
-        web::{request::JsonBody, response::Failure},
-    },
-};
+use base_cache::{self as cache, shared_with_bot::forget_server_at_once};
+use base_database::db::create_or_change;
+use base_web::{request::JsonBody, response::Failure};
 use entities_progression::ranked_tier_role::{ActiveModel, Column, Entity};
 use guild_core::{access::Own, network::data_server};
 

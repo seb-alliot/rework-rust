@@ -2,7 +2,7 @@
 use runique::prelude::*;
 
 use super::{discord_triggers, emoji_bans, filters, nickname_moderation, tag_automod};
-use base::bot::relay::forward_to_bot;
+use base_bot::relay::forward_to_bot;
 
 pub fn routes() -> Routes {
     urlpatterns! {

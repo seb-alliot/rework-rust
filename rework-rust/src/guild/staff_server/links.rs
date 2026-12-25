@@ -5,13 +5,9 @@ use runique::{prelude::*, translation::t, utils::aliases::ADb};
 use sea_orm::ActiveValue;
 
 use super::{enter_to_configure, enter_to_remove, inherited_plan, own_link};
-use base::{
-    cache::shared_with_bot::forget_server_at_once,
-    common::{
-        web::{request::JsonBody, response::Failure},
-        writing::format::iso_date,
-    },
-};
+use base_cache::shared_with_bot::forget_server_at_once;
+use base_web::{request::JsonBody, response::Failure};
+use base_writing::format::iso_date;
 use entities_team::{
     staff_hierarchy as hierarchy, staff_server_link as link,
     staff_server_link::StaffServerSyncMode, staff_server_role_mapping as mapping,

@@ -5,7 +5,7 @@ use runique::{prelude::*, utils::aliases::ADb};
 use sea_orm::ActiveEnum;
 
 use super::{UNKNOWN, members::Faces, period::Period};
-use base::common::writing::format::iso_date;
+use base_writing::format::iso_date;
 use entities_sanctions::sanction::{self, SanctionStatus, SanctionType};
 
 /// The members of each ranking.

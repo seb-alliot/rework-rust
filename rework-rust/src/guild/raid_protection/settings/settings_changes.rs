@@ -12,14 +12,10 @@ use crate::{
     Doing, enter,
     sent_values::{change as read_as, clamp, ids, known_or_usual, sanction_length},
 };
-use base::{
-    cache::shared_with_bot::forget_server_at_once,
-    common::{
-        database::whole_row::changed_row,
-        web::{request::JsonBody, response::Failure},
-        writing::format::strings_in,
-    },
-};
+use base_cache::shared_with_bot::forget_server_at_once;
+use base_database::whole_row::changed_row;
+use base_web::{request::JsonBody, response::Failure};
+use base_writing::format::strings_in;
 use entities_protection::raid_protection_config as settings;
 use forms_file_filters::file_lists::{GROUPS, extensions_in};
 use guild_core::{

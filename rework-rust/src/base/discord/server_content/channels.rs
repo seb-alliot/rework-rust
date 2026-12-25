@@ -4,16 +4,14 @@ use runique::prelude::{Deserialize, serde_json::json};
 
 use super::server::{self, kind};
 use crate::{
-    common::writing::format::is_discord_id,
-    discord::{
-        DiscordError,
-        requests::{
-            api::{as_bot, change},
-            changes::Target,
-        },
-        rights::permissions,
+    DiscordError,
+    requests::{
+        api::{as_bot, change},
+        changes::Target,
     },
+    rights::permissions,
 };
+use base_writing::format::is_discord_id;
 
 /// A rule of a channel about a role or a member.
 #[derive(Deserialize)]

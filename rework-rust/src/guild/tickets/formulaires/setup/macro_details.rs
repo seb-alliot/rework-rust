@@ -6,7 +6,7 @@ use runique::{
     translation::t,
 };
 
-use base::common::web::sent_values::cut_text;
+use base_writing::sent_values::cut_text;
 use entities_support::ticket_macro;
 use form_shared::{
     leave_labels_to_page,

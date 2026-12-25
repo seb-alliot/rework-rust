@@ -6,7 +6,7 @@ use runique::{
 
 use super::here;
 use crate::{PART, SIGNALS, cases::network_cases::ShownNote, saved::NetworkNote, signals_of};
-use base::common::web::response::Failure;
+use base_web::response::Failure;
 use dashboard_frame::{
     staff::answers::{answer_of_write, by_bot, encoded, named, sent_form_and_values},
     visit::member_visit::{OwnVisit, render_page},

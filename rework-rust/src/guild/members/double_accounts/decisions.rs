@@ -2,10 +2,8 @@
 //! what raised it; the decision labels it, and the bot learns from the labels.
 use runique::{prelude::*, utils::aliases::ADb};
 
-use base::{
-    bot::told::after_write::{self, tell_bot},
-    common::database::db::now,
-};
+use base_bot::told::after_write::{self, tell_bot};
+use base_database::db::now;
 use entities_protection::dc_detection_sample::{Column, Entity};
 
 #[derive(Clone, Copy)]

@@ -3,7 +3,7 @@
 use runique::prelude::Serialize;
 
 use super::answer::Feature;
-use base::common::writing::format::without_accents;
+use base_writing::format::without_accents;
 use dashboard_frame::layout::page_frame::ModuleState;
 use page_modules::name_of;
 use tools::writing::translated_texts::text;

@@ -6,7 +6,7 @@ use std::ops::RangeInclusive;
 use runique::prelude::{serde_json::Value, *};
 
 use crate::formulaires::{BotRefusal, general::role_playing::KEPT};
-use base::common::web::sent_values::{clamped, length, text};
+use base_writing::sent_values::{clamped, length, text};
 use entities_games::rpg_dungeon::{self, ActiveModel};
 use form_shared::page_form::{
     Field, List, PageForm,

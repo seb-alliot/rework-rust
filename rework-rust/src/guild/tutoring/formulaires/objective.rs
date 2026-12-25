@@ -8,7 +8,7 @@ use runique::{
     translation::t,
 };
 
-use base::common::web::sent_values::cut_text;
+use base_writing::sent_values::cut_text;
 use entities_team::tutoring_item;
 use form_shared::{
     leave_labels_to_page, sent_in_camel_case,

@@ -21,7 +21,7 @@ use runique::{
 
 use super::{answer::Detail, detail_of};
 use advice::{plays, short_range};
-use base::common::web::response::Failure;
+use base_web::response::Failure;
 use dashboard_frame::visit::member_visit::Visit;
 use details::Details;
 use drawing::{FormatPicture, USUAL_SAMPLES, preview_players};

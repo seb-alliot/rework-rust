@@ -2,12 +2,12 @@
 use runique::prelude::*;
 
 use super::bot_answers::{Named, NetworkAnswer};
-use crate::drawing::chart_card::written_number;
-use ::tools::{
+use dashboard_frame::people::shown_members::{MemberFiles, ShownMember};
+use server_analytics_frame::drawing::chart_card::written_number;
+use tools::{
     figures::tiles::KpiTile,
     writing::translated_texts::{percent, text, text_with},
 };
-use dashboard_frame::people::shown_members::{MemberFiles, ShownMember};
 
 #[derive(Serialize)]
 pub(super) struct Network {

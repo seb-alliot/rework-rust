@@ -5,7 +5,7 @@
 //! `graph` the bot accepted and what it starts on.
 use runique::prelude::*;
 
-use base::common::web::sent_values::cut_text;
+use base_writing::sent_values::cut_text;
 use entities_automations::workflow;
 use form_shared::leave_labels_to_page;
 

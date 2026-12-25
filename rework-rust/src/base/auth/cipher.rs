@@ -1,7 +1,8 @@
 //! What a session hides: its Discord tokens, encrypted as the bot does.
 use super::session::SessionError;
-pub use crate::common::security::cipher::Encrypted;
-use crate::{common::security::cipher, settings::SETTINGS};
+use base_security::cipher;
+pub use base_security::cipher::Encrypted;
+use base_settings::SETTINGS;
 
 fn session_key() -> Option<String> {
     let secret = SETTINGS.jwt_secret.as_str();

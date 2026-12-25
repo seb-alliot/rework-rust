@@ -19,10 +19,8 @@ use crate::{
     entrance::turned_away,
     layout::{bot_state::BotState, page_frame::Shell},
 };
-use base::{
-    bot::relay::{Refusal, read_from_bot, read_from_bot_or_why, send_to_bot},
-    common::database::db::read_column,
-};
+use base_bot::relay::{Refusal, read_from_bot, read_from_bot_or_why, send_to_bot};
+use base_database::db::read_column;
 use entities_servers::guild;
 use form_shared::ActionForm;
 use guild_core::access::{InGuild, Own};

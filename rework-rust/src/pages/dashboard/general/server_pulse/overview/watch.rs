@@ -2,7 +2,7 @@
 use runique::prelude::*;
 
 use crate::answer::Alerting;
-use base::common::writing::format::is_discord_id;
+use base_writing::format::is_discord_id;
 use dashboard_frame::visit::{member_visit::Visit, server_choices};
 use guild_analytics as analytics;
 use guild_staff::team::members;

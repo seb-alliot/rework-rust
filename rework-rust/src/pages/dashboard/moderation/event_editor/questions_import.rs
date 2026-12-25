@@ -4,7 +4,7 @@
 use runique::{http::request::Request as Page, prelude::*};
 
 use super::{address_of, event_in, rows::draw_questions};
-use base::common::web::response::Failure;
+use base_web::response::Failure;
 use dashboard_frame::visit::member_visit::Visit;
 use entities_community_life::event::EventType;
 use guild_events::{

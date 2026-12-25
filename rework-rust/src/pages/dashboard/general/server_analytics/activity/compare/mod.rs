@@ -8,19 +8,19 @@ mod segments;
 
 use runique::prelude::*;
 
-use crate::{
-    answers::Activity,
-    drawing::chart_card::SERIES,
-    overview::Ask,
-    tools::filters::{Options, Settings},
-};
-use ::tools::{
-    figures::{charts::Chart, measures::PageTab},
-    writing::translated_texts::text,
-};
 use form::Form;
 use results::{chart, rows};
 use segments::{Kind, read_segments};
+use server_analytics_frame::{
+    answers::Activity,
+    drawing::chart_card::SERIES,
+    filters::{Options, Settings},
+    overview::Ask,
+};
+use tools::{
+    figures::{charts::Chart, measures::PageTab},
+    writing::translated_texts::text,
+};
 
 pub use segments::Asked;
 

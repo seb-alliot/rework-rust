@@ -6,7 +6,7 @@ mod page_content;
 
 use runique::prelude::*;
 
-use crate::layout::{
+use administration_frame::{
     console::Console,
     figures::{StillFigure, ZONE},
     visit::Visit,

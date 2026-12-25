@@ -3,7 +3,7 @@ use chrono_tz::Tz;
 use runique::prelude::*;
 
 use super::bot_answers::{Hits, Summary};
-use base::common::writing::format::is_discord_id;
+use base_writing::format::is_discord_id;
 use dashboard_frame::people::shown_members::{MemberFiles, ShownMember};
 use tools::{
     discord::discord_conversation::{Conversation, ShownMessage, user_name},

@@ -20,14 +20,10 @@ use sea_orm::{DatabaseTransaction, TransactionTrait};
 
 use super::{CLANS, LEVELING, record_write};
 use crate::formulaires::ClansSettings;
-use base::{
-    bot::relay::forward_to_bot,
-    common::{
-        database::db::read_column,
-        web::{request::json_and_request, response::Failure},
-        writing::format::iso_date,
-    },
-};
+use base_bot::relay::forward_to_bot;
+use base_database::db::read_column;
+use base_web::{request::json_and_request, response::Failure};
+use base_writing::format::iso_date;
 use entities_servers::guild;
 use form_shared::{first_refusal, save_in_row};
 use guild_core::{

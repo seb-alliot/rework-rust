@@ -2,7 +2,7 @@
 use runique::{http::request::Request as Page, prelude::*, success};
 
 use super::{MESSAGE_ID, PATH};
-use base::common::web::response::Failure;
+use base_web::response::Failure;
 use dashboard_frame::{
     communication::answers::ask_bot,
     visit::member_visit::{OwnVisit, Visit, render_page},

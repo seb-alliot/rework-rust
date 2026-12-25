@@ -5,17 +5,14 @@ mod measures;
 
 use runique::prelude::*;
 
-use crate::{
-    layout::{
-        console::Console,
-        figures::{Bars, Ranked, compact},
-        visit::Visit,
-    },
-    servers::server_sheet::{
-        activity::{Heat, Mix},
-        known,
-        overview::{Card, DRAWINGS, drawings},
-    },
+use administration_frame::{
+    busy_hours::Heat,
+    choices::known,
+    console::Console,
+    curves::{Card, DRAWINGS, drawings},
+    figures::{Bars, Ranked, compact},
+    message_content::Mix,
+    visit::Visit,
 };
 use bot_answers::{Category, Channel, Fleet, Server};
 use measures::{drawn, metrics};

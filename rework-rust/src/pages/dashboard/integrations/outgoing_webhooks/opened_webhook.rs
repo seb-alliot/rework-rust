@@ -8,7 +8,7 @@ use super::{
     deliveries::{Failing, Log, OUTCOMES},
     filtered,
 };
-use base::common::web::response::Failure;
+use base_web::response::Failure;
 use guild_outgoing_webhooks as hooks;
 use tools::{
     figures::measures::PageTab,

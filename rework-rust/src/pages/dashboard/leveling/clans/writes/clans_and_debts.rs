@@ -9,10 +9,8 @@ use runique::{
 
 use super::{LIVE_PARTS, bad_request, show_page_again, told};
 use crate::{PART, PATH, Tab, answer::Overview, points};
-use base::{
-    bot::relay::Refusal,
-    common::web::{request::JsonBody, response::Failure},
-};
+use base_bot::relay::Refusal;
+use base_web::{request::JsonBody, response::Failure};
 use dashboard_frame::visit::member_visit::{Visit, render_page};
 use guild_clans::{
     changes, debts,

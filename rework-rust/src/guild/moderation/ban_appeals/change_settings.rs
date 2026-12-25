@@ -8,13 +8,10 @@ use sea_orm::{ActiveValue, TransactionTrait};
 
 use super::settings::settings_as_json;
 use crate::formulaires::AppealSettings;
-use base::{
-    cache::shared_with_bot::forget_server_at_once,
-    common::{
-        database::db::{create_or_change, read_column},
-        web::{response::Failure, sent_values::is_truthy},
-    },
-};
+use base_cache::shared_with_bot::forget_server_at_once;
+use base_database::db::{create_or_change, read_column};
+use base_web::response::Failure;
+use base_writing::sent_values::is_truthy;
 use entities_questionnaires::custom_form as form;
 use entities_sanctions::ban_appeal_config::{ActiveModel, Column, Entity};
 use guild_core::{access::InGuild, network::data_server};

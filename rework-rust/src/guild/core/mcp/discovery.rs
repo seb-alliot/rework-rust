@@ -5,7 +5,7 @@ use reqwest::Url;
 use runique::prelude::serde_json::{Value, json};
 use runique::{axum::http::HeaderMap, prelude::*};
 
-use base::common::web::{cors, request::non_empty};
+use base_web::{cors, request::non_empty};
 
 /// Read by OAuth clients, as the bot writes them.
 const WHOLE_ADDRESS_NEEDED: &str =

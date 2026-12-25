@@ -8,15 +8,12 @@ use sea_query::{Asterisk, Func};
 use std::borrow::Cow;
 
 use super::{PICTURE, REPUTATION, start_of};
-use base::{
-    cache::server_language,
-    common::{
-        database::db::now,
-        web::{request::non_empty, response::Failure},
-        writing::format::iso_date,
-    },
-    discord::{people::identities, rights::bot_rights, server_content::server},
-};
+use base_cache::server_language;
+use base_database::db::now;
+use base_discord::{rights::bot_rights, server_content::server};
+use base_discord_people::identities;
+use base_web::{request::non_empty, response::Failure};
+use base_writing::format::iso_date;
 use entities_progression::{
     reputation_config as config, reputation_tier as tier, reputation_vote as vote,
     reputation_vote::ReputationVoteKind,

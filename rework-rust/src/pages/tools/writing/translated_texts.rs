@@ -7,7 +7,7 @@ use runique::{
     translation::{current_lang, t},
 };
 
-use base::common::writing::format::grouped_number;
+use base_writing::format::grouped_number;
 
 const MINUTES_PER_HOUR: i64 = 60;
 const MINUTES_PER_DAY: i64 = 24 * MINUTES_PER_HOUR;

@@ -3,7 +3,7 @@
 use runique::prelude::*;
 
 use super::{PODIUM, Reader, answer::Season};
-use base::common::writing::format::grouped_number;
+use base_writing::format::grouped_number;
 use tools::writing::translated_texts::{day, text, text_with};
 
 /// The XP between two members of the invented ranking.

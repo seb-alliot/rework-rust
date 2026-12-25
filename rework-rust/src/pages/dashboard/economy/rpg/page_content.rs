@@ -8,7 +8,8 @@ use crate::{
     guilds::GuildsTab, quests::QuestsTab, raid::RaidTab, recipes::RecipesTab, titles::TitlesTab,
     tower::TowerTab,
 };
-use base::{common::web::response::Failure, settings::SETTINGS};
+use base_settings::SETTINGS;
+use base_web::response::Failure;
 use dashboard_frame::{
     economy::currency::Currency,
     layout::page_frame::{self, Overview},

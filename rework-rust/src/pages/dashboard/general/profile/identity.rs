@@ -2,7 +2,7 @@
 use runique::prelude::*;
 
 use super::saved::{CommunityProfile, StaffMember, filled};
-use base::auth::session::Session;
+use base_auth::session::Session;
 use tools::people::initial_avatars::{DISCORD_IMAGES, color_of, initial_of, own_avatar};
 
 #[derive(Serialize)]

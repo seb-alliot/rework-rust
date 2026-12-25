@@ -2,7 +2,7 @@
 use runique::prelude::Deserialize;
 
 use super::{super::channels::Rule, kind};
-use crate::discord::rights::permissions::{self, ADMINISTRATOR, VIEW_CHANNEL};
+use crate::rights::permissions::{self, ADMINISTRATOR, VIEW_CHANNEL};
 
 #[derive(Deserialize)]
 pub struct Role {

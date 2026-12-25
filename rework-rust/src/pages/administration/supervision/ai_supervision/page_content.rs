@@ -6,14 +6,14 @@ use super::{
     module_figures::{aegis_figures, vision_figures},
     queue::QueueState,
 };
-use crate::{
-    layout::figures::{Bars, Ranked, StillFigure, ago, compact, share},
-    servers::server_sheet::overview::{BLUE, Drawn, YELLOW, drawings, whole_number_text},
-    supervision::ai_supervision::{
-        answers::{Aegis, Day, Domain, Supervision, Training},
-        gallery::{Gallery, source_named},
-        training::TrainingCard,
-    },
+use crate::ai_supervision::{
+    answers::{Aegis, Day, Domain, Supervision, Training},
+    gallery::{Gallery, source_named},
+    training::TrainingCard,
+};
+use administration_frame::{
+    curves::{BLUE, Drawn, YELLOW, drawings, whole_number_text},
+    figures::{Bars, Ranked, StillFigure, ago, compact, share},
 };
 use tools::{
     figures::{charts::Layer, measures::PageTab},
@@ -159,7 +159,7 @@ pub(super) fn servers(aegis: &Aegis) -> Bars {
         let name = server.name.as_ref().unwrap_or(&server.guild_id);
         let toxic = share(server.toxic, server.analyzed, 1);
         Ranked::new(name.clone(), server.analyzed)
-            .sub(text_with("cns_ai_server_toxic", &[("share", &toxic)]))
+            .said_beside(text_with("cns_ai_server_toxic", &[("share", &toxic)]))
             .leading_to(format!("/admin/servers/{}", server.guild_id))
     });
     Bars::written(servers.collect(), "cns_ai_servers_none", 10, compact)

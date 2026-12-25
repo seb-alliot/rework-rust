@@ -7,7 +7,7 @@ pub use routes::routes;
 use runique::prelude::serde_json::Value;
 use runique::{http::request::Request as Page, prelude::*, success};
 
-use base::common::web::response::Failure;
+use base_web::response::Failure;
 use dashboard_frame::{
     layout::page_frame::{self, Shell},
     visit::member_visit::{OwnVisit, Visit, render_page},

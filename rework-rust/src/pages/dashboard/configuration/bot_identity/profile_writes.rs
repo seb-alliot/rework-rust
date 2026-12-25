@@ -15,7 +15,8 @@ use super::{
     bot_answers::{Answer, Changed, Tried},
     show_page_again,
 };
-use base::{bot::relay::Refusal, common::web::response::Failure};
+use base_bot::relay::Refusal;
+use base_web::response::Failure;
 use dashboard_frame::visit::member_visit::Visit;
 use forms_custom_bot::{BotProfile, BotToken};
 use tools::{

@@ -11,10 +11,9 @@ use runique::{
 
 use super::{bad_request, show_page_again, told};
 use crate::{InPath, MODULE, PART, Tab, tab_in};
-use base::{
-    bot::relay::Refusal,
-    common::{web::response::Failure, writing::format::iso_date},
-};
+use base_bot::relay::Refusal;
+use base_web::response::Failure;
+use base_writing::format::iso_date;
 use dashboard_frame::visit::member_visit::Visit;
 use guild_clans::{
     formulaires::{ClansPart, ClansSettings, SeasonPlan},

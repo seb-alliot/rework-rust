@@ -5,7 +5,8 @@ use std::cmp::Reverse;
 use runique::{axum::extract::Request, prelude::serde_json::json, prelude::*};
 
 use super::{GuildInPath, moment, open_public_page, rendered};
-use base::{common::web::request, settings::SETTINGS};
+use base_settings::SETTINGS;
+use base_web::request;
 use guild_news::read_public;
 use tools::{
     answers::{

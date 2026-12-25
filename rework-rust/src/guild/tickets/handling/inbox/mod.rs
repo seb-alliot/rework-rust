@@ -10,17 +10,10 @@ use runique::prelude::{
 use sea_orm::Condition;
 
 use crate::{enter, quality::statistics::Objectives, setup::settings};
-use base::{
-    common::{
-        database::db::now,
-        web::{
-            request::non_empty,
-            response::Failure,
-            sent_values::{cut_text, leading_number},
-        },
-    },
-    discord::people::{identities::once_each, present_members::written_accounts},
-};
+use base_database::db::now;
+use base_discord_people::{identities::once_each, present_members::written_accounts};
+use base_web::{request::non_empty, response::Failure};
+use base_writing::sent_values::{cut_text, leading_number};
 use entities_servers::guild;
 use entities_support::ticket::{Column, Entity, TicketStatus};
 use guild_core::access::InGuild;

@@ -1,0 +1,18 @@
+[package]
+name = "base_discord_people"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish = false
+
+[lib]
+path = "lib.rs"
+doctest = false
+
+[dependencies]
+base_database.workspace = true
+base_discord.workspace = true
+entities_servers.workspace = true
+
+runique.workspace = true
+serde.workspace = true

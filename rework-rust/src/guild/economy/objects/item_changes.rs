@@ -10,10 +10,9 @@ use super::{
     items::item_as_json,
 };
 use crate::{enter, formulaires::Item, people::player_changes::SLOTS, record_write, refused};
-use base::common::{
-    database::db::now,
-    web::{request::JsonBody, response::Failure, sent_values::text},
-};
+use base_database::db::now;
+use base_web::{request::JsonBody, response::Failure};
+use base_writing::sent_values::text;
 use entities_games::{
     rpg_item::{ActiveModel, Column, Entity, Model},
     rpg_profile as player,

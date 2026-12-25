@@ -10,7 +10,9 @@ path = "lib.rs"
 doctest = false
 
 [dependencies]
-base.workspace = true
+base_bot.workspace = true
+base_web.workspace = true
+base_writing.workspace = true
 dashboard_frame.workspace = true
 form_shared.workspace = true
 guild_analytics.workspace = true
@@ -27,7 +29,8 @@ page_journal_table.workspace = true
 page_member_sheet.workspace = true
 page_reputation.workspace = true
 page_sanctions.workspace = true
-page_server_analytics.workspace = true
+server_analytics_frame.workspace = true
+server_analytics_members.workspace = true
 state_answer.workspace = true
 tools.workspace = true
 

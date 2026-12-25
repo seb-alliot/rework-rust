@@ -11,7 +11,8 @@ pub use routes::routes;
 use runique::prelude::Serialize;
 use runique::{prelude::*, utils::aliases::ADb};
 
-use base::{common::writing::format::iso_date, discord::people::identities};
+use base_discord_people::identities;
+use base_writing::format::iso_date;
 use entities_progression::starboard_entry::Model;
 
 /// The module, and its section.

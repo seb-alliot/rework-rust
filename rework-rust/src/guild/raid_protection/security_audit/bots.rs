@@ -5,7 +5,7 @@ use super::{
     reading::Read,
     report::{Category, Entity, Report, Severity, listed},
 };
-use base::discord::{
+use base_discord::{
     rights::permissions::{ADMINISTRATOR, MANAGE_GUILD, MANAGE_ROLES, MANAGE_WEBHOOKS},
     server_content::server::Member,
 };

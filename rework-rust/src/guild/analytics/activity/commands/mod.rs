@@ -15,7 +15,7 @@ use crate::{
     reading::periods::{Range, day_of_key, days_between, each_day, key},
     rounded, share, small_curve, to_keep,
 };
-use base::common::web::response::Failure;
+use base_web::response::Failure;
 use entities_measures::{
     command_usage_daily_stat::{Column, Entity},
     dashboard_command_usage as older,

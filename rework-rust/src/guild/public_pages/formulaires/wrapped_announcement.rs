@@ -2,7 +2,7 @@
 //! the Wrapped, and in which channel.
 use runique::{prelude::*, translation::t, utils::aliases::ADb};
 
-use base::common::database::db::create_or_change;
+use base_database::db::create_or_change;
 use entities_wrapped_recaps::wrapped_announcement;
 
 #[form(schema = wrapped_announcement, fields = [enabled, channel_id])]

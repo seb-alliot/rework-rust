@@ -15,7 +15,7 @@ use runique::{
 };
 
 use self::review::{Review, Sample};
-use base::common::web::response::Failure;
+use base_web::response::Failure;
 use dashboard_frame::{
     layout::page_frame,
     security::{

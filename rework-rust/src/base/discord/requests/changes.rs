@@ -3,9 +3,7 @@ use reqwest::Method;
 use runique::prelude::{Deserialize, serde_json::json};
 
 use super::api::{change, read};
-use crate::discord::{
-    DiscordError, rights::permissions::VIEW_CHANNEL, server_content::server::Channel,
-};
+use crate::{DiscordError, rights::permissions::VIEW_CHANNEL, server_content::server::Channel};
 
 /// Whom a rule of a channel is about.
 #[derive(Clone, Copy)]

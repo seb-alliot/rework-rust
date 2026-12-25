@@ -3,7 +3,7 @@
 use redis::{AsyncCommands, RedisResult};
 use runique::prelude::{AEngine, HashSet, tracing};
 
-use crate::common::database::redis_db::shared_redis;
+use base_database::redis_db::shared_redis;
 
 /// An identifier without an account doesn't get one later: a day only spares
 /// Redis from keeping them for ever.

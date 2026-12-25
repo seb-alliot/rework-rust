@@ -4,7 +4,7 @@ use runique::prelude::Serialize;
 use runique::{prelude::*, translation::t};
 
 use super::{Doing, enter, is_in_charge, staff_line};
-use base::common::web::response::Failure;
+use base_web::response::Failure;
 use entities_servers::guild;
 use entities_settings::dashboard_feature_config as section;
 use entities_team::{

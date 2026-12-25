@@ -2,7 +2,7 @@
 //! `?q=`: who is searched, which the bot writes to the journal.
 use runique::prelude::*;
 
-use crate::layout::{
+use administration_frame::{
     console::Console,
     figures::{ZONE, discord_image},
     visit::Visit,

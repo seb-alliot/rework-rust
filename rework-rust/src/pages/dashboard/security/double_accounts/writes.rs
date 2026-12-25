@@ -10,7 +10,7 @@ use runique::{
 };
 
 use super::{Asked, Tab, show};
-use base::common::web::response::Failure;
+use base_web::response::Failure;
 use dashboard_frame::{
     security::answers::{from_bot, show_page_again},
     visit::member_visit::{OwnVisit, Visit},

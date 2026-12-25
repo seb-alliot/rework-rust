@@ -2,7 +2,7 @@
 use runique::prelude::*;
 
 use super::bot_answers::Rule;
-use ::tools::writing::translated_texts::text;
+use tools::writing::translated_texts::text;
 
 /// The measures an alert can follow, in the order of the form.
 pub(super) const METRICS: [(&str, &str); 10] = [

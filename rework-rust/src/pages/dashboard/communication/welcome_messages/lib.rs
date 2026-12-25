@@ -16,7 +16,7 @@ use runique::{http::request::Request as Page, prelude::*};
 
 use answer::{Experiments, MessagesAnswer, ShieldAnswer, ThreadAnswer};
 use auto_roles::AutoRoles;
-use base::common::web::response::Failure;
+use base_web::response::Failure;
 use dashboard_frame::{
     layout::page_frame,
     visit::{

@@ -2,13 +2,9 @@
 use runique::prelude::{serde_json::Value, *};
 
 use super::MAX_FAVORITES;
-use base::{
-    common::{
-        database::db::set_if_present,
-        writing::format::{discord_id_in, strings_in},
-    },
-    discord::server_content::server::Server,
-};
+use base_database::db::set_if_present;
+use base_discord::server_content::server::Server;
+use base_writing::format::{discord_id_in, strings_in};
 use entities_servers::guild;
 use entities_settings::dashboard_settings;
 use guild_core::features::Changes as Section;

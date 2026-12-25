@@ -12,7 +12,7 @@ use crate::{
         scope::Scope,
     },
 };
-use base::common::web::response::Failure;
+use base_web::response::Failure;
 use entities_measures::guild_hourly_stat::{Column, Entity};
 use guild_core::access::InGuild;
 

@@ -4,13 +4,11 @@ use runique::{prelude::*, utils::aliases::ADb};
 use sea_orm::Condition;
 
 use crate::{refused, refused_by_bot};
-use base::{
-    common::web::response::Failure,
-    discord::{
-        rights::{bot_rights, permissions::ADMINISTRATOR},
-        server_content::server,
-    },
+use base_discord::{
+    rights::{bot_rights, permissions::ADMINISTRATOR},
+    server_content::server,
 };
+use base_web::response::Failure;
 use entities_games::{rpg_item as item, rpg_title as title};
 use guild_core::access::InGuild;
 

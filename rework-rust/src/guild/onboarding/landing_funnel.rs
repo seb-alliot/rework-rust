@@ -12,17 +12,10 @@ use runique::{
     translation::t,
 };
 
-use base::common::{
-    database::db::now,
-    scheduling::background::run_in_background,
-    web::{
-        cors,
-        limits::rate_limiter,
-        request::VisitorIp,
-        response::json_error,
-        sent_values::{cut_text, length},
-    },
-};
+use base_database::db::now;
+use base_scheduling::background::run_in_background;
+use base_web::{cors, limits::rate_limiter, request::VisitorIp, response::json_error};
+use base_writing::sent_values::{cut_text, length};
 use entities_measures::acquisition_event;
 
 /// A visit tells three or four steps; a tab left open tells none.

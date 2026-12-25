@@ -25,11 +25,9 @@ pub mod team;
 
 use runique::prelude::{serde_json::Value, *};
 
-use base::{
-    cache::shared_with_bot::{keep_text, kept_text},
-    common::web::response::{Failure, json_text, written},
-    discord::server_content::server::{self, Server},
-};
+use base_cache::shared_with_bot::{keep_text, kept_text};
+use base_discord::server_content::server::{self, Server};
+use base_web::response::{Failure, json_text, written};
 use entering::{
     ANALYTICS, Asked, enter, enter_paid_analysis, enter_to_configure, enter_to_read,
     enter_to_write, is_on_free_plan, paid_plan_only,

@@ -16,15 +16,10 @@ use super::{
     history::{DROPS, KINDS},
     settings::{ITEM, items_of, of_each_kind, settings_as_json, usual_row},
 };
-use base::{
-    bot::told::live_updates::{self, tell_pages},
-    cache::shared_with_bot::forget_server_at_once,
-    common::web::{
-        request::JsonBody,
-        response::Failure,
-        sent_values::{clamped, number},
-    },
-};
+use base_bot::told::live_updates::{self, tell_pages};
+use base_cache::shared_with_bot::forget_server_at_once;
+use base_web::{request::JsonBody, response::Failure};
+use base_writing::sent_values::{clamped, number};
 use entities_games::drop_config::ActiveModel;
 use guild_core::{
     access::{InGuild, Own},

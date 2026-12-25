@@ -9,7 +9,7 @@ use crate::{
     },
     saved::{Customization, OpenedCase, Resources, Status},
 };
-use base::common::web::response::Failure;
+use base_web::response::Failure;
 use dashboard_frame::{
     layout::page_frame, people::shown_members::MemberFiles, visit::member_visit::Visit,
 };

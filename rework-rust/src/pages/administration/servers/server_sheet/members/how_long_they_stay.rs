@@ -3,7 +3,7 @@ use chrono::NaiveDate;
 use runique::prelude::*;
 
 use super::{USUAL_EMPTY, bot_answers::Cohort};
-use crate::layout::figures::{Bars, NOTHING, Ranked};
+use administration_frame::figures::{Bars, NOTHING, Ranked};
 use tools::writing::clock::month_and_year;
 use tools::writing::translated_texts::{number, percent, text_with};
 

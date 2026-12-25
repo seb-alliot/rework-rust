@@ -24,11 +24,9 @@ use runique::{
 };
 
 use self::text::Content;
-use crate::{Admin, Decision};
-use base::common::{
-    web::{request::JsonBody, response::Failure},
-    writing::format::iso_date,
-};
+use base_web::{request::JsonBody, response::Failure};
+use base_writing::format::iso_date;
+use bot_administrators::{Admin, Decision};
 use entities_settings::feature_page::{ActiveModel, Column, Entity, Model};
 use guild_core::modules;
 use sent_page::{check_complete, conflict, key_in, modules_in, position_in, slug_in};

@@ -12,7 +12,7 @@ use super::{
     opened_case::{Place, Said, unknown},
 };
 use crate::member_case::Tab;
-use base::common::web::{request::JsonBody, response::Failure};
+use base_web::{request::JsonBody, response::Failure};
 use dashboard_frame::{
     moderation::answers::from_bot,
     visit::member_visit::{OwnVisit, Visit},

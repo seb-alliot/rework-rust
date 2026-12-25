@@ -9,15 +9,10 @@ use runique::{
 use sea_orm::ActiveValue;
 
 use super::{InstanceInPath, TARGET, bad_request, find_instance, named};
-use crate::{Admin, Decision};
-use base::{
-    common::web::{
-        request::JsonBody,
-        response::Failure,
-        sent_values::{is_truthy, number},
-    },
-    settings::origin_of,
-};
+use base_settings::origin_of;
+use base_web::{request::JsonBody, response::Failure};
+use base_writing::sent_values::{is_truthy, number};
+use bot_administrators::{Admin, Decision};
 use entities_servers::{
     guild,
     white_label_instance::{ActiveModel, Column, Entity},

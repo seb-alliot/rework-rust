@@ -3,10 +3,8 @@
 use runique::prelude::serde_json::{Value, json};
 use runique::prelude::*;
 
-use base::{
-    cache::shared_with_bot::forget_server_at_once,
-    common::web::{request::JsonBody, response::Failure},
-};
+use base_cache::shared_with_bot::forget_server_at_once;
+use base_web::{request::JsonBody, response::Failure};
 use entities_servers::guild;
 use guild_core::access::Own;
 use guild_recruitment_forms::{Doing, enter};

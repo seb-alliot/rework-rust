@@ -2,7 +2,7 @@
 //! who have one. Pushing a card to Discord stays with the bot.
 use runique::prelude::{serde_json::Value, *};
 
-use base::common::web::response::Failure;
+use base_web::response::Failure;
 use dashboard_frame::visit::member_visit::Visit;
 use entities_settings::widget_subscription::{Column, Entity};
 use guild_preferences as preferences;

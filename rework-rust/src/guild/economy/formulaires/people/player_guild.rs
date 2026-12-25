@@ -4,10 +4,8 @@
 use runique::prelude::{serde_json::Value, *};
 
 use crate::formulaires::{BotRefusal, bad_request};
-use base::common::web::{
-    response::Failure,
-    sent_values::{length, number, text},
-};
+use base_web::response::Failure;
+use base_writing::sent_values::{length, number, text};
 use entities_games::rpg_guild::{self, ActiveModel};
 use form_shared::page_form::{
     Field, PageForm,

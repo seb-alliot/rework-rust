@@ -9,13 +9,11 @@
 use runique::{axum::http, prelude::*, translation::t, utils::aliases::ADb};
 
 use super::refused;
-use base::{
-    auth::signed_in::SignedIn,
-    common::web::{
-        request::{GuildInPath, is_from_dashboard},
-        response::{Failure, json_error},
-    },
-    discord::server_content::server,
+use base_auth::signed_in::SignedIn;
+use base_discord::server_content::server;
+use base_web::{
+    request::{GuildInPath, is_from_dashboard},
+    response::{Failure, json_error},
 };
 use entities_websites::{community_site as site, site_page::SitePageKind};
 use guild_core::{

@@ -4,7 +4,7 @@ use runique::prelude::serde_json::{Value, json};
 use runique::prelude::*;
 use sea_orm::Condition;
 
-use base::common::web::response::Failure;
+use base_web::response::Failure;
 use entities_team::{staff_member, staff_role as grade};
 use guild_core::{access::InGuild, staff_rows as rows};
 use guild_recruitment_forms::{Doing, enter};

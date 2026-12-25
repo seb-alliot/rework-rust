@@ -5,7 +5,7 @@ use super::{
     OF_SERVER, PATH,
     bot_answers::{CustomBot, Detailed, Instance},
 };
-use crate::layout::figures::Fact;
+use administration_frame::figures::Fact;
 use tools::{
     forms::form_choices::Choice,
     page::page_links::query_of,

@@ -24,7 +24,7 @@ use self::{
     theme_list::ThemeSections,
     track_list::TrackChoice,
 };
-use base::common::web::response::Failure;
+use base_web::response::Failure;
 use dashboard_frame::{layout::page_frame, visit::member_visit::Visit};
 use guild_onboarding as saved_setup;
 use tools::{

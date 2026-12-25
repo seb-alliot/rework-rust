@@ -13,10 +13,8 @@ pub mod settings;
 
 use runique::utils::aliases::ADb;
 
-use base::{
-    bot::told::after_write::{self, tell_bot},
-    common::web::response::Failure,
-};
+use base_bot::told::after_write::{self, tell_bot};
+use base_web::response::Failure;
 use guild_core::{
     access::{Doing, InGuild},
     features::sections::{self, Sections},

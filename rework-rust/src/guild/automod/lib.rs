@@ -14,7 +14,7 @@ pub mod tag_automod;
 pub use routes::routes;
 use runique::utils::aliases::ADb;
 
-use base::common::web::response::Failure;
+use base_web::response::Failure;
 use guild_core::{
     access::InGuild,
     features::sections::{self, Sections},

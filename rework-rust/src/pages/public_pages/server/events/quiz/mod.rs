@@ -13,7 +13,8 @@ use crate::{
     is_plain,
     server::{open_public_page, rendered},
 };
-use base::{auth::signed_in::SignedIn, common::web::request::VisitorIp};
+use base_auth::signed_in::SignedIn;
+use base_web::request::VisitorIp;
 use bot_answers::Answer;
 use guild_events::public_quiz;
 use page_content::QuizPage;

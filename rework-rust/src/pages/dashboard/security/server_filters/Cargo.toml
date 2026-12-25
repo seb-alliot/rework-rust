@@ -10,7 +10,7 @@ path = "lib.rs"
 doctest = false
 
 [dependencies]
-base.workspace = true
+base_web.workspace = true
 dashboard_frame.workspace = true
 entities_protection.workspace = true
 forms_file_filters.workspace = true

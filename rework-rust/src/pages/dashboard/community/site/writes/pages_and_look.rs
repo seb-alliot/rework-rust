@@ -6,7 +6,7 @@ use runique::{
 
 use super::{Then, accepted, answer, ask_site, order, remove, segment};
 use crate::{PATH, saved::SiteState, tab_pages::appearance};
-use base::common::web::response::Failure;
+use base_web::response::Failure;
 use dashboard_frame::visit::{
     member_visit::{OwnVisit, render_page},
     opened_page::OpenedPage,

@@ -18,10 +18,8 @@ use super::{
     sent::non_empty_text,
     shown::{self, COMMENT},
 };
-use base::{
-    bot::told::live_updates,
-    common::web::{request::JsonBody, response::Failure},
-};
+use base_bot::told::live_updates;
+use base_web::{request::JsonBody, response::Failure};
 use entities_team::doing_list_event as event;
 use guild_core::access::{InGuild, Own};
 

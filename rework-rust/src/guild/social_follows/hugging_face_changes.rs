@@ -7,13 +7,9 @@ use runique::{prelude::*, translation::tf};
 
 use super::{Service, enter, record_write, shown_hugging_face};
 use crate::formulaires::HuggingFaceFollow;
-use base::{
-    bot::relay::forward_to_bot,
-    common::{
-        database::db::create_or_change,
-        web::{request::json_and_request, response::Failure},
-    },
-};
+use base_bot::relay::forward_to_bot;
+use base_database::db::create_or_change;
+use base_web::{request::json_and_request, response::Failure};
 use entities_channels::hugging_face_follow::{ActiveModel, Column, Entity};
 use guild_core::access::{InGuild, Own};
 

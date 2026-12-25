@@ -5,7 +5,7 @@ use runique::{
     translation::{t, tf},
 };
 
-use base::common::plan::PLANS;
+use base_database::plan::PLANS;
 use entities_servers::guild;
 use form_shared::{leave_labels_to_page, refuse_saying};
 

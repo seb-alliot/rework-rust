@@ -3,7 +3,7 @@
 use runique::prelude::{serde_json::json, *};
 use sea_orm::ActiveValue::Unchanged;
 
-use base::common::writing::format::discord_id_in;
+use base_writing::format::discord_id_in;
 use entities_settings::dashboard_feature_config as section;
 
 /// The only section whose alerts the bot sends as these settings say.

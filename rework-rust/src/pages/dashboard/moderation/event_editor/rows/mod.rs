@@ -7,7 +7,8 @@ mod questions;
 use runique::{http::request::Request as Page, prelude::*};
 
 use super::{address_of, texts};
-use base::common::{database::db::short_id, web::response::Failure};
+use base_database::db::short_id;
+use base_web::response::Failure;
 use dashboard_frame::visit::member_visit::{Visit, render_page};
 use tools::{
     forms::htmx_forms::{is_from_htmx, refused},

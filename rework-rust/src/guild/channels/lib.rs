@@ -11,13 +11,11 @@ use runique::prelude::serde_json::Value;
 use runique::prelude::*;
 use runique::translation::t;
 
-use base::{
-    common::web::response::{Failure, json_error},
-    discord::server_content::{
-        channel_lists::{categories, voice, writable},
-        server,
-    },
+use base_discord::server_content::{
+    channel_lists::{categories, voice, writable},
+    server,
 };
+use base_web::response::{Failure, json_error};
 use guild_core::access::InGuild;
 
 #[derive(Serialize)]

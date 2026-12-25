@@ -9,7 +9,7 @@ use crate::{
     rules::{self, ShownRule},
     saved::{Report, Saved},
 };
-use base::common::web::response::Failure;
+use base_web::response::Failure;
 use dashboard_frame::{
     security::answers::from_bot,
     visit::member_visit::{OwnVisit, Visit},

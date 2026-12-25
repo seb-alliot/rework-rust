@@ -17,10 +17,8 @@ use super::{
     sent,
 };
 use crate::sent::{LONGEST_NAME, non_empty_text};
-use base::{
-    bot::told::live_updates,
-    common::web::{request::JsonBody, response::Failure},
-};
+use base_bot::told::live_updates;
+use base_web::{request::JsonBody, response::Failure};
 use entities_servers::guild;
 use entities_team::{doing_list as list, doing_list_column as step};
 use guild_core::{

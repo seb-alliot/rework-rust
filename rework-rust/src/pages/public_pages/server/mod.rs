@@ -18,7 +18,7 @@ use runique::{
 };
 
 use super::rendered;
-use base::common::web::response::Failure;
+use base_web::response::Failure;
 use frontend::{is_preview_crawler, serve_link_preview};
 use guild_community_site::old_addresses;
 use tools::{

@@ -9,7 +9,8 @@ use super::{
     page_words::words_of,
 };
 use crate::{rendered, visit::member_visit::Visit};
-use base::{auth::signed_in::SignedIn, common::web::response::Failure};
+use base_auth::signed_in::SignedIn;
+use base_web::response::Failure;
 use guild_core::user::access::is_bot_admin;
 use tools::{
     page::page_links::{link_to, tab_link},

@@ -10,7 +10,7 @@ use runique::{
     prelude::{serde_json::json, *},
 };
 
-use base::common::web::response::Failure;
+use base_web::response::Failure;
 use dashboard_frame::{
     layout::page_frame,
     moderation::answers::from_bot,

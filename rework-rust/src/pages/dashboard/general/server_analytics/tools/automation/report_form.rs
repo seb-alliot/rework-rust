@@ -2,7 +2,7 @@
 use runique::prelude::*;
 
 use super::bot_answers::Schedule;
-use ::tools::writing::translated_texts::text;
+use tools::writing::translated_texts::text;
 
 /// What a report can hold, in the order of the form.
 pub(super) const SECTIONS: [(&str, &str); 7] = [

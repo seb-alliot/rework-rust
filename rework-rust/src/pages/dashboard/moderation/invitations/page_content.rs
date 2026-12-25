@@ -10,7 +10,7 @@ use crate::{
     saved::{Listed, MemberOverview},
     sheet::{Opened, Sheet},
 };
-use base::common::web::response::Failure;
+use base_web::response::Failure;
 use dashboard_frame::{
     layout::page_frame,
     people::shown_members::MemberFiles,

@@ -10,7 +10,10 @@ path = "lib.rs"
 doctest = false
 
 [dependencies]
-base.workspace = true
+base_database.workspace = true
+base_discord.workspace = true
+base_settings.workspace = true
+base_writing.workspace = true
 entities_measures.workspace = true
 entities_progression.workspace = true
 entities_protection.workspace = true

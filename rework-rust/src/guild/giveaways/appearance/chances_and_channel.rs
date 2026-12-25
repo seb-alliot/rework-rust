@@ -3,9 +3,9 @@ use runique::prelude::Serialize;
 use runique::prelude::serde_json::{Map, Value, json};
 
 use super::usable_appearance;
-use base::common::{
-    web::sent_values::{clamped, number},
-    writing::format::is_discord_id,
+use base_writing::{
+    format::is_discord_id,
+    sent_values::{clamped, number},
 };
 
 /// Beyond this weight a draw is no longer one.

@@ -7,10 +7,8 @@ use runique::{
 };
 
 use super::{Decision, PATH, show};
-use base::{
-    auth::signed_in::SignedIn,
-    common::web::{request::JsonBody, response::Failure},
-};
+use base_auth::signed_in::SignedIn;
+use base_web::{request::JsonBody, response::Failure};
 use dashboard_frame::{
     communication::answers::{from_bot, written_by},
     visit::{

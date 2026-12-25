@@ -15,10 +15,8 @@ use super::{
     cards::{Forms as ListedForms, Step},
     is_form_id, show, texts,
 };
-use base::{
-    bot::relay::Refusal,
-    common::web::{request::JsonBody, response::Failure},
-};
+use base_bot::relay::Refusal;
+use base_web::{request::JsonBody, response::Failure};
 use dashboard_frame::{
     moderation::answers::from_bot,
     visit::member_visit::{OwnVisit, Visit, render_page},

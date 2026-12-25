@@ -5,12 +5,10 @@ mod page_content;
 
 use runique::prelude::*;
 
-use crate::{
-    analytics::{Picked, or_note},
-    layout::{searched_list::ListTools, visit::Visit},
-};
+use crate::{Picked, or_note};
+use administration_analytics::{dashboard_usage, module_fleet};
+use administration_frame::{searched_list::ListTools, visit::Visit};
 use bot_answers::{Fleet, Module, Usage};
-use kotbo_administration::analytics::{dashboard_usage, module_fleet};
 use page_content::{ModulesShown, Read, Row};
 use tools::{
     answers::route_answers::{read_long_answer, read_long_answer_or_say},

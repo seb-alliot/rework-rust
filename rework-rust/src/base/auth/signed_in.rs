@@ -5,7 +5,7 @@ use runique::translation::t;
 use runique::{axum::http, prelude::*};
 
 use super::session::{Session, session_of};
-use crate::common::web::response::json_error;
+use base_web::response::json_error;
 
 /// The signed-in member, for the routes closed to the others. Without a
 /// session, the route isn't run and answers 401.

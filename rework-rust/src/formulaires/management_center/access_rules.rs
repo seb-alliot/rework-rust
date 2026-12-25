@@ -6,7 +6,7 @@ use std::collections::{BTreeMap, HashSet};
 
 use runique::prelude::*;
 
-use base::common::database::db::now;
+use base_database::db::now;
 use entities_settings::{
     dashboard_feature_config as section, dashboard_feature_role_access as role_rule, mcp_api_key,
     mcp_key_feature_access as key_rule,

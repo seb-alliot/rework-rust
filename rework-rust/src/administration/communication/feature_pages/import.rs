@@ -6,7 +6,7 @@
 use runique::prelude::serde_json::{Value, json};
 use runique::{prelude::*, utils::aliases::ADb};
 
-use base::common::database::db::now;
+use base_database::db::now;
 use entities_settings::feature_page::{ActiveModel, Column, Entity};
 use guild_core::modules::{MODULES, Module};
 

@@ -18,13 +18,9 @@ use crate::{
     formulaires::{Frequency, ReportSchedule, Schedule, Time},
     is_on_free_plan, paid_plan_only, rounded,
 };
-use base::{
-    cache::shared_with_bot::forget_server_at_once,
-    common::{
-        web::{request::JsonBody, response::Failure, sent_values::number},
-        writing::format::iso_date,
-    },
-};
+use base_cache::shared_with_bot::forget_server_at_once;
+use base_web::{request::JsonBody, response::Failure};
+use base_writing::{format::iso_date, sent_values::number};
 use entities_measures::analytics_report_schedule::{ActiveModel, Column, Entity, Model};
 use form_shared::why_refused;
 use guild_core::access::{InGuild, Own};

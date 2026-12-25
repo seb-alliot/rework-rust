@@ -6,7 +6,7 @@ mod page_content;
 
 use runique::prelude::*;
 
-use crate::layout::{console::Console, visit::Visit};
+use administration_frame::{console::Console, visit::Visit};
 use bot_answers::{Opened, Reports};
 use guild_core::user::feedback as reports;
 use page_content::{FeedbackPage, Line, Panel};

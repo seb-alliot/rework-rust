@@ -1,6 +1,6 @@
 //! What no other route answers: the bot for the rest of `/api`, the Svelte
 //! dashboard for the rest of the pages.
-use base::bot::relay::forward_to_bot;
+use base_bot::relay::forward_to_bot;
 use frontend::serve_browser_request;
 use runique::prelude::*;
 

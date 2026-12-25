@@ -4,8 +4,8 @@ use runique::prelude::serde_json::Value as Json;
 use runique::prelude::*;
 
 use super::MODULE;
-use base::discord::server_content::channel_lists as channels;
-use base::discord::server_content::server;
+use base_discord::server_content::channel_lists as channels;
+use base_discord::server_content::server;
 use dashboard_frame::{
     people::role_rights::RoleRights,
     visit::{member_visit::Visit, server_choices},

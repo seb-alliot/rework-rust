@@ -12,7 +12,7 @@ pub mod towers;
 
 use runique::{prelude::*, translation::t};
 
-use base::common::web::response::Failure;
+use base_web::response::Failure;
 
 pub use adventure::adventure_event::{
     AdventureEvent, CHOICES, LONGEST_CHOICE, LONGEST_EVENT, LONGEST_EVENT_TITLE, MOST_CHOICES,

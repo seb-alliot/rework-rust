@@ -2,7 +2,7 @@
 //! what to say for each.
 use runique::prelude::serde_json::{Map, Value};
 
-use base::bot::relay::Refusal;
+use base_bot::relay::Refusal;
 use tools::{
     answers::refusal_texts,
     writing::translated_texts::{text, text_with},

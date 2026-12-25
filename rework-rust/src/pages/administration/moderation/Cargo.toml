@@ -1,0 +1,21 @@
+[package]
+name = "page_administration_moderation"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish = false
+
+[lib]
+path = "lib.rs"
+doctest = false
+
+[dependencies]
+administration_frame.workspace = true
+administration_moderation.workspace = true
+base_settings.workspace = true
+dashboard_frame.workspace = true
+page_site.workspace = true
+tools.workspace = true
+
+runique.workspace = true
+serde.workspace = true

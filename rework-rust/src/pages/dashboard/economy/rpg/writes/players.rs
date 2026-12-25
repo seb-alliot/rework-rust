@@ -6,7 +6,7 @@ use runique::{
 
 use super::{Then, answer, named};
 use crate::bestiary;
-use base::common::web::{request::JsonBody, response::Failure};
+use base_web::{request::JsonBody, response::Failure};
 use dashboard_frame::{
     economy::page_writes::{Said, answer_of_write, sent_form_values},
     visit::member_visit::Visit,

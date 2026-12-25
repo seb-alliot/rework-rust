@@ -10,18 +10,14 @@ use crate::{
     enter,
     records::journal::{self, Event},
 };
-use base::{
-    bot::told::live_updates::{self, tell_pages},
-    cache::shared_with_bot::forget_server_at_once,
-    common::{
-        database::db::{now, read_column},
-        web::{request::JsonBody, response::Failure},
-    },
-    discord::{
-        requests::messages::{self, Embed},
-        server_content::{channels, emojis::Emojis},
-    },
+use base_bot::told::live_updates::{self, tell_pages};
+use base_cache::shared_with_bot::forget_server_at_once;
+use base_database::db::{now, read_column};
+use base_discord::{
+    requests::messages::{self, Embed},
+    server_content::{channels, emojis::Emojis},
 };
+use base_web::{request::JsonBody, response::Failure};
 use entities_servers::guild;
 use guild_core::access::InGuild;
 

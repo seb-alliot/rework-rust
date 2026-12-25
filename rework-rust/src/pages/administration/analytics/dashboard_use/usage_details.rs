@@ -2,10 +2,8 @@
 //! opened from, on which device, how fast it was.
 use runique::prelude::{Deserialize, Serialize};
 
-use crate::{
-    analytics::wording::{Line, drawn},
-    layout::figures::NOTHING,
-};
+use crate::wording::{Line, drawn};
+use administration_frame::figures::NOTHING;
 use tools::writing::translated_texts::{number, percent, text, text_with};
 
 /// What a detail is called, by its event.

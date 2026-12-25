@@ -6,7 +6,7 @@ use runique::{
     translation::{t, tf},
 };
 
-use base::common::plan::{FREE, PLANS};
+use base_database::plan::{FREE, PLANS};
 use entities_kotbo_admin::billing_gift;
 use form_shared::{leave_labels_to_page, refuse, refuse_saying};
 

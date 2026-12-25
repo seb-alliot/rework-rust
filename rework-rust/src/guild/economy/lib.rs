@@ -27,7 +27,8 @@ use runique::{
 };
 
 use crate::formulaires::BotRefusal;
-use base::{cache::shared_with_bot::forget_server_at_once, common::web::response::Failure};
+use base_cache::shared_with_bot::forget_server_at_once;
+use base_web::response::Failure;
 use guild_core::{access::InGuild, features::sections::Sections, journal, language};
 
 /// The module, and its section.

@@ -12,13 +12,9 @@ use super::{
     Doing, FOR_GOOGLE, FormInPath, MOST_ON_FREE_PLAN, NAMED_ON_FREE_PLAN, answer_ok, api_keys,
     enter, form_as_json, refused, templates,
 };
-use base::{
-    cache::shared_with_bot::forget_server_at_once,
-    common::{
-        database::db::now,
-        web::{request::JsonBody, response::Failure},
-    },
-};
+use base_cache::shared_with_bot::forget_server_at_once;
+use base_database::db::now;
+use base_web::{request::JsonBody, response::Failure};
 use entities_questionnaires::{custom_form, recruitment_form as form};
 use entities_servers::guild;
 use guild_core::{

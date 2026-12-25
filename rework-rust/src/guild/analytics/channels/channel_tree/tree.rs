@@ -13,7 +13,7 @@ use super::{
     last_days,
 };
 use crate::reading::periods::Range;
-use base::discord::server_content::server::{Channel, Server};
+use base_discord::server_content::server::{Channel, Server};
 
 /// A category with its channels, as the page shows it.
 pub(crate) struct Branch {

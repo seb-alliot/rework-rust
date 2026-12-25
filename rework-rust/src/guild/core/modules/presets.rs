@@ -15,11 +15,9 @@ use crate::{
     access::{InGuild, Own},
     features::{self, Changes},
 };
-use base::{
-    bot::relay::{forward_to_bot, read_from_bot},
-    cache::shared_with_bot::forget_server_at_once,
-    common::web::response::Failure,
-};
+use base_bot::relay::{forward_to_bot, read_from_bot};
+use base_cache::shared_with_bot::forget_server_at_once;
+use base_web::response::Failure;
 
 /// What is read of the server's state, as the bot sees it.
 #[derive(Deserialize)]

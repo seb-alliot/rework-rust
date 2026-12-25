@@ -9,7 +9,8 @@ use runique::{
     prelude::{serde_json::Value, *},
 };
 
-use base::{common::web::response::Failure, discord::server_content::server};
+use base_discord::server_content::server;
+use base_web::response::Failure;
 use dashboard_frame::{
     layout::page_frame,
     visit::member_visit::{Visit, render_page},

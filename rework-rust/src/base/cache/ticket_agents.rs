@@ -12,12 +12,12 @@ use std::{
 
 use runique::{prelude::tracing, tokio};
 
-use crate::discord::{
+use base_discord::{
     DiscordError,
-    people::{identities::avatar_of, present_members::usual_picture},
     requests::recent::{Recent, STALE_TTL},
     server_content::server,
 };
+use base_discord_people::{identities::avatar_of, present_members::usual_picture};
 
 const KEPT: Duration = Duration::from_secs(60);
 const PICTURE: u16 = 64;

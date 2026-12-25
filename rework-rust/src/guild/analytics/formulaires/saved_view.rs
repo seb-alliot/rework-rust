@@ -5,7 +5,7 @@ use runique::{
     translation::t,
 };
 
-use base::common::web::sent_values::{cut_text, length};
+use base_writing::sent_values::{cut_text, length};
 use entities_measures::analytics_saved_view;
 use form_shared::{leave_labels_to_page, refuse};
 

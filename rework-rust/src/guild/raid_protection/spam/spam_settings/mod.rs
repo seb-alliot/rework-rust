@@ -10,14 +10,10 @@ use runique::{prelude::*, translation::t, utils::aliases::ADb};
 use sea_orm::Condition;
 
 use crate::{Doing, enter};
-use base::{
-    cache::shared_with_bot::forget_server_at_once,
-    common::{
-        database::{db::now, whole_row::changed_row},
-        web::response::Failure,
-        writing::format::iso_date,
-    },
-};
+use base_cache::shared_with_bot::forget_server_at_once;
+use base_database::{db::now, whole_row::changed_row};
+use base_web::response::Failure;
+use base_writing::format::iso_date;
 use entities_protection::{
     spam_detection_config as settings, spam_detection_sample as sample,
     spam_signal_weight as signal_weight,

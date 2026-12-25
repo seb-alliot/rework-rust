@@ -7,7 +7,7 @@ use crate::{
     invites::{invite_lineage, invite_requests},
     spam::{spam_samples, spam_settings},
 };
-use base::bot::relay::forward_to_bot;
+use base_bot::relay::forward_to_bot;
 
 pub fn routes() -> Routes {
     urlpatterns! {

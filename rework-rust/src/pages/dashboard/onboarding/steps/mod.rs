@@ -10,7 +10,7 @@ mod tracks;
 
 use runique::prelude::*;
 
-use base::common::web::response::Failure;
+use base_web::response::Failure;
 use dashboard_frame::visit::member_visit::Visit;
 
 struct Screen {

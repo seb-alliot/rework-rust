@@ -13,10 +13,9 @@ use super::{
     ongoing_in_full::shown_log,
     tutoring_sheet::{Entered, Role, TutoringInPath, answer, enter_tutoring},
 };
-use base::{
-    cache::shared_with_bot::forget_server_at_once,
-    common::web::{request::JsonBody, response::Failure, sent_values::cut_text},
-};
+use base_cache::shared_with_bot::forget_server_at_once;
+use base_web::{request::JsonBody, response::Failure};
+use base_writing::sent_values::cut_text;
 use entities_servers::guild;
 use entities_settings::dashboard_feature_user_access as granted;
 use entities_team::{

@@ -12,7 +12,8 @@ use crate::{
     enter,
     formulaires::{LONGEST_CHOICE, LONGEST_EVENT, LONGEST_EVENT_TITLE, MOST_CHOICES},
 };
-use base::common::web::{response::Failure, sent_values::number};
+use base_web::response::Failure;
+use base_writing::sent_values::number;
 use entities_games::rpg_adventure_event::{Column, Entity, Model};
 use guild_core::{access::InGuild, network::data_server};
 

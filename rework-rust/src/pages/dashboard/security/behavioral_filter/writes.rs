@@ -5,7 +5,7 @@ use runique::{
 };
 
 use super::{Content, HIGHEST_THRESHOLD, TAB, is_pending_only, settings_parts::THRESHOLDS, show};
-use base::common::web::response::Failure;
+use base_web::response::Failure;
 use dashboard_frame::{
     security::{
         answers::{from_bot, show_page_again},

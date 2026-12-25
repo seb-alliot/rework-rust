@@ -1,6 +1,6 @@
 //! Signing in with Discord. What the signed-in user reads about themselves is with
 //! `guild_core::user`.
-use base::auth::{former_session, views as auth};
+use base_auth::{former_session, views as auth};
 use runique::prelude::*;
 
 pub fn routes() -> Routes {

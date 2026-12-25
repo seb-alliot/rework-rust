@@ -18,18 +18,16 @@ use runique::{
 use sea_orm::QueryTrait;
 
 use super::channel_link_invites::enter;
-use base::{
-    common::{
-        database::whole_row::whole_row, web::response::Failure, writing::name_order::place_of,
-    },
-    discord::{
-        DiscordError,
-        people::identities::server_icon,
-        requests::api::as_bot,
-        rights::bot_rights,
-        server_content::server::{self, Channel, kind},
-    },
+use base_database::whole_row::whole_row;
+use base_discord::{
+    DiscordError,
+    requests::api::as_bot,
+    rights::bot_rights,
+    server_content::server::{self, Channel, kind},
 };
+use base_discord_people::identities::server_icon;
+use base_web::response::Failure;
+use base_writing::name_order::place_of;
 use entities_channels::{channel_link_group as group, channel_link_group_member as linked};
 use guild_core::{access::InGuild, user::guilds};
 use missing_permissions::Seen;

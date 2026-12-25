@@ -3,7 +3,7 @@
 use runique::prelude::*;
 use sea_orm::TransactionTrait;
 
-use base::common::database::db::now;
+use base_database::db::now;
 use entities_community_life::developer_excuse;
 use entities_protection::banned_word;
 

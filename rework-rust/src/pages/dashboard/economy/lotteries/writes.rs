@@ -11,10 +11,8 @@ use runique::{
 };
 
 use super::{Asked, PATH, form::FIELD_TIME, show};
-use base::common::{
-    web::{request::JsonBody, response::Failure},
-    writing::format::iso_date,
-};
+use base_web::{request::JsonBody, response::Failure};
+use base_writing::format::iso_date;
 use dashboard_frame::{
     economy::page_writes::{
         answer_at_once, answer_of_write, ask_bot_to_change, instant_in, saying_if_any,

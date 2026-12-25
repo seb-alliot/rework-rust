@@ -6,7 +6,7 @@ use super::{
     settings::{Known, template_settings, wave_preset_settings},
     show,
 };
-use base::common::web::response::Failure;
+use base_web::response::Failure;
 use dashboard_frame::{
     security::{answers::show_page_again, filter_tabs::filter_page},
     visit::member_visit::{OwnVisit, Visit},

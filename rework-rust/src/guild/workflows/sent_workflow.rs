@@ -6,10 +6,8 @@ use runique::prelude::{
 };
 
 use super::{refused, workflow_writes::USUAL_NAME};
-use base::common::{
-    web::{response::Failure, sent_values::cut_text},
-    writing::format::iso_date,
-};
+use base_web::response::Failure;
+use base_writing::{format::iso_date, sent_values::cut_text};
 use entities_automations::workflow;
 
 pub(super) const LONGEST_NAME: usize = 100;

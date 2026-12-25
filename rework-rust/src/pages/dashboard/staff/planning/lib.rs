@@ -24,7 +24,7 @@ use runique::{
 
 use address::{Address, Asked};
 use answer::{Calendar, Grades, Staff};
-use base::common::web::response::Failure;
+use base_web::response::Failure;
 use clock::Clock;
 use content::{Content, content};
 use dashboard_frame::{

@@ -12,7 +12,7 @@ use runique::{
 };
 
 use super::{OTHER_PATH, PATH, Tab, show};
-use base::common::web::response::Failure;
+use base_web::response::Failure;
 use dashboard_frame::{
     communication::answers::ask_bot,
     visit::{

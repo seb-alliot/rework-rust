@@ -12,10 +12,9 @@ use runique::{
 
 use super::curve::Curve;
 use crate::{LEVELING, enter_to_read};
-use base::{
-    cache,
-    common::web::{response::Failure, sent_values::number},
-};
+use base_cache as cache;
+use base_web::response::Failure;
+use base_writing::sent_values::number;
 use entities_progression::{level_role_reward as reward, member_level};
 use guild_core::{access::InGuild, network::data_server};
 use sea_query::{ExprTrait, Func};

@@ -2,7 +2,7 @@
 //! the mentions.
 use runique::prelude::*;
 
-use base::common::writing::format::is_discord_id;
+use base_writing::format::is_discord_id;
 
 /// As `components/data/emoji_text.html` takes it.
 #[derive(Serialize)]

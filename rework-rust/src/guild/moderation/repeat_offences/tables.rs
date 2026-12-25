@@ -4,7 +4,7 @@ use runique::prelude::serde_json::{Value, json};
 use runique::{prelude::*, utils::aliases::ADb};
 use sea_orm::{TransactionTrait, TryInsertResult};
 
-use base::common::database::db::now;
+use base_database::db::now;
 use entities_sanctions::{
     sanction_table,
     sanction_tier::{self, SanctionType as Action},

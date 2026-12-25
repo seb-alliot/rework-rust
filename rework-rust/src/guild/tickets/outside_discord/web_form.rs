@@ -13,16 +13,12 @@ use super::{
     DECLARED_ACCOUNT, LONGEST_MESSAGE, LONGEST_SUBJECT, pattern, refused, said_by_asker, sent_body,
     waits_for_staff,
 };
-use base::common::{
-    database::db::now,
-    security::crypto::{hex, random_bytes},
-    web::{
-        limits::rate_limiter,
-        request::VisitorIp,
-        response::Failure,
-        sent_values::{cut_text, text},
-    },
-    writing::format::{iso_date, strings_in},
+use base_database::db::now;
+use base_security::crypto::{hex, random_bytes};
+use base_web::{limits::rate_limiter, request::VisitorIp, response::Failure};
+use base_writing::{
+    format::{iso_date, strings_in},
+    sent_values::{cut_text, text},
 };
 use entities_servers::guild;
 use entities_support::ticket;

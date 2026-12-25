@@ -8,15 +8,12 @@ use super::{
     share_of,
 };
 use crate::{
-    analytics::{
-        Asked, Picked,
-        dashboard_use::usage_details::Details,
-        names::{feature_name, page_name, tab_name},
-        wording::{Line, count_of, drawn, time_spent},
-    },
-    layout::{figures::NOTHING, searched_list::ListTools},
-    servers::server_sheet::overview::Card,
+    Asked, Picked,
+    dashboard_use::usage_details::Details,
+    names::{feature_name, page_name, tab_name},
+    wording::{Line, count_of, drawn, time_spent},
 };
+use administration_frame::{curves::Card, figures::NOTHING, searched_list::ListTools};
 use tools::{
     figures::measures::MetricTab,
     writing::translated_texts::{number, percent, text_with},
@@ -109,11 +106,7 @@ struct HealthRow {
 impl ServerFilter {
     pub(super) fn of(picked: &Picked, asked: &Asked) -> Self {
         let written = asked.guild.as_deref().unwrap_or_default().trim();
-        let compare = if picked.is_compared {
-            crate::analytics::ON
-        } else {
-            ""
-        };
+        let compare = if picked.is_compared { crate::ON } else { "" };
         let kept = [
             ("period", picked.period),
             ("compare", compare),
@@ -160,7 +153,8 @@ impl Read {
             pages
         };
         let blocked = most(|counts| counts.blocked).into_iter().map(|page| {
-            Line::count(page_name(&page.page), page.counts.blocked).sub(feature_name(&page.feature))
+            Line::count(page_name(&page.page), page.counts.blocked)
+                .said_beside(feature_name(&page.feature))
         });
         let exits = most(|counts| counts.exits)
             .into_iter()
@@ -181,7 +175,7 @@ impl Read {
                 least
                     .map(|feature| {
                         Line::count(feature_name(&feature.feature), feature.counts.views)
-                            .sub(count_of(feature.counts.guilds, "cns_result"))
+                            .said_beside(count_of(feature.counts.guilds, "cns_result"))
                     })
                     .collect(),
             ),

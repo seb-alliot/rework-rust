@@ -4,7 +4,7 @@
 //! posted (`shield_panel_message_id`).
 use runique::{prelude::*, translation::t};
 
-use base::common::writing::format::is_discord_id;
+use base_writing::format::is_discord_id;
 use entities_protection::raid_protection_config;
 use form_shared::{leave_labels_to_page, name_field_as, refuse};
 

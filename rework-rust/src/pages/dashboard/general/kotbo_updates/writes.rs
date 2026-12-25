@@ -6,10 +6,8 @@ use runique::{
 };
 
 use super::{Asked, PATH, show};
-use base::{
-    auth::signed_in::SignedIn,
-    common::web::{request::JsonBody, response::Failure},
-};
+use base_auth::signed_in::SignedIn;
+use base_web::{request::JsonBody, response::Failure};
 use dashboard_frame::{
     communication::answers::written_by,
     visit::{

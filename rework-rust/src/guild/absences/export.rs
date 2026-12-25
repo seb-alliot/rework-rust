@@ -5,7 +5,7 @@ use runique::prelude::serde_json::{Value, json};
 use runique::prelude::*;
 
 use super::{ABSENCES, Doing, Own, Sections, data_server, enter, rows, staff_by_id};
-use base::common::web::response::Failure;
+use base_web::response::Failure;
 use entities_team::{staff_absence as absence, staff_manager_note as note, staff_member};
 use guild_staff::team::manager_notes;
 

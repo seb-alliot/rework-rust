@@ -16,7 +16,8 @@ use super::{
     shown,
 };
 use crate::sent::{MODULES, TASKS};
-use base::common::web::{request::non_empty, response::Failure, sent_values::cut_text};
+use base_web::{request::non_empty, response::Failure};
+use base_writing::sent_values::cut_text;
 use entities_team::{doing_list as list, doing_list_item as card};
 use guild_core::{access::InGuild, network::data_server};
 

@@ -9,15 +9,11 @@ use super::{
     CampaignInPath, campaign_with_steps, enter, not_found,
     sent_fields::{bad_request, fields, ids, steps},
 };
-use base::{
-    cache::shared_with_bot::forget_server_at_once,
-    common::{
-        database::db::now,
-        web::{request::JsonBody, response::Failure, sent_values::text},
-        writing::format::is_discord_id,
-    },
-    discord::server_content::server,
-};
+use base_cache::shared_with_bot::forget_server_at_once;
+use base_database::db::now;
+use base_discord::server_content::server;
+use base_web::{request::JsonBody, response::Failure};
+use base_writing::{format::is_discord_id, sent_values::text};
 use entities_channels::{
     campaign::{self, CampaignStatus},
     campaign_step as step,

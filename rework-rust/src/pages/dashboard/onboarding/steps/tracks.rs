@@ -8,7 +8,8 @@ use crate::{
     screen_frame::Frame,
     track_list::{GROUPS, TRACKS, Track},
 };
-use base::{common::web::response::Failure, settings::SETTINGS};
+use base_settings::SETTINGS;
+use base_web::response::Failure;
 use dashboard_frame::{layout::page_frame, visit::member_visit::Visit};
 use guild_core::{language, timezone};
 use tools::{

@@ -14,18 +14,13 @@ use runique::{
 
 use super::AUTOMOD;
 use crate::formulaires::{NewEmojiBan, emoji_ban as rules};
-use base::{
-    bot::told::after_write::{self, tell_bot},
-    cache::shared_with_bot::forget_server_at_once,
-    common::{
-        database::db::create_or_change,
-        web::{
-            request::JsonBody,
-            response::Failure,
-            sent_values::{cut_text, number},
-        },
-        writing::format::iso_date,
-    },
+use base_bot::told::after_write::{self, tell_bot};
+use base_cache::shared_with_bot::forget_server_at_once;
+use base_database::db::create_or_change;
+use base_web::{request::JsonBody, response::Failure};
+use base_writing::{
+    format::iso_date,
+    sent_values::{cut_text, number},
 };
 use entities_protection::emoji_ban_rule::{ActiveModel, Column, Entity, Model};
 use guild_core::{

@@ -3,7 +3,7 @@
 use runique::prelude::*;
 
 use super::answer::{Access, Aegis, Decision, Module, Sheet, Totals, Vision};
-use crate::layout::figures::{Fact, NOTHING, ago, compact, day, share};
+use administration_frame::figures::{Fact, NOTHING, ago, compact, day, share};
 use guild_core::modules;
 use tools::{
     page::icon_names::known_icon,

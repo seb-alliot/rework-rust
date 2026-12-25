@@ -1,20 +1,13 @@
 mod csp;
-mod form_fields;
-mod health;
 mod proxies;
-mod public;
 mod routes;
-mod startup;
-mod telemetry;
 
 use runique::prelude::*;
 
-use base::{
-    bot::{self, relay::CALLED_BY_SERVICES},
-    common::database::redis_db,
-    discord,
-    settings::SETTINGS,
-};
+use base_bot::{self as bot, relay::CALLED_BY_SERVICES};
+use base_database::redis_db;
+use base_discord_people::identities;
+use base_settings::SETTINGS;
 use runique::app::builder::RuniqueAppBuilder as builder;
 use runique::axum::middleware::map_response;
 use runique::tower_http::CompressionLevel;
@@ -45,7 +38,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     // Kotbo's own limit: the members whose name Discord is asked for one page,
     // the others showing their identifier. Ten when this line is absent.
-    discord::people::identities::ask_about_at_most(10);
+    identities::ask_about_at_most(10);
 
     // The base of the absolute links Runique writes, such as `og_image`.
     let mut app = builder::new(config);

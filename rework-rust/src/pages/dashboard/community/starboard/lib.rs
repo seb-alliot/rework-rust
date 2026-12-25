@@ -17,7 +17,7 @@ use runique::{
 };
 
 use answer::Answer;
-use base::common::web::response::Failure;
+use base_web::response::Failure;
 use cards::{Reader, named};
 use dashboard_frame::{
     layout::page_frame,

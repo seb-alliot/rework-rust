@@ -6,8 +6,8 @@ use super::{
     answer::{Group, Insights},
     day_bars,
 };
-use crate::drawing::{chart_card::written_number, parts::share_of};
-use ::tools::{
+use server_analytics_frame::drawing::{chart_card::written_number, parts::share_of};
+use tools::{
     figures::{charts::Chart, measures::Figure},
     writing::translated_texts::{decimal, percent, text, text_with},
 };

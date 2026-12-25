@@ -8,8 +8,8 @@ use super::{
     page_parts::{HeatCell, HeatRow},
     written_rate,
 };
-use crate::drawing::chart_card::written_number;
-use ::tools::writing::translated_texts::text;
+use server_analytics_frame::drawing::chart_card::written_number;
+use tools::writing::translated_texts::text;
 
 pub(super) fn hour_labels() -> Vec<String> {
     (0..24)

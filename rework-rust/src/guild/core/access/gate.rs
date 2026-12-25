@@ -5,17 +5,13 @@ use runique::translation::t;
 use runique::{axum::http, prelude::*, utils::aliases::ADb};
 
 use super::{Access, activity, resolve};
-use base::{
-    auth::{session::Session, signed_in::SignedIn},
-    common::{
-        web::{
-            limits::rate_limiter,
-            request::{GuildInPath, is_from_dashboard},
-            response::{Failure, json_error},
-        },
-        writing::format::is_discord_id,
-    },
+use base_auth::{session::Session, signed_in::SignedIn};
+use base_web::{
+    limits::rate_limiter,
+    request::{GuildInPath, is_from_dashboard},
+    response::{Failure, json_error},
 };
+use base_writing::format::is_discord_id;
 
 /// Reads a member may make on a server, per minute: a page asks for about
 /// fifteen, and many of them ask Discord.

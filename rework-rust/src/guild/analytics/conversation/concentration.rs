@@ -14,7 +14,8 @@ use crate::{
     reading::{periods::Range, scope::Scope},
     rounded, share,
 };
-use base::{bot::relay::forward_to_bot, common::web::response::Failure};
+use base_bot::relay::forward_to_bot;
+use base_web::response::Failure;
 use guild_core::access::InGuild;
 
 const KEPT_SECONDS: u64 = 600;

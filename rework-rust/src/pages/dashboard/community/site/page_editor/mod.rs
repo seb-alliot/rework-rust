@@ -11,7 +11,7 @@ mod texts;
 use runique::{axum::extract::rejection::PathRejection, prelude::*};
 
 use super::reasons;
-use base::common::web::response::Failure;
+use base_web::response::Failure;
 use dashboard_frame::{layout::page_frame, visit::member_visit::Visit};
 use tools::{
     page::page_links::link_to,

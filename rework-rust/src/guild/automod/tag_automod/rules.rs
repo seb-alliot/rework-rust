@@ -12,14 +12,10 @@ use runique::{
 
 use super::{note, tell_changed};
 use crate::formulaires::TagRule;
-use base::{
-    bot::told::tag_automod::check_pattern,
-    cache::shared_with_bot::forget_server_at_once,
-    common::{
-        web::response::Failure,
-        writing::format::{iso_date, merged},
-    },
-};
+use base_bot::told::tag_automod::check_pattern;
+use base_cache::shared_with_bot::forget_server_at_once;
+use base_web::response::Failure;
+use base_writing::format::{iso_date, merged};
 use entities_protection::tag_automod_rule::{ActiveModel, Column, Entity, Model};
 use form_shared::{save_in_row, why_refused};
 use guild_core::{access::InGuild, network::data_server};

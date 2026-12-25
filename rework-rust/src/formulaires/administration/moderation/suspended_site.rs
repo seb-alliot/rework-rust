@@ -3,7 +3,7 @@
 //! their code, and translates them.
 use runique::prelude::*;
 
-use base::common::web::sent_values::cut_text;
+use base_writing::sent_values::cut_text;
 use entities_websites::community_site;
 use form_shared::{leave_labels_to_page, name_field_as};
 

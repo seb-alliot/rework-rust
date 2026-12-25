@@ -3,9 +3,9 @@
 //! (`guild::economy::fish_book_rewards::write`).
 use runique::prelude::{serde_json::Value, *};
 
-use base::common::{
-    web::sent_values::{clamped, text},
-    writing::format::is_discord_id,
+use base_writing::{
+    format::is_discord_id,
+    sent_values::{clamped, text},
 };
 use entities_games::rpg_fish_book_reward::{self, ActiveModel};
 use form_shared::page_form::{

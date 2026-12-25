@@ -2,10 +2,8 @@
 use runique::prelude::*;
 
 use super::PATH;
-use crate::{
-    layout::figures::ZONE,
-    overview::answers::{Health, Sample, Stats},
-};
+use crate::answers::{Health, Sample, Stats};
+use administration_frame::{durations::uptime, figures::ZONE};
 use tools::{
     figures::{
         charts::{self, Chart, Layer},
@@ -144,29 +142,4 @@ fn hour(milliseconds: i64) -> String {
     DateTime::from_timestamp_millis(milliseconds)
         .map(|date| date.with_timezone(&ZONE).format("%H:%M").to_string())
         .unwrap_or_default()
-}
-
-/// `3 j 4 h`, `4 h 12 min` or `12 min`.
-pub(crate) fn uptime(seconds: i64) -> String {
-    let (days, hours, minutes) = (
-        seconds / 86_400,
-        seconds % 86_400 / 3600,
-        seconds % 3600 / 60,
-    );
-    let written = |name: &str, value: i64| text_with(name, &[("n", &number(value))]);
-    if days > 0 {
-        format!(
-            "{} {}",
-            written("age_days", days),
-            written("age_hours", hours)
-        )
-    } else if hours > 0 {
-        format!(
-            "{} {}",
-            written("age_hours", hours),
-            written("age_minutes", minutes)
-        )
-    } else {
-        written("age_minutes", minutes)
-    }
 }

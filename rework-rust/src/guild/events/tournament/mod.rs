@@ -15,11 +15,9 @@ use runique::{
 };
 
 use super::{EventInPath, kind_of};
-use base::{
-    bot::told::live_updates::{self, tell_pages},
-    cache::{self, shared_with_bot::forget_server_at_once},
-    common::web::response::Failure,
-};
+use base_bot::told::live_updates::{self, tell_pages};
+use base_cache::{self as cache, shared_with_bot::forget_server_at_once};
+use base_web::response::Failure;
 use computed_board::tournament_as_json;
 use guild_core::access::InGuild;
 

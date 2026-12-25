@@ -5,7 +5,7 @@ use runique::{
 };
 
 use super::{Then, answer, clock_of, named, plan, planning_of, sent, set_status_by_bot};
-use base::common::web::{request::JsonBody, response::Failure};
+use base_web::{request::JsonBody, response::Failure};
 use dashboard_frame::{staff::answers::answer_of_write, visit::member_visit::OwnVisit};
 use forms_planning::NewAbsence;
 use guild_absences as absences;

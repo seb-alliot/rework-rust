@@ -11,10 +11,8 @@ use runique::{
 
 use crate::{enter, enter_to_configure, formulaires::AlertRule};
 use alert_rules::{rule_as_json, rule_in, shown_event, wrong_field};
-use base::{
-    cache::shared_with_bot::forget_server_at_once,
-    common::web::{request::JsonBody, response::Failure},
-};
+use base_cache::shared_with_bot::forget_server_at_once;
+use base_web::{request::JsonBody, response::Failure};
 use entities_measures::{
     analytics_alert_event as event,
     analytics_alert_rule::{ActiveModel, Column, Entity, Model},

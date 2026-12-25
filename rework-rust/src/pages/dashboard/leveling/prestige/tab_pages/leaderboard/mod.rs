@@ -10,7 +10,7 @@ use crate::{
     Asked,
     answer::{Overview, Streak},
 };
-use base::settings::SETTINGS;
+use base_settings::SETTINGS;
 use bot_answers::{File, Global, Ranking};
 use dashboard_frame::visit::member_visit::Visit;
 use guild_core::access::Own;

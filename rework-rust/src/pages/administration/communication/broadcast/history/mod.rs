@@ -5,7 +5,7 @@ mod report;
 use runique::prelude::*;
 
 use super::{PATH, answers::Log};
-use crate::layout::figures::ZONE;
+use administration_frame::figures::ZONE;
 use tools::{
     page::page_links::query_of,
     writing::{

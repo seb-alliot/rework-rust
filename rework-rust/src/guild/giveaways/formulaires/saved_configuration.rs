@@ -12,10 +12,8 @@ use runique::{
 };
 
 use super::announcement_look::{LOOK, as_written};
-use base::common::web::{
-    response::Failure,
-    sent_values::{length, text},
-};
+use base_web::response::Failure;
+use base_writing::sent_values::{length, text};
 use entities_community_life::giveaway_config_preset;
 use form_shared::{
     leave_labels_to_page,

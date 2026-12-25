@@ -3,7 +3,7 @@
 //! kept.
 use runique::prelude::*;
 
-use base::common::{web::sent_values::cut_text, writing::format::is_row_id};
+use base_writing::{format::is_row_id, sent_values::cut_text};
 use entities_websites::site_report;
 use form_shared::{leave_labels_to_page, sent_in_camel_case};
 

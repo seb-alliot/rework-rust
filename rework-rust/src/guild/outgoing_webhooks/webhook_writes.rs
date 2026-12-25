@@ -13,14 +13,9 @@ use super::{
     LONGEST_NAME, WebhookInPath, address, events, find, invalid, note, secret::new_secret,
     webhook_as_json, with_last_day,
 };
-use base::{
-    cache::shared_with_bot::forget_server_at_once,
-    common::web::{
-        request::JsonBody,
-        response::Failure,
-        sent_values::{cut_text, text},
-    },
-};
+use base_cache::shared_with_bot::forget_server_at_once;
+use base_web::{request::JsonBody, response::Failure};
+use base_writing::sent_values::{cut_text, text};
 use entities_channels::outgoing_webhook::{ActiveModel, Column, Entity, Model};
 use entities_servers::guild;
 use guild_core::access::InGuild;

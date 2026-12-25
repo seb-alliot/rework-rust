@@ -11,7 +11,7 @@ use runique::{
     axum::extract::rejection::QueryRejection, http::request::Request as Page, prelude::*, success,
 };
 
-use base::common::web::response::Failure;
+use base_web::response::Failure;
 use bot_answers::{Answer, Checks};
 use dashboard_frame::visit::member_visit::Visit;
 use forms_custom_bot::BotProfile;

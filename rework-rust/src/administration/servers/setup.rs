@@ -7,11 +7,9 @@ use runique::{
 };
 
 use super::{log, name_of};
-use crate::Admin;
-use base::{
-    cache::shared_with_bot::forget_server_at_once,
-    common::web::{request::GuildInPath, response::Failure},
-};
+use base_cache::shared_with_bot::forget_server_at_once;
+use base_web::{request::GuildInPath, response::Failure};
+use bot_administrators::Admin;
 use entities_servers::guild;
 use guild_core::save;
 use guild_onboarding::{self as onboarding, Skipped};

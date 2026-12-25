@@ -11,18 +11,14 @@ use super::{
     cipher::{Encrypted, decrypt, encrypt},
     cookies::session_id_of,
 };
-use crate::{
-    common::{
-        database::redis_db,
-        security::crypto::{random_text, sha256_hex},
-        web::response::json_error,
-    },
-    discord::{
-        DiscordError,
-        requests::oauth::{self, Tokens},
-    },
-    settings::DEFAULT_INSTANCE,
+use base_database::redis_db;
+use base_discord::{
+    DiscordError,
+    requests::oauth::{self, Tokens},
 };
+use base_security::crypto::{random_text, sha256_hex};
+use base_settings::DEFAULT_INSTANCE;
+use base_web::response::json_error;
 
 /// Seven days.
 pub const TTL_SECONDS: i64 = 7 * 24 * 60 * 60;

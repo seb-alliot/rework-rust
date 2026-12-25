@@ -13,10 +13,8 @@ use runique::{
 };
 
 use super::bad_request;
-use base::common::{
-    web::{response::Failure, sent_values::whole_in},
-    writing::format::is_discord_id,
-};
+use base_web::response::Failure;
+use base_writing::{format::is_discord_id, sent_values::whole_in};
 use entities_progression::reputation_config::{self, ActiveModel};
 use form_shared::{
     leave_labels_to_page, name_field_as,

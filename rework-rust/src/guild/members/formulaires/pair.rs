@@ -1,7 +1,7 @@
 //! The two accounts of a link.
 use runique::{prelude::*, translation::t};
 
-use base::common::writing::format::is_discord_id;
+use base_writing::format::is_discord_id;
 
 /// The member of the address: the handler gives it with `add_value`.
 pub const FIRST: &str = "user1_id";

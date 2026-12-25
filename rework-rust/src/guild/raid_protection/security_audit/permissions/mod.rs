@@ -6,7 +6,7 @@ use super::{
     reading::Read,
     report::{Category, Entity, Report},
 };
-use base::discord::{
+use base_discord::{
     rights::permissions::{
         ADMINISTRATOR, BAN_MEMBERS, KICK_MEMBERS, MANAGE_CHANNELS, MANAGE_EVENTS,
         MANAGE_EXPRESSIONS, MANAGE_GUILD, MANAGE_MESSAGES, MANAGE_ROLES, MANAGE_THREADS,

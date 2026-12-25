@@ -8,13 +8,12 @@ use runique::{prelude::*, translation::t};
 use sea_orm::DerivePartialModel;
 
 use crate::threads::auto_threads::{Doing, enter};
-use base::{
-    common::{web::response::Failure, writing::name_order::place_of},
-    discord::{
-        rights::bot_rights,
-        server_content::server::{self, Channel, kind},
-    },
+use base_discord::{
+    rights::bot_rights,
+    server_content::server::{self, Channel, kind},
 };
+use base_web::response::Failure;
+use base_writing::name_order::place_of;
 use entities_channels::sticky_message as sticky;
 use entities_servers::guild;
 use guild_core::access::Own;

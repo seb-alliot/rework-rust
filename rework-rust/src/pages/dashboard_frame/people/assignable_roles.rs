@@ -3,7 +3,7 @@
 use runique::prelude::*;
 
 use crate::visit::member_visit::Visit;
-use base::discord::server_content::server;
+use base_discord::server_content::server;
 use tools::{forms::form_choices::Choice, writing::translated_texts::text};
 
 /// Put before a role the bot can't give, in the lists.

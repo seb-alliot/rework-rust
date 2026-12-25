@@ -9,7 +9,7 @@ use runique::{prelude::*, utils::aliases::ADb};
 use sea_query::{Alias, OnConflict};
 
 use super::entry::{Entry, Key};
-use base::common::database::db::now;
+use base_database::db::now;
 use entities_settings::{
     dashboard_telemetry_daily_stat as stat, dashboard_telemetry_daily_stat::Column,
     dashboard_telemetry_visitor as visitor,

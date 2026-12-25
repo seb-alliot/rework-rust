@@ -3,7 +3,7 @@
 use runique::prelude::*;
 
 use crate::{ACCOUNT, add_account};
-use base::common::writing::format::is_discord_id;
+use base_writing::format::is_discord_id;
 use form_shared::refuse;
 
 /// By hand: the account is the key of the table.

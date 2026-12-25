@@ -20,7 +20,7 @@ mod writes;
 
 use runique::{axum::extract::rejection::QueryRejection, prelude::*};
 
-use base::common::web::response::Failure;
+use base_web::response::Failure;
 use case_part::opened_case;
 use cases::case_board::Board;
 use cell_home::{Cell, cell_figures};

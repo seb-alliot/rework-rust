@@ -5,9 +5,9 @@ mod chances_and_channel;
 
 use runique::prelude::serde_json::{Map, Value, json};
 
-use base::common::web::sent_values::length;
+use base_writing::sent_values::length;
 
-use base::common::writing::format::is_hex_color;
+use base_writing::format::is_hex_color;
 pub(super) use chances_and_channel::{channel_id, extra_chances, kept_settings};
 
 const COLORS: [&str; 4] = [

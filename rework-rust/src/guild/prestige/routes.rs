@@ -5,7 +5,7 @@ use super::{
     change_settings, events, global_ranking, inactivity_decay, ladder_impact, leaderboard,
     member_sheet, tier_roles,
 };
-use base::bot::relay::forward_to_bot;
+use base_bot::relay::forward_to_bot;
 
 pub fn routes() -> Routes {
     urlpatterns! {

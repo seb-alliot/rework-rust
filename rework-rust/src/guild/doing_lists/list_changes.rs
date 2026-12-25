@@ -16,13 +16,9 @@ use super::{
     sent, shown,
 };
 use crate::sent::{LONGEST_NAME, non_empty_text};
-use base::{
-    bot::told::live_updates,
-    common::{
-        database::db::now,
-        web::{request::JsonBody, response::Failure},
-    },
-};
+use base_bot::told::live_updates;
+use base_database::db::now;
+use base_web::{request::JsonBody, response::Failure};
 use entities_team::doing_list as list;
 use guild_core::access::Own;
 

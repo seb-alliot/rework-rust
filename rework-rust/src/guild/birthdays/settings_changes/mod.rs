@@ -17,15 +17,11 @@ use sea_orm::TransactionTrait;
 
 use super::{BIRTHDAYS, role_manageable, settings as shown};
 use crate::formulaires::BirthdaySettings;
-use base::{
-    bot::relay::forward_to_bot,
-    cache::shared_with_bot::forget_server_at_once,
-    common::{
-        database::db::create_or_change,
-        web::{request::json_and_request, response::Failure},
-    },
-    discord::{rights::bot_rights, server_content::server},
-};
+use base_bot::relay::forward_to_bot;
+use base_cache::shared_with_bot::forget_server_at_once;
+use base_database::db::create_or_change;
+use base_discord::{rights::bot_rights, server_content::server};
+use base_web::{request::json_and_request, response::Failure};
 use entities_community_life::birthday_config as config;
 use form_shared::{camel_case, save_in_row};
 use guild_core::{access::InGuild, features::sections::Sections, journal, network::data_server};

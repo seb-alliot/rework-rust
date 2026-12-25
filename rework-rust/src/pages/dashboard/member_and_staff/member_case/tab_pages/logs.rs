@@ -3,7 +3,7 @@
 use runique::prelude::*;
 
 use crate::member_case::{Case, said};
-use base::common::writing::format::name_sort_key;
+use base_writing::format::name_sort_key;
 use dashboard_frame::visit::server_choices;
 use page_journal_table::details::{Details, Names};
 use tools::{

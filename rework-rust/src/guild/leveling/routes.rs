@@ -6,7 +6,7 @@ use crate::{
     levels::{curve_impact, leaderboard, role_rewards},
     ranked_seasons::{season_reading, seasons},
 };
-use base::bot::relay::forward_to_bot;
+use base_bot::relay::forward_to_bot;
 
 pub fn routes() -> Routes {
     urlpatterns! {

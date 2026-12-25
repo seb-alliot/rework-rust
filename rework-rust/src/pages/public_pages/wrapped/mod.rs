@@ -8,7 +8,7 @@ use runique::{axum::extract::Request, prelude::*};
 
 pub use self::{said::SAID, texts::TEXTS};
 use super::rendered;
-use base::common::writing::format::is_discord_id;
+use base_writing::format::is_discord_id;
 use frontend::{is_preview_crawler, serve_link_preview};
 use tools::writing::translated_texts::{Texts, texts};
 

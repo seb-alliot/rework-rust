@@ -3,6 +3,8 @@ use std::collections::BTreeMap;
 
 use runique::prelude::*;
 
+use administration_frame::message_content::Content;
+
 #[derive(Default, Deserialize)]
 #[serde(default)]
 pub struct Sheet {
@@ -127,28 +129,6 @@ pub struct Category {
     pub messages: f64,
     pub voice_minutes: f64,
     pub channels: i64,
-}
-
-/// What the messages are made of.
-#[derive(Default, Deserialize)]
-#[serde(default, rename_all = "camelCase")]
-pub struct Content {
-    pub messages: f64,
-    pub with_link: f64,
-    pub with_emoji: f64,
-    pub type_text: f64,
-    pub type_image: f64,
-    pub type_gif: f64,
-    pub type_video: f64,
-    pub type_sticker: f64,
-    pub type_file: f64,
-    pub type_voice: f64,
-    pub type_poll: f64,
-    pub style_reply: f64,
-    pub style_mention: f64,
-    pub style_thread: f64,
-    pub len_long: f64,
-    pub len_short: f64,
 }
 
 #[derive(Default, Deserialize)]

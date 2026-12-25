@@ -6,10 +6,9 @@ use runique::prelude::*;
 use sea_orm::QueryTrait;
 
 use super::{CLANS, LEVELING};
-use base::{
-    common::{web::response::Failure, writing::format::iso_date},
-    discord::people::identities,
-};
+use base_discord_people::identities;
+use base_web::response::Failure;
+use base_writing::format::iso_date;
 use entities_community_life::{clan, clan_point_debt as debt};
 use entities_games::{clan_bet as bet, clan_bet_participant as participant, clan_bet_side as side};
 use guild_core::{

@@ -4,9 +4,9 @@
 use runique::prelude::serde_json::Value;
 use runique::prelude::*;
 
-use base::common::{
-    web::sent_values::{at_least, cut_text, number, text},
-    writing::format::strings_in,
+use base_writing::{
+    format::strings_in,
+    sent_values::{at_least, cut_text, number, text},
 };
 
 const MOST_CHOICES: usize = 25;

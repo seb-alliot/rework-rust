@@ -3,8 +3,8 @@
 use runique::prelude::*;
 
 use super::{Picked, or_note};
-use crate::layout::{figures::ZONE, visit::Visit};
-use kotbo_administration::analytics::alerts;
+use administration_analytics::alerts;
+use administration_frame::{figures::ZONE, visit::Visit};
 use tools::{
     answers::route_answers::read_long_answer_or_say,
     writing::{

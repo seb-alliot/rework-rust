@@ -2,10 +2,8 @@
 use runique::prelude::*;
 
 use super::{SMALLEST_TREND, page_content::Badge};
-use crate::{
-    analytics::{names::GENERAL, wording::count_of},
-    layout::figures::NOTHING,
-};
+use crate::{names::GENERAL, wording::count_of};
+use administration_frame::figures::NOTHING;
 use tools::writing::translated_texts::{percent, text};
 
 /// What `/api/admin/analytics/module-fleet` answers.

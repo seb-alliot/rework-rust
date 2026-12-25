@@ -10,7 +10,7 @@ use crate::{
     card_file::{CardFile, Found, Opening},
     saved::{AssigneesAnswer, SearchAnswer, ThreadAnswer},
 };
-use base::common::web::response::Failure;
+use base_web::response::Failure;
 use dashboard_frame::{
     layout::page_frame,
     visit::member_visit::{Visit, render_page},

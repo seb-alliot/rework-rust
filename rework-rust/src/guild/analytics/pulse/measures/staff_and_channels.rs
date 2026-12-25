@@ -8,7 +8,7 @@ use crate::{
     discord_server,
     reading::periods::{key, moved, start_of_day},
 };
-use base::discord::server_content::server::kind;
+use base_discord::server_content::server::kind;
 use entities_channels::{
     channel_health_alert as health,
     channel_health_alert::{ChannelHealthAlertStatus, ChannelHealthAlertType},

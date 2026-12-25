@@ -17,7 +17,7 @@ pub use self::{
     links::{check_link_decision, check_link_removal, decide, read, remove},
     pairing::{link_member, unlink_member},
 };
-use base::common::web::response::Failure;
+use base_web::response::Failure;
 use guild_core::{
     access::{Doing, InGuild},
     features::sections::{self, Sections},

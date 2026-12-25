@@ -3,7 +3,7 @@
 //! in it reads as the usual value.
 use runique::serde_json::{Map, Value, json};
 
-use base::common::web::sent_values::{cut_text, number};
+use base_writing::sent_values::{cut_text, number};
 
 /// The name a generator gives its channels when it has none of its own. It
 /// is written on Discord then kept: it doesn't follow the server's language.

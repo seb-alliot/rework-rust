@@ -12,7 +12,7 @@ use crate::{
     saved::{EntrustedAnswer, PlanTask, Resource, Status, TaskPlan},
     texts,
 };
-use base::common::web::response::Failure;
+use base_web::response::Failure;
 use dashboard_frame::{
     staff::answers::{from_bot, named},
     visit::member_visit::{Visit, render_page},

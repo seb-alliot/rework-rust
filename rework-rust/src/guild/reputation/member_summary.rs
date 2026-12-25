@@ -6,14 +6,10 @@ use sea_orm::Condition;
 use sea_query::{Asterisk, ExprTrait, Func};
 
 use super::{PICTURE, REPUTATION};
-use base::{
-    common::{
-        database::db::now,
-        web::response::Failure,
-        writing::format::{is_discord_id, iso_date},
-    },
-    discord::people::identities,
-};
+use base_database::db::now;
+use base_discord_people::identities;
+use base_web::response::Failure;
+use base_writing::format::{is_discord_id, iso_date};
 use entities_progression::reputation_vote::{Column, Entity, ReputationVoteKind};
 use guild_core::{access::InGuild, features::sections::Sections, network::data_server};
 

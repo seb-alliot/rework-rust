@@ -14,10 +14,9 @@ use crate::{
     reading::periods::{Range, days_between, each_day, key},
     share, to_keep,
 };
-use base::{
-    common::{web::response::Failure, writing::format::iso_date},
-    discord::people::identities::Identity,
-};
+use base_discord_people::identities::Identity;
+use base_web::response::Failure;
+use base_writing::format::iso_date;
 use entities_sanctions::{
     sanction::{self, SanctionType},
     sanction_report as report,

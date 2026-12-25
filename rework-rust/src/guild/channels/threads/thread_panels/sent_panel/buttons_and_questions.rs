@@ -2,7 +2,7 @@
 use runique::serde_json::{Value, json};
 
 use super::{Wrong, text};
-use base::common::web::sent_values::number;
+use base_writing::sent_values::number;
 
 pub(crate) const MOST_BUTTONS: usize = 10;
 

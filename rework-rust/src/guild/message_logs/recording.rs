@@ -12,15 +12,11 @@ use runique::{
 };
 
 use super::check_write;
-use base::{
-    bot::relay::forward_to_bot,
-    cache::shared_with_bot::forget_server_at_once,
-    common::{
-        database::db::set_if_present,
-        web::{request::JsonBody, response::Failure},
-        writing::format::strings_in,
-    },
-};
+use base_bot::relay::forward_to_bot;
+use base_cache::shared_with_bot::forget_server_at_once;
+use base_database::db::set_if_present;
+use base_web::{request::JsonBody, response::Failure};
+use base_writing::format::strings_in;
 use entities_measures::message_log;
 use entities_servers::guild;
 use guild_core::{access::Own, save};

@@ -3,7 +3,7 @@
 use reqwest::Method;
 use runique::prelude::{Deserialize, serde_json::json};
 
-use crate::discord::{
+use crate::{
     DiscordError,
     requests::api::{as_bot, change, remove},
 };

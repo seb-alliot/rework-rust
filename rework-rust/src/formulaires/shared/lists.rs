@@ -2,7 +2,7 @@
 //! holds anything but texts, where the routes sort it.
 use runique::prelude::serde_json::{self, Value};
 
-use base::common::writing::format::strings_in;
+use base_writing::format::strings_in;
 
 /// The texts of the list `sent`, without its other values. None for what isn't
 /// a list.

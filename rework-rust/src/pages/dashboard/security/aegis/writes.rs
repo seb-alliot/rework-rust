@@ -11,7 +11,8 @@ use runique::{
 };
 
 use super::{Answer, Asked, PATH, Scale, emotion_label, points, settings::offer, show, zone_of};
-use base::{bot::presence, common::web::response::Failure};
+use base_bot::presence;
+use base_web::response::Failure;
 use dashboard_frame::{
     security::answers::{from_bot, show_page_again},
     visit::member_visit::{OwnVisit, Visit},

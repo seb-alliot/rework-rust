@@ -10,7 +10,7 @@ use runique::{
 };
 
 use super::{Asked, PATH, Tab, is_id, show};
-use base::common::web::response::Failure;
+use base_web::response::Failure;
 use dashboard_frame::visit::{member_visit::Visit, opened_page::OpenedPage};
 use tools::{
     forms::htmx_forms::{is_from_htmx, moved_to, refused, with_failure_message},

@@ -3,15 +3,13 @@
 use runique::prelude::*;
 
 use crate::{
-    analytics::{
-        Picked,
-        names::module_name,
-        or_note,
-        wording::{Line, drawn, drawn_against, euros, exact_percent},
-    },
-    layout::{figures::StillFigure, visit::Visit},
+    Picked,
+    names::module_name,
+    or_note,
+    wording::{Line, drawn, drawn_against, euros, exact_percent},
 };
-use kotbo_administration::analytics::{cohorts, module_conversion, risks};
+use administration_analytics::{cohorts, module_conversion, risks};
+use administration_frame::{figures::StillFigure, visit::Visit};
 use tools::{
     answers::route_answers::read_long_answer_or_say,
     writing::translated_texts::{number, text, text_with},
@@ -227,7 +225,7 @@ impl ModulesShown {
                 module.paid_adoption_rate,
                 exact_percent(module.paid_adoption_rate),
             )
-            .sub(text_with("cns_an_ret_free", &[("share", &share)]))
+            .said_beside(text_with("cns_an_ret_free", &[("share", &share)]))
         });
         let dropped = modules
             .churn_drop_off_modules

@@ -15,7 +15,7 @@ use runique::{
 
 use super::{show, tab_named};
 use crate::tab_pages::history::{Asked, DOSSIER};
-use base::common::web::response::Failure;
+use base_web::response::Failure;
 use dashboard_frame::visit::member_visit::{OwnVisit, Visit};
 use guild_moderation::given_sanctions::{
     sanction_changes::{self, Change},

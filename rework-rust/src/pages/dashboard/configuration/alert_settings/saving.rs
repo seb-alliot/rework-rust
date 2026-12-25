@@ -14,10 +14,8 @@ use super::{
     settings_form::{Places, SettingsForm},
     show,
 };
-use base::{
-    cache::shared_with_bot::forget_server_at_once,
-    common::web::{request::JsonBody, response::Failure},
-};
+use base_cache::shared_with_bot::forget_server_at_once;
+use base_web::{request::JsonBody, response::Failure};
 use dashboard_frame::visit::member_visit::{Visit, render_page};
 use entities_settings::dashboard_settings;
 use forms_server_settings::AlertSettings;

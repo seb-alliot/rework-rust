@@ -5,10 +5,8 @@ use runique::prelude::*;
 
 use super::{clan, floors};
 use crate::{enter, formulaires::towers::clan_tower, record_write, refused};
-use base::common::{
-    database::db::{create_or_change, now},
-    web::{request::JsonBody, response::Failure},
-};
+use base_database::db::{create_or_change, now};
+use base_web::{request::JsonBody, response::Failure};
 use entities_games::rpg_clan_tower_config::{ActiveModel, Column, Entity};
 use guild_core::access::InGuild;
 

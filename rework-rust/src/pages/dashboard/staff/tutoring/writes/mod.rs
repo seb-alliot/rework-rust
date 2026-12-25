@@ -12,7 +12,7 @@ use runique::{
 };
 
 use super::{Asked, PATH, PROGRAMS, show};
-use base::common::web::{request::JsonBody, response::Failure};
+use base_web::{request::JsonBody, response::Failure};
 use dashboard_frame::{
     staff::answers::{answer_of_write, from_bot},
     visit::member_visit::{OwnVisit, Visit},

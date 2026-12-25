@@ -4,7 +4,7 @@ use runique::prelude::serde_json::Value;
 use runique::prelude::*;
 use runique::translation::{t, tf};
 
-use base::common::web::sent_values::{cut_text, text};
+use base_writing::sent_values::{cut_text, text};
 
 const MOST_SECTIONS: usize = 12;
 const MOST_POINTS: usize = 15;

@@ -6,7 +6,7 @@ use std::ops::RangeInclusive;
 use runique::prelude::{serde_json::Value, *};
 
 use super::tower_settings::behavior_after_last_floor;
-use base::common::web::sent_values::{clamped, cut_text};
+use base_writing::sent_values::{clamped, cut_text};
 use entities_games::rpg_clan_tower_config::ActiveModel;
 
 pub const USUAL_NAME: &str = "Tour de clan";

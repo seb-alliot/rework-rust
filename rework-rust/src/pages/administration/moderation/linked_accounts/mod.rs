@@ -6,7 +6,7 @@ mod page_content;
 
 use runique::prelude::*;
 
-use crate::layout::{console::Console, figures::StillFigure, visit::Visit};
+use administration_frame::{console::Console, figures::StillFigure, visit::Visit};
 use bot_answers::Answer;
 use page_content::{GroupLine, LinkedAccounts, More};
 use tools::{

@@ -11,14 +11,10 @@ use runique::{
 };
 use sea_orm::SqlErr;
 
-use base::{
-    bot::told::after_write::{self, tell_bot},
-    cache::shared_with_bot::forget_server_at_once,
-    common::{
-        database::db::{now, read_column},
-        web::response::Failure,
-    },
-};
+use base_bot::told::after_write::{self, tell_bot};
+use base_cache::shared_with_bot::forget_server_at_once;
+use base_database::db::{now, read_column};
+use base_web::response::Failure;
 use entities_protection::banned_word::{self, Column, Entity};
 use entities_servers::guild;
 use guild_core::{

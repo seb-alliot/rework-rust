@@ -11,10 +11,10 @@ use sea_orm::{Condition, ExprTrait};
 use sea_query::{Asterisk, Func};
 
 use super::{ACCEPTED, DECIDED, PENDING, SUGGESTIONS, suggestions_as_json};
-use base::{
-    cache::server_language,
-    common::{database::db::now, web::response::Failure, writing::format::iso_date},
-};
+use base_cache::server_language;
+use base_database::db::now;
+use base_web::response::Failure;
+use base_writing::format::iso_date;
 use entities_community_life::{
     suggestion::{Column, Entity, Model},
     suggestion_config as config,

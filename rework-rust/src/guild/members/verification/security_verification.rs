@@ -8,13 +8,10 @@ use runique::prelude::Serialize;
 use runique::prelude::serde_json::{Map, Value};
 use runique::{prelude::*, translation::t, utils::aliases::ADb};
 
-use base::{
-    cache::shared_with_bot::forget_server_at_once,
-    common::{
-        database::db::set_if_present,
-        web::{response::Failure, sent_values::cut_text},
-    },
-};
+use base_cache::shared_with_bot::forget_server_at_once;
+use base_database::db::set_if_present;
+use base_web::response::Failure;
+use base_writing::sent_values::cut_text;
 use entities_servers::guild;
 use guild_core::{
     access::InGuild,

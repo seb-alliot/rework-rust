@@ -8,12 +8,10 @@ use std::{
 use runique::prelude::{Deserialize, serde_json, tokio, tracing};
 
 use crate::{
-    discord::{
-        DiscordError,
-        requests::{api::as_bot, recent::Recent},
-    },
-    settings::SETTINGS,
+    DiscordError,
+    requests::{api::as_bot, recent::Recent},
 };
+use base_settings::SETTINGS;
 
 /// The bot itself only reads its emojis when it starts.
 const TTL: Duration = Duration::from_secs(3600);

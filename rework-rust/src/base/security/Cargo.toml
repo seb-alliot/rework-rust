@@ -1,0 +1,19 @@
+[package]
+name = "base_security"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish = false
+
+[lib]
+path = "lib.rs"
+doctest = false
+
+[dependencies]
+base_settings.workspace = true
+
+runique.workspace = true
+serde.workspace = true
+aes-gcm.workspace = true
+base64.workspace = true
+getrandom.workspace = true

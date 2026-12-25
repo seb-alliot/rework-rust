@@ -2,7 +2,7 @@
 use runique::prelude::*;
 
 use crate::{Asked, answer::Stats, level_curve::LevelCurve};
-use base::settings::SETTINGS;
+use base_settings::SETTINGS;
 use dashboard_frame::visit::member_visit::Visit;
 use guild_core::access::Own;
 use guild_leveling::levels::leaderboard;

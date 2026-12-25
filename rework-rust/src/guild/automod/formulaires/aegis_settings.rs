@@ -6,7 +6,7 @@ use runique::{
     translation::{t, tf},
 };
 
-use base::common::writing::format::is_discord_id;
+use base_writing::format::is_discord_id;
 use entities_protection::aegis_config;
 use form_shared::{
     leave_labels_to_page, once_each, refuse_saying, sent_in_camel_case,

@@ -18,7 +18,8 @@ use crate::{
     },
     tower::floors,
 };
-use base::common::{database::db::now, web::sent_values::cut_text};
+use base_database::db::now;
+use base_writing::sent_values::cut_text;
 use entities_games::rpg_clan_tower_config::Model;
 use guild_analytics::kept::report_schedules::instant_of;
 

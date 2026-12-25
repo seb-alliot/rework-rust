@@ -3,7 +3,8 @@
 use chrono::TimeDelta;
 use runique::{prelude::*, translation::t};
 
-use base::common::{database::db::now, web::sent_values::cut_text, writing::format::iso_date};
+use base_database::db::now;
+use base_writing::{format::iso_date, sent_values::cut_text};
 use entities_progression::ranked_event::{self, RankedEventStatus};
 use form_shared::{leave_labels_to_page, name_field_as, refuse, sent_in_camel_case};
 

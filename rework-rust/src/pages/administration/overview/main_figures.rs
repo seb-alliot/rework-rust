@@ -3,12 +3,10 @@ use runique::prelude::*;
 
 use super::{DAYS_OF_A_WEEK, FREE_PLAN};
 use crate::{
-    layout::figures::{NOTHING, Tile},
-    overview::{
-        answers::{Answers, Billing, Sample, Stats},
-        todo::{SLOW_PING, is_memory_full},
-    },
+    answers::{Answers, Billing, Sample, Stats},
+    todo::{SLOW_PING, is_memory_full},
 };
+use administration_frame::figures::{NOTHING, Tile};
 use tools::{
     figures::charts,
     writing::translated_texts::{counted, number, text, text_with},

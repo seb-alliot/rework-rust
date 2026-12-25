@@ -7,7 +7,7 @@ use runique::prelude::{
     serde_json::{Map, Value},
 };
 
-use base::common::web::sent_values::{cut_text, length, number, text};
+use base_writing::sent_values::{cut_text, length, number, text};
 
 const MOST_PHASES: usize = 8;
 const MOST_ENTRANTS: i64 = 256;

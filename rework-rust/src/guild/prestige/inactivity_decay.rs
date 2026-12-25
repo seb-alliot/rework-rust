@@ -6,7 +6,8 @@ use runique::prelude::*;
 use sea_orm::Condition;
 
 use super::{Doing, enter, ladder};
-use base::{cache, common::web::response::Failure};
+use base_cache as cache;
+use base_web::response::Failure;
 use entities_progression::ranked_member::{Column, Entity, Model};
 use guild_core::{access::Own, network::data_server};
 

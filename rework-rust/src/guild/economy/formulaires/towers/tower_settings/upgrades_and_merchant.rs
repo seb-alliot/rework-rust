@@ -10,7 +10,7 @@ use runique::{
 };
 
 use super::{LONGEST_DESCRIPTION, LONGEST_NAME, OFFERS};
-use base::common::web::sent_values::{clamped, length, text};
+use base_writing::sent_values::{clamped, length, text};
 
 pub const MOST_UPGRADES: usize = 10;
 

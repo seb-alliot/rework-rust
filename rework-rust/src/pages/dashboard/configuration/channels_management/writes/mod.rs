@@ -14,7 +14,7 @@ use runique::{
 };
 
 use super::{Asked, Tab, said_by_the_bot, show};
-use base::common::web::response::Failure;
+use base_web::response::Failure;
 use dashboard_frame::visit::member_visit::Visit;
 use forms_channels_management::SentSettings;
 use guild_channels::threads::thread_drafts::{self, Making};

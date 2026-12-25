@@ -12,10 +12,8 @@ pub use routes::routes;
 use runique::prelude::Serialize;
 use runique::{prelude::*, utils::aliases::ADb};
 
-use base::{
-    common::writing::format::{is_discord_id, iso_date},
-    discord::people::identities,
-};
+use base_discord_people::identities;
+use base_writing::format::{is_discord_id, iso_date};
 use entities_community_life::suggestion::Model;
 
 /// The module, and its section.

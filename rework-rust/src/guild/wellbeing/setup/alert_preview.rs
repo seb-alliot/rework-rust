@@ -4,7 +4,7 @@ use runique::prelude::Serialize;
 use runique::{prelude::*, translation::Lang};
 
 use crate::{Cell, closed};
-use base::common::web::response::Failure;
+use base_web::response::Failure;
 use guild_core::access::InGuild;
 
 /// How long someone who opens many cases is watched, in minutes.

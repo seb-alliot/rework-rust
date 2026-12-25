@@ -2,7 +2,7 @@
 use runique::prelude::Serialize;
 use runique::prelude::{serde_json::Value, *};
 
-use base::common::writing::format::iso_date;
+use base_writing::format::iso_date;
 use entities_channels::{channel_health_alert as alert, channel_health_config as settings};
 
 /// What a write sends. Each reader gives `None` for what wasn't sent and

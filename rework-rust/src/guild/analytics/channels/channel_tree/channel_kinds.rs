@@ -1,5 +1,5 @@
 //! The kinds of channels, and what each category holds.
-use base::discord::server_content::server::{Channel, Server, kind};
+use base_discord::server_content::server::{Channel, Server, kind};
 
 pub(crate) fn is_voice(channel: &Channel) -> bool {
     matches!(channel.kind, kind::VOICE | kind::STAGE)

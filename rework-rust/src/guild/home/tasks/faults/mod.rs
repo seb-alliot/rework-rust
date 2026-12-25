@@ -7,7 +7,7 @@ use runique::{prelude::*, translation::t, utils::aliases::ADb};
 
 use super::{Preview, Severity, Subject, Task};
 use Target::{Channel, Role};
-use base::discord::{
+use base_discord::{
     DiscordError,
     rights::permissions::{
         ATTACH_FILES, BAN_MEMBERS, EMBED_LINKS, KICK_MEMBERS, MANAGE_CHANNELS, MANAGE_MESSAGES,

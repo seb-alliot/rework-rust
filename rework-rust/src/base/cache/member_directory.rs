@@ -12,9 +12,8 @@
 use redis::{AsyncCommands, RedisResult};
 use runique::prelude::{serde_json, *};
 
-use crate::{
-    common::database::redis_db::shared_redis, discord::people::presence_status::PresenceStatus,
-};
+use base_database::redis_db::shared_redis;
+use base_discord_people::presence_status::PresenceStatus;
 
 /// Written by the bot so that a key exists even with nobody in it.
 const MARKER: &str = "-";

@@ -2,7 +2,7 @@
 use runique::prelude::*;
 
 use super::{auto_responses, change, create, executions, read, read_one, remove, switch, validate};
-use base::bot::relay::forward_to_bot;
+use base_bot::relay::forward_to_bot;
 
 pub fn routes() -> Routes {
     urlpatterns! {

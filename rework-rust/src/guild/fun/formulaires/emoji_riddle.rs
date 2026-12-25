@@ -5,7 +5,7 @@ use runique::{
     translation::{t, tf},
 };
 
-use base::common::{web::sent_values::length, writing::format::without_accents};
+use base_writing::{format::without_accents, sent_values::length};
 use entities_community_life::fun_emoji_riddle;
 use form_shared::{leave_labels_to_page, refuse_saying, settings_parts::field_text};
 

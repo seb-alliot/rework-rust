@@ -15,7 +15,8 @@ use sea_orm::Condition;
 use crate::{
     Asked, discord_server, enter_paid_analysis, kept_if, kept_or_read, reading::periods::Range,
 };
-use base::{common::web::response::Failure, discord::server_content::server::Server};
+use base_discord::server_content::server::Server;
+use base_web::response::Failure;
 use entities_measures::{channel_daily_stat as stat, message_content_daily_stat as written};
 use guild_core::access::InGuild;
 use sea_query::Func;

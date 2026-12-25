@@ -5,12 +5,10 @@ mod page_content;
 
 use runique::prelude::*;
 
-use crate::{
-    analytics::{Picked, or_note, wording::count_of},
-    layout::visit::Visit,
-};
+use crate::{Picked, or_note, wording::count_of};
+use administration_analytics::{funnel, setup_funnel};
+use administration_frame::visit::Visit;
 use bot_answers::{Funnel, Setups};
-use kotbo_administration::analytics::{funnel, setup_funnel};
 use page_content::{Acquisition, FunnelShown, SetupShown};
 use tools::answers::route_answers::read_long_answer_or_say;
 

@@ -14,7 +14,7 @@ use super::{
     member_file_tabs::{LayoutRule, Layouts, NEW},
     refusal, show_page_again, with_query,
 };
-use base::common::web::{request::JsonBody, response::Failure};
+use base_web::{request::JsonBody, response::Failure};
 use dashboard_frame::visit::member_visit::Visit;
 use forms_management_center::MemberFileRule;
 use guild_core::access::Own;

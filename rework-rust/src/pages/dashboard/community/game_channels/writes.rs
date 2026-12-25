@@ -9,7 +9,7 @@ use runique::{
 };
 
 use super::{Asked, PATH, Tab, show};
-use base::common::web::response::Failure;
+use base_web::response::Failure;
 use dashboard_frame::{
     community::bot_deeds::refused_by,
     visit::{member_visit::Visit, opened_page::OpenedPage},

@@ -7,10 +7,9 @@ use sea_orm::QueryTrait;
 use sea_query::Order;
 
 use super::{Doing, enter, ladder, leaderboard::named};
-use base::{
-    cache::shared_with_bot::{keep, kept},
-    common::web::{response::Failure, sent_values::number},
-};
+use base_cache::shared_with_bot::{keep, kept};
+use base_web::response::Failure;
+use base_writing::sent_values::number;
 use entities_progression::{
     ranked_config as settings,
     ranked_member::{Column, Entity},

@@ -4,10 +4,9 @@ use runique::prelude::serde_json::{Value, json};
 use runique::{prelude::*, utils::aliases::ADb};
 
 use super::channel_health::{Doing, enter};
-use base::{
-    common::{database::db::now, web::response::Failure},
-    discord::server_content::server::{self, kind},
-};
+use base_database::db::now;
+use base_discord::server_content::server::{self, kind};
+use base_web::response::Failure;
 use entities_channels::channel_health_config as settings;
 use entities_measures::{channel_daily_stat as stat, guild_hourly_stat as hourly};
 use guild_analytics::activity::activity_heatmap::{reading_zone, slot_of};

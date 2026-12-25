@@ -22,14 +22,15 @@ use self::{
     identity::{Attributes, Identity},
     timeline::Timeline,
 };
-use base::common::{web::response::Failure, writing::format::is_discord_id};
+use base_web::response::Failure;
+use base_writing::format::is_discord_id;
 use dashboard_frame::{
     layout::page_frame,
     people::shown_members::{MemberFiles, ShownMember},
     visit::member_visit::{Visit, render_page},
 };
 use guild_members::member_file::member_profile;
-use page_server_analytics::member_views::member_curve;
+use server_analytics_frame::drawing::member_curve;
 use tools::{
     answers::route_answers::{path_with, query_in, read_answer},
     figures::{measures::PageTab, tiles::KpiTile},

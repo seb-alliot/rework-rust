@@ -25,15 +25,11 @@ use runique::{
 
 use self::{reading::Read, report::Report};
 use super::{Doing, enter};
-use base::{
-    bot::relay::forward_to_bot,
-    common::{
-        database::db::now,
-        web::response::{Failure, json_error},
-        writing::format::{iso_date, merged},
-    },
-    discord::server_content::server,
-};
+use base_bot::relay::forward_to_bot;
+use base_database::db::now;
+use base_discord::server_content::server;
+use base_web::response::{Failure, json_error};
+use base_writing::format::{iso_date, merged};
 use guild_core::{access::Own, language};
 
 /// Discord gives a thousand members at a time and slows down past ten answers

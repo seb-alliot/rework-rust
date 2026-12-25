@@ -10,7 +10,7 @@ use crate::staff_management::{
     Asked, Tab, address,
     answer::{Member, Metric},
 };
-use base::common::writing::format::name_sort_key;
+use base_writing::format::name_sort_key;
 use tools::{
     forms::form_choices::SelectOption,
     page::filter_links::CountedFilter,

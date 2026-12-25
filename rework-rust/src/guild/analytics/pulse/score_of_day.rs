@@ -13,7 +13,7 @@ use crate::{
     },
     reading::periods::key,
 };
-use base::common::database::db::create_or_change;
+use base_database::db::create_or_change;
 use entities_measures::pulse_snapshot::{ActiveModel, Column};
 
 /// The days « Recalculer » scores again.

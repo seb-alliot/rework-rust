@@ -8,7 +8,7 @@ use runique::{
     },
 };
 
-use base::common::web::response::Failure;
+use base_web::response::Failure;
 use dashboard_frame::economy::page_writes::{Said, answer_of_write, sent_form_values};
 use guild_economy::formulaires::DifficultyPick;
 use tools::{

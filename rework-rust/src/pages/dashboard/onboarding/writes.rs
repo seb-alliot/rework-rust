@@ -10,10 +10,8 @@ use runique::{
     },
 };
 
-use base::{
-    bot::relay::Refusal,
-    common::web::{request::JsonBody, response::Failure},
-};
+use base_bot::relay::Refusal;
+use base_web::{request::JsonBody, response::Failure};
 use dashboard_frame::visit::member_visit::Visit;
 use forms_bot_migration::TickedProposals;
 use forms_server_settings::{BotLanguage, TimeZone};

@@ -5,7 +5,7 @@ use super::{
     Picked, STATUSES, TYPES,
     bot_answers::{Message, Report},
 };
-use crate::layout::figures::ZONE;
+use administration_frame::figures::ZONE;
 use tools::{
     figures::measures::PageTab,
     writing::{

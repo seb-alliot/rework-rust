@@ -8,7 +8,7 @@ use super::{
     overview::{Celebrated, Overview, chart_of, name_of},
     page_texts::TEXTS,
 };
-use base::common::web::response::Failure;
+use base_web::response::Failure;
 use dashboard_frame::{
     layout::page_frame::{self, Shell},
     visit::{

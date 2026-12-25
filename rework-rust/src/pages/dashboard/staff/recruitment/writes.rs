@@ -14,7 +14,7 @@ use super::{
     google_forms::{MadeKey, first_questions},
     load,
 };
-use base::common::web::{request::JsonBody, response::Failure};
+use base_web::{request::JsonBody, response::Failure};
 use dashboard_frame::{
     staff::answers::{answer_of_write, from_bot},
     visit::{

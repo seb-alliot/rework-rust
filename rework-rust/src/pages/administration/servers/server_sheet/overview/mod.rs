@@ -8,14 +8,17 @@ use super::{
     Picked,
     answer::{Day, Guild, Sheet},
 };
-use crate::layout::figures::{Fact, NOTHING, compact, day, share, voice};
+use administration_frame::{
+    curves::{BLUE, Card, GREEN, ORANGE, YELLOW, drawings, signed_or_zero},
+    figures::{Fact, NOTHING, compact, day, share, voice},
+};
 use daily_curves::drawn;
 use tools::{
-    figures::measures::{MetricTab, PageTab},
-    writing::translated_texts::{number, signed, text, text_with},
+    figures::measures::MetricTab,
+    writing::translated_texts::{number, text, text_with},
 };
 
-pub use daily_curves::{DRAWINGS, Drawn, drawings, flow};
+pub use daily_curves::flow;
 
 const HEALTHY: i64 = 75;
 
@@ -28,14 +31,6 @@ pub const CURVES: [(&str, &str); 4] = [
     ("voice", "cns_curve_voice_title"),
     ("net", "cns_flow_title"),
 ];
-
-pub const BLUE: &str = "var(--series-1)";
-
-pub const ORANGE: &str = "var(--series-2)";
-
-pub const GREEN: &str = "var(--series-3)";
-
-pub const YELLOW: &str = "var(--series-4)";
 
 #[derive(Serialize)]
 pub struct Overview {
@@ -56,17 +51,6 @@ struct Signal {
     tone: String,
     icon: &'static str,
     label: String,
-}
-
-/// The card of a curve, shown when its figure is picked.
-#[derive(Serialize)]
-pub struct Card {
-    pub name: &'static str,
-    pub title: String,
-    pub is_shown: bool,
-    pub drawings: Vec<PageTab>,
-    /// None without two days to draw.
-    pub charts: Vec<Drawn>,
 }
 
 impl Overview {
@@ -207,17 +191,4 @@ fn metrics(sheet: &Sheet, picked: &Picked) -> Vec<MetricTab> {
             )),
         ),
     ]
-}
-
-/// `+0` too, as for a gain.
-pub fn signed_or_zero(value: i64) -> String {
-    if value == 0 {
-        "+0".to_string()
-    } else {
-        signed(value)
-    }
-}
-
-pub fn whole_number_text(value: f64) -> String {
-    number(value.round() as i64)
 }

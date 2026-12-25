@@ -6,7 +6,7 @@ mod webhooks;
 use runique::{http::request::Request as Page, prelude::*};
 
 use super::{Asked, PATH, show};
-use base::common::web::response::Failure;
+use base_web::response::Failure;
 use dashboard_frame::visit::member_visit::Visit;
 use tools::{
     forms::htmx_forms::{is_from_htmx, moved_to, refused, saying_failed, with_failure_message},

@@ -4,7 +4,7 @@ use runique::prelude::serde_json::json;
 use runique::prelude::*;
 
 use super::SiteMember;
-use base::common::web::response::Failure;
+use base_web::response::Failure;
 use entities_websites::site_asset::{Column, Entity, Model};
 
 const MOST_IMAGES: u64 = 500;

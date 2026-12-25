@@ -3,7 +3,8 @@
 use runique::prelude::Serialize;
 use runique::prelude::*;
 
-use base::common::{web::response::Failure, writing::format::iso_date};
+use base_web::response::Failure;
+use base_writing::format::iso_date;
 use entities_questionnaires::recruitment_panel as panel;
 use guild_core::access::InGuild;
 use guild_recruitment_forms::{Doing, enter};

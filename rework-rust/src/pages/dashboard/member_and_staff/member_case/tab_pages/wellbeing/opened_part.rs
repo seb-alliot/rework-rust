@@ -13,10 +13,8 @@ use super::{
     followed, shown_notes,
 };
 use crate::member_case::WELLBEING;
-use base::{
-    bot::relay::Refusal,
-    common::web::{request::JsonBody, response::Failure},
-};
+use base_bot::relay::Refusal;
+use base_web::{request::JsonBody, response::Failure};
 use dashboard_frame::visit::member_visit::{OwnVisit, Visit, render_page};
 use guild_core::access::Own;
 use guild_wellbeing::people::profile_changes;

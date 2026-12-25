@@ -15,16 +15,12 @@ use self::{
     gallery::{Gallery, Narrowed},
     training::TrainingCard,
 };
-use crate::{
-    layout::{
-        console::Console,
-        figures::{Fact, compact, share},
-        visit::Visit,
-    },
-    servers::server_sheet::{
-        known,
-        overview::{DRAWINGS, whole_number_text},
-    },
+use administration_frame::{
+    choices::known,
+    console::Console,
+    curves::{DRAWINGS, whole_number_text},
+    figures::{Fact, compact, share},
+    visit::Visit,
 };
 use page_content::AiSupervision;
 use queue::{FAILING_FROM, FEW_FAILURES, LATE_FROM};

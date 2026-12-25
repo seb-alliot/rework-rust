@@ -1,0 +1,23 @@
+[package]
+name = "base_cache"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish = false
+
+[lib]
+path = "lib.rs"
+doctest = false
+
+[dependencies]
+base_bot.workspace = true
+base_database.workspace = true
+base_discord.workspace = true
+base_discord_people.workspace = true
+base_writing.workspace = true
+entities_progression.workspace = true
+entities_servers.workspace = true
+
+runique.workspace = true
+serde.workspace = true
+redis.workspace = true

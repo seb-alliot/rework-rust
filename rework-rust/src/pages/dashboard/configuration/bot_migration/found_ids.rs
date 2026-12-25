@@ -9,7 +9,8 @@ use runique::{
 };
 
 use super::{FOUND_PART, PATH, plan::Inspected, show_page_again, texts::FOUND_TEXTS};
-use base::{cache::shared_with_bot::forget_server_at_once, common::web::response::Failure};
+use base_cache::shared_with_bot::forget_server_at_once;
+use base_web::response::Failure;
 use dashboard_frame::visit::member_visit::{Visit, render_page};
 use forms_bot_migration::{Assignments, BotExport, SETTINGS, each_once};
 use guild_core::journal;

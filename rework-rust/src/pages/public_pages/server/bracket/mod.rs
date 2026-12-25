@@ -8,7 +8,7 @@ use runique::{axum::extract::Request, prelude::*};
 
 use super::{Notice, Server, ZONE, open_public_page, rendered, texts_with_frame};
 use crate::is_plain;
-use base::bot::relay::{Refusal, read_from_bot_or_why};
+use base_bot::relay::{Refusal, read_from_bot_or_why};
 use bot_answers::{Answer, Entrant, Tournament};
 use followed::Followed;
 use page_tournaments::{

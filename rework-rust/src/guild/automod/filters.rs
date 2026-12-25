@@ -6,10 +6,9 @@ use runique::prelude::serde_json::json;
 use runique::{prelude::*, utils::aliases::ADb};
 
 use super::check_read;
-use base::{
-    common::{database::whole_row::whole_row, web::response::Failure},
-    discord::server_content::server,
-};
+use base_database::whole_row::whole_row;
+use base_discord::server_content::server;
+use base_web::response::Failure;
 use entities_protection::auto_mod_config::{ActiveModel, Column, Entity, Model};
 use guild_core::access::InGuild;
 

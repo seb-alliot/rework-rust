@@ -3,7 +3,7 @@
 //! note, saves it, and holds its own route to the same rules.
 use runique::{prelude::*, translation::t};
 
-use base::common::web::sent_values::cut_text;
+use base_writing::sent_values::cut_text;
 use entities_support::wellbeing_profile_note;
 use form_shared::{
     leave_labels_to_page,

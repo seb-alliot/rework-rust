@@ -7,13 +7,9 @@ use runique::{
 use sea_orm::ActiveValue::Unchanged;
 
 use super::{WebhookInPath, check_admin, find, note};
-use base::{
-    cache::shared_with_bot::forget_server_at_once,
-    common::{
-        security::{crypto::random_text, secret_box},
-        web::response::Failure,
-    },
-};
+use base_cache::shared_with_bot::forget_server_at_once;
+use base_security::{crypto::random_text, secret_box};
+use base_web::response::Failure;
 use entities_channels::outgoing_webhook::ActiveModel;
 use guild_core::access::InGuild;
 

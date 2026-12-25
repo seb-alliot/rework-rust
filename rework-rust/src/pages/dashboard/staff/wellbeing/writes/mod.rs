@@ -19,7 +19,7 @@ use runique::{
 };
 
 use super::PATH;
-use base::common::web::response::Failure;
+use base_web::response::Failure;
 use dashboard_frame::visit::member_visit::Visit;
 use tools::{
     forms::htmx_forms::{is_from_htmx, leaving_for, refused, telling_script},

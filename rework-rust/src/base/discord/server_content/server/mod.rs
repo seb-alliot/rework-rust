@@ -8,7 +8,7 @@ use runique::{
     tokio::sync::OnceCell,
 };
 
-use crate::discord::{
+use crate::{
     DiscordError,
     requests::{
         api::as_bot,

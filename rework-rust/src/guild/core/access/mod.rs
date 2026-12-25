@@ -10,7 +10,8 @@ pub use self::{
     gate::{InGuild, Own},
 };
 use crate::{network::data_server, user::access as member_access};
-use base::{common::web::response::Failure, discord::server_content::server};
+use base_discord::server_content::server;
+use base_web::response::Failure;
 use entities_team::staff_member;
 
 /// What a member may do on a server's dashboard.

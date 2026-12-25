@@ -9,10 +9,8 @@ use std::ops::RangeInclusive;
 use chrono::TimeDelta;
 use runique::prelude::{serde_json::Value, *};
 
-use base::common::{
-    database::db::now,
-    web::sent_values::{date_in, length},
-};
+use base_database::db::now;
+use base_writing::sent_values::{date_in, length};
 use entities_games::lottery::{self, ActiveModel};
 use form_shared::page_form::{
     Field, List, PageForm,

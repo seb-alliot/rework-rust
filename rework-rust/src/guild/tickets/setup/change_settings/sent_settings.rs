@@ -3,9 +3,9 @@ use runique::prelude::{serde_json::Value, *};
 use sea_orm::ActiveValue;
 
 use crate::{formulaires::TicketSettings, setup::ticket_types};
-use base::common::{
-    web::sent_values::{number, text},
-    writing::format::strings_in,
+use base_writing::{
+    format::strings_in,
+    sent_values::{number, text},
 };
 use entities_servers::guild::ActiveModel;
 

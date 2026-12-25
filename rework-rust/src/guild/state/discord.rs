@@ -3,13 +3,11 @@ use std::cmp::Reverse;
 
 use runique::prelude::serde_json::{Value, json};
 
-use base::{
-    common::writing::format::name_sort_key,
-    discord::server_content::{
-        channel_lists as channels,
-        server::{Member, Server},
-    },
+use base_discord::server_content::{
+    channel_lists as channels,
+    server::{Member, Server},
 };
+use base_writing::format::name_sort_key;
 
 /// The channels and roles to choose from; empty without the server.
 pub fn lists(server: Option<&Server>) -> Value {

@@ -3,8 +3,8 @@
 use runique::prelude::serde_json::json;
 use runique::prelude::*;
 
-use crate::{Admin, Decision};
-use base::common::web::response::Failure;
+use base_web::response::Failure;
+use bot_administrators::{Admin, Decision};
 use entities_team::staff_server_link::{Column, Entity};
 use guild_staff_server::inherited_plan::{Followed, follow};
 

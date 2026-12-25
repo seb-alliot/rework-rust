@@ -3,7 +3,7 @@
 use runique::{error, http::request::Request as Page, prelude::*};
 
 use crate::writing::translated_texts::text;
-use base::common::web::response::Failure;
+use base_web::response::Failure;
 use form_shared::ActionForm;
 pub use form_shared::why_refused;
 

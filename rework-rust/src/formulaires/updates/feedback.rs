@@ -5,7 +5,7 @@ use std::ops::RangeInclusive;
 
 use runique::{prelude::*, translation::t};
 
-use base::common::web::sent_values::length;
+use base_writing::sent_values::length;
 use entities_kotbo_admin::broadcast_feedback;
 use form_shared::{leave_labels_to_page, name_field_as, refuse};
 

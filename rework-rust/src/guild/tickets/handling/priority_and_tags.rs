@@ -8,14 +8,10 @@ use crate::{
     enter,
     formulaires::{KnownPriority, Priority},
 };
-use base::{
-    bot::told::live_updates::{self, tell_pages},
-    cache::shared_with_bot::forget_server_at_once,
-    common::{
-        web::{request::JsonBody, response::Failure, sent_values::cut_text},
-        writing::format::strings_in,
-    },
-};
+use base_bot::told::live_updates::{self, tell_pages};
+use base_cache::shared_with_bot::forget_server_at_once;
+use base_web::{request::JsonBody, response::Failure};
+use base_writing::{format::strings_in, sent_values::cut_text};
 use entities_support::ticket;
 use form_shared::sent_columns::checked;
 use guild_core::{access::InGuild, journal};

@@ -2,7 +2,7 @@
 use runique::prelude::serde_json::Value;
 
 use super::member_visit::Visit;
-use base::discord::server_content::{channel_lists as channels, server};
+use base_discord::server_content::{channel_lists as channels, server};
 use tools::forms::form_choices::Choice;
 
 /// The channels the bot may write in; `None` when Discord doesn't answer.

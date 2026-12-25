@@ -3,7 +3,7 @@ use runique::prelude::*;
 
 use super::{TEXTS, bot_answers::Answer, clock_texts, not_found_notice, notice_of};
 use crate::server::{Face, Notice, Server, texts_with_frame};
-use base::bot::relay::Refusal;
+use base_bot::relay::Refusal;
 use tools::{
     answers::refusal_texts,
     writing::{

@@ -5,9 +5,9 @@ use runique::{
     translation::t,
 };
 
-use base::common::{
-    web::sent_values::{cut_text, length},
-    writing::format::is_discord_id,
+use base_writing::{
+    format::is_discord_id,
+    sent_values::{cut_text, length},
 };
 use entities_protection::emoji_ban_rule;
 use form_shared::leave_labels_to_page;

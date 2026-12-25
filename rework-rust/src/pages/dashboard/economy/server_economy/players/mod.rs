@@ -5,7 +5,7 @@ mod rows;
 use runique::prelude::*;
 
 use super::{Known, settings::Reset};
-use base::common::writing::format::is_discord_id;
+use base_writing::format::is_discord_id;
 use bot_answers::{Answer, Inventory, Player};
 use dashboard_frame::economy::game_items::{self, Items};
 use guild_economy::{self as economy, objects::inventories, people::players};

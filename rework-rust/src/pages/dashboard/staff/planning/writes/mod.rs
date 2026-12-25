@@ -16,7 +16,8 @@ use runique::{
 };
 
 use super::{CONTENT, NAME, PATH, load, read_browser_address};
-use base::{bot::relay::Refusal, common::web::response::Failure};
+use base_bot::relay::Refusal;
+use base_web::response::Failure;
 use dashboard_frame::visit::server_clock::clock_of;
 use dashboard_frame::{
     staff::answers::from_bot,

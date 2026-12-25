@@ -5,9 +5,9 @@ mod page_content;
 
 use runique::prelude::*;
 
-use crate::layout::{console::Console, figures::StillFigure, visit::Visit};
+use administration_frame::{console::Console, figures::StillFigure, visit::Visit};
+use administration_moderation::community_sites as reported;
 use bot_answers::{Reports, Sites, Templates};
-use kotbo_administration::moderation::community_sites as reported;
 use page_content::{ReportRow, SiteRow, SitesPage, TemplateRow, or_none, status_named};
 use page_site::reasons::reasons;
 use tools::{

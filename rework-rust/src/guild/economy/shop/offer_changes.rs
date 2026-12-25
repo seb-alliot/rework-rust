@@ -6,14 +6,10 @@ use sea_orm::ActiveValue::Unchanged;
 
 use super::{MOST_OFFERS, enter, offers::OfferInPath, refused};
 use crate::{formulaires::ShopOffer, rewards::reward_checks::items_of};
-use base::{
-    common::{
-        database::{db::short_id, whole_row::whole_row},
-        web::{request::JsonBody, response::Failure},
-        writing::format::merged,
-    },
-    discord::{rights::bot_rights, server_content::server},
-};
+use base_database::{db::short_id, whole_row::whole_row};
+use base_discord::{rights::bot_rights, server_content::server};
+use base_web::{request::JsonBody, response::Failure};
+use base_writing::format::merged;
 use entities_games::{
     rpg_item as item,
     shop_offer::{ActiveModel, Column, Entity, Model},

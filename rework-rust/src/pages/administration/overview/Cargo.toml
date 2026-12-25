@@ -1,0 +1,22 @@
+[package]
+name = "page_administration_overview"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish = false
+
+[lib]
+path = "lib.rs"
+doctest = false
+
+[dependencies]
+administration_frame.workspace = true
+administration_moderation.workspace = true
+administration_supervision.workspace = true
+base_web.workspace = true
+dashboard_frame.workspace = true
+tools.workspace = true
+
+runique.workspace = true
+serde.workspace = true
+chrono.workspace = true

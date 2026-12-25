@@ -2,7 +2,7 @@
 use runique::prelude::*;
 
 use super::share_of;
-use crate::analytics::{
+use crate::{
     dashboard_use::usage_details::Detail,
     names::{feature_name, page_name},
     wording::{Line, count_of, time_spent},
@@ -123,7 +123,7 @@ impl Opened {
                 ("saves", &count_of(counts.saves, "cns_an_saves")),
             ],
         );
-        Line::count(feature_name(&self.feature), counts.views).sub(about)
+        Line::count(feature_name(&self.feature), counts.views).said_beside(about)
     }
 
     pub(super) fn exits(&self) -> Line {

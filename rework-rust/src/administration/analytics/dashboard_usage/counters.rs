@@ -2,7 +2,7 @@
 use runique::prelude::*;
 
 use super::counted_reads::Counted;
-use crate::analytics::UtcDays;
+use crate::UtcDays;
 use entities_settings::{
     dashboard_telemetry_daily_stat as stat, dashboard_telemetry_visitor as visitor,
 };

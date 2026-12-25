@@ -10,7 +10,8 @@ path = "lib.rs"
 doctest = false
 
 [dependencies]
-base.workspace = true
+base_auth.workspace = true
+base_web.workspace = true
 dashboard_frame.workspace = true
 entities_settings.workspace = true
 forms_server_settings.workspace = true
@@ -24,7 +25,7 @@ guild_staff_server.workspace = true
 guild_wellbeing.workspace = true
 member_notifications.workspace = true
 page_management_center.workspace = true
-page_server_analytics.workspace = true
+server_analytics_activity.workspace = true
 tools.workspace = true
 
 runique.workspace = true

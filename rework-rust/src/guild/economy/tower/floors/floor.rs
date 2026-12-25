@@ -14,7 +14,7 @@ use super::drawing_rules::{
     WEIGHT, WELLS, WITH_FOE, WITH_KEY, chosen,
 };
 use crate::formulaires::towers::tower_settings::OFFERS;
-use base::common::web::sent_values::{clamped, cut_text, length, number, text};
+use base_writing::sent_values::{clamped, cut_text, length, number, text};
 
 /// Why a floor is refused, for whoever draws it.
 pub(super) type Why = String;

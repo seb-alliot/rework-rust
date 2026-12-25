@@ -4,7 +4,8 @@ use runique::prelude::*;
 use sea_orm::DerivePartialModel;
 
 use crate::quality::statistics::{Clock, ClockState, Objectives, Ticket, clock};
-use base::{common::writing::format::iso_date, discord::people::present_members::WrittenAccounts};
+use base_discord_people::present_members::WrittenAccounts;
+use base_writing::format::iso_date;
 use entities_support::ticket::{Column, Entity, TicketStatus};
 use sea_query::extension::postgres::PgFunc;
 

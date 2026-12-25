@@ -7,10 +7,8 @@ mod texts;
 use runique::{axum::extract::Request, prelude::*};
 
 use crate::rendered;
-use base::{
-    auth::{session::Session, signed_in::SignedIn},
-    common::web::response::Failure,
-};
+use base_auth::{session::Session, signed_in::SignedIn};
+use base_web::response::Failure;
 use frontend::{is_preview_crawler, serve_link_preview};
 use guild_core::user::views::Reachable;
 use tools::writing::translated_texts::{Texts, texts};

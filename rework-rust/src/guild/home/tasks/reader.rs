@@ -8,7 +8,7 @@ use super::{
     LONGEST_TITLE, OfReader, PREVIEWS, Preview, Severity, Subject, Task, queues::without_report,
     shortened,
 };
-use base::common::database::db::now;
+use base_database::db::now;
 use entities_sanctions::sanction;
 use entities_team::{
     staff_member, staff_poll as poll, staff_poll::PollStatus, staff_poll_vote as vote,

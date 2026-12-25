@@ -15,10 +15,8 @@ use sea_orm::TransactionTrait;
 
 use super::{enter, note};
 use crate::formulaires::EmojiRiddle;
-use base::{
-    cache::shared_with_bot::forget_server_at_once,
-    common::web::{request::JsonBody, response::Failure},
-};
+use base_cache::shared_with_bot::forget_server_at_once;
+use base_web::{request::JsonBody, response::Failure};
 use entities_community_life::fun_emoji_riddle::{ActiveModel, Column, Entity};
 use form_shared::why_refused;
 use guild_core::{access::InGuild, network::data_server};

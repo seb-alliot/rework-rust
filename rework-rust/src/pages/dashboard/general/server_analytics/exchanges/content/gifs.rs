@@ -1,10 +1,10 @@
 //! The GIFs: where they come from and where they are posted.
 use super::{ContentView, reading::Reading};
-use crate::drawing::{
+use server_analytics_frame::drawing::{
     chart_card::{SERIES, SERIES_NEUTRAL, written_number},
     parts::{Bar, bars, share_of},
 };
-use ::tools::{
+use tools::{
     figures::measures::Figure,
     page::page_links::channel_sheet,
     writing::translated_texts::{percent, text, text_with},

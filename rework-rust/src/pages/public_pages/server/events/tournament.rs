@@ -7,7 +7,8 @@ use crate::{
     is_plain,
     server::{open_public_page, rendered},
 };
-use base::{bot::relay::Refusal, common::web::request::VisitorIp};
+use base_bot::relay::Refusal;
+use base_web::request::VisitorIp;
 use guild_events::tournament::public_page;
 use page_event_control::{
     answer::Tournament, tournament_board::Board, tournament_panel::Standings,

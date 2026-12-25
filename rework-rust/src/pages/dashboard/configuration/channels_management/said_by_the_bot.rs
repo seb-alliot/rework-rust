@@ -2,7 +2,7 @@
 //! saves it otherwise than asked, in the member's language.
 use runique::prelude::serde_json::Value;
 
-use base::bot::relay::Refusal;
+use base_bot::relay::Refusal;
 use tools::{
     answers::refusal_texts,
     writing::translated_texts::{Texts, text, text_with},

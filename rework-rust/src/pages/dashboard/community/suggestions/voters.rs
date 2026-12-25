@@ -3,7 +3,7 @@
 use runique::{http::request::Request as Page, prelude::*};
 
 use super::PATH;
-use base::common::web::response::Failure;
+use base_web::response::Failure;
 use dashboard_frame::{
     community::bot_deeds::refused_by,
     layout::page_frame,

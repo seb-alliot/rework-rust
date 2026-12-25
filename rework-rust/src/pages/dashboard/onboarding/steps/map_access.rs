@@ -4,7 +4,7 @@
 use runique::{prelude::*, translation::Lang};
 
 use crate::{preview_text::example_pieces, screen_frame::Frame};
-use base::common::web::response::Failure;
+use base_web::response::Failure;
 use dashboard_frame::visit::member_visit::Visit;
 use guild_core::language;
 use tools::{

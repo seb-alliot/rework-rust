@@ -6,7 +6,7 @@ use crate::{
     people::profiles::PersonFile,
     saved::{Customization, NetworkPool, OpenedCase, OpenedProfile, Status, Team},
 };
-use base::common::web::response::Failure;
+use base_web::response::Failure;
 use dashboard_frame::visit::member_visit::Visit;
 use guild_wellbeing as wellbeing;
 use tools::{

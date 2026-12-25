@@ -3,7 +3,7 @@
 //! sends it as `action`.
 use runique::{prelude::*, translation::t, utils::aliases::ADb};
 
-use base::common::database::db::now;
+use base_database::db::now;
 use entities_channels::{
     channel_health_alert, channel_health_alert as alert,
     channel_health_alert::ChannelHealthAlertStatus as AlertStatus,

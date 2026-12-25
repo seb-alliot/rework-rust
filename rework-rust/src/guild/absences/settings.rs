@@ -6,10 +6,8 @@ use runique::{prelude::*, translation::t};
 use sea_orm::TransactionTrait;
 
 use super::{Doing, enter, note, rows, told};
-use base::common::{
-    database::db::{create_or_change, now, set_if_present},
-    web::{request::JsonBody, response::Failure},
-};
+use base_database::db::{create_or_change, now, set_if_present};
+use base_web::{request::JsonBody, response::Failure};
 use entities_settings::{
     dashboard_feature_config as settings, dashboard_feature_role_access as role_rule,
     dashboard_role_access as level_rule, notification_target as target,

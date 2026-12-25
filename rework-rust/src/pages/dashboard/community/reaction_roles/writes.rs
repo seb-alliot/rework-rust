@@ -9,7 +9,8 @@ use runique::{
 };
 
 use super::{Asked, PATH, form::NewRow, roles, show, texts::TEXTS};
-use base::{common::web::response::Failure, discord::server_content::server};
+use base_discord::server_content::server;
+use base_web::response::Failure;
 use dashboard_frame::{
     community::bot_deeds::ask_bot,
     visit::member_visit::{OwnVisit, Visit, render_page},

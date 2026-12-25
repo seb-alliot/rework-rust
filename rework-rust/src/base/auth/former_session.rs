@@ -9,18 +9,14 @@ use runique::{
 };
 
 use super::{cookies::session_cookie, session::open_session};
-use crate::{
-    common::{
-        security::json_web_token,
-        web::{
-            request::is_from_dashboard,
-            response::{json_error, set_cookies},
-            sent_values::date_in,
-        },
-    },
-    discord::requests::oauth::{Tokens, User},
-    settings::{SETTINGS, text},
+use base_discord::requests::oauth::{Tokens, User};
+use base_security::json_web_token;
+use base_settings::{SETTINGS, text};
+use base_web::{
+    request::is_from_dashboard,
+    response::{json_error, set_cookies},
 };
+use base_writing::sent_values::date_in;
 
 /// How long the Discord token of a former session without an end is trusted.
 const USUAL_SECONDS: i64 = 3600;

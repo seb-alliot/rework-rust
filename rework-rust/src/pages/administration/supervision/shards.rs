@@ -2,13 +2,11 @@
 //! what restarts them, as `admin/Shards.svelte`.
 use runique::prelude::*;
 
-use crate::{
-    layout::{
-        console::Console,
-        figures::{NOTHING, Tile, ZONE},
-        visit::Visit,
-    },
-    overview::uptime,
+use administration_frame::{
+    console::Console,
+    durations::uptime,
+    figures::{NOTHING, Tile, ZONE},
+    visit::Visit,
 };
 use tools::writing::{
     local_dates::LocalDate,

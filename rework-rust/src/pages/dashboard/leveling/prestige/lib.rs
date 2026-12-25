@@ -17,7 +17,7 @@ use runique::{
 };
 
 use answer::Overview;
-use base::common::web::response::Failure;
+use base_web::response::Failure;
 use dashboard_frame::{
     layout::page_frame::{self, Shell},
     visit::{

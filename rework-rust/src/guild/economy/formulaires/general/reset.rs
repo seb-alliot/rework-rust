@@ -5,7 +5,7 @@
 use runique::prelude::serde_json::Value;
 
 use crate::formulaires::bad_request;
-use base::common::web::response::Failure;
+use base_web::response::Failure;
 use form_shared::page_form::{Sent::Words, page_form};
 
 /// The parts that go back on their own, as the journal names them.

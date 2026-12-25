@@ -1,7 +1,7 @@
 //! What `/state` answers, for the pages that read the settings of the server in it.
 use runique::serde::de::DeserializeOwned;
 
-use base::common::web::response::Failure;
+use base_web::response::Failure;
 use dashboard_frame::visit::member_visit::Visit;
 use guild_full_state as state;
 use tools::answers::route_answers::{query_in, read_answer};

@@ -9,19 +9,19 @@ use super::{
     bot_answers::{AlertsAnswer, Named, Rule},
     channel_name, label_of, named, recipients, switched,
 };
-use crate::{
+use guild_analytics as analytics;
+use server_analytics_frame::{
     drawing::{
         chart_card::written_number,
         dates::{instant, written_moment},
     },
+    filters::{Choice, Options},
     overview::Ask,
-    tools::filters::{Choice, Options},
 };
-use ::tools::{
+use tools::{
     answers::route_answers::read_answer,
     writing::translated_texts::{text, text_with},
 };
-use guild_analytics as analytics;
 
 /// What `analytics_alerts` of `components/analytics/automation.html` shows.
 #[derive(Serialize)]

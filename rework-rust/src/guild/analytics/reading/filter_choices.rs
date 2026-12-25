@@ -9,11 +9,9 @@ use crate::{
     channels::channel_tree::{categories, channels_inside, kind_name},
     discord_server, enter_to_read, kept_if, kept_or_read,
 };
-use base::{
-    cache::role_menus::role_sizes,
-    common::web::response::Failure,
-    discord::server_content::server::{Channel, Role},
-};
+use base_cache::role_menus::role_sizes;
+use base_discord::server_content::server::{Channel, Role};
+use base_web::response::Failure;
 use entities_servers::member_profile as profile;
 use guild_core::{access::InGuild, network::data_server};
 

@@ -18,7 +18,7 @@ use crate::{
     member_servers::{Servers, servers_of},
     rendered,
 };
-use base::auth::signed_in::SignedIn;
+use base_auth::signed_in::SignedIn;
 use tools::writing::translated_texts::{Texts, texts};
 
 const TEMPLATE: &str = "pages/not_found.html";

@@ -7,7 +7,7 @@ use super::{
     may_manage,
     networks::{GITHUB, HUGGING_FACE, HUGGING_FACE_KINDS, Network},
 };
-use base::common::web::response::Failure;
+use base_web::response::Failure;
 use dashboard_frame::{
     layout::page_frame,
     visit::member_visit::{Visit, render_page},

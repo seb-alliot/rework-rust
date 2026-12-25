@@ -3,7 +3,7 @@ use runique::prelude::Serialize;
 
 use super::look::{Choice, SECTIONS};
 use crate::saved::{NavItem, Site, SiteState};
-use base::common::security::crypto::random_text;
+use base_security::crypto::random_text;
 use tools::writing::translated_texts::{Texts, text, text_with, texts};
 
 /// The bot's `SITE_NAV_LIMITS`.

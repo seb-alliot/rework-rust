@@ -13,7 +13,7 @@ use runique::{
     translation::t,
 };
 
-use base::common::web::sent_values::{cut_text, number};
+use base_writing::sent_values::{cut_text, number};
 use entities_progression::ranked_config::{self, ActiveModel};
 use form_shared::{
     camel_case, leave_labels_to_page, sent_in_camel_case,

@@ -12,10 +12,9 @@ use runique::{
 
 use super::{bracket, language, refused};
 use crate::tournament::bracket::{Entrant, Stored, Tournament};
-use base::{
-    common::{web::response::Failure, writing::format::merged},
-    discord::people::identities::{self, Identity},
-};
+use base_discord_people::identities::{self, Identity};
+use base_web::response::Failure;
+use base_writing::format::merged;
 use entities_community_life::{
     custom_event_registration as registration,
     event::{self, EventType},

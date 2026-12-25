@@ -6,7 +6,8 @@ use super::{
     bot_answers::{Answer, Question},
 };
 use crate::server::events::{Header, Notice, notice_of, state_of};
-use base::{bot::relay::Refusal, settings::SETTINGS};
+use base_bot::relay::Refusal;
+use base_settings::SETTINGS;
 use tools::writing::translated_texts::{Texts, text, text_with, texts};
 
 /// What `pages/public_server/event_quiz.html` shows.

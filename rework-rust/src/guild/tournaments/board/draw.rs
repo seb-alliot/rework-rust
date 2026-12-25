@@ -4,7 +4,7 @@ use chrono::NaiveDateTime;
 use runique::prelude::Serialize;
 
 use super::Entrant;
-use base::common::writing::format::iso_date;
+use base_writing::format::iso_date;
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]

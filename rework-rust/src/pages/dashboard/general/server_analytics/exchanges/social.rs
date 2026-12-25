@@ -2,9 +2,9 @@
 //! and mention the most. Read from the logged messages: locked without them.
 use runique::prelude::*;
 
-use crate::{drawing::chart_card::written_number, overview::Ask, tools::advanced};
-use ::tools::{page::page_links::link_to, writing::translated_texts::text_with};
 use dashboard_frame::people::shown_members::{MemberFiles, ShownMember};
+use server_analytics_frame::{advanced, drawing::chart_card::written_number, overview::Ask};
+use tools::{page::page_links::link_to, writing::translated_texts::text_with};
 
 /// What `/analytics/advanced?section=social` answers.
 #[derive(Deserialize, Default)]

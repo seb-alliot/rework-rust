@@ -12,14 +12,10 @@ use runique::{
 
 use super::{enter, record_write};
 use crate::settings::{of_server, within_limits};
-use base::{
-    bot::relay::forward_to_bot,
-    common::{
-        database::db::set_if_present,
-        web::{request::json_and_request, response::Failure},
-    },
-    discord::server_content::server,
-};
+use base_bot::relay::forward_to_bot;
+use base_database::db::set_if_present;
+use base_discord::server_content::server;
+use base_web::{request::json_and_request, response::Failure};
 use entities_servers::guild as server_row;
 use guild_core::access::Own;
 

@@ -23,7 +23,7 @@ use runique::{
     prelude::*,
 };
 
-use base::common::web::response::Failure;
+use base_web::response::Failure;
 use dashboard_frame::visit::member_visit::{Visit, render_page};
 use grades_and_poles::roles_forms::Imported;
 use page_content::page_of;

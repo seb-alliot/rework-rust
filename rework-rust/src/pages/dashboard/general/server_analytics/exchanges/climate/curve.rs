@@ -5,7 +5,7 @@ use super::{
     bot_answers::{Answer, Day},
     written_points, written_rate,
 };
-use crate::{
+use server_analytics_frame::{
     answers::{Annotation, Anomaly},
     drawing::{
         chart_card::{Card, ChartCard, Metric, SERIES, relative_delta, written_number},
@@ -13,7 +13,7 @@ use crate::{
     },
     overview::Ask,
 };
-use ::tools::writing::translated_texts::text;
+use tools::writing::translated_texts::text;
 
 pub(super) fn curve_card(
     ask: &Ask<'_>,

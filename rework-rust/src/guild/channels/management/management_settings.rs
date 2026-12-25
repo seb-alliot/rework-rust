@@ -9,7 +9,8 @@ use runique::translation::t;
 
 use super::temp_voice_policy::{more_generators, policy};
 use crate::threads::auto_threads::{Doing, enter};
-use base::common::{web::response::Failure, writing::format::merged};
+use base_web::response::Failure;
+use base_writing::format::merged;
 use entities_channels::{
     temp_voice_access_request_config as access_requests,
     temp_voice_mod_permissions_config as staff_rights,

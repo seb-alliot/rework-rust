@@ -13,7 +13,7 @@ use crate::staff_management::{
     chart_views::chart::Schema,
     grades_and_poles::{moves, organisation::Organisation},
 };
-use base::common::web::{request::JsonBody, response::Failure};
+use base_web::{request::JsonBody, response::Failure};
 use dashboard_frame::{
     staff::answers::{answer_of_write, by_bot, named, sent_form_and_values},
     visit::{

@@ -2,7 +2,8 @@
 //! `tools::forms::htmx_forms`.
 use runique::{http::request::Request as Page, prelude::*, success};
 
-use base::{bot::relay::Refusal, common::web::response::Failure};
+use base_bot::relay::Refusal;
+use base_web::response::Failure;
 pub use tools::forms::htmx_forms::{check_action, check_token};
 use tools::{answers::refusal_texts, writing::translated_texts::text};
 

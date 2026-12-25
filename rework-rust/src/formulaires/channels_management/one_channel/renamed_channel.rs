@@ -3,7 +3,7 @@
 use runique::{prelude::*, translation::t};
 
 use crate::LONGEST_NAME;
-use base::common::web::sent_values::cut_text;
+use base_writing::sent_values::cut_text;
 
 #[derive(Serialize, Debug, Clone)]
 #[serde(transparent)]

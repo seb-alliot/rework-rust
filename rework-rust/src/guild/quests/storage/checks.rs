@@ -6,7 +6,8 @@ use crate::{
     definition::{Definition, RPG_GUILD},
     refused,
 };
-use base::common::{database::db::read_column, web::response::Failure};
+use base_database::db::read_column;
+use base_web::response::Failure;
 use entities_games::{
     economy_config,
     rpg_quest::{Column, Entity, RpgQuestScope},

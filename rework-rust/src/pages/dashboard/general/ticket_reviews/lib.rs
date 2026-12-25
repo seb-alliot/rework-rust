@@ -12,7 +12,7 @@ use runique::{
 };
 
 use asked::{Asked, Links};
-use base::common::web::response::Failure;
+use base_web::response::Failure;
 use bot_answers::{Found, Overall, Trend};
 use dashboard_frame::{
     layout::page_frame,

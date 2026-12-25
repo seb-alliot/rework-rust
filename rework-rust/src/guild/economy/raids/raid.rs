@@ -11,11 +11,11 @@ use super::{
     raid_spells,
 };
 use crate::{enter, formulaires::TEAM_MODES, game_settings::settings};
-use base::{
-    bot::relay::forward_to_bot,
-    common::{database::whole_row::whole_row, web::response::Failure, writing::format::iso_date},
-    discord::people::present_members::{Known, known_members},
-};
+use base_bot::relay::forward_to_bot;
+use base_database::whole_row::whole_row;
+use base_discord_people::present_members::{Known, known_members};
+use base_web::response::Failure;
+use base_writing::format::iso_date;
 use entities_games::{
     rpg_raid as raid, rpg_raid_assault as assault, rpg_raid_boss as boss, rpg_raid_team as team,
 };

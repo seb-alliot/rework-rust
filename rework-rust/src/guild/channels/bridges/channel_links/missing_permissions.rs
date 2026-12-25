@@ -1,7 +1,7 @@
 //! What the bot lacks in a channel to relay everything.
 use runique::prelude::*;
 
-use base::discord::{
+use base_discord::{
     rights::{
         bot_rights::BotRights,
         permissions::{

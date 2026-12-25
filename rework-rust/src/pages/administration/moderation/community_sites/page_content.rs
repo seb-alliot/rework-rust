@@ -5,7 +5,7 @@ use super::{
     OPEN, REASONS, STATUSES,
     bot_answers::{Report, Shared, Site},
 };
-use crate::layout::figures::{StillFigure, ZONE};
+use administration_frame::figures::{StillFigure, ZONE};
 use tools::{
     figures::measures::PageTab,
     writing::{

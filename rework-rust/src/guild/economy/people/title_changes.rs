@@ -5,11 +5,9 @@ use runique::{prelude::*, translation::tf, utils::aliases::ADb};
 use sea_orm::{ActiveValue::Unchanged, TransactionTrait};
 
 use crate::{enter, formulaires::Title, record_write, refused};
-use base::common::{
-    database::{db::now, whole_row::whole_row},
-    web::{request::JsonBody, response::Failure, sent_values::text},
-    writing::format::is_discord_id,
-};
+use base_database::{db::now, whole_row::whole_row};
+use base_web::{request::JsonBody, response::Failure};
+use base_writing::{format::is_discord_id, sent_values::text};
 use entities_games::{
     rpg_adventure_event as adventure, rpg_profile as player, rpg_profile_title as owned,
     rpg_title::{ActiveModel, Column, Entity, Model},

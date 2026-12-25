@@ -3,7 +3,7 @@
 //! gives who asks and looks for the type among those of the server).
 use runique::{prelude::*, translation::t};
 
-use base::common::web::sent_values::cut_text;
+use base_writing::sent_values::cut_text;
 use entities_support::ticket;
 use form_shared::{leave_labels_to_page, name_field_as, refuse};
 

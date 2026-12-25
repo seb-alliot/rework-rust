@@ -6,16 +6,16 @@ use super::{
     Opened,
     answer::{Event, Moderation, Rule, Sanction},
 };
-use crate::drawing::{
+use dashboard_frame::people::shown_members::ShownMember;
+use page_tag_automod::labels::{action_label, status_of, trigger_label};
+use server_analytics_frame::drawing::{
     chart_card::written_number,
     parts::{Bar, bars},
 };
-use ::tools::writing::{
+use tools::writing::{
     local_dates::{DatedText, LocalDate, Written},
     translated_texts::{text, text_with},
 };
-use dashboard_frame::people::shown_members::ShownMember;
-use page_tag_automod::labels::{action_label, status_of, trigger_label};
 
 /// Blocked by that many servers, the tag is a danger.
 const MANY_BLOCKS: i64 = 3;

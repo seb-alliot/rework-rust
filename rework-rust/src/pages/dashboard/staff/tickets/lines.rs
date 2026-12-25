@@ -13,7 +13,7 @@ use super::{
     settings::{self, Kind, Profile, Question, Settings},
     texts,
 };
-use base::common::web::response::Failure;
+use base_web::response::Failure;
 use dashboard_frame::visit::member_visit::{Visit, render_page};
 use guild_tickets::formulaires::{
     KINDS, MOST_PROFILES, MOST_QUESTIONS, PROFILES, QUESTIONS, TicketKind, places_in,

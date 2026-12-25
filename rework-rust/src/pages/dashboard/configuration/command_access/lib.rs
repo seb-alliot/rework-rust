@@ -8,7 +8,7 @@ use runique::{
     axum::extract::rejection::QueryRejection, http::request::Request as Page, prelude::*,
 };
 
-use base::common::web::response::Failure;
+use base_web::response::Failure;
 use commands::{Command, Commands, Opened, command_form};
 use dashboard_frame::{
     layout::page_frame,

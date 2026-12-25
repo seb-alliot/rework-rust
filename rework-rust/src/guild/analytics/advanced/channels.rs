@@ -7,7 +7,7 @@ use sea_query::{
 };
 
 use super::{Reading, change, days_ago, key_days_ago};
-use base::common::database::db::read_column;
+use base_database::db::read_column;
 use entities_measures::{channel_daily_stat as stat, message_log as message};
 use entities_servers::guild;
 

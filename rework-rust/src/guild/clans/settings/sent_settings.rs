@@ -6,13 +6,11 @@ use runique::{
 
 use super::bad_request;
 use crate::formulaires::{Bounded, ClansSettings};
-use base::common::{
-    database::db::set_if_sent,
-    web::{
-        response::Failure,
-        sent_values::{at_least, clamped, date, is_truthy},
-    },
-    writing::format::strings_in,
+use base_database::db::set_if_sent;
+use base_web::response::Failure;
+use base_writing::{
+    format::strings_in,
+    sent_values::{at_least, clamped, date, is_truthy},
 };
 use entities_servers::guild;
 use form_shared::camel_case;

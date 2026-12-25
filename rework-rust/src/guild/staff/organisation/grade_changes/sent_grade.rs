@@ -10,7 +10,7 @@ use sea_orm::ActiveValue;
 
 use super::bad_request;
 use crate::{formulaires::StaffGrade, team::clearance_levels};
-use base::common::web::response::Failure;
+use base_web::response::Failure;
 use entities_team::{staff_hierarchy as pole, staff_role::ActiveModel};
 
 pub(super) fn whole_number(sent: &Value) -> Option<i32> {

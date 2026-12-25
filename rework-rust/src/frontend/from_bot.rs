@@ -8,10 +8,8 @@ use runique::axum::{
 };
 
 use super::files;
-use base::{
-    bot::relay::{forward_page_to_bot_at, forward_to_bot_at},
-    settings::SETTINGS,
-};
+use base_bot::relay::{forward_page_to_bot_at, forward_to_bot_at};
+use base_settings::SETTINGS;
 
 /// The host the website is served under: the bot only serves those of a
 /// dashboard it knows.

@@ -6,10 +6,9 @@ use super::{
     Doing, JOURNAL, STATUSES, counted, enter, present,
     settings::{Settings, save},
 };
-use base::{
-    cache::shared_with_bot::forget_server_at_once,
-    common::{database::db::now, web::response::Failure},
-};
+use base_cache::shared_with_bot::forget_server_at_once;
+use base_database::db::now;
+use base_web::response::Failure;
 use entities_measures::ghost_analyzer_config as settings;
 use entities_servers::member_profile as profile;
 use guild_core::{access::Own, journal, network::data_server};

@@ -6,10 +6,8 @@ use sea_query::ExprTrait;
 
 use super::periods::{Range, text_asked};
 use crate::{Asked, discord_id, discord_server};
-use base::{
-    common::web::response::Failure,
-    discord::server_content::server::{Server, kind},
-};
+use base_discord::server_content::server::{Server, kind};
+use base_web::response::Failure;
 use entities_team::staff_member as staff;
 use guild_core::network::data_server;
 

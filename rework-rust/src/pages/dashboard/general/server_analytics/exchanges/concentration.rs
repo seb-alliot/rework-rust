@@ -5,11 +5,12 @@
 //! every filter.
 use runique::prelude::*;
 
-use crate::{
+use guild_analytics::conversation::concentration;
+use server_analytics_frame::{
     drawing::chart_card::{SERIES, written_number},
     overview::Ask,
 };
-use ::tools::{
+use tools::{
     answers::route_answers::{query_in, read_answer},
     figures::{
         charts::{Chart, Kind, Plot, Series},
@@ -17,7 +18,6 @@ use ::tools::{
     },
     writing::translated_texts::{decimal, percent, text, text_with},
 };
-use guild_analytics::conversation::concentration;
 
 /// What the bot answers to `/analytics/conversation/concentration`.
 #[derive(Deserialize, Default)]

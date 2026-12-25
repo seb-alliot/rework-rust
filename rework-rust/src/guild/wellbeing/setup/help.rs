@@ -8,15 +8,11 @@ use std::borrow::Cow;
 
 use super::customization::{objects, trimmed};
 use crate::{Cell, refused};
-use base::{
-    cache::server_language,
-    common::{
-        database::db::now,
-        web::{request::JsonBody, response::Failure},
-        writing::format::iso_date,
-    },
-    discord::people::identities,
-};
+use base_cache::server_language;
+use base_database::db::now;
+use base_discord_people::identities;
+use base_web::{request::JsonBody, response::Failure};
+use base_writing::format::iso_date;
 use entities_support::{wellbeing_config as config, wellbeing_distress_signal as signal};
 use guild_core::{
     access::{InGuild, Own},

@@ -1,10 +1,10 @@
 //! The servers the emojis and the stickers come from, and the families of files.
 use super::bot_answers::Server;
-use crate::drawing::{
+use server_analytics_frame::drawing::{
     chart_card::{SERIES, SERIES_NEUTRAL, written_number},
     parts::{Bar, bars},
 };
-use ::tools::{
+use tools::{
     page::page_links::server_sheet,
     writing::translated_texts::{text, text_with},
 };

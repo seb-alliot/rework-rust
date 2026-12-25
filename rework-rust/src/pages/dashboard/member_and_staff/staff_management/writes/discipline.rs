@@ -5,7 +5,7 @@ use runique::{
 };
 
 use super::{Done, answer, answer_nothing, clock_of, instant, words};
-use base::common::web::response::Failure;
+use base_web::response::Failure;
 use dashboard_frame::{
     staff::answers::{answer_of_write, by_bot, named, sent_form_and_values},
     visit::member_visit::{OwnVisit, Visit},

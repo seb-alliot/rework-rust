@@ -15,7 +15,7 @@ use crate::{
     load, show, tab_in,
     tab_pages::{events, presets},
 };
-use base::common::web::{request::JsonBody, response::Failure};
+use base_web::{request::JsonBody, response::Failure};
 use dashboard_frame::visit::member_visit::Visit;
 use guild_core::access::Own;
 use guild_prestige::{

@@ -19,7 +19,7 @@ use runique::{
 };
 
 use answer::{Answer, Lottery, Status};
-use base::common::web::response::Failure;
+use base_web::response::Failure;
 use dashboard_frame::visit::member_visit::Visit;
 use form::Start;
 use page_content::show;

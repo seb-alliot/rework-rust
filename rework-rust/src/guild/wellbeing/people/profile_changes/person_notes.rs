@@ -17,10 +17,9 @@ use crate::{
     formulaires::{NoteExtension, ProfileNote},
     refused, sealed,
 };
-use base::common::{
-    database::{db::now, whole_row::whole_row},
-    web::{request::JsonBody, response::Failure, sent_values::text},
-};
+use base_database::{db::now, whole_row::whole_row};
+use base_web::{request::JsonBody, response::Failure};
+use base_writing::sent_values::text;
 use entities_support::{wellbeing_profile as profile, wellbeing_profile_note as note};
 use form_shared::sent_columns::checked;
 use guild_core::access::{InGuild, Own};

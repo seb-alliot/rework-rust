@@ -19,8 +19,10 @@ use self::{
     editor::Editor,
     saved::{Article, CategoryChannel},
 };
-use base::discord::server_content::channel_lists as channels;
-use base::{common::web::response::Failure, discord::server_content::server, settings::SETTINGS};
+use base_discord::server_content::channel_lists as channels;
+use base_discord::server_content::server;
+use base_settings::SETTINGS;
+use base_web::response::Failure;
 use dashboard_frame::{
     layout::page_frame,
     visit::member_visit::{Visit, render_page},

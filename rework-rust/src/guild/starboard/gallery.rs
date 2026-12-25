@@ -5,11 +5,9 @@ use runique::prelude::serde_json::json;
 use runique::{prelude::*, translation::t};
 
 use super::{STARBOARD, entries_as_json};
-use base::common::{
-    database::db::now,
-    web::{page_cursor, request::non_empty, response::Failure},
-    writing::format::is_discord_id,
-};
+use base_database::db::now;
+use base_web::{page_cursor, request::non_empty, response::Failure};
+use base_writing::format::is_discord_id;
 use entities_progression::starboard_entry::{Column, Entity};
 use guild_core::{access::InGuild, features::sections::Sections};
 

@@ -16,7 +16,7 @@ use runique::{
 };
 
 use self::{form::Form, objectives::TEMPLATES};
-use base::common::web::response::Failure;
+use base_web::response::Failure;
 use bot_answers::{Answer, Conditions, Quest, Reward};
 use dashboard_frame::{
     layout::page_frame,

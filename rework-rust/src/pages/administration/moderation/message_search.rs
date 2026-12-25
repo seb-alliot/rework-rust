@@ -3,7 +3,7 @@
 //! to the journal; `?offset=`: the messages already shown.
 use runique::prelude::*;
 
-use crate::layout::{
+use administration_frame::{
     console::Console,
     figures::{ZONE, discord_image},
     visit::Visit,

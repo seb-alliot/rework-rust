@@ -4,7 +4,7 @@ mod progress;
 use runique::{prelude::*, utils::aliases::ADb};
 
 use crate::user::access::is_bot_admin;
-use base::common::database::db::now;
+use base_database::db::now;
 use entities_kotbo_admin::{
     billing_consent as consent, billing_gift as gift, billing_trial as trial, referral_code,
 };

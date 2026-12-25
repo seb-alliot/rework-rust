@@ -1,9 +1,9 @@
 //! The parts of the view, as its template reads them.
 use runique::prelude::*;
 
-use crate::drawing::{chart_card::ChartCard, parts::Bar};
-use ::tools::figures::{charts::Chart, measures::Figure};
 use dashboard_frame::people::shown_members::ShownMember;
+use server_analytics_frame::drawing::{chart_card::ChartCard, parts::Bar};
+use tools::figures::{charts::Chart, measures::Figure};
 
 /// What `components/analytics/climate.html` shows.
 #[derive(Serialize)]

@@ -8,7 +8,7 @@ use runique::{
     translation::t,
 };
 
-use base::common::writing::format::discord_id_in;
+use base_writing::format::discord_id_in;
 
 #[derive(Serialize, Debug, Clone)]
 #[serde(transparent)]

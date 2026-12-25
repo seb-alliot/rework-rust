@@ -5,7 +5,8 @@ use runique::{
     translation::t,
 };
 
-use base::common::web::{response::Failure, sent_values::cut_text};
+use base_web::response::Failure;
+use base_writing::sent_values::cut_text;
 
 const KEYS: [&str; 4] = ["A", "B", "C", "D"];
 const LONGEST_NAME: usize = 40;

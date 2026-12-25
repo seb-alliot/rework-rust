@@ -4,7 +4,8 @@
 mod channel_and_rewards;
 mod tab;
 
-use base::{bot::relay::Refusal, common::web::response::Failure};
+use base_bot::relay::Refusal;
+use base_web::response::Failure;
 use tools::answers::refusal_texts;
 
 pub use channel_and_rewards::{

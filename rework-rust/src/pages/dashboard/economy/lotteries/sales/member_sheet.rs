@@ -5,7 +5,7 @@ use super::{
     SalesReader,
     bot_answers::{Purchase, Sheet},
 };
-use base::common::writing::format::is_discord_id;
+use base_writing::format::is_discord_id;
 use guild_lotteries::member_purchases;
 use tools::{
     answers::route_answers::{path_of, read_answer},

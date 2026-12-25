@@ -13,7 +13,7 @@ use runique::{
 };
 
 use super::sheet_parts::time_in;
-use base::common::{web::sent_values::length, writing::format::is_discord_id};
+use base_writing::{format::is_discord_id, sent_values::length};
 use entities_community_life::tournament;
 use form_shared::{
     leave_labels_to_page, refuse,

@@ -19,10 +19,9 @@ use runique::{
 };
 
 use super::thread_rows;
-use base::common::{
-    database::{db::now, places::numbered},
-    web::{request::JsonBody, response::Failure, sent_values::cut_text},
-};
+use base_database::{db::now, places::numbered};
+use base_web::{request::JsonBody, response::Failure};
+use base_writing::sent_values::cut_text;
 use configurations::{
     MOST_IN_CHANNEL, all_configurations, changed, config_as_json, find_configuration, of_channel,
 };

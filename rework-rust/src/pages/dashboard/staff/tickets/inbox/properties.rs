@@ -13,7 +13,7 @@ use super::{
     opened_ticket::written_at,
     wording::{default_avatar, span},
 };
-use base::settings::SETTINGS;
+use base_settings::SETTINGS;
 use dashboard_frame::visit::member_visit::Visit;
 use guild_members::member_file::member_profile;
 use guild_wellbeing as wellbeing;

@@ -14,7 +14,7 @@ use runique::prelude::serde_json::json;
 use runique::{prelude::*, utils::aliases::ADb};
 
 use crate::formulaires::MOST_OFFERS;
-use base::common::web::response::Failure;
+use base_web::response::Failure;
 use guild_core::{access::InGuild, features::sections::Sections, network::data_server};
 
 /// The section whose right to configure opens the shop's settings.

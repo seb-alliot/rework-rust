@@ -3,7 +3,7 @@
 use runique::prelude::*;
 
 use crate::{ADDRESS, screen_frame::Frame};
-use base::common::web::response::Failure;
+use base_web::response::Failure;
 use dashboard_frame::visit::member_visit::Visit;
 use page_bot_migration::{Plan, ShownPlan, shown_plan};
 use tools::{

@@ -29,7 +29,7 @@ use super::{
     unsaved,
     writes::{in_path, sent_or_why},
 };
-use base::common::web::response::Failure;
+use base_web::response::Failure;
 pub use counters::{change_counter, new_counter, save_counter};
 use dashboard_frame::visit::member_visit::render_page;
 pub use generators::{change_generator, new_generator, save_generator};

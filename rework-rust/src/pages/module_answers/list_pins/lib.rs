@@ -3,7 +3,7 @@
 use runique::prelude::serde_json::json;
 use runique::prelude::*;
 
-use base::common::web::{request::JsonBody, response::Failure};
+use base_web::{request::JsonBody, response::Failure};
 use dashboard_frame::{layout::page_frame::Overview, visit::member_visit::Visit};
 use guild_core::access::Own;
 use guild_doing_lists as doing_lists;

@@ -5,7 +5,7 @@ use runique::{
 };
 
 use super::{Asked, PATH, Tab, show};
-use base::common::web::{request::JsonBody, response::Failure};
+use base_web::{request::JsonBody, response::Failure};
 use dashboard_frame::{
     communication::answers::written_by,
     visit::{member_visit::Visit, opened_page::OpenedPage},

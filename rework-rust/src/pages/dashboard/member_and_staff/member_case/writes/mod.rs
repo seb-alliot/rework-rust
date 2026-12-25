@@ -6,7 +6,7 @@ mod opened_case;
 use runique::{http::request::Request as Page, prelude::*};
 
 use super::{Asked, show};
-use base::common::web::response::Failure;
+use base_web::response::Failure;
 use dashboard_frame::visit::member_visit::Visit;
 use opened_case::{Place, ROOT, Said};
 use tools::{

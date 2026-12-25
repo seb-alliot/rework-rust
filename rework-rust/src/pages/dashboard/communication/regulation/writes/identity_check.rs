@@ -9,7 +9,7 @@ use runique::{
 
 use super::{answer, answer_to_field, save_setting};
 use crate::{PATH, identity_writes};
-use base::common::web::response::Failure;
+use base_web::response::Failure;
 use dashboard_frame::visit::{
     member_visit::{OwnVisit, Visit},
     opened_page::OpenedPage,

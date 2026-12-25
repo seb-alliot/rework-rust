@@ -13,7 +13,8 @@ use runique::{
 };
 
 use super::refusal_texts;
-use base::{bot::relay::Refusal, common::web::response::Failure};
+use base_bot::relay::Refusal;
+use base_web::response::Failure;
 
 /// The largest answer a page reads.
 const LARGEST_ANSWER: usize = 32 * 1024 * 1024;

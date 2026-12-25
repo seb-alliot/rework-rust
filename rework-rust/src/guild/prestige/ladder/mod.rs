@@ -8,11 +8,11 @@ use runique::prelude::{
     *,
 };
 
-use base::common::web::sent_values::{cut_text, number};
+use base_writing::sent_values::{cut_text, number};
 use entities_progression::ranked_config;
 use usual_tiers::ROMAN;
 
-use base::common::writing::format::is_hex_color;
+use base_writing::format::is_hex_color;
 pub(super) use usual_tiers::{generated, usual_ladder};
 
 pub(super) struct Tier {

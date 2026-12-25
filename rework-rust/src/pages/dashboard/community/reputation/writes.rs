@@ -9,7 +9,7 @@ use runique::{
 };
 
 use super::{MODULE, PATH, show, tiers};
-use base::common::web::{request::JsonBody, response::Failure};
+use base_web::{request::JsonBody, response::Failure};
 use dashboard_frame::{
     community::bot_deeds::{ask_bot, refused_by},
     visit::{

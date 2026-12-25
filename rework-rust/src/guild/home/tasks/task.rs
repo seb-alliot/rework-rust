@@ -3,7 +3,7 @@ use std::cmp::Reverse;
 
 use runique::prelude::*;
 
-use base::common::writing::format::iso_date;
+use base_writing::format::iso_date;
 
 /// From the most pressing to the least.
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]

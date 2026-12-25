@@ -82,7 +82,7 @@ These are the current Tera component templates, grouped by domain:
   `js/shared/server_page.js` opens the frame, keeps the clocks (`data-until`), reads the page again (`data-refresh`, in
   seconds) and writes the search in the address (`data-page-search`); `js/shared/list_search.js` searches a list already
   there; `js/shared/board_image.js` saves the board of a tournament as an image, here and in `/events/control`
-- **The console of the bot's administrators:** `pages/administration/` (`/admin`; `no_access.rs` answers who
+- **The console of the bot's administrators:** `pages/administration/` (`/admin`, one crate for each section, what they share in `frame/`; `no_access.rs` answers who
   doesn't administer the bot). `visit.rs` lets an administrator in and asks the bot and our own routes, `console.rs` is the frame (`AdminShell.svelte` and `adminNav.ts`, drawn by
   `layouts/administration.html`), `figures.rs` writes the numbers (`format.ts`) and holds what
   `components/admin/{tiles,bars,facts}.html` show. In `js/pages/administration/`, one folder for each subject of
@@ -112,7 +112,7 @@ These are the current Tera component templates, grouped by domain:
   carries the period and the comparison to the next view. `components/admin/server_drawer.html` is the servers of a
   segment (`?open=`). `searched_list.js` cuts a long table to its first rows with `data-first` and `data-shows-every`
 - **The page for an address that leads nowhere:** `pages/not_found.rs`. The routes of the pages go through `page()` of
-  `routes/dashboard/mod.rs`, which shows it instead of an empty 404. Under `/admin`, `administration/not_found.rs`
+  `routes/dashboard/mod.rs`, which shows it instead of an empty 404. Under `/admin`, `administration/frame/not_found.rs`
   answers every address no route has, inside the console; elsewhere `src/frontend` still does. Both show
   `components/feedback/missing_page.html`
 - **The command palette (Ctrl K):** `layout/{command_palette,page_tabs,page_words}.rs` list the pages (`/palette`,
@@ -207,7 +207,7 @@ link opens the Svelte page.
 The files are grouped as in the menu, with the same folder and the same name in
 Rust, in the templates, in the styles and in the scripts:
 
-- `general/`: `home/` (the blocks the member laid out, `bentoLayout`, drawn by `blocks.rs` from the only answers they need: `layout.rs` lists them with who may see each; `?layout=channels-1-2,…` answers some alone in `home_blocks.html`, for `home.js` that moves, resizes and imports them (`?importPreset=`); `components/home/`), `kotbo_updates`, `notifications`, `server_analytics` (`/analytics/{view}`: every view of `sections.rs` drawn by the server from `?period=&from=&to=&compare=&channel=&role=&type=&tag=&tenure=&nostaff=&bots=`; alerts and reports in `automation.rs`, each rule in its own dialog; the saved views as links in `saved_views.rs`; the export written in the browser by `components/analytics/export.js` from the addresses of `export.rs`; the search Ctrl J and its small report in `components/analytics/questions/`; the sheets `/analytics/channels/{id}/{tab}`, `ChannelDetailsModal.svelte`, `/analytics/categories/{id}/{tab}`, `CategoryModal.svelte`, over the period of the page, and `/analytics/servers/{id}/{tab}`, `ServerDetailsModal.svelte`, as pages in `channel_sheet/`, `category_sheet/` and `server_sheet/`; what the bot refuses is said by `shared/refusal_texts.rs`, its codes by `shared/refusal_codes.rs`), `server_pulse`,
+- `general/`: `home/` (the blocks the member laid out, `bentoLayout`, drawn by `blocks.rs` from the only answers they need: `layout.rs` lists them with who may see each; `?layout=channels-1-2,…` answers some alone in `home_blocks.html`, for `home.js` that moves, resizes and imports them (`?importPreset=`); `components/home/`), `kotbo_updates`, `notifications`, `server_analytics` (`/analytics/{view}`: every view of `sections.rs` drawn by the server from `?period=&from=&to=&compare=&channel=&role=&type=&tag=&tenure=&nostaff=&bots=`; alerts and reports in `automation.rs`, each rule in its own dialog; the saved views as links in `saved_views.rs`; the export written in the browser by `components/analytics/export.js` from the addresses of `export.rs`; the search Ctrl J and its small report in `components/analytics/questions/`; the sheets `/analytics/channels/{id}/{tab}`, `ChannelDetailsModal.svelte`, `/analytics/categories/{id}/{tab}`, `CategoryModal.svelte`, over the period of the page, and `/analytics/servers/{id}/{tab}`, `ServerDetailsModal.svelte`, as pages in `channels/channel_sheet/`, `channels/category_sheet/` and `server_sheet/`; one crate for each group of views, what they share in `frame/`, the page in `page/`; what the bot refuses is said by `shared/refusal_texts.rs`, its codes by `shared/refusal_codes.rs`), `server_pulse`,
   `server_setup` (`ServerTemplatePanel.svelte` is `server_setup/structure.rs`, asked for by `server_setup.js` as `?part=structure`; `components/server_structure/`), `ticket_reviews`
 - `moderation/`: `activity_log`, `custom_forms` (with the builder of a form, its
   responses, their statistics and their file), `discord_logs`, `invitations` (`/invitations/{,sources,top,suspensions}`:

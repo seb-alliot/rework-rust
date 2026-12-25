@@ -8,17 +8,12 @@ use super::customization::{
     Customization, Labeled, categories, columns, crisis_steps, note_templates, tags, task_plans,
 };
 use crate::{Cell, cases::network_cases::servers_around, refused};
-use base::{
-    common::{
-        database::db::now,
-        web::{
-            request::JsonBody,
-            response::Failure,
-            sent_values::{cut_text, text},
-        },
-        writing::format::strings_in,
-    },
-    discord::server_content::server,
+use base_database::db::now;
+use base_discord::server_content::server;
+use base_web::{request::JsonBody, response::Failure};
+use base_writing::{
+    format::strings_in,
+    sent_values::{cut_text, text},
 };
 use entities_support::{wellbeing_case as case, wellbeing_config as config};
 use guild_core::access::Own;

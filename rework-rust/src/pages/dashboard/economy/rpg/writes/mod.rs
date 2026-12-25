@@ -7,7 +7,7 @@ mod saving;
 use runique::{http::request::Request as Page, prelude::*};
 
 use super::{Asked, PATH, show};
-use base::common::web::response::Failure;
+use base_web::response::Failure;
 use dashboard_frame::{
     economy::page_writes::{Said, answer_at_once},
     visit::{member_visit::Visit, opened_page::OpenedPage},

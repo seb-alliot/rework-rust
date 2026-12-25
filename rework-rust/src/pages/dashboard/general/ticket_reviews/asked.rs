@@ -6,7 +6,7 @@ use super::{
     bot_answers::{Found, Overall, Trend},
     figures::{Measure, Rated},
 };
-use base::common::writing::format::is_discord_id;
+use base_writing::format::is_discord_id;
 use dashboard_frame::people::shown_members::MemberFiles;
 use tools::{
     figures::measures::PageTab,

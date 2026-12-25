@@ -3,7 +3,7 @@
 use runique::{http::request::Request as Page, prelude::*};
 
 use crate::visit::member_visit::render_page;
-use base::common::web::response::Failure;
+use base_web::response::Failure;
 use tools::forms::htmx_forms::{is_from_htmx, refused};
 
 /// What a refused action says under the title of its page.

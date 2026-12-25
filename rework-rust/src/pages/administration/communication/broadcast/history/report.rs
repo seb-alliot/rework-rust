@@ -2,13 +2,9 @@
 use runique::prelude::*;
 
 use super::{NAMED_SERVERS, Status, delivery_status, moment};
-use crate::{
-    communication::broadcast::answers::{
-        Deliveries, Delivery, Feedback, Feedbacks, Log, PollResults,
-    },
-    layout::visit::Visit,
-};
-use kotbo_administration::communication::broadcast;
+use crate::broadcast::answers::{Deliveries, Delivery, Feedback, Feedbacks, Log, PollResults};
+use administration_communication::broadcast;
+use administration_frame::visit::Visit;
 use tools::{
     answers::route_answers::{path_with, query_in, read_long_answer_or_say},
     writing::{

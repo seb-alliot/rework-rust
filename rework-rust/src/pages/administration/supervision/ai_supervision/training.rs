@@ -3,7 +3,7 @@
 use runique::prelude::*;
 
 use super::answers::{Trained, Training};
-use crate::layout::figures::{ago, compact};
+use administration_frame::figures::{ago, compact};
 use tools::writing::translated_texts::{counted, number, text, text_with};
 
 #[derive(Serialize)]

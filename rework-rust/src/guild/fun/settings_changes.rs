@@ -11,14 +11,11 @@ use sea_orm::{ActiveValue, DatabaseTransaction, TransactionTrait};
 
 use super::{enter, games, note, number_to_guess, progress, settings};
 use crate::formulaires::FunSettings;
-use base::{
-    bot::relay::forward_to_bot,
-    cache::shared_with_bot::forget_server_at_once,
-    common::{
-        database::db::read_column,
-        web::{request::json_and_request, response::Failure, sent_values::is_truthy},
-    },
-};
+use base_bot::relay::forward_to_bot;
+use base_cache::shared_with_bot::forget_server_at_once;
+use base_database::db::read_column;
+use base_web::{request::json_and_request, response::Failure};
+use base_writing::sent_values::is_truthy;
 use entities_community_life::fun_game_state as state;
 use entities_servers::guild as server_row;
 use form_shared::why_refused;

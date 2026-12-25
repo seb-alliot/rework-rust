@@ -1,5 +1,5 @@
 //! What the dashboard loads besides its own origin (Content-Security-Policy).
-use base::settings::SETTINGS;
+use base_settings::SETTINGS;
 use runique::middleware::config::CspConfig;
 
 /// On top of Runique's default policy. Scripts and `<style>` tags need its

@@ -7,22 +7,18 @@ use runique::{prelude::*, translation::t, utils::aliases::ADb};
 use sea_orm::ActiveValue;
 
 use super::{EVENTS, seasonal_settings};
-use base::{
-    bot::{
-        relay::forward_to_bot,
-        told::live_updates::{self, tell_pages},
-    },
-    cache::shared_with_bot::forget_server_at_once,
-    common::{
-        database::{db::short_id, whole_row::whole_row},
-        web::{
-            request::json_and_request,
-            response::{Failure, refused_by_rule},
-            sent_values::{date_in, is_truthy, text},
-        },
-    },
-    discord::server_content::channels,
+use base_bot::{
+    relay::forward_to_bot,
+    told::live_updates::{self, tell_pages},
 };
+use base_cache::shared_with_bot::forget_server_at_once;
+use base_database::{db::short_id, whole_row::whole_row};
+use base_discord::server_content::channels;
+use base_web::{
+    request::json_and_request,
+    response::{Failure, refused_by_rule},
+};
+use base_writing::sent_values::{date_in, is_truthy, text};
 use entities_community_life::event::{ActiveModel, EventType, Model};
 use entities_questionnaires::custom_form as form;
 use guild_core::{access::InGuild, features::sections::Sections, network::data_server};

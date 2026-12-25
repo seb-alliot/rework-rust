@@ -8,7 +8,7 @@ use runique::prelude::{
 use super::permissions::{
     ADMINISTRATOR, CONNECT, CREATE_EVENTS, MANAGE_CHANNELS, MANAGE_ROLES, VIEW_CHANNEL,
 };
-use crate::discord::server_content::server::{self, Channel, Member, Role, Server, kind};
+use crate::server_content::server::{self, Channel, Member, Role, Server, kind};
 
 pub struct BotRights {
     /// The bot as a member; `None` when Discord doesn't tell about it.

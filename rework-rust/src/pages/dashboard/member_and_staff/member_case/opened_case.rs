@@ -21,13 +21,14 @@ use crate::{
     },
     staff_management::StaffFile,
 };
-use base::common::web::response::Failure;
+use base_web::response::Failure;
 use dashboard_frame::{
     layout::page_frame::Overview, people::shown_members::MemberFiles, visit::member_visit::Visit,
 };
 use guild_wellbeing::status;
 use page_member_sheet::case_file::{CaseFile, Profile};
-use page_server_analytics::member_views::{member_content::MemberContent, member_curve::ChartCard};
+use server_analytics_frame::drawing::member_curve::ChartCard;
+use server_analytics_members::member_content::MemberContent;
 use tools::{
     answers::route_answers::read_answer, forms::htmx_forms::is_from_htmx, page::page_links::link_to,
 };

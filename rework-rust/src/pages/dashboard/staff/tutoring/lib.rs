@@ -14,7 +14,7 @@ mod writes;
 use runique::{http::request::Request as Page, prelude::*};
 
 use self::{home::Home, period::PeriodView, programs::Programs};
-use base::common::web::response::Failure;
+use base_web::response::Failure;
 use choices::{Choice, Targets};
 use dashboard_frame::{
     layout::page_frame::{self, Shell},

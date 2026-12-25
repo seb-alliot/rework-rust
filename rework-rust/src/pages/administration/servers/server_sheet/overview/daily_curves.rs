@@ -1,27 +1,13 @@
 //! The curves of the server, day by day.
-use runique::prelude::*;
-
-use super::{BLUE, GREEN, ORANGE, YELLOW, whole_number_text};
-use crate::{
-    layout::figures::voice,
-    servers::server_sheet::{Picked, answer::Day},
+use crate::server_sheet::{Picked, answer::Day};
+use administration_frame::{
+    curves::{BLUE, Drawn, GREEN, ORANGE, YELLOW, whole_number_text},
+    figures::voice,
 };
 use tools::{
-    figures::{
-        charts::{self, Chart, Layer},
-        measures::PageTab,
-    },
+    figures::charts::{self, Chart, Layer},
     writing::translated_texts::{short_day, text},
 };
-
-pub const DRAWINGS: [(&str, &str); 2] = [("line", "cns_drawing_line"), ("bar", "cns_drawing_bar")];
-
-#[derive(Serialize)]
-pub struct Drawn {
-    name: &'static str,
-    is_shown: bool,
-    chart: Chart,
-}
 
 fn layer(series: &[Day], label: &str, color: &'static str, of: fn(&Day) -> f64) -> Layer {
     Layer {
@@ -46,45 +32,6 @@ fn flow_layers(series: &[Day]) -> Vec<Layer> {
         layer(series, "cns_arrivals", ORANGE, |day| day.joined),
         layer(series, "cns_departures", YELLOW, |day| day.left),
     ]
-}
-
-/// The links from one drawing to the other, `picked` being shown.
-pub fn drawings(picked: &str, link: impl Fn(&'static str) -> String) -> Vec<PageTab> {
-    DRAWINGS
-        .iter()
-        .map(|(drawing, label)| PageTab {
-            label: text(label),
-            icon: "",
-            href: link(drawing),
-            active: *drawing == picked,
-        })
-        .collect()
-}
-
-impl Drawn {
-    /// `layers` over `names` in each of the drawings, `picked` being shown.
-    pub fn each(
-        names: &[String],
-        layers: impl Fn() -> Vec<Layer>,
-        written: &dyn Fn(f64) -> String,
-        picked: &str,
-    ) -> Vec<Self> {
-        DRAWINGS
-            .iter()
-            .map(|(name, _)| {
-                let draw = if *name == "bar" {
-                    charts::grouped
-                } else {
-                    charts::lines
-                };
-                Self {
-                    name,
-                    is_shown: *name == picked,
-                    chart: draw(names.to_vec(), layers(), written),
-                }
-            })
-            .collect()
-    }
 }
 
 /// The curve in each of its drawings.

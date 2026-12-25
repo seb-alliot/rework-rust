@@ -21,10 +21,8 @@ use crate::{
         progression::{self, Resync, Rewards},
     },
 };
-use base::{
-    bot::relay::Refusal,
-    common::web::{request::JsonBody, response::Failure},
-};
+use base_bot::relay::Refusal;
+use base_web::{request::JsonBody, response::Failure};
 use dashboard_frame::visit::{member_visit::Visit, server_choices};
 use guild_core::access::Own;
 use guild_leveling::{

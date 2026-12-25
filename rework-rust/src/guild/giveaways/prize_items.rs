@@ -6,7 +6,7 @@ use runique::prelude::*;
 use sea_orm::Condition;
 
 use super::{Doing, enter};
-use base::common::web::response::Failure;
+use base_web::response::Failure;
 use entities_games::rpg_item::{Column, Entity};
 use guild_core::access::InGuild;
 

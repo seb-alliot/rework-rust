@@ -7,7 +7,10 @@ mod bot_answers;
 
 use runique::prelude::*;
 
-use crate::{
+use bot_answers::{Answer, Command};
+use dashboard_frame::people::shown_members::{MemberFiles, ShownMember};
+use guild_analytics as analytics;
+use server_analytics_frame::{
     answers::{Annotation, Anomaly},
     drawing::{
         chart_card::{Card, ChartCard, Metric, SERIES, relative_delta, written_number},
@@ -15,14 +18,11 @@ use crate::{
     },
     overview::{Ask, read_annotations},
 };
-use ::tools::{
+use tools::{
     answers::route_answers::{query_in, read_answer},
     figures::{charts::spark, measures::Figure},
     writing::translated_texts::{change_in, decimal, percent, text, text_with},
 };
-use bot_answers::{Answer, Command};
-use dashboard_frame::people::shown_members::{MemberFiles, ShownMember};
-use guild_analytics as analytics;
 
 /// Above it, in percent, a command fails too often.
 const FAILING: f64 = 5.0;

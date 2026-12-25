@@ -13,7 +13,7 @@ use crate::{
     answer::RoleSync,
     tab_pages::tier_roles::{self, Sync, TierRoles},
 };
-use base::common::web::{request::JsonBody, response::Failure};
+use base_web::{request::JsonBody, response::Failure};
 use dashboard_frame::visit::{
     member_visit::{Visit, render_page},
     server_choices,

@@ -7,7 +7,7 @@ use super::{
     arrivals::{Arrival, ByInviter, ByLink, Came, left_within_a_day},
 };
 use crate::AVATAR_SIZE;
-use base::discord::people::present_members::{known_members, usual_picture};
+use base_discord_people::present_members::{known_members, usual_picture};
 
 /// The arrivals, by what brought them.
 pub(super) struct Sources<'a> {

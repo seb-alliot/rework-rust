@@ -1,0 +1,31 @@
+[package]
+name = "administration_moderation"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish = false
+
+[lib]
+path = "lib.rs"
+doctest = false
+
+[dependencies]
+base_auth.workspace = true
+base_bot.workspace = true
+base_cache.workspace = true
+base_database.workspace = true
+base_discord.workspace = true
+base_settings.workspace = true
+base_web.workspace = true
+base_writing.workspace = true
+bot_administrators.workspace = true
+entities_kotbo_admin.workspace = true
+entities_protection.workspace = true
+entities_websites.workspace = true
+forms_nicknames.workspace = true
+guild_community_site.workspace = true
+
+runique.workspace = true
+serde.workspace = true
+sea-orm.workspace = true
+unicode-normalization.workspace = true

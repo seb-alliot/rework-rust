@@ -6,13 +6,12 @@
 use runique::prelude::serde_json::json;
 use runique::prelude::*;
 
-use super::filters::Period;
-use crate::{overview::Ask, sections::SECTIONS};
-use ::tools::{
+use dashboard_frame::people::shown_members::MemberFiles;
+use server_analytics_frame::{filters::Period, overview::Ask, sections::SECTIONS};
+use tools::{
     page::page_links::link_to,
     writing::translated_texts::{text, texts},
 };
-use dashboard_frame::people::shown_members::MemberFiles;
 
 /// What a member's file is written in place of, in its address.
 const MEMBER: &str = "MEMBER";

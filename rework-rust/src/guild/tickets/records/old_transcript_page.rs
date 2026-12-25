@@ -11,7 +11,7 @@ use runique::{
     regex::Captures,
 };
 
-use base::common::writing::format::iso_date;
+use base_writing::format::iso_date;
 
 /// A message as an old page shows it.
 pub(crate) struct OldMessage {

@@ -3,12 +3,9 @@ use chrono::{Months, TimeDelta};
 use runique::prelude::*;
 
 use super::{Asked, HEAD_TEXTS, ON, PERIODS, Page, USUAL_PERIOD};
-use crate::{
-    analytics::{dashboard_use::usage, income::revenue, server_groups::segments},
-    layout::{console::Console, visit::Visit},
-    servers::server_sheet::{known, overview::DRAWINGS},
-};
-use base::common::writing::format::{is_discord_id, iso_date};
+use crate::{dashboard_use::usage, income::revenue, server_groups::segments};
+use administration_frame::{choices::known, console::Console, curves::DRAWINGS, visit::Visit};
+use base_writing::format::{is_discord_id, iso_date};
 use tools::{
     figures::measures::PageTab,
     page::page_links::query_of,

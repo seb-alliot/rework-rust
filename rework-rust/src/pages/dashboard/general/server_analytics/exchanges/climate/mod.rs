@@ -11,14 +11,20 @@ mod touchy_hours;
 
 use runique::prelude::*;
 
-use crate::{
+use bot_answers::{Answer, Channel};
+use curve::curve_card;
+use dashboard_frame::people::shown_members::MemberFiles;
+use emotions::{emotion_label, emotions_by_day, emotions_mix};
+use guild_analytics as analytics;
+use page_parts::{ChannelRow, MemberRow, Mood};
+use server_analytics_frame::{
     drawing::{
         chart_card::{SERIES_NEUTRAL, written_number},
         parts::{Bar, bars},
     },
     overview::{Ask, read_annotations},
 };
-use ::tools::{
+use tools::{
     answers::route_answers::{query_in, read_answer},
     figures::{
         charts::spark,
@@ -27,12 +33,6 @@ use ::tools::{
     page::page_links::link_to,
     writing::translated_texts::{percent, text},
 };
-use bot_answers::{Answer, Channel};
-use curve::curve_card;
-use dashboard_frame::people::shown_members::MemberFiles;
-use emotions::{emotion_label, emotions_by_day, emotions_mix};
-use guild_analytics as analytics;
-use page_parts::{ChannelRow, MemberRow, Mood};
 use touchy_hours::{heat_rows, hour_labels};
 
 pub use page_parts::Climate;

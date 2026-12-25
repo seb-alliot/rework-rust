@@ -5,7 +5,7 @@ mod buttons_and_questions;
 
 use runique::serde_json::Value;
 
-use base::common::web::sent_values::{cut_text, length};
+use base_writing::sent_values::{cut_text, length};
 use buttons_and_questions::discord_id;
 
 pub(super) use buttons_and_questions::{Aim, MOST_BUTTONS, buttons_in, questions_in};

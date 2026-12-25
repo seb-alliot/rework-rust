@@ -1,6 +1,5 @@
 use super::branding::branding;
-use crate::telemetry;
-use base::bot::invite::invite;
+use base_auth::invite::invite;
 use frontend::robots_txt;
 use runique::prelude::*;
 

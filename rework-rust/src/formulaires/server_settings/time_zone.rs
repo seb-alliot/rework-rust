@@ -5,7 +5,7 @@ use runique::{
     translation::t,
 };
 
-use base::common::scheduling::time_zones;
+use base_scheduling::time_zones;
 use entities_servers::guild;
 use form_shared::{leave_labels_to_page, refuse};
 

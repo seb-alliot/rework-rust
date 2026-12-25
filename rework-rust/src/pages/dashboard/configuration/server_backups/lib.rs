@@ -13,7 +13,7 @@ use runique::{
     success,
 };
 
-use base::common::web::response::Failure;
+use base_web::response::Failure;
 use copies::{Backup, Card, Editor};
 use dashboard_frame::{
     layout::page_frame,

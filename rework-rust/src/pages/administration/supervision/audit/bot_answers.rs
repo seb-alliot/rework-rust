@@ -2,7 +2,7 @@
 use runique::prelude::{serde_json::Value, *};
 
 use super::{FAILED, NOTHING, wording};
-use crate::layout::figures::{Fact, ZONE};
+use administration_frame::figures::{Fact, ZONE};
 use tools::writing::{
     local_dates::{LocalDate, Written},
     translated_texts::text,

@@ -6,7 +6,7 @@ use runique::{
     translation::{t, tf},
 };
 
-use base::common::web::sent_values::cut_text;
+use base_writing::sent_values::cut_text;
 use entities_kotbo_admin::broadcast_media;
 use form_shared::{leave_labels_to_page, refuse_saying, sent_in_camel_case};
 

@@ -2,14 +2,12 @@
 use runique::{error, http::request::Request as Page, prelude::*};
 
 use super::{PATH, WRAPPED, server_name};
-use base::{
-    auth::signed_in::SignedIn,
-    common::web::response::Failure,
-    discord::{
-        rights::{bot_rights, permissions},
-        server_content::server::{self, kind},
-    },
+use base_auth::signed_in::SignedIn;
+use base_discord::{
+    rights::{bot_rights, permissions},
+    server_content::server::{self, kind},
 };
+use base_web::response::Failure;
 use dashboard_frame::visit::{
     member_visit::{Visit, render_page},
     server_choices,

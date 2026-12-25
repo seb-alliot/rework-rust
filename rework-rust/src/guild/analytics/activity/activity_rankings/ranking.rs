@@ -17,10 +17,8 @@ use crate::{
     },
     share, small_curve,
 };
-use base::discord::{
-    people::identities::{avatar_of, most_asked, resized},
-    server_content::server,
-};
+use base_discord::server_content::server;
+use base_discord_people::identities::{avatar_of, most_asked, resized};
 use entities_servers::member_profile as profile;
 use guild_core::network::data_server;
 use sea_query::{ExprTrait, Order, SelectStatement};

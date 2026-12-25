@@ -3,7 +3,7 @@
 //! to the same rules.
 use runique::{prelude::*, translation::t};
 
-use base::common::web::sent_values::cut_text;
+use base_writing::sent_values::cut_text;
 use entities_support::wellbeing_reporter_message;
 use form_shared::{
     leave_labels_to_page, name_field_as, sent_columns::as_typed, settings_parts::field_text,

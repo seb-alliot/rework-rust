@@ -15,7 +15,8 @@ use crate::{
     load, show, tab_in,
     tab_pages::{import, presets},
 };
-use base::{bot::relay::Refusal, common::web::response::Failure};
+use base_bot::relay::Refusal;
+use base_web::response::Failure;
 use dashboard_frame::visit::member_visit::{Visit, render_page};
 use guild_core::modules::switch;
 use guild_leveling::formulaires::{LevelPreset, LevelSteps, LevelUpMessage, XpGains};

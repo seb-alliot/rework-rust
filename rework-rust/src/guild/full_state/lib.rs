@@ -8,7 +8,7 @@ use runique::prelude::serde_json::{Value, json};
 use runique::translation::t;
 use runique::{prelude::*, utils::aliases::ADb};
 
-use base::common::web::response::json_error;
+use base_web::response::json_error;
 use entities_servers::guild;
 use guild_core::{access::InGuild, not_found};
 use guild_moderation::{

@@ -10,7 +10,7 @@ use runique::{
     translation::t,
 };
 
-use base::common::database::db::now;
+use base_database::db::now;
 use entities_questionnaires::recruitment_candidature;
 use form_shared::{leave_labels_to_page, name_field_as, settings_parts::field_text};
 

@@ -15,11 +15,10 @@ use runique::{
 };
 
 pub use self::{said::OWN_SAID, texts::OWN_TEXTS};
-use base::{
-    auth::{session::Session, signed_in::SignedIn},
-    common::{web::response::Failure, writing::format::is_discord_id},
-    discord::server_content::server,
-};
+use base_auth::{session::Session, signed_in::SignedIn};
+use base_discord::server_content::server;
+use base_web::response::Failure;
+use base_writing::format::is_discord_id;
 use dashboard_frame::{entrance::turned_away, layout::page_frame::image_url, rendered};
 use frontend::{is_preview_crawler, serve_link_preview};
 use guild_core::user::{views::Reachable, wrapped::guild_status};

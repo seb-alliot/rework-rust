@@ -3,7 +3,7 @@ use runique::prelude::serde_json::Value;
 use runique::prelude::*;
 
 use super::shared_with_bot;
-use crate::common::database::db::read_column;
+use base_database::db::read_column;
 use entities_servers::guild;
 
 /// The language chosen on the server (`fr`, `en`…); `None` without a choice.

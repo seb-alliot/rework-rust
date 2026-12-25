@@ -11,7 +11,7 @@ use super::{
     Then, answer, clock_of, move_by_bot, named, plan, planning_of, sent, set_status_by_bot,
     tell_bot,
 };
-use base::common::web::response::Failure;
+use base_web::response::Failure;
 use dashboard_frame::{
     staff::answers::from_bot,
     visit::member_visit::{OwnVisit, Visit},

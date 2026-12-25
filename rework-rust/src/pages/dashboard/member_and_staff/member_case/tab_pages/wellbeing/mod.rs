@@ -8,7 +8,7 @@ use chrono_tz::Tz;
 use runique::{http::request::Request as Page, prelude::*};
 
 use crate::member_case::{Case, PATH, WELLBEING};
-use base::common::writing::format::is_discord_id;
+use base_writing::format::is_discord_id;
 use bot_answers::{Cases, Note};
 use dashboard_frame::visit::member_visit::Visit;
 use opened_part::{Content, asks_to_sign_in};

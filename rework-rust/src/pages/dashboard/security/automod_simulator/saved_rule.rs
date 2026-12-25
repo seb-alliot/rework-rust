@@ -8,7 +8,7 @@ use super::{
     Answer,
     tried_rule::{SimField, fields_of, rule},
 };
-use base::common::web::response::Failure;
+use base_web::response::Failure;
 use dashboard_frame::{security::answers::from_bot, visit::member_visit::Visit};
 use guild_automod as automod;
 use guild_core::access::Own;

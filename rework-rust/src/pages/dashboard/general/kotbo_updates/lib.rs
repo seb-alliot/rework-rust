@@ -9,7 +9,8 @@ use runique::{
     axum::extract::rejection::QueryRejection, http::request::Request as Page, prelude::*,
 };
 
-use base::{common::web::response::Failure, discord::server_content::emojis::Emojis};
+use base_discord::server_content::emojis::Emojis;
+use base_web::response::Failure;
 use dashboard_frame::{
     layout::page_frame,
     visit::{

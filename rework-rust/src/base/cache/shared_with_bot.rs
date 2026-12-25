@@ -7,7 +7,8 @@ use runique::prelude::{
 };
 use serde::de::IgnoredAny;
 
-use crate::{bot::told::memory, common::database::redis_db::shared_redis};
+use base_bot::told::memory;
+use base_database::redis_db::shared_redis;
 
 /// The list of a server's keys lasts a day after its last write.
 const INDEX_KEPT_SECONDS: i64 = 24 * 3600;

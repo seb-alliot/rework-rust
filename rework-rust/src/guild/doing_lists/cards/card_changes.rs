@@ -18,10 +18,8 @@ use crate::{
     steps::{check_room, hold_list, name_among},
     tell_thread,
 };
-use base::{
-    bot::told::live_updates,
-    common::web::{request::JsonBody, response::Failure},
-};
+use base_bot::told::live_updates;
+use base_web::{request::JsonBody, response::Failure};
 use entities_team::{
     doing_list as list, doing_list_item as card, staff_member, staff_task as task,
 };

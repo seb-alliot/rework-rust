@@ -8,7 +8,7 @@ use crate::{
     Asked, enter_paid_analysis, enter_to_read,
     reading::periods::{days_asked, key, moved, text_asked, today},
 };
-use base::common::web::response::Failure;
+use base_web::response::Failure;
 use entities_measures::member_daily_stat::{Column, Entity};
 use guild_core::access::InGuild;
 

@@ -10,7 +10,7 @@ use runique::{
 
 use super::{PATH, show};
 use articles::article_id;
-use base::common::web::{request::JsonBody, response::Failure};
+use base_web::{request::JsonBody, response::Failure};
 use dashboard_frame::{
     communication::answers::{failure_text, written_by},
     visit::{member_visit::Visit, opened_page::OpenedPage},

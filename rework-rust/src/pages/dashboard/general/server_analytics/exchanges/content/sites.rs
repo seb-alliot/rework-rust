@@ -4,11 +4,11 @@ use super::{
     origins::{FAMILIES_SHOWN, family_label},
     reading::Reading,
 };
-use crate::drawing::{
+use server_analytics_frame::drawing::{
     chart_card::{SERIES, SERIES_NEUTRAL, written_number},
     parts::{Bar, Shares, bars, share_of},
 };
-use ::tools::{
+use tools::{
     figures::measures::Figure,
     writing::translated_texts::{percent, text},
 };

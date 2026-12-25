@@ -4,7 +4,7 @@ use runique::{prelude::*, translation::current_lang};
 
 use super::refusal_codes;
 use crate::writing::translated_texts::text;
-use base::bot::{presence, relay::Refusal};
+use base_bot::{presence, relay::Refusal};
 
 /// A failure whose message, in French, only repeats that something failed.
 const UNSORTED: &str = "internal_error";

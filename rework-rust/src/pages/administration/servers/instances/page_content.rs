@@ -5,7 +5,7 @@ use super::{
     API, MODES, TEXTS,
     bot_answers::{Answer, Instance, OrphanBan},
 };
-use crate::layout::{figures::ago, searched_list::ListTools};
+use administration_frame::{figures::ago, searched_list::ListTools};
 use page_channels_management::choice_cards::cards;
 use tools::{
     forms::shown_choices::ChoiceCard,

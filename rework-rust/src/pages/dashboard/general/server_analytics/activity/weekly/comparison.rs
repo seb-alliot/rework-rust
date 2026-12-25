@@ -6,11 +6,11 @@ use super::{
     bot_answers::{Answer, Daily, Day},
     metric_label,
 };
-use crate::{
+use server_analytics_frame::{
     drawing::chart_card::{SERIES, day_and_month, relative_delta, written_minutes, written_number},
-    tools::filters::Settings,
+    filters::Settings,
 };
-use ::tools::{
+use tools::{
     figures::{
         charts::{Chart, Kind, Plot, Series},
         measures::{Change, MetricTab},

@@ -28,8 +28,8 @@ use runique::prelude::serde_json::json;
 use runique::prelude::*;
 
 pub use self::rights::SiteMember;
-use base::common::web::response::Failure;
-pub use base::common::writing::format::is_row_id;
+use base_web::response::Failure;
+pub use base_writing::format::is_row_id;
 
 /// The pages read these refusals by their code.
 fn refused(status: StatusCode, code: &str) -> Failure {

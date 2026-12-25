@@ -8,7 +8,7 @@ pub mod switch;
 
 use runique::prelude::{Deserialize, LazyLock, serde_json};
 
-pub use base::common::plan;
+pub use base_database::plan;
 use plan::FREE;
 
 #[derive(Deserialize)]

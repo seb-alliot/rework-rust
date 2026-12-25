@@ -9,12 +9,10 @@ use runique::{prelude::*, translation::t, utils::aliases::ADb};
 use sea_orm::Condition;
 use sea_query::OnConflict;
 
-use crate::{Admin, Decision};
-use base::common::{
-    database::{db::now, whole_row::whole_row},
-    web::{request::JsonBody, response::Failure},
-    writing::format::{iso_date, merged},
-};
+use base_database::{db::now, whole_row::whole_row};
+use base_web::{request::JsonBody, response::Failure};
+use base_writing::format::{iso_date, merged};
+use bot_administrators::{Admin, Decision};
 use entities_kotbo_admin::{
     authorized_instance as allowed, banned_instance as ban, bot_instance_stats as instance,
 };

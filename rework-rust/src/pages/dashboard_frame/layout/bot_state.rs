@@ -3,7 +3,7 @@
 use runique::{http::request::Request as Page, prelude::*};
 
 use crate::visit::member_visit::render_page;
-use base::bot::presence;
+use base_bot::presence;
 use tools::writing::translated_texts::text;
 
 const TEMPLATE: &str = "includes/bot_state.html";

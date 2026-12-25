@@ -1,23 +1,19 @@
 //! `/admin/servers/{guild_id}`: all the bot knows of a server. Its parts come
 //! together and `shown_panels.js` goes from one to the other, but for the
 //! members, longer to read, which are asked for when they are opened.
-pub(crate) mod activity;
-pub(crate) mod answer;
+mod activity;
+mod answer;
 mod members;
-pub(crate) mod overview;
+mod overview;
 mod page_content;
 mod page_texts;
 mod setup;
 
 use runique::prelude::*;
 
-use self::{
-    answer::Sheet,
-    members::Answer,
-    overview::{CURVES, DRAWINGS},
-};
-use crate::layout::{console::Console, visit::Visit};
-use base::common::writing::format::is_discord_id;
+use self::{answer::Sheet, members::Answer, overview::CURVES};
+use administration_frame::{choices::known, console::Console, curves::DRAWINGS, visit::Visit};
+use base_writing::format::is_discord_id;
 use page_content::{ServerSheet, headed};
 use tools::{page::page_links::query_of, writing::translated_texts::text};
 
@@ -67,18 +63,6 @@ struct Picked {
     view: &'static str,
     curve: &'static str,
     drawing: &'static str,
-}
-
-/// `asked` if it is one of `choices`, else `usual`.
-pub(crate) fn known(
-    choices: &[(&'static str, &str)],
-    asked: Option<&str>,
-    usual: &'static str,
-) -> &'static str {
-    choices
-        .iter()
-        .find(|(value, _)| Some(*value) == asked)
-        .map_or(usual, |(value, _)| *value)
 }
 
 impl Picked {

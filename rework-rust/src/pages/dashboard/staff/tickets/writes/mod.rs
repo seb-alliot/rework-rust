@@ -8,7 +8,7 @@ mod setup;
 use runique::{axum::http::Uri, http::request::Request as Page, prelude::*, success};
 
 use super::{CONTENT, NAME, PATH, Tab, page_of};
-use base::common::web::response::Failure;
+use base_web::response::Failure;
 use dashboard_frame::{
     staff::answers::encoded,
     visit::{

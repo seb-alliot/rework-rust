@@ -8,10 +8,8 @@ use sea_orm::ActiveValue::Unchanged;
 use crate::{
     enter, formulaires::PlayerGuild, record_write, refused, refused_by_bot, refused_by_form,
 };
-use base::common::{
-    database::{db::now, whole_row::whole_row},
-    web::{request::JsonBody, response::Failure},
-};
+use base_database::{db::now, whole_row::whole_row};
+use base_web::{request::JsonBody, response::Failure};
 use entities_games::{
     rpg_guild::{ActiveModel, Column, Entity, Model},
     rpg_profile as player,

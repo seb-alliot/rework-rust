@@ -11,7 +11,7 @@ use super::{
     settings_parts::{field_text, ids_sent, is_saved, save_only},
     why_refused,
 };
-use base::common::web::response::Failure;
+use base_web::response::Failure;
 
 /// `form` once its token and its fields are checked; else its first refusal, in the
 /// order of its fields.

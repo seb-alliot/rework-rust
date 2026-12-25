@@ -1,7 +1,7 @@
 //! How the settings of the protection read what they are sent, as the bot does.
 use runique::prelude::serde_json::{Map, Value, json};
 
-use base::common::writing::format::{is_discord_id, strings_in};
+use base_writing::format::{is_discord_id, strings_in};
 
 /// The longest sanction a filter gives by itself, in minutes: a year.
 const LONGEST_SANCTION: f64 = 525_600.0;

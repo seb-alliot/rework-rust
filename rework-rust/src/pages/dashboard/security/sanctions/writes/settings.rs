@@ -9,7 +9,7 @@ use runique::{
 
 use super::sent_field;
 use crate::{appeal_writes, show, tab_named, tab_pages::history::Asked};
-use base::common::web::{request::JsonBody, response::Failure};
+use base_web::{request::JsonBody, response::Failure};
 use dashboard_frame::{security::answers::show_page_again, visit::member_visit::Visit};
 use form_shared::page_form::PageForm;
 use forms_settings_cards::{Kind, Setting};

@@ -4,7 +4,7 @@ use runique::prelude::*;
 use super::bot_answers::Statistics;
 use crate::SUMMARY;
 use dashboard_frame::people::shown_members::{MemberFiles, ShownMember};
-use page_server_analytics::member_views::member_curve::{self, ChartCard, Days, Shown};
+use server_analytics_frame::drawing::member_curve::{self, ChartCard, Days, Shown};
 use tools::{
     page::page_links::channel_sheet,
     writing::translated_texts::{number, text, text_with},

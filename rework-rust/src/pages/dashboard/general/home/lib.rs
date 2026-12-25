@@ -17,7 +17,7 @@ pub mod writes;
 use chrono::{Datelike, Timelike};
 use runique::{axum::extract::rejection::QueryRejection, prelude::*};
 
-use base::common::web::response::Failure;
+use base_web::response::Failure;
 use blocks::Block;
 use dashboard_frame::visit::member_visit::Visit;
 use home_blocks::{

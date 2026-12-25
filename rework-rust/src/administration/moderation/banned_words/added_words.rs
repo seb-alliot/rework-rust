@@ -7,11 +7,10 @@ use runique::prelude::{
 use sea_orm::{ConnectionTrait, TransactionTrait};
 
 use super::{TARGET, category_in, listed, normalised, refused};
-use crate::{Admin, Decision};
-use base::common::{
-    database::{db::now, whole_row::whole_row},
-    web::{request::JsonBody, response::Failure, sent_values::text},
-};
+use base_database::{db::now, whole_row::whole_row};
+use base_web::{request::JsonBody, response::Failure};
+use base_writing::sent_values::text;
+use bot_administrators::{Admin, Decision};
 use entities_protection::banned_word::{ActiveModel, Column, Entity};
 use forms_nicknames::is_reserved;
 use unicode_normalization::UnicodeNormalization;

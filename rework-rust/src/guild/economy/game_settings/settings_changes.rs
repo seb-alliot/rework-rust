@@ -11,10 +11,8 @@ use crate::{
     raids::raid_boss_changes::follow_in_next_raid,
     record_write, refused_by_bot,
 };
-use base::common::{
-    database::db::{read_column, set_if_present},
-    web::{request::JsonBody, response::Failure},
-};
+use base_database::db::{read_column, set_if_present};
+use base_web::{request::JsonBody, response::Failure};
 use entities_games::economy_config::ActiveModel;
 use entities_servers::guild;
 use guild_core::{access::InGuild, network::data_server, save};

@@ -5,7 +5,8 @@ mod members;
 use runique::{http::request::Request as Page, prelude::*};
 
 use super::{Answer, LinkedChannelsPage, NAME, PART, PATH, WINDOW_TEXTS, load};
-use base::{bot::relay::Refusal, common::web::response::Failure};
+use base_bot::relay::Refusal;
+use base_web::response::Failure;
 use dashboard_frame::visit::member_visit::{Visit, render_page};
 use tools::{
     answers::refusal_texts,

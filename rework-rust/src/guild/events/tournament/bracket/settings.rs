@@ -1,7 +1,7 @@
 //! The settings of a tournament.
 use runique::prelude::{Serialize, serde_json::Value};
 
-use base::common::web::sent_values::number;
+use base_writing::sent_values::number;
 
 const FORMATS: [&str; 3] = ["SINGLE", "DOUBLE", "GROUPS"];
 

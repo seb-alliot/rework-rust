@@ -8,13 +8,9 @@ use runique::{
     translation::t,
 };
 
-use base::{
-    common::{
-        database::db::now,
-        web::{public_address::api_url, response::Failure},
-    },
-    settings::SETTINGS,
-};
+use base_database::db::now;
+use base_settings::SETTINGS;
+use base_web::{public_address::api_url, response::Failure};
 use entities_protection::security_verification::{
     ActiveModel, Column, Entity, VerificationLevel, VerificationStatus,
 };

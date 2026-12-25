@@ -19,7 +19,7 @@ use crate::{
         auto_threads as rules_page, thread_drafts as unsaved_threads, thread_panels as panels_page,
     },
 };
-use base::common::web::{request::JsonBody, response::Failure};
+use base_web::{request::JsonBody, response::Failure};
 use dashboard_frame::visit::member_visit::{OwnVisit, Visit};
 use guild_channels::threads::{
     auto_threads::{self, Doing, enter},

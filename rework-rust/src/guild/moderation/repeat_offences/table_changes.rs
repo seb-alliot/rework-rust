@@ -7,16 +7,10 @@ use runique::{
 };
 use sea_orm::{IntoActiveModel, TransactionTrait};
 
-use base::{
-    cache::shared_with_bot::forget_server_at_once,
-    common::{
-        database::db::now,
-        web::{
-            response::{Failure, refused_by_rule},
-            sent_values::{number, text},
-        },
-    },
-};
+use base_cache::shared_with_bot::forget_server_at_once;
+use base_database::db::now;
+use base_web::response::{Failure, refused_by_rule};
+use base_writing::sent_values::{number, text};
 use entities_sanctions::{
     sanction_table,
     sanction_tier::{self, SanctionType as Action},

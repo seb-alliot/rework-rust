@@ -20,8 +20,9 @@ use runique::{
 };
 
 use answer::Overview;
-use base::discord::server_content::channel_lists as channels;
-use base::{common::web::response::Failure, discord::server_content::server};
+use base_discord::server_content::channel_lists as channels;
+use base_discord::server_content::server;
+use base_web::response::Failure;
 use bets::BetsTab;
 use clan_list::ClanList;
 use danger_zone::DangerZone;

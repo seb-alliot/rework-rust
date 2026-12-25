@@ -8,7 +8,7 @@ use crate::{
     management::{by_channel, management_settings, sticky_messages},
     threads::{auto_threads, thread_panels},
 };
-use base::bot::relay::forward_to_bot;
+use base_bot::relay::forward_to_bot;
 
 pub fn routes() -> Routes {
     urlpatterns! {

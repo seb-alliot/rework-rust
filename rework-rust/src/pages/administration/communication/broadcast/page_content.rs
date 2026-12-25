@@ -7,7 +7,7 @@ use super::{
     COMPOSE, VIEWS, channels,
     page_texts::{SAID, TEXTS},
 };
-use crate::communication::broadcast::{
+use crate::broadcast::{
     answers::{BotEmoji, Draft, Log, Media, SavedTemplate, Servers},
     channels::{Channels, Choice},
     history::{History, Report},

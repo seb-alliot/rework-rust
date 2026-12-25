@@ -11,10 +11,9 @@ use crate::{
     reading::periods::{Range, day_of_key, key, moved},
     rounded,
 };
-use base::{
-    common::{web::response::Failure, writing::format::merged},
-    discord::server_content::server::Server,
-};
+use base_discord::server_content::server::Server;
+use base_web::response::Failure;
+use base_writing::format::merged;
 use entities_measures::channel_daily_stat::{Column, Entity};
 use guild_core::access::InGuild;
 

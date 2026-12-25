@@ -15,7 +15,7 @@ use super::{
     statistics::{DECISION_THRESHOLD, Measured, SMALLEST_SAMPLE, compare, sample_needed},
     versions::{self, Version},
 };
-use base::common::web::response::Failure;
+use base_web::response::Failure;
 use guild_core::access::InGuild;
 use newcomers::{Newcomer, messages_first_week, newcomers_of};
 

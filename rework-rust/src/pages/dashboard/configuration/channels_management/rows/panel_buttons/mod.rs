@@ -21,7 +21,7 @@ use super::{
     settled, unread,
 };
 use crate::threads::thread_panels::{self as panels_page, Shown};
-use base::common::web::response::Failure;
+use base_web::response::Failure;
 use dashboard_frame::visit::member_visit::{OwnVisit, Visit};
 use forms_channels_management::{PanelButton, PanelQuestion};
 use guild_channels::threads::{

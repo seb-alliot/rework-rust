@@ -10,10 +10,8 @@ use runique::{
 };
 
 use super::{Asked, MODULE, PART, catalogue, kind_form::Picked, load, rules};
-use base::{
-    bot::relay::Refusal,
-    common::web::{request::JsonBody, response::Failure},
-};
+use base_bot::relay::Refusal;
+use base_web::{request::JsonBody, response::Failure};
 use dashboard_frame::visit::member_visit::{Visit, render_page};
 use guild_core::{access::Own, modules::switch};
 use guild_drops::{

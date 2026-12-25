@@ -1,7 +1,7 @@
 //! The servers one can aim at.
 use runique::{http::request::Request as Page, prelude::*};
 
-use base::common::web::response::Failure;
+use base_web::response::Failure;
 use dashboard_frame::visit::member_visit::{Visit, render_page};
 use guild_automod::tag_automod::servers;
 use guild_core::access::Own;

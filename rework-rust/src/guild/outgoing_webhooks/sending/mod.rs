@@ -14,10 +14,10 @@ use runique::{
 
 use super::events::{API_VERSION, PING};
 use attempt::attempt;
-use base::common::{
-    database::db::now, security::crypto::random_text, web::response::Failure,
-    writing::format::iso_date,
-};
+use base_database::db::now;
+use base_security::crypto::random_text;
+use base_web::response::Failure;
+use base_writing::format::iso_date;
 use entities_channels::{outgoing_webhook as webhook, outgoing_webhook_delivery as delivery};
 
 /// How many times the bot sends an event before giving up.

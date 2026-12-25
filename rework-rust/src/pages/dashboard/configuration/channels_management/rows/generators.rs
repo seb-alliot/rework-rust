@@ -19,7 +19,7 @@ use super::{
     settled, unread,
 };
 use crate::voice::temp_voice;
-use base::common::web::response::Failure;
+use base_web::response::Failure;
 use dashboard_frame::visit::{
     member_visit::{OwnVisit, Visit},
     server_choices::voice_channels,

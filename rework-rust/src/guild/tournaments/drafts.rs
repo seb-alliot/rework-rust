@@ -17,22 +17,17 @@ use super::{
     board::phases::{self, Phase, Rules},
 };
 use crate::formulaires::TournamentDetails;
-use base::{
-    bot::{
-        relay::forward_to_bot,
-        told::live_updates::{self, tell_pages},
-    },
-    cache::shared_with_bot::forget_server_at_once,
-    common::{
-        database::db::short_id,
-        web::{
-            request::JsonBody,
-            response::Failure,
-            sent_values::{date_in, number, text},
-        },
-        writing::format::strings_in,
-    },
-    discord::server_content::channels,
+use base_bot::{
+    relay::forward_to_bot,
+    told::live_updates::{self, tell_pages},
+};
+use base_cache::shared_with_bot::forget_server_at_once;
+use base_database::db::short_id;
+use base_discord::server_content::channels;
+use base_web::{request::JsonBody, response::Failure};
+use base_writing::{
+    format::strings_in,
+    sent_values::{date_in, number, text},
 };
 use entities_community_life::{
     tournament::{ActiveModel, Column, Entity, Model},

@@ -43,7 +43,24 @@ chrono-tz = "0.10"
 # Server names sorted without their accents.
 unicode-normalization = "0.1"
 
-base = { path = "src/base" }
+administration_analytics = { path = "src/administration/analytics" }
+administration_communication = { path = "src/administration/communication" }
+administration_frame = { path = "src/pages/administration/frame" }
+administration_moderation = { path = "src/administration/moderation" }
+administration_servers = { path = "src/administration/servers" }
+administration_supervision = { path = "src/administration/supervision" }
+base_auth = { path = "src/base/auth" }
+base_bot = { path = "src/base/bot" }
+base_cache = { path = "src/base/cache" }
+base_database = { path = "src/base/database" }
+base_discord = { path = "src/base/discord" }
+base_discord_people = { path = "src/base/discord_people" }
+base_scheduling = { path = "src/base/scheduling" }
+base_security = { path = "src/base/security" }
+base_settings = { path = "src/base/settings" }
+base_web = { path = "src/base/web" }
+base_writing = { path = "src/base/writing" }
+bot_administrators = { path = "src/administration/administrators" }
 dashboard_frame = { path = "src/pages/dashboard_frame" }
 entities_automations = { path = "src/entities/automations" }
 entities_channels = { path = "src/entities/channels" }
@@ -61,6 +78,7 @@ entities_support = { path = "src/entities/support" }
 entities_team = { path = "src/entities/team" }
 entities_websites = { path = "src/entities/websites" }
 entities_wrapped_recaps = { path = "src/entities/wrapped_recaps" }
+form_fields = { path = "src/form_fields" }
 form_shared = { path = "src/formulaires/shared" }
 forms_administration = { path = "src/formulaires/administration" }
 forms_billing = { path = "src/formulaires/billing" }
@@ -145,14 +163,19 @@ guild_welcome = { path = "src/guild/welcome" }
 guild_welcome_experiments = { path = "src/guild/welcome_experiments" }
 guild_wellbeing = { path = "src/guild/wellbeing" }
 guild_workflows = { path = "src/guild/workflows" }
-kotbo_administration = { path = "src/administration" }
+health = { path = "src/health" }
 kotbo_updates = { path = "src/updates" }
 list_pins = { path = "src/pages/module_answers/list_pins" }
 member_notifications = { path = "src/notifications" }
 named_members = { path = "src/pages/module_answers/named_members" }
 notification_categories = { path = "src/formulaires/notifications/categories" }
 page_activity_log = { path = "src/pages/dashboard/moderation/activity_log" }
-page_administration = { path = "src/pages/administration" }
+page_administration_analytics = { path = "src/pages/administration/analytics" }
+page_administration_communication = { path = "src/pages/administration/communication" }
+page_administration_moderation = { path = "src/pages/administration/moderation" }
+page_administration_overview = { path = "src/pages/administration/overview" }
+page_administration_servers = { path = "src/pages/administration/servers" }
+page_administration_supervision = { path = "src/pages/administration/supervision" }
 page_aegis = { path = "src/pages/dashboard/security/aegis" }
 page_ai_connection = { path = "src/pages/dashboard/configuration/ai_connection" }
 page_alert_settings = { path = "src/pages/dashboard/configuration/alert_settings" }
@@ -219,7 +242,7 @@ page_sanctions = { path = "src/pages/dashboard/security/sanctions" }
 page_scheduled_tasks = { path = "src/pages/dashboard/configuration/scheduled_tasks" }
 page_seasons = { path = "src/pages/dashboard/leveling/seasons" }
 page_security_setup = { path = "src/pages/dashboard/security/quick_setup" }
-page_server_analytics = { path = "src/pages/dashboard/general/server_analytics" }
+page_server_analytics = { path = "src/pages/dashboard/general/server_analytics/page" }
 page_server_backups = { path = "src/pages/dashboard/configuration/server_backups" }
 page_server_economy = { path = "src/pages/dashboard/economy/server_economy" }
 page_server_events = { path = "src/pages/dashboard/moderation/server_events" }
@@ -245,23 +268,38 @@ page_user_settings = { path = "src/pages/dashboard/general/user_settings" }
 page_welcome_messages = { path = "src/pages/dashboard/communication/welcome_messages" }
 page_wellbeing = { path = "src/pages/dashboard/staff/wellbeing" }
 page_workflows = { path = "src/pages/dashboard/community/workflows" }
+public = { path = "src/public" }
 rank_card_catalogue = { path = "src/formulaires/rank_card_catalogue" }
+server_analytics_activity = { path = "src/pages/dashboard/general/server_analytics/activity" }
+server_analytics_channels = { path = "src/pages/dashboard/general/server_analytics/channels" }
+server_analytics_exchanges = { path = "src/pages/dashboard/general/server_analytics/exchanges" }
+server_analytics_frame = { path = "src/pages/dashboard/general/server_analytics/frame" }
+server_analytics_members = { path = "src/pages/dashboard/general/server_analytics/members" }
+server_analytics_server_sheet = { path = "src/pages/dashboard/general/server_analytics/server_sheet" }
+server_analytics_staff = { path = "src/pages/dashboard/general/server_analytics/staff" }
+server_analytics_tools = { path = "src/pages/dashboard/general/server_analytics/tools" }
+startup = { path = "src/startup" }
 state_answer = { path = "src/pages/module_answers/state_answer" }
+telemetry = { path = "src/telemetry" }
 tools = { path = "src/pages/tools" }
 
 [dependencies]
 runique.workspace = true
 serde.workspace = true
-chrono.workspace = true
-sea-orm.workspace = true
-redis.workspace = true
-reqwest.workspace = true
 
-base.workspace = true
+administration_analytics.workspace = true
+administration_communication.workspace = true
+administration_frame.workspace = true
+administration_moderation.workspace = true
+administration_servers.workspace = true
+administration_supervision.workspace = true
+base_auth.workspace = true
+base_bot.workspace = true
+base_database.workspace = true
+base_discord_people.workspace = true
+base_settings.workspace = true
 dashboard_frame.workspace = true
-entities_community_life.workspace = true
-entities_protection.workspace = true
-entities_settings.workspace = true
+form_fields.workspace = true
 frontend.workspace = true
 guild_absences.workspace = true
 guild_analytics.workspace = true
@@ -320,11 +358,16 @@ guild_welcome.workspace = true
 guild_welcome_experiments.workspace = true
 guild_wellbeing.workspace = true
 guild_workflows.workspace = true
-kotbo_administration.workspace = true
+health.workspace = true
 kotbo_updates.workspace = true
 member_notifications.workspace = true
 page_activity_log.workspace = true
-page_administration.workspace = true
+page_administration_analytics.workspace = true
+page_administration_communication.workspace = true
+page_administration_moderation.workspace = true
+page_administration_overview.workspace = true
+page_administration_servers.workspace = true
+page_administration_supervision.workspace = true
 page_aegis.workspace = true
 page_ai_connection.workspace = true
 page_alert_settings.workspace = true
@@ -414,6 +457,11 @@ page_user_settings.workspace = true
 page_welcome_messages.workspace = true
 page_wellbeing.workspace = true
 page_workflows.workspace = true
+public.workspace = true
+server_analytics_channels.workspace = true
+server_analytics_server_sheet.workspace = true
+startup.workspace = true
+telemetry.workspace = true
 
 # Keeps the work between two builds: remove for a real deployment.
 [profile.release]

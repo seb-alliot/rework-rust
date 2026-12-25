@@ -6,11 +6,9 @@ use runique::{prelude::*, translation::t, utils::aliases::ADb};
 use sea_query::OnConflict;
 
 use super::Admin;
-use base::common::{
-    database::db::now,
-    web::{request::JsonBody, response::Failure},
-    writing::format::iso_date,
-};
+use base_database::db::now;
+use base_web::{request::JsonBody, response::Failure};
+use base_writing::format::iso_date;
 use entities_measures::acquisition_alert_state::{ActiveModel, Column, Entity, Model};
 
 /// The thresholds share a table with the alerts sent, under their own keys.

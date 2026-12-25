@@ -5,7 +5,7 @@ pub mod lock;
 use runique::prelude::Serialize;
 use runique::{prelude::*, utils::aliases::ADb};
 
-use base::common::writing::format::iso_date;
+use base_writing::format::iso_date;
 use entities_servers::guild_regulation_article;
 
 #[derive(Serialize)]

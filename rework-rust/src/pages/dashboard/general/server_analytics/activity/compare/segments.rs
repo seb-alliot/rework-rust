@@ -1,10 +1,10 @@
 //! The segments compared, as the address asks for them.
 use runique::prelude::*;
 
-use crate::{
-    answers::Activity, drawing::chart_card::day_and_month, overview::Ask, tools::filters::Settings,
+use server_analytics_frame::{
+    answers::Activity, drawing::chart_card::day_and_month, filters::Settings, overview::Ask,
 };
-use ::tools::writing::translated_texts::{text, text_with};
+use tools::writing::translated_texts::{text, text_with};
 
 pub(super) const LETTERS: [&str; 3] = ["A", "B", "C"];
 

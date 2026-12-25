@@ -13,13 +13,10 @@ use super::{
     one_staff_member::check_staff_id,
     reader::{Review, enter, people},
 };
-use base::{
-    common::{
-        database::db::now,
-        web::{response::Failure, sent_values::cut_text},
-    },
-    discord::people::identities::once_each,
-};
+use base_database::db::now;
+use base_discord_people::identities::once_each;
+use base_web::response::Failure;
+use base_writing::sent_values::cut_text;
 use entities_support::ticket_satisfaction::{Column, Entity};
 use guild_core::access::InGuild;
 

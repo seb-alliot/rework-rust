@@ -12,11 +12,10 @@ use runique::{
 };
 use sea_orm::ActiveValue;
 
-use crate::{Admin, Decision};
-use base::common::{
-    database::whole_row::whole_row,
-    web::{request::JsonBody, response::Failure, sent_values::cut_text},
-};
+use base_database::whole_row::whole_row;
+use base_web::{request::JsonBody, response::Failure};
+use base_writing::sent_values::cut_text;
+use bot_administrators::{Admin, Decision};
 use entities_protection::banned_word::{ActiveModel, Column, Entity, Model};
 use forms_nicknames::{CATEGORIES, LONGEST_WORD, is_reserved};
 

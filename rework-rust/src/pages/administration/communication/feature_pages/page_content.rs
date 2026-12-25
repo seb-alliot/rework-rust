@@ -12,7 +12,7 @@ use super::{
     bot_answers::{Answer, FeaturePage, InBoth, Written},
     page_texts::TEXTS,
 };
-use crate::layout::{figures::day, searched_list::ListTools};
+use administration_frame::{figures::day, searched_list::ListTools};
 use tools::writing::{
     local_dates::LocalDate,
     translated_texts::{Texts, counted, text, text_with, texts},

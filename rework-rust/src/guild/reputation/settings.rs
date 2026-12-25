@@ -6,15 +6,11 @@ use sea_orm::{ActiveValue, TransactionTrait};
 
 use super::{REPUTATION, overview::settings as shown};
 use crate::formulaires::{ReputationSettings, TierEditor};
-use base::{
-    bot::told::live_updates::{self, tell_pages},
-    cache::shared_with_bot::forget_server_at_once,
-    common::{
-        database::db::create_or_change,
-        web::{request::JsonBody, response::Failure},
-    },
-    discord::server_content::server::server,
-};
+use base_bot::told::live_updates::{self, tell_pages};
+use base_cache::shared_with_bot::forget_server_at_once;
+use base_database::db::create_or_change;
+use base_discord::server_content::server::server;
+use base_web::{request::JsonBody, response::Failure};
 use entities_progression::{reputation_config as config, reputation_tier as tier};
 use guild_core::{
     access::Own,

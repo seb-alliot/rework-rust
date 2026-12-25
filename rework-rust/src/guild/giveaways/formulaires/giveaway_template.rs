@@ -13,12 +13,10 @@ use runique::{
 };
 
 use super::announcement_look::{LOOK, as_written, look_written};
-use base::common::{
-    web::{
-        response::Failure,
-        sent_values::{clamped, length, text},
-    },
-    writing::format::is_discord_id,
+use base_web::response::Failure;
+use base_writing::{
+    format::is_discord_id,
+    sent_values::{clamped, length, text},
 };
 use entities_community_life::giveaway_template::{self, ActiveModel};
 use form_shared::{

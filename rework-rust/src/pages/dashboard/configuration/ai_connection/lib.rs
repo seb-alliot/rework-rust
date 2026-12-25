@@ -17,7 +17,7 @@ use runique::{
 };
 
 use assistants::{DirectLink, direct_link};
-use base::common::web::{request::JsonBody, response::Failure};
+use base_web::{request::JsonBody, response::Failure};
 use dashboard_frame::visit::member_visit::{OwnVisit, Visit, render_page};
 use guild_core::access::Own;
 use guild_mcp_keys::{self as mcp_keys, formulaires::NewKey};

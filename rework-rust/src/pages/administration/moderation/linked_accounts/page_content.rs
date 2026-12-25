@@ -5,7 +5,7 @@ use super::{
     MANUAL, VALIDATED,
     bot_answers::{Account, Group, Link},
 };
-use crate::layout::figures::{StillFigure, ZONE, discord_image};
+use administration_frame::figures::{StillFigure, ZONE, discord_image};
 use tools::{
     figures::measures::PageTab,
     writing::{

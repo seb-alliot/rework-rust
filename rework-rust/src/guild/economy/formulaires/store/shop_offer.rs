@@ -6,9 +6,9 @@ use std::ops::RangeInclusive;
 
 use runique::prelude::{serde_json::Value, *};
 
-use base::common::{
-    web::sent_values::{cut_text, number, text},
-    writing::format::is_discord_id,
+use base_writing::{
+    format::is_discord_id,
+    sent_values::{cut_text, number, text},
 };
 use entities_games::shop_offer::{self, ActiveModel, ShopOfferKind};
 use form_shared::page_form::{

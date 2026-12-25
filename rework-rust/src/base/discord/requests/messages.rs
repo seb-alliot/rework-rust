@@ -3,7 +3,7 @@ use reqwest::Method;
 use runique::prelude::serde_json::{Value, json};
 
 use super::api::{as_bot, change};
-use crate::discord::DiscordError;
+use crate::DiscordError;
 
 /// An embed as Discord's API writes one, without what is empty.
 pub struct Embed {

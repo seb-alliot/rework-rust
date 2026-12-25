@@ -4,13 +4,10 @@
 use runique::prelude::serde_json::{Map, Value, json};
 use runique::prelude::*;
 
-use base::{
-    cache::shared_with_bot::forget_server_at_once,
-    common::{
-        database::db::{create_or_change, read_column},
-        web::{request::JsonBody, response::Failure, sent_values::cut_text},
-    },
-};
+use base_cache::shared_with_bot::forget_server_at_once;
+use base_database::db::{create_or_change, read_column};
+use base_web::{request::JsonBody, response::Failure};
+use base_writing::sent_values::cut_text;
 use entities_servers::guild;
 use guild_core::{
     access::InGuild,

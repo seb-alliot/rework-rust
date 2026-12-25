@@ -9,7 +9,7 @@ mod writes;
 
 use runique::{http::request::Request as Page, prelude::*};
 
-use base::common::web::response::Failure;
+use base_web::response::Failure;
 use dashboard_frame::{
     layout::page_frame::{self, Overview},
     visit::member_visit::{Visit, render_page},

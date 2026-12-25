@@ -8,7 +8,7 @@ use runique::prelude::sea_query::Expr;
 
 use crate::Asked;
 
-pub(crate) use base::common::web::request::text_asked;
+pub(crate) use base_web::request::text_asked;
 
 const KEY: &str = "%Y-%m-%d";
 /// A period read in one go, at most: beyond a year the readings by member

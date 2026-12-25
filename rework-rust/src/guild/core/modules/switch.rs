@@ -15,10 +15,10 @@ use crate::{
     access::{InGuild, Own},
     features::{self, Changes},
 };
-use base::{
-    bot::relay::forward_to_bot, cache::shared_with_bot::forget_server_at_once,
-    common::web::response::Failure, settings::SETTINGS,
-};
+use base_bot::relay::forward_to_bot;
+use base_cache::shared_with_bot::forget_server_at_once;
+use base_settings::SETTINGS;
+use base_web::response::Failure;
 
 /// With `OPEN_ALL`, what the bot would have answered when it refuses to turn the
 /// module `key` on for want of a plan: its own database keeps the free one.

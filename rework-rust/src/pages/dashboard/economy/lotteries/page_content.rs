@@ -10,7 +10,8 @@ use crate::{
     overview::{Overview, Totals},
     sales::{SalesPage, SalesReader},
 };
-use base::{common::web::response::Failure, settings::SETTINGS};
+use base_settings::SETTINGS;
+use base_web::response::Failure;
 use dashboard_frame::{
     layout::page_frame,
     people::assignable_roles::AssignableRoles,

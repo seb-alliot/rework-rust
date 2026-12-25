@@ -9,7 +9,7 @@ use runique::{
 };
 
 use super::missing_permissions::{Seen, lacks};
-use base::discord::people::identities::icon_of;
+use base_discord_people::identities::icon_of;
 use entities_channels::{
     channel_link_group as group, channel_link_group_daily_stat as traffic,
     channel_link_group_member as linked,

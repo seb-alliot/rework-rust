@@ -8,7 +8,7 @@ use runique::{
 };
 
 use super::{Done, answer, failure_text, name_of, words};
-use base::common::web::response::Failure;
+use base_web::response::Failure;
 use dashboard_frame::{
     staff::answers::{
         answer_of_write, by_bot, encoded, from_bot, named, sent_fields, sent_form_and_values,

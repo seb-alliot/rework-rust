@@ -10,7 +10,9 @@ path = "lib.rs"
 doctest = false
 
 [dependencies]
-base.workspace = true
+base_cache.workspace = true
+base_database.workspace = true
+base_web.workspace = true
 dashboard_frame.workspace = true
 entities_channels.workspace = true
 forms_channels_management.workspace = true

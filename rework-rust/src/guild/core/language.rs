@@ -6,11 +6,10 @@ use runique::translation::Lang;
 use runique::{prelude::*, utils::aliases::ADb};
 
 use super::access::InGuild;
-pub use base::common::writing::languages::AVAILABLE;
-use base::{
-    common::{database::db::read_column, web::response::Failure},
-    discord::server_content::server::{self, Server},
-};
+use base_database::db::read_column;
+use base_discord::server_content::server::{self, Server};
+use base_web::response::Failure;
+pub use base_writing::languages::AVAILABLE;
 use entities_servers::guild;
 
 const FALLBACK: &str = "en";

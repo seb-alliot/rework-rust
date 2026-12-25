@@ -6,7 +6,7 @@ use std::{
     time::Duration,
 };
 
-use crate::discord::{
+use base_discord::{
     DiscordError,
     requests::recent::{Recent, STALE_TTL},
     server_content::server::{self, Member},

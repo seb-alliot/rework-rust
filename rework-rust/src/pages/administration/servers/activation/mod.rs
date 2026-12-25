@@ -4,9 +4,9 @@ mod codes;
 
 use runique::prelude::*;
 
-use crate::layout::{console::Console, searched_list::ListTools, visit::Visit};
+use administration_frame::{console::Console, searched_list::ListTools, visit::Visit};
+use administration_servers::activation_codes;
 use codes::{Code, Row, State};
-use kotbo_administration::servers::activation_codes;
 use tools::{
     answers::route_answers::read_long_answer_or_say,
     forms::form_choices::SelectOption,

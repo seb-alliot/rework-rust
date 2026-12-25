@@ -30,7 +30,7 @@ use crate::staff_management::{
         person::People,
     },
 };
-use base::common::web::response::Failure;
+use base_web::response::Failure;
 use dashboard_frame::{
     layout::page_frame::{self, Shell},
     people::{role_rights::RoleRights, shown_members::MemberFiles},

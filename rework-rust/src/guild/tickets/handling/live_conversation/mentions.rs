@@ -12,7 +12,7 @@ use super::{
     shown_message::{filled, list, member_of, role_of},
     text,
 };
-use base::discord::server_content::server::{self, Server};
+use base_discord::server_content::server::{self, Server};
 
 static USER_MENTION: LazyLock<Regex> = LazyLock::new(|| pattern(r"<@!?([0-9]{15,25})>"));
 

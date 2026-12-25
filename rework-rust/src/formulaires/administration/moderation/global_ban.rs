@@ -3,7 +3,7 @@
 use runique::{prelude::*, translation::t};
 
 use crate::{ACCOUNT, add_account};
-use base::common::writing::format::is_discord_id;
+use base_writing::format::is_discord_id;
 use entities_kotbo_admin::global_blacklist;
 use form_shared::{leave_labels_to_page, refuse};
 

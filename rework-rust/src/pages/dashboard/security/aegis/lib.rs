@@ -19,7 +19,7 @@ use self::{
     settings::Settings,
     writes::{Tested, sent_field},
 };
-use base::common::web::response::Failure;
+use base_web::response::Failure;
 use dashboard_frame::{
     layout::page_frame,
     people::shown_members::MemberFiles,

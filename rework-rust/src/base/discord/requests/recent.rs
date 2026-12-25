@@ -7,7 +7,7 @@ use std::{
 
 use runique::{prelude::tracing, tokio::sync::Mutex};
 
-use crate::discord::DiscordError;
+use crate::DiscordError;
 
 /// How long an older answer still serves when Discord doesn't give a new one.
 pub const STALE_TTL: Duration = Duration::from_secs(600);

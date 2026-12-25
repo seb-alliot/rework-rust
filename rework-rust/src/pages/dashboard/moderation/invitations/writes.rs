@@ -9,7 +9,8 @@ use runique::{
 };
 
 use super::{Asked, address_of, is_invite_code, show, tab_named};
-use base::{bot::relay::Refusal, common::web::response::Failure};
+use base_bot::relay::Refusal;
+use base_web::response::Failure;
 use dashboard_frame::{
     moderation::answers::from_bot,
     visit::member_visit::{OwnVisit, Visit},

@@ -4,7 +4,7 @@
 use runique::prelude::serde_json::{Map, Value, json};
 use runique::{prelude::*, regex::Captures};
 
-use base::common::web::sent_values::{cut_text, length};
+use base_writing::sent_values::{cut_text, length};
 
 /// The fonts the public page knows how to load.
 const FONTS: [&str; 12] = [

@@ -8,13 +8,13 @@ use runique::{http::request::Request as Page, prelude::*, utils::aliases::ADb};
 use sea_orm::{ActiveValue, TransactionTrait};
 
 use crate::{enter, formulaires::ClearanceLevel, record_write, refused};
-use base::common::{
-    web::{
-        request::JsonBody,
-        response::{Failure, refused_by_rule},
-        sent_values::{clamped, text},
-    },
-    writing::format::iso_date,
+use base_web::{
+    request::JsonBody,
+    response::{Failure, refused_by_rule},
+};
+use base_writing::{
+    format::iso_date,
+    sent_values::{clamped, text},
 };
 use entities_team::{
     staff_clearance_level::{ActiveModel, Column, Entity, Model},

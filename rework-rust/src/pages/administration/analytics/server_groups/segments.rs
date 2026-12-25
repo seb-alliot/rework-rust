@@ -5,13 +5,11 @@ use runique::prelude::*;
 
 use super::server_drawer::ServerDrawer;
 use crate::{
-    analytics::{
-        Asked, Picked, or_note,
-        wording::{euros, exact_percent},
-    },
-    layout::visit::Visit,
+    Asked, Picked, or_note,
+    wording::{euros, exact_percent},
 };
-use kotbo_administration::analytics::segments;
+use administration_analytics::segments;
+use administration_frame::visit::Visit;
 use tools::{
     answers::route_answers::read_long_answer_or_say,
     figures::measures::PageTab,

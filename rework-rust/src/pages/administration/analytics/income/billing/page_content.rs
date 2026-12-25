@@ -6,7 +6,7 @@ use super::{
     bot_answers::{Answer, Plan, Server},
     instant,
 };
-use crate::layout::{
+use administration_frame::{
     figures::{Bars, Fact, StillFigure},
     searched_list::ListTools,
 };

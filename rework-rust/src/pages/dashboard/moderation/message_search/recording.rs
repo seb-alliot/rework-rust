@@ -10,7 +10,8 @@ use runique::{
 };
 
 use super::{Asked, PATH, bot_answers::Recording, search_form::address_of, show, show_page_again};
-use base::{cache::shared_with_bot::forget_server_at_once, common::web::response::Failure};
+use base_cache::shared_with_bot::forget_server_at_once;
+use base_web::response::Failure;
 use dashboard_frame::{
     moderation::answers::from_bot,
     visit::{

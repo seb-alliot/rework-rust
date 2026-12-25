@@ -3,13 +3,13 @@
 //! at every message; `?open=` shows those of a group, `?cursor=` the older ones.
 use runique::prelude::*;
 
-use crate::layout::{
+use administration_frame::{
     console::Console,
     figures::{ZONE, ago},
     visit::Visit,
 };
-use base::common::web::response::Failure;
-use kotbo_administration::supervision::{bot_errors, maintenance};
+use administration_supervision::{bot_errors, maintenance};
+use base_web::response::Failure;
 use tools::{
     answers::route_answers::{query_in, read_long_answer_or_say},
     page::page_links::query_of,

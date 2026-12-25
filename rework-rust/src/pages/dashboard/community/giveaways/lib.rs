@@ -16,7 +16,8 @@ use runique::{
     axum::extract::rejection::PathRejection, http::request::Request as Page, prelude::*,
 };
 
-use base::{common::web::response::Failure, settings::SETTINGS};
+use base_settings::SETTINGS;
+use base_web::response::Failure;
 use contests::Card;
 use dashboard_frame::{
     layout::page_frame,

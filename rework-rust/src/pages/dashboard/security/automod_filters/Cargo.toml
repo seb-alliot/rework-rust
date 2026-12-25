@@ -10,7 +10,7 @@ path = "lib.rs"
 doctest = false
 
 [dependencies]
-base.workspace = true
+base_web.workspace = true
 dashboard_frame.workspace = true
 forms_settings_cards.workspace = true
 guild_automod.workspace = true

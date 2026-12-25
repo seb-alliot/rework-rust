@@ -6,7 +6,8 @@ use runique::prelude::serde_json::json;
 use runique::prelude::*;
 use tokio::time::Duration;
 
-use base::{discord::requests::api::HTTP, settings::text};
+use base_discord::requests::api::HTTP;
+use base_settings::text;
 
 const USUAL_REPOSITORY: &str = "Kotbo-Bot/Landing-Page";
 /// Three pages corrected in a row build the website once.

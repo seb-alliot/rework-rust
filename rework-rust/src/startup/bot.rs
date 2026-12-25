@@ -11,8 +11,9 @@ use reqwest::Url;
 use runique::{prelude::is_dev, subprocess::Upstream, tokio::process::Command};
 
 use super::{is_taken, launch};
-use base::common::repository::root;
-use base::{bot::relay::BOT_API_PORT, settings::text};
+use base_bot::relay::BOT_API_PORT;
+use base_settings::repository::root;
+use base_settings::text;
 
 /// The bot gives its shards 8 seconds to write what they hold.
 const STOP_TIME: Duration = Duration::from_secs(10);

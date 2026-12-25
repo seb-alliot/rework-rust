@@ -10,7 +10,8 @@ path = "lib.rs"
 doctest = false
 
 [dependencies]
-base.workspace = true
+base_database.workspace = true
+base_writing.workspace = true
 entities_settings.workspace = true
 
 runique.workspace = true

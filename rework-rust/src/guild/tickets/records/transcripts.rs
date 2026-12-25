@@ -4,7 +4,8 @@ use runique::prelude::serde_json::json;
 use runique::{prelude::*, translation::t};
 
 use crate::enter;
-use base::{cache::shared_with_bot::forget_server_at_once, common::web::response::Failure};
+use base_cache::shared_with_bot::forget_server_at_once;
+use base_web::response::Failure;
 use entities_support::transcript::{Column, Entity};
 use guild_core::access::InGuild;
 

@@ -3,7 +3,7 @@
 //! writes it to the journal.
 use runique::prelude::*;
 
-use crate::layout::{
+use administration_frame::{
     console::Console,
     figures::{Tile, discord_image},
     visit::Visit,

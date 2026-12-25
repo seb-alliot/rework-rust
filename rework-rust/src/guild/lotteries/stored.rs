@@ -6,8 +6,8 @@ use std::ops::RangeInclusive;
 use runique::prelude::serde_json::{Map, Value, json};
 
 use crate::formulaires::{MOST_OFFERS, MOST_PRIZES};
-use base::common::web::sent_values::length;
-use base::common::writing::format::is_hex_color;
+use base_writing::format::is_hex_color;
+use base_writing::sent_values::length;
 
 const TICKETS: RangeInclusive<f64> = 1.0..=100.0;
 const OFFER_COINS: RangeInclusive<f64> = 1.0..=1_000_000.0;

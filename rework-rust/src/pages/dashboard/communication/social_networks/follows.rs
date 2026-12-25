@@ -2,7 +2,7 @@
 use runique::prelude::{serde_json::Value, *};
 
 use super::{PATH, networks::Network};
-use base::common::writing::format::is_discord_id;
+use base_writing::format::is_discord_id;
 use dashboard_frame::visit::{member_visit::Visit, server_choices};
 use guild_social_follows as social_follows;
 use tools::{

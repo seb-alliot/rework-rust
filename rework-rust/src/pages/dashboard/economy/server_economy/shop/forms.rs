@@ -5,7 +5,7 @@ use super::{
     Reader,
     bot_answers::{Code, Kind, Offer, Role},
 };
-use base::settings::SETTINGS;
+use base_settings::SETTINGS;
 use tools::{
     forms::form_choices::{Choice, SelectOption, with_missing_choices},
     writing::translated_texts::{text, text_with},

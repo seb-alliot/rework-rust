@@ -6,8 +6,8 @@ use reqwest::Url;
 use runique::{prelude::is_dev, subprocess::Upstream, tokio::process::Command};
 
 use super::{is_taken, launch};
-use base::common::repository::root;
-use base::settings::SETTINGS;
+use base_settings::SETTINGS;
+use base_settings::repository::root;
 
 /// Starts Vite for this server on `port`: rebuilding the dashboard when
 /// `DASHBOARD_URL` is this server, else serving it on its own port. `None` in

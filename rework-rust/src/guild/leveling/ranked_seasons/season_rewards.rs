@@ -4,7 +4,7 @@
 use runique::prelude::HashSet;
 use runique::prelude::serde_json::{Value, json};
 
-use base::common::writing::format::is_discord_id;
+use base_writing::format::is_discord_id;
 
 const MOST_REWARDS: usize = 10;
 const LOWEST_RANK: i64 = 100;

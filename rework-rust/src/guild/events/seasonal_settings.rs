@@ -8,10 +8,10 @@ use chrono::{Datelike, NaiveTime, TimeDelta};
 use runique::prelude::serde_json::{Value, json};
 use runique::prelude::{NaiveDate, NaiveDateTime};
 
-use base::common::{
-    database::db::now,
-    web::sent_values::{cut_text, date_in, number, text},
-    writing::format::{is_discord_id, iso_date},
+use base_database::db::now;
+use base_writing::{
+    format::{is_discord_id, iso_date},
+    sent_values::{cut_text, date_in, number, text},
 };
 
 const AMOUNTS: RangeInclusive<i32> = 0..=100_000;

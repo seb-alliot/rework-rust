@@ -7,14 +7,11 @@ use sea_orm::{DatabaseTransaction, TransactionTrait};
 
 use super::case_record::{Done, add_events, complete_case, context, locked, mark_case_active};
 use crate::{Cell, formulaires::CaseTask, refused, sealed, setup::customization::Customization};
-use base::common::{
-    database::db::now,
-    web::{
-        request::JsonBody,
-        response::Failure,
-        sent_values::{cut_text, text},
-    },
-    writing::format::is_discord_id,
+use base_database::db::now;
+use base_web::{request::JsonBody, response::Failure};
+use base_writing::{
+    format::is_discord_id,
+    sent_values::{cut_text, text},
 };
 use entities_support::{
     wellbeing_case::Model as Case,

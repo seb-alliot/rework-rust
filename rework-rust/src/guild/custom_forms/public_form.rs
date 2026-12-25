@@ -5,7 +5,7 @@ use runique::prelude::serde_json::{Value, json};
 use runique::{prelude::*, translation::t, utils::aliases::ADb};
 
 use super::appearance;
-use base::common::web::response::Failure;
+use base_web::response::Failure;
 use entities_questionnaires::{custom_form, recruitment_form};
 
 /// A browser asks again after half a minute, and shows what it has meanwhile.

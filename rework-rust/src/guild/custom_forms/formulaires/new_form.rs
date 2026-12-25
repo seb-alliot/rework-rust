@@ -10,7 +10,7 @@ use runique::{
     translation::t,
 };
 
-use base::common::web::sent_values::is_truthy;
+use base_writing::sent_values::is_truthy;
 use entities_questionnaires::custom_form;
 use form_shared::{leave_labels_to_page, sent_in_camel_case};
 

@@ -8,12 +8,12 @@ use runique::{
 };
 
 use crate::{CLOSED, Cell, listed};
-use base::{
-    bot::relay::forward_to_bot,
-    cache::wellbeing_team,
-    common::{web::response::Failure, writing::format::is_discord_id},
-    discord::{people::identities, server_content::server},
-};
+use base_bot::relay::forward_to_bot;
+use base_cache::wellbeing_team;
+use base_discord::server_content::server;
+use base_discord_people::identities;
+use base_web::response::Failure;
+use base_writing::format::is_discord_id;
 use entities_support::{wellbeing_case as case, wellbeing_config as config};
 use guild_core::access::InGuild;
 

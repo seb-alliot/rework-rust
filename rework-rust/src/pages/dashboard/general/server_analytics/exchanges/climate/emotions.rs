@@ -2,8 +2,8 @@
 use runique::prelude::*;
 
 use super::{EMOTIONS, bot_answers::Day, page_parts::Mood, written_rate};
-use crate::drawing::chart_card::{day_and_month, written_number};
-use ::tools::{
+use server_analytics_frame::drawing::chart_card::{day_and_month, written_number};
+use tools::{
     figures::charts::{Chart, Layer, stacked},
     writing::translated_texts::text,
 };

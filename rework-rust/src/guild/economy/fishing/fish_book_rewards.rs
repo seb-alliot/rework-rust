@@ -11,10 +11,8 @@ use crate::{
     record_write, refused,
     rewards::reward_checks::{check_items, check_role, check_titles},
 };
-use base::common::{
-    database::db::create_or_change,
-    web::{request::JsonBody, response::Failure},
-};
+use base_database::db::create_or_change;
+use base_web::{request::JsonBody, response::Failure};
 use entities_games::rpg_fish_book_reward::{ActiveModel, Column, Entity};
 use guild_core::{access::InGuild, network::data_server};
 

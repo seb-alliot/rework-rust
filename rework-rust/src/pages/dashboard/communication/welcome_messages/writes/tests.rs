@@ -14,7 +14,7 @@ use crate::{
     experiments::{VariantFields, new_variant},
     texts,
 };
-use base::common::web::{request::JsonBody, response::Failure};
+use base_web::{request::JsonBody, response::Failure};
 use dashboard_frame::{
     communication::answers::written_by,
     visit::member_visit::{OwnVisit, Visit, render_page},

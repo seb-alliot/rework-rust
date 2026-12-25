@@ -8,7 +8,7 @@ use runique::{prelude::*, utils::aliases::ADb};
 
 use super::MOST_MESSAGES;
 use crate::member_file::member_profile::day_key;
-use base::common::database::db::now;
+use base_database::db::now;
 use entities_measures::{member_daily_stat as daily, message_log as message};
 
 const WEEKDAYS: usize = 7;

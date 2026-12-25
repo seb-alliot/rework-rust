@@ -13,7 +13,7 @@ use super::{
     here, show_failure, show_page_again,
 };
 use crate::{Asked, Shown, Window, show, show_window};
-use base::common::web::{request::JsonBody, response::Failure};
+use base_web::{request::JsonBody, response::Failure};
 use dashboard_frame::visit::member_visit::{Visit, render_page};
 use guild_outgoing_webhooks::{
     self as hooks,

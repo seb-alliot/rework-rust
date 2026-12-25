@@ -2,7 +2,8 @@
 //! to: nobody pays twice for the same team.
 use runique::{prelude::*, utils::aliases::ADb};
 
-use base::{cache::shared_with_bot::forget_server_at_once, common::database::db::create_or_change};
+use base_cache::shared_with_bot::forget_server_at_once;
+use base_database::db::create_or_change;
 use entities_games::economy_config;
 use entities_progression::level_config;
 use entities_servers::guild;

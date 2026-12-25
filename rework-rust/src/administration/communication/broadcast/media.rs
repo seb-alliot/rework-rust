@@ -8,17 +8,13 @@ use runique::{
     utils::aliases::ADb,
 };
 
-use crate::{Admin, Decision};
-use base::common::{
-    security::{crypto::random_text, node_base64::bytes_in},
-    web::{
-        public_address::api_url,
-        request::JsonBody,
-        response::Failure,
-        sent_values::{cut_text, text},
-    },
-    writing::format::iso_date,
+use base_security::{crypto::random_text, node_base64::bytes_in};
+use base_web::{public_address::api_url, request::JsonBody, response::Failure};
+use base_writing::{
+    format::iso_date,
+    sent_values::{cut_text, text},
 };
+use bot_administrators::{Admin, Decision};
 use entities_kotbo_admin::broadcast_media::{ActiveModel, Column, Entity};
 
 const TARGET: &str = "broadcast_media";

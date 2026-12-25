@@ -6,13 +6,11 @@ mod routes;
 use runique::{prelude::*, translation::t};
 use sea_orm::TransactionTrait;
 
-use base::{
-    cache::shared_with_bot::forget_server_at_once,
-    common::web::{
-        request::JsonBody,
-        response::{Failure, json_error},
-    },
-    discord::{DiscordError, server_content::server},
+use base_cache::shared_with_bot::forget_server_at_once;
+use base_discord::{DiscordError, server_content::server};
+use base_web::{
+    request::JsonBody,
+    response::{Failure, json_error},
 };
 use changes::Changes;
 use entities_servers::guild;

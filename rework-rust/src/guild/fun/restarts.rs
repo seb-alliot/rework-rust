@@ -4,7 +4,8 @@ use runique::prelude::serde_json::json;
 use runique::prelude::*;
 
 use super::{enter, games, note, progress};
-use base::{cache::shared_with_bot::forget_server_at_once, common::web::response::Failure};
+use base_cache::shared_with_bot::forget_server_at_once;
+use base_web::response::Failure;
 use entities_community_life::fun_game_state::ActiveModel;
 use guild_core::{access::InGuild, network::data_server};
 

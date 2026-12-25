@@ -6,13 +6,10 @@ use runique::{prelude::*, utils::aliases::ADb};
 use sea_query::Query as Statement;
 
 use super::{Doing, calendar::blacklisted, enter};
-use base::{
-    common::{web::response::Failure, writing::name_order::place_of},
-    discord::{
-        people::{identities::avatar_of, present_members::usual_picture},
-        server_content::server,
-    },
-};
+use base_discord::server_content::server;
+use base_discord_people::{identities::avatar_of, present_members::usual_picture};
+use base_web::response::Failure;
+use base_writing::name_order::place_of;
 use entities_team::{
     staff_member as staff, staff_role as grade, testing_period as period,
     testing_period::TestingPeriodStatus,

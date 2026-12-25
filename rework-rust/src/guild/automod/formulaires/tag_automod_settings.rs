@@ -7,7 +7,7 @@ use super::tag_sanctions::{
     ACTIONS, LONGEST_TAG, MOST_SANCTION_MINUTES, choice_field, is_for_detections, lasts, minutes,
     tags_in,
 };
-use base::common::{web::sent_values::length, writing::format::is_discord_id};
+use base_writing::{format::is_discord_id, sent_values::length};
 use entities_protection::tag_automod_config;
 use form_shared::{
     leave_labels_to_page, once_each, sent_in_camel_case,

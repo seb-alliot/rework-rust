@@ -4,13 +4,9 @@
 use runique::{prelude::*, translation::t, utils::aliases::ADb};
 
 use super::NEWS;
-use base::{
-    common::{
-        database::db::{create_or_change, now},
-        web::response::Failure,
-    },
-    discord::{DiscordError, server_content::server},
-};
+use base_database::db::{create_or_change, now};
+use base_discord::{DiscordError, server_content::server};
+use base_web::response::Failure;
 use entities_channels::{news_article as article, news_category_config as category_channel};
 use guild_core::{access::InGuild, features::sections::Sections, journal, network::data_server};
 

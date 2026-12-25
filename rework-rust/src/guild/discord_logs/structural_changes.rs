@@ -9,13 +9,9 @@ use runique::{db::sql_dialect::like_pattern, prelude::*, utils::aliases::ADb};
 use sea_orm::Condition;
 
 use super::LOGS;
-use base::common::{
-    database::whole_row::whole_row,
-    web::{
-        response::Failure,
-        sent_values::{cut_text, date_in},
-    },
-};
+use base_database::whole_row::whole_row;
+use base_web::response::Failure;
+use base_writing::sent_values::{cut_text, date_in};
 use entities_measures::{
     audit_event::{Column, Entity},
     audit_logger_config as settings,

@@ -11,7 +11,7 @@ use super::{
     kinds::{JACKPOT_CHANCES, JACKPOT_MULTIPLIERS, USUAL_JACKPOT_CHANCE, USUAL_JACKPOT_MULTIPLIER},
     limit,
 };
-use base::common::web::sent_values::{clamped, number};
+use base_writing::sent_values::{clamped, number};
 use entities_servers::guild;
 
 /// The columns of the server's row the drops follow, in the order they are

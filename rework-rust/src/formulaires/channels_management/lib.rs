@@ -27,7 +27,7 @@ pub use voice::voice_generator::{MOST_ALLOWED_ROLES, MOST_USERS, VoiceGenerator}
 
 use runique::prelude::RuniqueForm;
 
-use base::common::writing::format::is_discord_id;
+use base_writing::format::is_discord_id;
 use form_shared::refuse;
 
 /// What Discord allows.

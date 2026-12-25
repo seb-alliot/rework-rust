@@ -1,0 +1,29 @@
+[package]
+name = "administration_communication"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish = false
+
+[lib]
+path = "lib.rs"
+doctest = false
+
+[dependencies]
+base_bot.workspace = true
+base_database.workspace = true
+base_discord.workspace = true
+base_security.workspace = true
+base_settings.workspace = true
+base_web.workspace = true
+base_writing.workspace = true
+bot_administrators.workspace = true
+entities_kotbo_admin.workspace = true
+entities_progression.workspace = true
+entities_settings.workspace = true
+guild_core.workspace = true
+
+runique.workspace = true
+serde.workspace = true
+sea-orm.workspace = true
+reqwest.workspace = true

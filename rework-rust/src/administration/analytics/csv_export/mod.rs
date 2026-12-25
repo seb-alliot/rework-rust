@@ -8,7 +8,7 @@ use runique::{
 };
 
 use super::{Admin, Asked, paris_day, text_asked};
-use base::common::web::response::Failure;
+use base_web::response::Failure;
 use tables::{
     cohorts_table, funnel_table, head, modules_table, revenue_table, risks_table, segments_table,
     servers_table, setup_table,

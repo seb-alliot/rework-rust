@@ -9,13 +9,14 @@ mod page_texts;
 
 use runique::prelude::*;
 
-use crate::{
-    analytics::{Asked, Picked, or_note},
-    layout::{searched_list::ListTools, visit::Visit},
-    servers::server_sheet::overview::{BLUE, GREEN, ORANGE, YELLOW},
+use crate::{Asked, Picked, or_note};
+use administration_analytics::dashboard_usage;
+use administration_frame::{
+    curves::{BLUE, GREEN, ORANGE, YELLOW},
+    searched_list::ListTools,
+    visit::Visit,
 };
 use bot_answers::Usage;
-use kotbo_administration::analytics::dashboard_usage;
 use page_content::{PageRow, Read, ServerFilter, UsageShown};
 use page_texts::TEXTS;
 use tools::answers::route_answers::read_long_answer_or_say;

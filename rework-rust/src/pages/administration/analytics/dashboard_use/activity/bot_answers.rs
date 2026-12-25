@@ -2,9 +2,9 @@
 use runique::prelude::*;
 
 use super::sheet_of;
-use crate::{
-    layout::figures::{Ranked, compact},
-    servers::server_sheet::answer::Content,
+use administration_frame::{
+    figures::{Ranked, compact},
+    message_content::Content,
 };
 use tools::writing::translated_texts::{counted, text, text_with};
 
@@ -81,7 +81,7 @@ impl Server {
         let members = text_with("cns_members_count", &[("n", &compact(self.member_count))]);
         (self.messages > 0.0).then(|| {
             Ranked::new(name.clone(), self.messages)
-                .sub(members)
+                .said_beside(members)
                 .image(self.icon.as_deref())
                 .leading_to(sheet_of(&self.guild_id))
         })
@@ -93,7 +93,7 @@ impl Channel {
         let name = self.name.clone();
         let name = name.unwrap_or_else(|| text("cns_channel_deleted"));
         Ranked::new(format!("#{name}"), self.messages)
-            .sub(self.guild_name.clone().unwrap_or_default())
+            .said_beside(self.guild_name.clone().unwrap_or_default())
             .leading_to(sheet_of(&self.guild_id))
     }
 }
@@ -110,7 +110,7 @@ impl Category {
             name.unwrap_or_else(|| text("cns_no_category")),
             self.messages,
         )
-        .sub(about)
+        .said_beside(about)
         .leading_to(sheet_of(&self.guild_id))
     }
 }

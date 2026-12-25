@@ -5,13 +5,13 @@
 use runique::prelude::*;
 
 use super::rankings::{self, Dimension, FIRST, Ranking, TopList};
-use crate::{
+use dashboard_frame::people::shown_members::MemberFiles;
+use server_analytics_frame::{
     answers::{Activity, Legacy},
     drawing::chart_card::{ChartCard, SERIES, written_minutes, written_number},
     overview::{Ask, activity_card, read_annotations, read_legacy, read_on_demand},
 };
-use ::tools::{figures::tiles::KpiTile, writing::translated_texts::text};
-use dashboard_frame::people::shown_members::MemberFiles;
+use tools::{figures::tiles::KpiTile, writing::translated_texts::text};
 
 /// What `components/analytics/traffic.html` shows.
 #[derive(Serialize)]

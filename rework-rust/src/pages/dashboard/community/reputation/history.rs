@@ -6,7 +6,8 @@ use super::{
     Asked, Period, address,
     answer::{Answer, Page, Vote},
 };
-use base::common::{web::response::Failure, writing::format::is_discord_id};
+use base_web::response::Failure;
+use base_writing::format::is_discord_id;
 use dashboard_frame::{
     people::shown_members::{MemberFiles, ShownMember},
     visit::member_visit::Visit,

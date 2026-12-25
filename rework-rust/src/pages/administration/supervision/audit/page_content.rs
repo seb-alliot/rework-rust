@@ -8,7 +8,7 @@ use super::{
     bot_answers::{Counted, Entry},
     wording,
 };
-use crate::layout::figures::{Fact, ZONE};
+use administration_frame::figures::{Fact, ZONE};
 use tools::writing::clock::long_day;
 use tools::{
     figures::measures::PageTab,

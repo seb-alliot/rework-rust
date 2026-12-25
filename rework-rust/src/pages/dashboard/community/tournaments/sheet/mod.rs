@@ -20,7 +20,7 @@ use super::{
     results::{HistoryRows, PlayTab},
 };
 use actions::{MenuItem, StartForm};
-use base::common::web::response::Failure;
+use base_web::response::Failure;
 use dashboard_frame::visit::member_visit::Visit;
 use guild_tournaments::history;
 use standings::Champion;

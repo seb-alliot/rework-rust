@@ -12,7 +12,9 @@ use crate::{
     access::InGuild,
     modules::{self, states::States},
 };
-use base::{common::web::response::Failure, discord::server_content::server, settings::SETTINGS};
+use base_discord::server_content::server;
+use base_settings::SETTINGS;
+use base_web::response::Failure;
 use entities_servers::guild;
 
 /// The modules the setup of a server configures before anything is paid for:

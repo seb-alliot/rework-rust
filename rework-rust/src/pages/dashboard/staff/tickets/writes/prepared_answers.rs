@@ -3,7 +3,7 @@ use runique::{http::request::Request as Page, prelude::*};
 
 use super::{Done, NEW, answer};
 use crate::macros;
-use base::common::web::{request::JsonBody, response::Failure};
+use base_web::{request::JsonBody, response::Failure};
 use dashboard_frame::{
     staff::answers::{answer_of_write, named},
     visit::member_visit::Visit,

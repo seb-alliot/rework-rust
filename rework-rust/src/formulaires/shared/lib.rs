@@ -30,7 +30,7 @@ pub mod settings_parts;
 
 use runique::{prelude::*, translation::t};
 
-use base::common::web::response::Failure;
+use base_web::response::Failure;
 
 pub use action_form::ActionForm;
 pub use lists::{once_each, texts_in};

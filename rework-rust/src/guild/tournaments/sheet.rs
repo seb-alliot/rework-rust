@@ -11,14 +11,10 @@ use super::{
     board::{Schedule, phases},
     loading::load,
 };
-use base::{
-    common::{
-        database::whole_row::whole_row,
-        web::response::Failure,
-        writing::{format::iso_date, name_order::place_of},
-    },
-    discord::people::present_members::{Known, known_members, usual_picture},
-};
+use base_database::whole_row::whole_row;
+use base_discord_people::present_members::{Known, known_members, usual_picture};
+use base_web::response::Failure;
+use base_writing::{format::iso_date, name_order::place_of};
 use entities_community_life::{
     tournament::{Column, Entity},
     tournament_match_slot as slot, tournament_team as team, tournament_team_member as player,

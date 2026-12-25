@@ -4,7 +4,8 @@ use runique::prelude::Serialize;
 use runique::prelude::*;
 
 use super::enter;
-use base::common::{web::response::Failure, writing::format::iso_date};
+use base_web::response::Failure;
+use base_writing::format::iso_date;
 use entities_community_life::confession::{Column, Entity};
 use guild_core::{access::InGuild, network::data_server};
 

@@ -10,7 +10,7 @@ use runique::{
 };
 
 use super::{Sent, Tab, event_routing, show, show_at, structural_changes};
-use base::common::web::{request::JsonBody, response::Failure};
+use base_web::{request::JsonBody, response::Failure};
 use dashboard_frame::{
     moderation::answers::from_bot,
     visit::{

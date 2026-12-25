@@ -5,7 +5,8 @@ use runique::prelude::serde_json::{Value, json};
 use runique::{prelude::*, utils::aliases::ADb};
 
 use super::access::InGuild;
-use base::{common::writing::format::iso_date, discord::server_content::server};
+use base_discord::server_content::server;
+use base_writing::format::iso_date;
 use entities_settings::dashboard_audit_log::{self, Column};
 
 /// What the bot writes as the module of what happens on Discord itself.

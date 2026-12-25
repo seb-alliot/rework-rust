@@ -9,7 +9,7 @@ use runique::{
     axum::extract::rejection::QueryRejection, http::request::Request as Page, prelude::*, success,
 };
 
-use base::common::web::response::Failure;
+use base_web::response::Failure;
 use catalog::{Catalog, Counted, Group};
 use dashboard_frame::{
     layout::page_frame::{self, ModuleState},

@@ -5,8 +5,8 @@ use std::collections::BTreeMap;
 use runique::prelude::*;
 
 use super::NOTHING;
-use crate::layout::{figures::ZONE, visit::Visit};
-use kotbo_administration::servers::wrapped::announcement as announcements;
+use administration_frame::{figures::ZONE, visit::Visit};
+use administration_servers::wrapped::announcement as announcements;
 use tools::{
     answers::route_answers::read_long_answer_or_say,
     writing::{

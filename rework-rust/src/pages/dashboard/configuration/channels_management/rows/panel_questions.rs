@@ -13,7 +13,7 @@ use super::{
     place_of_row, put_row, row_changed_meanwhile, rows_in, sent_row, settled,
 };
 use crate::threads::thread_panels as panels_page;
-use base::common::web::response::Failure;
+use base_web::response::Failure;
 use dashboard_frame::visit::member_visit::{OwnVisit, Visit};
 use forms_channels_management::PanelQuestion;
 use guild_channels::threads::auto_threads::{Doing, enter};

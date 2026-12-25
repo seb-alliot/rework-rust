@@ -6,12 +6,12 @@ use super::{
     answer::{Asset, Profile},
     day_bars, discord_image, emoji_name, sticker_name,
 };
-use crate::drawing::{
+use server_analytics_frame::drawing::{
     chart_card::written_number,
     parts::{Bar, bars},
     sheet_parts::Fact,
 };
-use ::tools::{
+use tools::{
     figures::{charts::Chart, measures::Figure},
     writing::{
         local_dates::{LocalDate, Written},

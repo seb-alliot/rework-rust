@@ -11,10 +11,8 @@ use runique::prelude::Serialize;
 use runique::{prelude::*, utils::aliases::ADb};
 
 pub use crate::formulaires::EVENT_TYPES;
-use base::common::{
-    database::db::{now, read_column},
-    web::response::Failure,
-};
+use base_database::db::{now, read_column};
+use base_web::response::Failure;
 use entities_protection::{
     aegis_config, auto_mod_config, raid_protection_config, spam_detection_config,
     tag_automod_config,

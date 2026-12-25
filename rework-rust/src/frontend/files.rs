@@ -18,7 +18,7 @@ use runique::{
 };
 
 use super::boot::boot_json;
-use base::{common::repository::root, settings::text};
+use base_settings::{repository::root, text};
 
 /// The page Runique renders, from the dashboard's build.
 const PAGE: &str = "index.html";

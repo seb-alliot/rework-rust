@@ -9,7 +9,7 @@ use super::{
     rules::{ACTIONS, Action, ShownRule, actions, new_rule, picked_emoji, shown_rule},
     texts::TEXTS,
 };
-use base::common::web::response::Failure;
+use base_web::response::Failure;
 use dashboard_frame::{
     layout::page_frame,
     security::filter_tabs::{FILTERS, filter_page, filter_tabs},

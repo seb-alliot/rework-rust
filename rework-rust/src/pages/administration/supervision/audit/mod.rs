@@ -7,9 +7,9 @@ mod wording;
 
 use runique::prelude::*;
 
-use crate::layout::{console::Console, visit::Visit};
+use administration_frame::{console::Console, visit::Visit};
+use administration_supervision::audit_log;
 use bot_answers::{Actions, Journal};
-use kotbo_administration::supervision::audit_log;
 use page_content::{AuditPage, days, figures, groups};
 use tools::{
     answers::route_answers::{query_in, read_long_answer, read_long_answer_or_say},

@@ -6,10 +6,8 @@ use runique::{
     prelude::*,
 };
 
-use base::{
-    common::web::response::Failure,
-    settings::{DEFAULT_INSTANCE, SETTINGS},
-};
+use base_settings::{DEFAULT_INSTANCE, SETTINGS};
+use base_web::response::Failure;
 use guild_custom_domains::{self as custom_domains, Owner};
 
 const NAME: &str = "Kotbo";

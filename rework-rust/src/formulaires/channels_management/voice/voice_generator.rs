@@ -7,7 +7,7 @@ use runique::prelude::{
 };
 
 use crate::refuse_unknown_channel;
-use base::common::writing::format::is_discord_id;
+use base_writing::format::is_discord_id;
 use form_shared::once_each;
 
 #[derive(Serialize, Debug, Clone)]

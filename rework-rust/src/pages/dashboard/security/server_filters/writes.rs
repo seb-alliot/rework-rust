@@ -5,7 +5,7 @@ use runique::{
 };
 
 use super::{TAB, filters_form, rules::targets, show};
-use base::common::web::response::Failure;
+use base_web::response::Failure;
 use dashboard_frame::{
     security::{
         answers::{from_bot, show_page_again},

@@ -7,7 +7,7 @@ use crate::{
     answer::{self, Event},
     event_in, named,
 };
-use base::common::web::response::Failure;
+use base_web::response::Failure;
 use dashboard_frame::visit::{member_visit::Visit, server_choices};
 use entities_community_life::event::EventType;
 use guild_events::{

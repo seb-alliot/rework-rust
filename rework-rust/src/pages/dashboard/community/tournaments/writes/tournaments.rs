@@ -14,7 +14,7 @@ use crate::{
     Asked, detail_of, hand_layout,
     sheet::{copy_of, has_no_draw},
 };
-use base::common::web::{request::JsonBody, response::Failure};
+use base_web::{request::JsonBody, response::Failure};
 use dashboard_frame::{
     community::bot_deeds::{ask_bot, refused_by},
     visit::member_visit::{OwnVisit, Visit},

@@ -1,5 +1,5 @@
 use super::{health_db, health_redis};
-use base::bot::relay::forward_to_bot;
+use base_bot::relay::forward_to_bot;
 use runique::prelude::*;
 
 pub fn routes() -> Routes {

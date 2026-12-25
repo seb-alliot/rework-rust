@@ -3,7 +3,8 @@ use reqwest::Url;
 use runique::prelude::Deserialize;
 
 use super::api::{HTTP, read};
-use crate::{discord::DiscordError, settings::SETTINGS};
+use crate::DiscordError;
+use base_settings::SETTINGS;
 
 const AUTHORIZE_URL: &str = "https://discord.com/api/oauth2/authorize";
 

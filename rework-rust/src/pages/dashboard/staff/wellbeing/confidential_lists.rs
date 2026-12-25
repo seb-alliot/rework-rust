@@ -7,7 +7,7 @@ use crate::{
     people::{distress_signals::Signals, profiles::People},
     saved::{Cases, Customization, DistressSignals, Profiles, Status},
 };
-use base::common::web::response::Failure;
+use base_web::response::Failure;
 use dashboard_frame::visit::member_visit::Visit;
 use guild_wellbeing as wellbeing;
 use tools::{

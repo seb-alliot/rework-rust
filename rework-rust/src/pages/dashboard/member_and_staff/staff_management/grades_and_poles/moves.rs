@@ -10,7 +10,7 @@ use runique::prelude::{
 
 use super::organisation::{Grade, Organisation};
 use crate::staff_management::chart_views::chart::{Schema, SchemaPole, can_attach, in_order};
-use base::common::web::{request::JsonBody, response::Failure};
+use base_web::{request::JsonBody, response::Failure};
 use dashboard_frame::{
     staff::answers::{answer_of_write, from_bot},
     visit::member_visit::Visit,

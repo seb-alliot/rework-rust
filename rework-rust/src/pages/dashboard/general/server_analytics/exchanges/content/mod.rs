@@ -14,22 +14,22 @@ mod stickers;
 
 use runique::prelude::*;
 
-use crate::{
+use bot_answers::{Answer, BanList};
+use guild_automod::emoji_bans;
+use guild_core::access::Own;
+use reading::Reading;
+use server_analytics_frame::{
     drawing::{
         chart_card::written_number,
         parts::{Bar, Shares},
     },
     overview::Ask,
 };
-use ::tools::{
+use tools::{
     answers::route_answers::read_answer,
     figures::measures::{Figure, PageTab},
     writing::translated_texts::text_with,
 };
-use bot_answers::{Answer, BanList};
-use guild_automod::emoji_bans;
-use guild_core::access::Own;
-use reading::Reading;
 
 /// What the bot puts back in the messages of old, while it does.
 const BACKFILLING: [&str; 2] = ["PENDING", "IN_PROGRESS"];

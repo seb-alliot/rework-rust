@@ -2,7 +2,7 @@
 use runique::prelude::*;
 
 use super::ONLINE;
-use crate::layout::figures::ZONE;
+use administration_frame::figures::ZONE;
 use tools::writing::{
     local_dates::{LocalDate, Written},
     translated_texts::text,

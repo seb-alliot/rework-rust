@@ -6,7 +6,7 @@ use runique::{prelude::*, utils::aliases::ADb};
 
 use super::activity::Day;
 use crate::member_file::member_profile::{day_key, rounded};
-use base::common::database::db::now;
+use base_database::db::now;
 use entities_servers::member_profile::{Column, Entity};
 
 const MINUTE: i64 = 60;

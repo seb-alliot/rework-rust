@@ -2,7 +2,9 @@
 //! serve. The bot's route (`admin.ts`).
 use runique::{prelude::*, translation::t};
 
-use base::common::{database::db::now, web::response::Failure, writing::format::is_discord_id};
+use base_database::db::now;
+use base_web::response::Failure;
+use base_writing::format::is_discord_id;
 use entities_servers::guild;
 use form_shared::refuse;
 

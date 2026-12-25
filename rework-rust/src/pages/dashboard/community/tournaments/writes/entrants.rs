@@ -9,7 +9,7 @@ use runique::{
 
 use super::{answer_here, id_in, named, tournament_path};
 use crate::{PATH, show};
-use base::common::web::response::Failure;
+use base_web::response::Failure;
 use dashboard_frame::{
     community::bot_deeds::ask_bot,
     visit::{

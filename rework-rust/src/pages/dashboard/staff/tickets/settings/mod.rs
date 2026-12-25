@@ -13,7 +13,7 @@ use runique::prelude::{
 };
 
 use super::{PATH, Rights};
-use base::settings::SETTINGS;
+use base_settings::SETTINGS;
 use choices::{
     Lists, Offered, StaffAnswer, StaffServer, is_gone, options, picked_choices, string, strings,
 };

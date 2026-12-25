@@ -14,7 +14,7 @@ use runique::{
     prelude::*,
 };
 
-use base::common::web::response::Failure;
+use base_web::response::Failure;
 use bot_answers::{Alert, Analysis, Answer};
 use channels::{Alerts, Overview};
 use dashboard_frame::{

@@ -11,7 +11,7 @@ use runique::{
 };
 
 use super::{Done, Then, answer, named, saving::change_settings};
-use base::common::web::{request::JsonBody, response::Failure};
+use base_web::{request::JsonBody, response::Failure};
 use dashboard_frame::{
     economy::page_writes::{Said, answer_of_write, ask_bot_to_change},
     visit::member_visit::Visit,

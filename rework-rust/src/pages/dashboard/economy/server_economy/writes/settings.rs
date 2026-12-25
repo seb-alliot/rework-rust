@@ -9,7 +9,7 @@ use runique::{
 
 use super::{SAVED, Then, answer};
 use crate::quick_setup;
-use base::common::web::{request::JsonBody, response::Failure};
+use base_web::{request::JsonBody, response::Failure};
 use dashboard_frame::{
     economy::page_writes::{Said, answer_at_once, answer_of_write, sent_form_values},
     visit::{member_visit::Visit, opened_page::OpenedPage},

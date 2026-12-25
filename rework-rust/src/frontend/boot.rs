@@ -2,7 +2,7 @@
 //! `/api/auth/session` and `/api/user/me` first.
 use runique::{axum::http::HeaderMap, prelude::*};
 
-use base::auth::session::session_of;
+use base_auth::session::session_of;
 use guild_core::user::access::is_bot_admin;
 
 #[derive(Serialize)]

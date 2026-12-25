@@ -2,10 +2,8 @@
 use runique::prelude::*;
 
 use super::{MOST_FOUND, bot_health::SHADES};
-use crate::{
-    layout::figures::{ago, discord_image, share},
-    overview::answers::{Announcement, Billing, Decision, Server},
-};
+use crate::answers::{Announcement, Billing, Decision, Server};
+use administration_frame::figures::{ago, discord_image, share};
 use tools::{
     people::initial_avatars::initial_of,
     writing::translated_texts::{number, text_with},

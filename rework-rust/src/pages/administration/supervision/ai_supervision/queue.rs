@@ -1,7 +1,8 @@
 //! Whether the analyses keep up.
 use runique::prelude::*;
 
-use crate::{layout::figures::Fact, supervision::ai_supervision::answers::Aegis};
+use crate::ai_supervision::answers::Aegis;
+use administration_frame::figures::Fact;
 use tools::writing::translated_texts::text;
 
 /// How many messages wait for each one analysed at once, before it is late.

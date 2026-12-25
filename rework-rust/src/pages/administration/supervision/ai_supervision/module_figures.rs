@@ -1,8 +1,8 @@
 //! The figures of AegisAI and of Kotbo Vision.
-use crate::{
-    layout::figures::{NOTHING, StillFigure, compact, share},
-    servers::server_sheet::overview::whole_number_text,
-    supervision::ai_supervision::answers::{Aegis, Day, Vision},
+use crate::ai_supervision::answers::{Aegis, Day, Vision};
+use administration_frame::{
+    curves::whole_number_text,
+    figures::{NOTHING, StillFigure, compact, share},
 };
 use tools::writing::translated_texts::{counted, number, text, text_with};
 

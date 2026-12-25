@@ -1,0 +1,23 @@
+[package]
+name = "server_analytics_server_sheet"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish = false
+
+[lib]
+path = "lib.rs"
+doctest = false
+
+[dependencies]
+base_web.workspace = true
+base_writing.workspace = true
+dashboard_frame.workspace = true
+page_tag_automod.workspace = true
+server_analytics_frame.workspace = true
+tools.workspace = true
+
+runique.workspace = true
+serde.workspace = true
+chrono-tz.workspace = true
+urlencoding.workspace = true

@@ -2,9 +2,9 @@
 //! them all, as `admin/Security.svelte`.
 use runique::prelude::*;
 
-use crate::layout::{console::Console, figures::discord_image, visit::Visit};
-use base::settings::SETTINGS;
-use kotbo_administration::moderation::accounts;
+use administration_frame::{console::Console, figures::discord_image, visit::Visit};
+use administration_moderation::accounts;
+use base_settings::SETTINGS;
 use tools::{
     answers::route_answers::read_long_answer_or_say,
     people::initial_avatars::initial_of,

@@ -8,7 +8,8 @@ mod bin;
 use runique::{prelude::*, translation::t, utils::aliases::ADb};
 
 use archive_and_removal::{delete, note};
-use base::{cache::shared_with_bot::forget_server_at_once, common::web::response::Failure};
+use base_cache::shared_with_bot::forget_server_at_once;
+use base_web::response::Failure;
 use entities_sanctions::sanction;
 use guild_core::{
     access::InGuild,

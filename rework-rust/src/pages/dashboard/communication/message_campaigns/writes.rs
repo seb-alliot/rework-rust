@@ -11,7 +11,7 @@ use runique::{
 };
 
 use super::{PATH, Step, StepFields, WINDOW_TEXTS, show};
-use base::common::web::{request::JsonBody, response::Failure};
+use base_web::{request::JsonBody, response::Failure};
 use dashboard_frame::{
     communication::answers::{ask_bot, written_by},
     visit::{

@@ -4,13 +4,11 @@ use super::{
     bot_answers::{Day, Revenue},
 };
 use crate::{
-    analytics::{
-        Picked,
-        wording::{count_of, euros, moved, whole_euros},
-    },
-    servers::server_sheet::overview::{
-        BLUE, Card, Drawn, GREEN, ORANGE, YELLOW, drawings, whole_number_text,
-    },
+    Picked,
+    wording::{count_of, euros, moved, whole_euros},
+};
+use administration_frame::curves::{
+    BLUE, Card, Drawn, GREEN, ORANGE, YELLOW, drawings, whole_number_text,
 };
 use tools::{
     figures::{charts::Layer, measures::MetricTab},

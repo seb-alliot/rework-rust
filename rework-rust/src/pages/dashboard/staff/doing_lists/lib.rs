@@ -23,7 +23,7 @@ use self::{
     index::{ListCard, ListForm, ListOptions, NEW},
     saved::{BoardAnswer, ListsAnswer},
 };
-use base::common::web::response::Failure;
+use base_web::response::Failure;
 use dashboard_frame::{
     layout::page_frame::{self, Overview, Shell},
     visit::member_visit::{Visit, render_page},

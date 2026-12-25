@@ -8,7 +8,7 @@ use runique::{
     },
 };
 
-use base::common::web::response::Failure;
+use base_web::response::Failure;
 use dashboard_frame::{
     communication::answers::{ask_bot, from_bot},
     visit::member_visit::Visit,

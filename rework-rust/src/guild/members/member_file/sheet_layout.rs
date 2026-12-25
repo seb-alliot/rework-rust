@@ -5,18 +5,14 @@ use runique::prelude::serde_json::{Value, json};
 use runique::{prelude::*, translation::t, utils::aliases::ADb};
 use sea_orm::TransactionTrait;
 
-use base::{
-    cache::shared_with_bot::forget_server_at_once,
-    common::{
-        database::{db::now, whole_row::whole_row},
-        web::{
-            request::JsonBody,
-            response::Failure,
-            sent_values::{cut_text, text},
-        },
-        writing::format::{is_discord_id, strings_in},
-    },
-    discord::{people::identities::once_each, server_content::server},
+use base_cache::shared_with_bot::forget_server_at_once;
+use base_database::{db::now, whole_row::whole_row};
+use base_discord::server_content::server;
+use base_discord_people::identities::once_each;
+use base_web::{request::JsonBody, response::Failure};
+use base_writing::{
+    format::{is_discord_id, strings_in},
+    sent_values::{cut_text, text},
 };
 use entities_settings::member_case_layout::{ActiveModel, Column, Entity, Model};
 use guild_core::{access::Own, journal, network::data_server};

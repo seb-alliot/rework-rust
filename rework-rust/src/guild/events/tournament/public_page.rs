@@ -5,17 +5,13 @@ use runique::{prelude::*, translation::t};
 
 use super::tournament_as_json;
 use crate::public_quiz::runs;
-use base::{
-    common::{
-        web::{
-            limits::rate_limiter,
-            request::VisitorIp,
-            response::{Failure, json_error},
-        },
-        writing::format::{is_discord_id, is_public_id, merged},
-    },
-    discord::people::identities,
+use base_discord_people::identities;
+use base_web::{
+    limits::rate_limiter,
+    request::VisitorIp,
+    response::{Failure, json_error},
 };
+use base_writing::format::{is_discord_id, is_public_id, merged};
 use entities_community_life::event::{self, EventType};
 use guild_core::network::data_server;
 

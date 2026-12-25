@@ -6,7 +6,7 @@ use runique::{
 };
 
 use super::{Answer, LOOK, PATH, server_name, show, wrapped::wrapped_for};
-use base::common::web::{request::JsonBody, response::Failure};
+use base_web::{request::JsonBody, response::Failure};
 use dashboard_frame::visit::member_visit::{Visit, render_page};
 use guild_public_pages::{
     self as public_pages,

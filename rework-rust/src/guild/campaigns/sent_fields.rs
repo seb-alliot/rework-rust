@@ -5,13 +5,11 @@ use runique::{
     translation::{t, tf},
 };
 
-use base::common::{
-    database::db::now,
-    web::{
-        response::Failure,
-        sent_values::{cut_text, date_in, number, text},
-    },
-    writing::format::strings_in,
+use base_database::db::now;
+use base_web::response::Failure;
+use base_writing::{
+    format::strings_in,
+    sent_values::{cut_text, date_in, number, text},
 };
 use entities_channels::{campaign, campaign_step as step, campaign_step::CampaignDelivery};
 

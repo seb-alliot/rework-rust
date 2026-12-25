@@ -8,7 +8,7 @@ use crate::{
     reading::periods::{day_of_instant, key, leading_whole_number, moved, text_asked, today},
     rounded,
 };
-use base::common::web::response::Failure;
+use base_web::response::Failure;
 use entities_measures::guild_daily_stat::{Column, Entity};
 use guild_core::access::InGuild;
 

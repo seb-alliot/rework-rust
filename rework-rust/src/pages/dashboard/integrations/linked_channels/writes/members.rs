@@ -6,7 +6,7 @@ use runique::{
 
 use super::{opened_again, path_of, redraw_link_window, sent_form, show_failure, told};
 use crate::{Invite, WINDOW_TEXTS};
-use base::common::web::response::Failure;
+use base_web::response::Failure;
 use dashboard_frame::visit::member_visit::{OwnVisit, render_page};
 use forms_linked_channels::{LinkSwitch, MemberSettings, NewMember};
 use tools::{

@@ -4,7 +4,7 @@ use std::collections::HashMap;
 use runique::prelude::*;
 
 use super::{WITH_STRIPE, instant};
-use crate::layout::{
+use administration_frame::{
     figures::{Bars, Fact, NOTHING, Ranked},
     searched_list::ListTools,
 };

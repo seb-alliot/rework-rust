@@ -2,15 +2,15 @@
 //! once « Voir tout » put it in the address.
 use runique::prelude::*;
 
-use crate::overview::Ask;
-use ::tools::{
+use dashboard_frame::people::shown_members::{MemberFiles, ShownMember};
+use guild_analytics::activity::activity_rankings;
+use server_analytics_frame::overview::Ask;
+use tools::{
     answers::route_answers::{query_in, read_answer},
     figures::charts::spark,
     page::page_links::channel_sheet,
     writing::translated_texts::{text, text_with},
 };
-use dashboard_frame::people::shown_members::{MemberFiles, ShownMember};
-use guild_analytics::activity::activity_rankings;
 
 /// The rows shown in the card, on the pages of Analytics.
 pub const FIRST: usize = 8;

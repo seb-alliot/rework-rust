@@ -8,7 +8,7 @@ use runique::{
     translation::t,
 };
 
-use base::common::writing::format::is_discord_id;
+use base_writing::format::is_discord_id;
 use entities_measures::analytics_report_schedule;
 use form_shared::{
     leave_labels_to_page, once_each, sent_in_camel_case,

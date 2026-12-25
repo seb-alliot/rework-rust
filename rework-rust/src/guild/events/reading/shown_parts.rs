@@ -1,7 +1,7 @@
 //! The parts of an event as they are shown.
 use runique::prelude::serde_json::{Value, json};
 
-use base::common::writing::format::{iso_date, merged};
+use base_writing::format::{iso_date, merged};
 use entities_community_life::{
     custom_event_registration as registration, event, event_ctf_challenge as challenge,
     event_participant as participant, event_quiz_question as question,

@@ -7,11 +7,11 @@ mod network;
 
 use runique::prelude::*;
 
-use crate::overview::Ask;
-use ::tools::writing::translated_texts::{text, text_with};
 use bot_answers::{GraphAnswer, NetworkAnswer};
 use dashboard_frame::people::shown_members::MemberFiles;
 use network::{Network, read, status, status_label};
+use server_analytics_frame::overview::Ask;
+use tools::writing::translated_texts::{text, text_with};
 
 /// The members named at the top of the summary.
 const TOP_CONNECTORS: usize = 5;

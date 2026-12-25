@@ -6,7 +6,7 @@ use super::{
     opened_module::{plan_name, waits_for},
     with_query,
 };
-use base::common::writing::format::without_accents;
+use base_writing::format::without_accents;
 use dashboard_frame::layout::page_frame::{ModuleState, Overview};
 use forms_server_modules::ModuleSwitch;
 use tools::{

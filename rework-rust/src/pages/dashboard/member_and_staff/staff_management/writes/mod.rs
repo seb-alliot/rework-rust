@@ -23,7 +23,7 @@ use super::{
     page_of,
 };
 use crate::member_case::OpenedCase;
-use base::common::web::response::Failure;
+use base_web::response::Failure;
 use dashboard_frame::visit::server_clock::clock_of;
 use dashboard_frame::visit::{
     member_visit::{Visit, render_page},

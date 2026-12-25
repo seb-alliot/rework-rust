@@ -18,7 +18,8 @@ use crate::{
     },
     share,
 };
-use base::{bot::relay::forward_to_bot, common::web::response::Failure};
+use base_bot::relay::forward_to_bot;
+use base_web::response::Failure;
 use entities_measures::member_daily_stat as stat;
 use entities_servers::member_profile as profile;
 use guild_core::{access::InGuild, network::data_server};

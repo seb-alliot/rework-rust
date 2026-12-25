@@ -8,14 +8,11 @@ use super::{
     Doing, enter,
     ladder::{self, Tier},
 };
-use base::{
-    cache,
-    common::{
-        database::whole_row::whole_row,
-        web::{response::Failure, sent_values::number},
-    },
-    discord::people::identities,
-};
+use base_cache as cache;
+use base_database::whole_row::whole_row;
+use base_discord_people::identities;
+use base_web::response::Failure;
+use base_writing::sent_values::number;
 use entities_progression::{
     ranked_member::{Column, Entity},
     ranked_season_entry as archived,

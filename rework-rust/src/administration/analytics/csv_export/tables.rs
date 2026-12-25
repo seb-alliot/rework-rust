@@ -2,11 +2,11 @@
 use runique::{prelude::*, utils::aliases::ADb};
 
 use super::{Row, Table};
-use crate::analytics::{
+use crate::{
     Asked, Period, cohorts, funnel, module_conversion, revenue, risks, segments, servers,
     setup_funnel,
 };
-use base::common::web::response::Failure;
+use base_web::response::Failure;
 
 const MOST_SERVERS: u64 = 1000;
 
@@ -108,7 +108,7 @@ pub(super) async fn cohorts_table(db: &ADb) -> Result<Table, Failure> {
         ];
         row.extend(cohort.periods.iter().map(|left| {
             let left = left.as_ref();
-            optional(left.map(|left| crate::analytics::percent(left.servers, cohort.servers)))
+            optional(left.map(|left| crate::percent(left.servers, cohort.servers)))
         }));
         row
     });

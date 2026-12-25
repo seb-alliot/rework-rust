@@ -7,7 +7,7 @@ use super::board::{
     draw::{self, Draw},
     phases,
 };
-use base::common::database::db::now;
+use base_database::db::now;
 use entities_community_life::{
     tournament, tournament_entrant as entrant, tournament_result as result,
 };

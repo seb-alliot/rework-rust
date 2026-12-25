@@ -9,7 +9,7 @@ use super::{
     entries::{AUTOMATIC, Line, by_id},
 };
 use crate::details::{Details, Names};
-use base::common::writing::format::name_sort_key;
+use base_writing::format::name_sort_key;
 use tools::{
     forms::form_choices::{Select, SelectOption},
     page::page_links::link_to,

@@ -3,7 +3,7 @@
 use runique::{http::request::Request as Page, prelude::*};
 
 use super::{InAddress, PATH, show};
-use base::common::web::response::Failure;
+use base_web::response::Failure;
 use dashboard_frame::visit::{member_visit::OwnVisit, opened_page::OpenedPage};
 use guild_workflows as workflows;
 use tools::{

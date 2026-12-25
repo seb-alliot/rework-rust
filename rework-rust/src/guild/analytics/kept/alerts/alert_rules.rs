@@ -13,12 +13,10 @@ use crate::{
     formulaires::{AlertRule, Said},
     rounded,
 };
-use base::common::{
-    web::{
-        response::Failure,
-        sent_values::{cut_text, number},
-    },
-    writing::format::iso_date,
+use base_web::response::Failure;
+use base_writing::{
+    format::iso_date,
+    sent_values::{cut_text, number},
 };
 use entities_measures::{analytics_alert_event as event, analytics_alert_rule::Model};
 

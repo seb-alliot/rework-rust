@@ -9,7 +9,7 @@ use runique::{
 
 use super::{show_failure, show_page_again};
 use crate::Asked;
-use base::common::web::response::Failure;
+use base_web::response::Failure;
 use dashboard_frame::visit::member_visit::Visit;
 use guild_outgoing_webhooks as hooks;
 use tools::{

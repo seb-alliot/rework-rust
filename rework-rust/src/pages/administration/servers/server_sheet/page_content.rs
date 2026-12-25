@@ -2,16 +2,14 @@
 use runique::prelude::*;
 
 use super::{PERIODS, Picked, VIEWS, page_texts::TEXTS};
-use crate::{
-    layout::figures::discord_image,
-    servers::server_sheet::{
-        activity::Activity,
-        answer::Sheet,
-        members::{Answer, Members},
-        overview::Overview,
-        setup::{Entry, Moderation, Setup},
-    },
+use crate::server_sheet::{
+    activity::Activity,
+    answer::Sheet,
+    members::{Answer, Members},
+    overview::Overview,
+    setup::{Entry, Moderation, Setup},
 };
+use administration_frame::figures::discord_image;
 use tools::{
     figures::measures::PageTab,
     page::{

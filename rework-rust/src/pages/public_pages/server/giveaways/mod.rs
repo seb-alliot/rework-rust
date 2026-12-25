@@ -7,7 +7,7 @@ use runique::{axum::extract::Request, prelude::*};
 
 use super::{Notice, open_public_page, rendered};
 use crate::is_plain;
-use base::bot::relay::read_from_bot_or_why;
+use base_bot::relay::read_from_bot_or_why;
 use bot_answers::Answer;
 use page_content::GiveawaysPage;
 use tools::writing::translated_texts::{Texts, text};

@@ -8,7 +8,7 @@ use runique::{
 };
 
 use super::{Asked, TEXTS, Tab, may_manage, open, read_config};
-use base::common::web::response::Failure;
+use base_web::response::Failure;
 use dashboard_frame::{
     layout::page_frame,
     visit::member_visit::{Visit, render_page},

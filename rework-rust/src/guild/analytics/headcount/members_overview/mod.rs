@@ -18,7 +18,8 @@ use crate::{
     share,
 };
 use arrivals::{Day, Newcomer, left_within_a_day};
-use base::{common::web::response::Failure, discord::server_content::server::Server};
+use base_discord::server_content::server::Server;
+use base_web::response::Failure;
 use guild_core::{access::InGuild, network::data_server};
 use rows::{Rows, read_rows};
 use sources::{Sources, shown_inviters, shown_links};

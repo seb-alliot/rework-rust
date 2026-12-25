@@ -13,7 +13,7 @@ use runique::{
 };
 
 use announcement::ExtraMessage;
-use base::common::web::response::Failure;
+use base_web::response::Failure;
 use dashboard_frame::visit::member_visit::Visit;
 use overview::{Mark, member_marks};
 use page_content::show;

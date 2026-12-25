@@ -8,7 +8,7 @@ use sea_orm::ActiveValue::Unchanged;
 
 use super::recipes::ingredients;
 use crate::formulaires::drops_in;
-use base::common::web::sent_values::text;
+use base_writing::sent_values::text;
 use entities_games::{
     rpg_dungeon as dungeon, rpg_fish_book_reward as book, rpg_monster as monster,
     rpg_recipe as recipe, rpg_tower_reward as tower,

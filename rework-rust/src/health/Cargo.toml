@@ -1,0 +1,17 @@
+[package]
+name = "health"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish = false
+
+[lib]
+path = "lib.rs"
+doctest = false
+
+[dependencies]
+base_bot.workspace = true
+base_database.workspace = true
+
+runique.workspace = true
+redis.workspace = true

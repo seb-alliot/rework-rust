@@ -16,7 +16,8 @@ use runique::{
 };
 
 use super::{Admin, Asked, UtcDays, compares, kept_or_read, percent, text_asked};
-use base::common::{web::response::Failure, writing::format::is_discord_id};
+use base_web::response::Failure;
+use base_writing::format::is_discord_id;
 use counted_reads::{
     Counted, EVERYWHERE, by_day, counted, servers, servers_by, tabs, totals, visitors,
 };

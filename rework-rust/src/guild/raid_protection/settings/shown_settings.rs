@@ -8,7 +8,7 @@ use runique::{
     utils::aliases::ADb,
 };
 
-use base::common::writing::format::iso_date;
+use base_writing::format::iso_date;
 use entities_protection::{member_report as report, raid_protection_config as settings};
 
 /// How many reports wait, were handled or were dismissed.

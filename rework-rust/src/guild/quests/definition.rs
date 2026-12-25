@@ -5,13 +5,9 @@ use runique::prelude::serde_json::Value;
 use runique::{prelude::*, translation::tf};
 
 use super::{refused, rules};
-use base::common::{
-    database::db::set_if_present,
-    web::{
-        response::Failure,
-        sent_values::{clamped, cut_text, date, length, text},
-    },
-};
+use base_database::db::set_if_present;
+use base_web::response::Failure;
+use base_writing::sent_values::{clamped, cut_text, date, length, text};
 use entities_games::rpg_quest::{self, RpgQuestObjective as Objective, RpgQuestScope as Scope};
 
 const LONGEST_NAME: usize = 60;

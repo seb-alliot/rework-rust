@@ -9,10 +9,8 @@ use runique::{
 
 use super::{PATH, accepted, block_again, failure_with_text, layouts::Panels};
 use crate::{Opened, PutAside, Saved, TodoPart, texts::TEXTS};
-use base::{
-    auth::signed_in::SignedIn,
-    common::web::{request::JsonBody, response::Failure},
-};
+use base_auth::signed_in::SignedIn;
+use base_web::{request::JsonBody, response::Failure};
 use dashboard_frame::{
     communication::answers::{ask_bot, written_by},
     visit::{

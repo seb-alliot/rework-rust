@@ -4,7 +4,7 @@
 use runique::{prelude::*, translation::t};
 
 use crate::show_as_id;
-use base::common::{web::sent_values::cut_text, writing::format::is_discord_id};
+use base_writing::{format::is_discord_id, sent_values::cut_text};
 use entities_progression::user_achievement;
 use form_shared::{leave_labels_to_page, refuse, sent_in_camel_case};
 use rank_card_catalogue::{ACHIEVEMENTS, MANUAL};

@@ -11,7 +11,7 @@ use super::{
     candidates::{View, status_label},
     candidatures_and_forms,
 };
-use base::common::web::response::Failure;
+use base_web::response::Failure;
 use dashboard_frame::visit::member_visit::Visit;
 use tools::{figures::csv_file::CsvFile, writing::translated_texts::text};
 

@@ -2,7 +2,7 @@
 //! gives a role to beta testers and to who pays, as `admin/SupportServer.svelte`.
 use runique::prelude::*;
 
-use crate::layout::{console::Console, visit::Visit};
+use administration_frame::{console::Console, visit::Visit};
 use tools::{
     forms::form_choices::{Choice, with_missing_choices},
     writing::translated_texts::{Texts, number, text, text_with, texts},

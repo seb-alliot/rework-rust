@@ -10,15 +10,11 @@ use super::{
     sent::{self, LONGEST_NAME, non_empty_text},
     shown,
 };
-use base::{
-    bot::told::live_updates,
-    common::{
-        database::{db::now, places::numbered},
-        web::{
-            request::{JsonBody, non_empty},
-            response::Failure,
-        },
-    },
+use base_bot::told::live_updates;
+use base_database::{db::now, places::numbered};
+use base_web::{
+    request::{JsonBody, non_empty},
+    response::Failure,
 };
 use entities_team::{doing_list as list, doing_list_column as step, doing_list_item as card};
 use guild_core::access::Own;

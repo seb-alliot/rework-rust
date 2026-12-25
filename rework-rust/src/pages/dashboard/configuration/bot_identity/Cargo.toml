@@ -10,7 +10,8 @@ path = "lib.rs"
 doctest = false
 
 [dependencies]
-base.workspace = true
+base_bot.workspace = true
+base_web.workspace = true
 dashboard_frame.workspace = true
 forms_custom_bot.workspace = true
 tools.workspace = true

@@ -10,10 +10,8 @@ use runique::{
 };
 
 use super::{Asked, PATH, address_of, event_in, query_of, show};
-use base::{
-    bot::relay::Refusal,
-    common::web::{request::JsonBody, response::Failure},
-};
+use base_bot::relay::Refusal;
+use base_web::{request::JsonBody, response::Failure};
 use dashboard_frame::{moderation::answers::from_bot, visit::member_visit::Visit};
 use guild_events::{
     formulaires::{MatchScore, SeedSwap},

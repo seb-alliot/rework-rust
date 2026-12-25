@@ -8,10 +8,8 @@ use runique::{
 };
 
 use super::transcripts::is_transcript_id;
-use base::common::{
-    security::signed_links::{Signed, end_of, framed_by_dashboard},
-    web::response::Failure,
-};
+use base_security::signed_links::{Signed, end_of, framed_by_dashboard};
+use base_web::response::Failure;
 use entities_support::transcript::{Column, Entity};
 
 const JSON_FORMAT: &str = "json";

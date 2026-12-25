@@ -24,7 +24,7 @@ use super::{
     rows_in, sent_row, settled, unread,
 };
 use crate::threads::auto_threads as rules_page;
-use base::common::web::response::Failure;
+use base_web::response::Failure;
 use dashboard_frame::visit::member_visit::{OwnVisit, Visit};
 use forms_channels_management::NamingRule;
 use guild_channels::threads::{

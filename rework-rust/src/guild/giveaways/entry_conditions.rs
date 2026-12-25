@@ -4,7 +4,7 @@
 //! click.
 use runique::prelude::serde_json::{Map, Value, json};
 
-use base::common::web::sent_values::length;
+use base_writing::sent_values::length;
 
 const MOST_CONDITIONS: usize = 15;
 const MOST_ROLES: usize = 25;

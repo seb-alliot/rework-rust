@@ -3,7 +3,7 @@ use std::time::Duration;
 
 use runique::prelude::{Arc, Deserialize, LazyLock};
 
-use base::discord::{
+use base_discord::{
     DiscordError,
     requests::{
         api,

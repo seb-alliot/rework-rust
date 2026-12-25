@@ -14,7 +14,7 @@ use crate::{
         api_keys, clearance_levels, clearances, manager_notes, member_sheet, members, resignations,
     },
 };
-use base::bot::relay::forward_to_bot;
+use base_bot::relay::forward_to_bot;
 
 pub fn routes() -> Routes {
     urlpatterns! {

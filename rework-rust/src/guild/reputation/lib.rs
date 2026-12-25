@@ -10,7 +10,7 @@ pub mod votes;
 use chrono::{NaiveDateTime, TimeDelta};
 pub use routes::routes;
 
-use base::common::database::db::now;
+use base_database::db::now;
 
 /// The module, and its section.
 const REPUTATION: &str = "reputation";

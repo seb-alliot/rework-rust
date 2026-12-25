@@ -10,10 +10,9 @@ use sea_orm::{ActiveValue::Unchanged, TransactionTrait};
 
 use super::fish::{SHIPPED, is_shipped};
 use crate::{enter, formulaires::Fish, record_write, refused, refused_by_bot, refused_by_form};
-use base::common::{
-    database::{db::create_or_change, whole_row::whole_row},
-    web::{request::JsonBody, response::Failure, sent_values::text},
-};
+use base_database::{db::create_or_change, whole_row::whole_row};
+use base_web::{request::JsonBody, response::Failure};
+use base_writing::sent_values::text;
 use entities_games::{
     rpg_fish::{ActiveModel, Column, Entity, Model},
     rpg_fish_catch as fish_catch,

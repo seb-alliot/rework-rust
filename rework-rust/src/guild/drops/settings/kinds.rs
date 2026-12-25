@@ -8,7 +8,8 @@ use runique::{
 };
 
 use crate::history::KINDS;
-use base::common::{database::db::now, web::sent_values::number};
+use base_database::db::now;
+use base_writing::sent_values::number;
 use entities_games::drop_config::{self, ActiveModel, Model};
 
 pub(crate) const ITEM: &str = "RPG_ITEM";

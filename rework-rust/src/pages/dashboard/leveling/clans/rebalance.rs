@@ -12,7 +12,7 @@ use super::{
     PATH, Tab,
     writes::{LIVE_PARTS, show_page_again},
 };
-use base::common::web::response::Failure;
+use base_web::response::Failure;
 use dashboard_frame::visit::member_visit::{Visit, render_page};
 use guild_clans::formulaires::Rebalancing;
 use tools::{

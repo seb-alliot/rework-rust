@@ -9,6 +9,128 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "320119579fcad9c21884f5c4861d16174d0e06250625266f50fe6898340abefa"
 
 [[package]]
+name = "administration_analytics"
+version = "0.1.0"
+dependencies = [
+ "base_cache",
+ "base_database",
+ "base_web",
+ "base_writing",
+ "bot_administrators",
+ "chrono",
+ "chrono-tz",
+ "entities_measures",
+ "entities_servers",
+ "entities_settings",
+ "guild_core",
+ "runique 4.1.0-preview",
+ "sea-orm",
+ "serde",
+]
+
+[[package]]
+name = "administration_communication"
+version = "0.1.0"
+dependencies = [
+ "base_bot",
+ "base_database",
+ "base_discord",
+ "base_security",
+ "base_settings",
+ "base_web",
+ "base_writing",
+ "bot_administrators",
+ "entities_kotbo_admin",
+ "entities_progression",
+ "entities_settings",
+ "guild_core",
+ "reqwest",
+ "runique 4.1.0-preview",
+ "sea-orm",
+ "serde",
+]
+
+[[package]]
+name = "administration_frame"
+version = "0.1.0"
+dependencies = [
+ "base_auth",
+ "base_bot",
+ "bot_administrators",
+ "chrono",
+ "chrono-tz",
+ "dashboard_frame",
+ "runique 4.1.0-preview",
+ "serde",
+ "tools",
+]
+
+[[package]]
+name = "administration_moderation"
+version = "0.1.0"
+dependencies = [
+ "base_auth",
+ "base_bot",
+ "base_cache",
+ "base_database",
+ "base_discord",
+ "base_settings",
+ "base_web",
+ "base_writing",
+ "bot_administrators",
+ "entities_kotbo_admin",
+ "entities_protection",
+ "entities_websites",
+ "forms_nicknames",
+ "guild_community_site",
+ "runique 4.1.0-preview",
+ "sea-orm",
+ "serde",
+ "unicode-normalization",
+]
+
+[[package]]
+name = "administration_servers"
+version = "0.1.0"
+dependencies = [
+ "base_cache",
+ "base_database",
+ "base_security",
+ "base_settings",
+ "base_web",
+ "base_writing",
+ "bot_administrators",
+ "chrono",
+ "entities_kotbo_admin",
+ "entities_servers",
+ "entities_settings",
+ "entities_team",
+ "entities_wrapped_recaps",
+ "guild_core",
+ "guild_onboarding",
+ "guild_staff_server",
+ "runique 4.1.0-preview",
+ "sea-orm",
+ "serde",
+]
+
+[[package]]
+name = "administration_supervision"
+version = "0.1.0"
+dependencies = [
+ "base_bot",
+ "base_database",
+ "base_web",
+ "base_writing",
+ "bot_administrators",
+ "chrono",
+ "entities_kotbo_admin",
+ "runique 4.1.0-preview",
+ "sea-orm",
+ "serde",
+]
+
+[[package]]
 name = "aead"
 version = "0.6.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -645,27 +767,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "base"
-version = "0.1.0"
-dependencies = [
- "aes-gcm",
- "base64 0.23.1",
- "chrono",
- "chrono-tz",
- "entities_progression",
- "entities_servers",
- "entities_support",
- "getrandom 0.4.4",
- "redis",
- "reqwest",
- "runique 4.1.0-preview",
- "sea-orm",
- "serde",
- "unicode-normalization",
- "urlencoding",
-]
-
-[[package]]
 name = "base64"
 version = "0.22.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -682,6 +783,146 @@ name = "base64ct"
 version = "1.8.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "2af50177e190e07a26ab74f8b1efbfe2ef87da2116221318cb1c2e82baf7de06"
+
+[[package]]
+name = "base_auth"
+version = "0.1.0"
+dependencies = [
+ "base64 0.23.1",
+ "base_bot",
+ "base_database",
+ "base_discord",
+ "base_security",
+ "base_settings",
+ "base_web",
+ "base_writing",
+ "redis",
+ "reqwest",
+ "runique 4.1.0-preview",
+ "serde",
+ "urlencoding",
+]
+
+[[package]]
+name = "base_bot"
+version = "0.1.0"
+dependencies = [
+ "base_security",
+ "base_settings",
+ "reqwest",
+ "runique 4.1.0-preview",
+ "serde",
+]
+
+[[package]]
+name = "base_cache"
+version = "0.1.0"
+dependencies = [
+ "base_bot",
+ "base_database",
+ "base_discord",
+ "base_discord_people",
+ "base_writing",
+ "entities_progression",
+ "entities_servers",
+ "redis",
+ "runique 4.1.0-preview",
+ "serde",
+]
+
+[[package]]
+name = "base_database"
+version = "0.1.0"
+dependencies = [
+ "base_settings",
+ "base_web",
+ "base_writing",
+ "entities_servers",
+ "entities_support",
+ "redis",
+ "reqwest",
+ "runique 4.1.0-preview",
+ "sea-orm",
+ "serde",
+]
+
+[[package]]
+name = "base_discord"
+version = "0.1.0"
+dependencies = [
+ "base_settings",
+ "base_writing",
+ "reqwest",
+ "runique 4.1.0-preview",
+ "serde",
+ "urlencoding",
+]
+
+[[package]]
+name = "base_discord_people"
+version = "0.1.0"
+dependencies = [
+ "base_database",
+ "base_discord",
+ "entities_servers",
+ "runique 4.1.0-preview",
+ "serde",
+]
+
+[[package]]
+name = "base_scheduling"
+version = "0.1.0"
+dependencies = [
+ "chrono",
+ "chrono-tz",
+ "runique 4.1.0-preview",
+ "serde",
+]
+
+[[package]]
+name = "base_security"
+version = "0.1.0"
+dependencies = [
+ "aes-gcm",
+ "base64 0.23.1",
+ "base_settings",
+ "getrandom 0.4.4",
+ "runique 4.1.0-preview",
+ "serde",
+]
+
+[[package]]
+name = "base_settings"
+version = "0.1.0"
+dependencies = [
+ "reqwest",
+ "runique 4.1.0-preview",
+ "serde",
+]
+
+[[package]]
+name = "base_web"
+version = "0.1.0"
+dependencies = [
+ "base_bot",
+ "base_discord",
+ "base_settings",
+ "base_writing",
+ "reqwest",
+ "runique 4.1.0-preview",
+ "sea-orm",
+ "serde",
+]
+
+[[package]]
+name = "base_writing"
+version = "0.1.0"
+dependencies = [
+ "chrono",
+ "runique 4.1.0-preview",
+ "serde",
+ "unicode-normalization",
+]
 
 [[package]]
 name = "bcrypt"
@@ -799,6 +1040,23 @@ dependencies = [
  "proc-macro2",
  "quote",
  "syn 3.0.10",
+]
+
+[[package]]
+name = "bot_administrators"
+version = "0.1.0"
+dependencies = [
+ "base_auth",
+ "base_database",
+ "base_scheduling",
+ "base_web",
+ "base_writing",
+ "entities_kotbo_admin",
+ "entities_measures",
+ "guild_core",
+ "runique 4.1.0-preview",
+ "sea-orm",
+ "serde",
 ]
 
 [[package]]
@@ -1382,7 +1640,11 @@ dependencies = [
 name = "dashboard_frame"
 version = "0.1.0"
 dependencies = [
- "base",
+ "base_auth",
+ "base_bot",
+ "base_database",
+ "base_discord",
+ "base_web",
  "chrono",
  "chrono-tz",
  "entities_servers",
@@ -1995,10 +2257,18 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "00b0228411908ca8685dba7fc2cdd70ec9990a6e753e89b6ac91a84c40fbaf4b"
 
 [[package]]
+name = "form_fields"
+version = "0.1.0"
+dependencies = [
+ "runique 4.1.0-preview",
+]
+
+[[package]]
 name = "form_shared"
 version = "0.1.0"
 dependencies = [
- "base",
+ "base_web",
+ "base_writing",
  "chrono",
  "runique 4.1.0-preview",
  "sea-orm",
@@ -2018,7 +2288,9 @@ dependencies = [
 name = "forms_administration"
 version = "0.1.0"
 dependencies = [
- "base",
+ "base_database",
+ "base_web",
+ "base_writing",
  "chrono",
  "entities_kotbo_admin",
  "entities_progression",
@@ -2039,7 +2311,7 @@ dependencies = [
 name = "forms_billing"
 version = "0.1.0"
 dependencies = [
- "base",
+ "base_writing",
  "runique 4.1.0-preview",
  "serde",
 ]
@@ -2048,7 +2320,8 @@ dependencies = [
 name = "forms_bot_migration"
 version = "0.1.0"
 dependencies = [
- "base",
+ "base_database",
+ "base_writing",
  "entities_servers",
  "form_shared",
  "runique 4.1.0-preview",
@@ -2059,7 +2332,8 @@ dependencies = [
 name = "forms_channels_management"
 version = "0.1.0"
 dependencies = [
- "base",
+ "base_database",
+ "base_writing",
  "chrono",
  "entities_channels",
  "entities_servers",
@@ -2073,7 +2347,8 @@ dependencies = [
 name = "forms_command_access"
 version = "0.1.0"
 dependencies = [
- "base",
+ "base_database",
+ "base_writing",
  "entities_settings",
  "runique 4.1.0-preview",
  "serde",
@@ -2125,7 +2400,8 @@ dependencies = [
 name = "forms_management_center"
 version = "0.1.0"
 dependencies = [
- "base",
+ "base_database",
+ "base_writing",
  "entities_settings",
  "form_shared",
  "runique 4.1.0-preview",
@@ -2137,7 +2413,7 @@ dependencies = [
 name = "forms_network"
 version = "0.1.0"
 dependencies = [
- "base",
+ "base_writing",
  "chrono",
  "entities_support",
  "form_shared",
@@ -2150,7 +2426,7 @@ dependencies = [
 name = "forms_nicknames"
 version = "0.1.0"
 dependencies = [
- "base",
+ "base_writing",
  "chrono",
  "entities_protection",
  "form_shared",
@@ -2219,7 +2495,8 @@ dependencies = [
 name = "forms_server_settings"
 version = "0.1.0"
 dependencies = [
- "base",
+ "base_scheduling",
+ "base_writing",
  "chrono",
  "entities_servers",
  "entities_settings",
@@ -2241,7 +2518,7 @@ dependencies = [
 name = "forms_shield_panel"
 version = "0.1.0"
 dependencies = [
- "base",
+ "base_writing",
  "chrono",
  "entities_protection",
  "form_shared",
@@ -2254,7 +2531,7 @@ dependencies = [
 name = "forms_updates"
 version = "0.1.0"
 dependencies = [
- "base",
+ "base_writing",
  "chrono",
  "entities_kotbo_admin",
  "entities_servers",
@@ -2268,7 +2545,7 @@ dependencies = [
 name = "forms_user"
 version = "0.1.0"
 dependencies = [
- "base",
+ "base_writing",
  "chrono",
  "entities_progression",
  "form_shared",
@@ -2291,7 +2568,9 @@ dependencies = [
 name = "frontend"
 version = "0.1.0"
 dependencies = [
- "base",
+ "base_auth",
+ "base_bot",
+ "base_settings",
  "chrono",
  "guild_core",
  "runique 4.1.0-preview",
@@ -2495,8 +2774,16 @@ checksum = "e4eba85ea1d0a966a983acd07deee566e67395d2d96b6fb39e62b5a833f1eb0b"
 name = "guild_absences"
 version = "0.1.0"
 dependencies = [
- "base",
  "base64 0.23.1",
+ "base_bot",
+ "base_cache",
+ "base_database",
+ "base_discord",
+ "base_discord_people",
+ "base_scheduling",
+ "base_settings",
+ "base_web",
+ "base_writing",
  "chrono",
  "entities_automations",
  "entities_community_life",
@@ -2517,7 +2804,13 @@ dependencies = [
 name = "guild_analytics"
 version = "0.1.0"
 dependencies = [
- "base",
+ "base_bot",
+ "base_cache",
+ "base_database",
+ "base_discord",
+ "base_discord_people",
+ "base_web",
+ "base_writing",
  "chrono",
  "chrono-tz",
  "entities_channels",
@@ -2541,7 +2834,13 @@ dependencies = [
 name = "guild_automod"
 version = "0.1.0"
 dependencies = [
- "base",
+ "base_bot",
+ "base_cache",
+ "base_database",
+ "base_discord",
+ "base_discord_people",
+ "base_web",
+ "base_writing",
  "chrono",
  "entities_measures",
  "entities_protection",
@@ -2558,7 +2857,12 @@ dependencies = [
 name = "guild_backups"
 version = "0.1.0"
 dependencies = [
- "base",
+ "base_bot",
+ "base_cache",
+ "base_database",
+ "base_discord",
+ "base_web",
+ "base_writing",
  "chrono",
  "entities_settings",
  "guild_core",
@@ -2571,7 +2875,13 @@ dependencies = [
 name = "guild_birthdays"
 version = "0.1.0"
 dependencies = [
- "base",
+ "base_bot",
+ "base_cache",
+ "base_database",
+ "base_discord",
+ "base_discord_people",
+ "base_web",
+ "base_writing",
  "chrono",
  "entities_community_life",
  "entities_games",
@@ -2588,7 +2898,12 @@ dependencies = [
 name = "guild_campaigns"
 version = "0.1.0"
 dependencies = [
- "base",
+ "base_bot",
+ "base_cache",
+ "base_database",
+ "base_discord",
+ "base_web",
+ "base_writing",
  "chrono",
  "entities_channels",
  "entities_measures",
@@ -2603,7 +2918,14 @@ dependencies = [
 name = "guild_channels"
 version = "0.1.0"
 dependencies = [
- "base",
+ "base_bot",
+ "base_cache",
+ "base_database",
+ "base_discord",
+ "base_discord_people",
+ "base_security",
+ "base_web",
+ "base_writing",
  "chrono",
  "entities_channels",
  "entities_measures",
@@ -2622,7 +2944,13 @@ dependencies = [
 name = "guild_clans"
 version = "0.1.0"
 dependencies = [
- "base",
+ "base_bot",
+ "base_cache",
+ "base_database",
+ "base_discord",
+ "base_discord_people",
+ "base_web",
+ "base_writing",
  "chrono",
  "entities_community_life",
  "entities_games",
@@ -2638,8 +2966,17 @@ dependencies = [
 name = "guild_community_site"
 version = "0.1.0"
 dependencies = [
- "base",
  "base64 0.23.1",
+ "base_auth",
+ "base_bot",
+ "base_cache",
+ "base_database",
+ "base_discord",
+ "base_discord_people",
+ "base_security",
+ "base_settings",
+ "base_web",
+ "base_writing",
  "chrono",
  "entities_measures",
  "entities_questionnaires",
@@ -2657,7 +2994,16 @@ dependencies = [
 name = "guild_core"
 version = "0.1.0"
 dependencies = [
- "base",
+ "base_auth",
+ "base_bot",
+ "base_cache",
+ "base_database",
+ "base_discord",
+ "base_discord_people",
+ "base_scheduling",
+ "base_settings",
+ "base_web",
+ "base_writing",
  "chrono",
  "entities_community_life",
  "entities_games",
@@ -2682,7 +3028,10 @@ dependencies = [
 name = "guild_custom_domains"
 version = "0.1.0"
 dependencies = [
- "base",
+ "base_cache",
+ "base_security",
+ "base_settings",
+ "base_web",
  "chrono",
  "entities_servers",
  "entities_settings",
@@ -2697,7 +3046,12 @@ dependencies = [
 name = "guild_custom_forms"
 version = "0.1.0"
 dependencies = [
- "base",
+ "base_bot",
+ "base_cache",
+ "base_database",
+ "base_discord_people",
+ "base_web",
+ "base_writing",
  "chrono",
  "entities_community_life",
  "entities_questionnaires",
@@ -2717,7 +3071,10 @@ dependencies = [
 name = "guild_discord_logs"
 version = "0.1.0"
 dependencies = [
- "base",
+ "base_bot",
+ "base_database",
+ "base_web",
+ "base_writing",
  "chrono",
  "entities_measures",
  "entities_protection",
@@ -2733,7 +3090,10 @@ dependencies = [
 name = "guild_doing_lists"
 version = "0.1.0"
 dependencies = [
- "base",
+ "base_bot",
+ "base_database",
+ "base_web",
+ "base_writing",
  "chrono",
  "entities_community_life",
  "entities_servers",
@@ -2752,7 +3112,13 @@ dependencies = [
 name = "guild_drops"
 version = "0.1.0"
 dependencies = [
- "base",
+ "base_bot",
+ "base_cache",
+ "base_database",
+ "base_discord",
+ "base_discord_people",
+ "base_web",
+ "base_writing",
  "chrono",
  "entities_games",
  "entities_servers",
@@ -2768,7 +3134,13 @@ dependencies = [
 name = "guild_economy"
 version = "0.1.0"
 dependencies = [
- "base",
+ "base_bot",
+ "base_cache",
+ "base_database",
+ "base_discord",
+ "base_discord_people",
+ "base_web",
+ "base_writing",
  "chrono",
  "chrono-tz",
  "entities_community_life",
@@ -2791,7 +3163,15 @@ dependencies = [
 name = "guild_events"
 version = "0.1.0"
 dependencies = [
- "base",
+ "base_auth",
+ "base_bot",
+ "base_cache",
+ "base_database",
+ "base_discord",
+ "base_discord_people",
+ "base_security",
+ "base_web",
+ "base_writing",
  "chrono",
  "chrono-tz",
  "entities_community_life",
@@ -2809,7 +3189,7 @@ dependencies = [
 name = "guild_full_state"
 version = "0.1.0"
 dependencies = [
- "base",
+ "base_web",
  "entities_servers",
  "guild_core",
  "guild_moderation",
@@ -2823,7 +3203,11 @@ dependencies = [
 name = "guild_fun"
 version = "0.1.0"
 dependencies = [
- "base",
+ "base_bot",
+ "base_cache",
+ "base_database",
+ "base_web",
+ "base_writing",
  "chrono",
  "entities_community_life",
  "entities_servers",
@@ -2839,7 +3223,13 @@ dependencies = [
 name = "guild_giveaways"
 version = "0.1.0"
 dependencies = [
- "base",
+ "base_bot",
+ "base_cache",
+ "base_database",
+ "base_discord",
+ "base_discord_people",
+ "base_web",
+ "base_writing",
  "chrono",
  "entities_community_life",
  "entities_games",
@@ -2855,7 +3245,12 @@ dependencies = [
 name = "guild_home"
 version = "0.1.0"
 dependencies = [
- "base",
+ "base_bot",
+ "base_cache",
+ "base_database",
+ "base_discord",
+ "base_web",
+ "base_writing",
  "chrono",
  "entities_automations",
  "entities_channels",
@@ -2882,8 +3277,14 @@ dependencies = [
 name = "guild_leveling"
 version = "0.1.0"
 dependencies = [
- "base",
  "base64 0.23.1",
+ "base_bot",
+ "base_cache",
+ "base_database",
+ "base_discord",
+ "base_discord_people",
+ "base_web",
+ "base_writing",
  "chrono",
  "entities_measures",
  "entities_progression",
@@ -2900,7 +3301,13 @@ dependencies = [
 name = "guild_lotteries"
 version = "0.1.0"
 dependencies = [
- "base",
+ "base_bot",
+ "base_cache",
+ "base_database",
+ "base_discord",
+ "base_discord_people",
+ "base_web",
+ "base_writing",
  "chrono",
  "entities_games",
  "entities_servers",
@@ -2916,7 +3323,12 @@ dependencies = [
 name = "guild_mcp_keys"
 version = "0.1.0"
 dependencies = [
- "base",
+ "base_cache",
+ "base_database",
+ "base_security",
+ "base_settings",
+ "base_web",
+ "base_writing",
  "chrono",
  "entities_settings",
  "form_shared",
@@ -2930,8 +3342,16 @@ dependencies = [
 name = "guild_members"
 version = "0.1.0"
 dependencies = [
- "base",
  "base64 0.23.1",
+ "base_bot",
+ "base_cache",
+ "base_database",
+ "base_discord",
+ "base_discord_people",
+ "base_scheduling",
+ "base_settings",
+ "base_web",
+ "base_writing",
  "chrono",
  "chrono-tz",
  "entities_community_life",
@@ -2957,7 +3377,11 @@ dependencies = [
 name = "guild_message_logs"
 version = "0.1.0"
 dependencies = [
- "base",
+ "base_bot",
+ "base_cache",
+ "base_database",
+ "base_web",
+ "base_writing",
  "chrono",
  "entities_measures",
  "entities_servers",
@@ -2972,7 +3396,14 @@ dependencies = [
 name = "guild_moderation"
 version = "0.1.0"
 dependencies = [
- "base",
+ "base_cache",
+ "base_database",
+ "base_discord",
+ "base_scheduling",
+ "base_security",
+ "base_settings",
+ "base_web",
+ "base_writing",
  "chrono",
  "entities_kotbo_admin",
  "entities_measures",
@@ -2991,7 +3422,11 @@ dependencies = [
 name = "guild_news"
 version = "0.1.0"
 dependencies = [
- "base",
+ "base_bot",
+ "base_database",
+ "base_discord",
+ "base_web",
+ "base_writing",
  "chrono",
  "entities_channels",
  "entities_servers",
@@ -3006,7 +3441,13 @@ dependencies = [
 name = "guild_onboarding"
 version = "0.1.0"
 dependencies = [
- "base",
+ "base_bot",
+ "base_cache",
+ "base_database",
+ "base_scheduling",
+ "base_settings",
+ "base_web",
+ "base_writing",
  "chrono",
  "entities_measures",
  "entities_servers",
@@ -3020,7 +3461,11 @@ dependencies = [
 name = "guild_outgoing_webhooks"
 version = "0.1.0"
 dependencies = [
- "base",
+ "base_cache",
+ "base_database",
+ "base_security",
+ "base_web",
+ "base_writing",
  "chrono",
  "entities_channels",
  "entities_servers",
@@ -3036,7 +3481,12 @@ dependencies = [
 name = "guild_planning_reminders"
 version = "0.1.0"
 dependencies = [
- "base",
+ "base_bot",
+ "base_cache",
+ "base_database",
+ "base_discord",
+ "base_web",
+ "base_writing",
  "chrono",
  "entities_team",
  "form_shared",
@@ -3050,7 +3500,13 @@ dependencies = [
 name = "guild_preferences"
 version = "0.1.0"
 dependencies = [
- "base",
+ "base_auth",
+ "base_cache",
+ "base_database",
+ "base_scheduling",
+ "base_security",
+ "base_web",
+ "base_writing",
  "chrono",
  "entities_settings",
  "form_shared",
@@ -3064,7 +3520,12 @@ dependencies = [
 name = "guild_prestige"
 version = "0.1.0"
 dependencies = [
- "base",
+ "base_bot",
+ "base_cache",
+ "base_database",
+ "base_discord_people",
+ "base_web",
+ "base_writing",
  "chrono",
  "entities_progression",
  "form_shared",
@@ -3078,7 +3539,10 @@ dependencies = [
 name = "guild_public_pages"
 version = "0.1.0"
 dependencies = [
- "base",
+ "base_cache",
+ "base_database",
+ "base_web",
+ "base_writing",
  "chrono",
  "entities_servers",
  "entities_wrapped_recaps",
@@ -3093,7 +3557,10 @@ dependencies = [
 name = "guild_quests"
 version = "0.1.0"
 dependencies = [
- "base",
+ "base_cache",
+ "base_database",
+ "base_web",
+ "base_writing",
  "chrono",
  "entities_community_life",
  "entities_games",
@@ -3109,7 +3576,12 @@ dependencies = [
 name = "guild_raid_protection"
 version = "0.1.0"
 dependencies = [
- "base",
+ "base_bot",
+ "base_cache",
+ "base_database",
+ "base_discord",
+ "base_web",
+ "base_writing",
  "chrono",
  "entities_measures",
  "entities_protection",
@@ -3126,7 +3598,11 @@ dependencies = [
 name = "guild_reaction_roles"
 version = "0.1.0"
 dependencies = [
- "base",
+ "base_bot",
+ "base_cache",
+ "base_database",
+ "base_discord",
+ "base_web",
  "chrono",
  "entities_community_life",
  "form_shared",
@@ -3140,7 +3616,11 @@ dependencies = [
 name = "guild_recruitment"
 version = "0.1.0"
 dependencies = [
- "base",
+ "base_bot",
+ "base_cache",
+ "base_database",
+ "base_web",
+ "base_writing",
  "chrono",
  "entities_questionnaires",
  "entities_servers",
@@ -3157,7 +3637,12 @@ dependencies = [
 name = "guild_recruitment_forms"
 version = "0.1.0"
 dependencies = [
- "base",
+ "base_cache",
+ "base_database",
+ "base_security",
+ "base_settings",
+ "base_web",
+ "base_writing",
  "chrono",
  "entities_questionnaires",
  "entities_servers",
@@ -3172,7 +3657,13 @@ dependencies = [
 name = "guild_reputation"
 version = "0.1.0"
 dependencies = [
- "base",
+ "base_bot",
+ "base_cache",
+ "base_database",
+ "base_discord",
+ "base_discord_people",
+ "base_web",
+ "base_writing",
  "chrono",
  "entities_progression",
  "form_shared",
@@ -3186,7 +3677,10 @@ dependencies = [
 name = "guild_scheduled_tasks"
 version = "0.1.0"
 dependencies = [
- "base",
+ "base_bot",
+ "base_discord",
+ "base_web",
+ "base_writing",
  "chrono",
  "entities_automations",
  "guild_core",
@@ -3199,7 +3693,11 @@ dependencies = [
 name = "guild_settings"
 version = "0.1.0"
 dependencies = [
- "base",
+ "base_cache",
+ "base_database",
+ "base_discord",
+ "base_web",
+ "base_writing",
  "chrono",
  "entities_servers",
  "entities_settings",
@@ -3215,7 +3713,7 @@ dependencies = [
 name = "guild_setup"
 version = "0.1.0"
 dependencies = [
- "base",
+ "base_web",
  "chrono",
  "entities_servers",
  "entities_settings",
@@ -3229,7 +3727,10 @@ dependencies = [
 name = "guild_simulation"
 version = "0.1.0"
 dependencies = [
- "base",
+ "base_cache",
+ "base_database",
+ "base_web",
+ "base_writing",
  "chrono",
  "entities_team",
  "form_shared",
@@ -3243,7 +3744,11 @@ dependencies = [
 name = "guild_social_follows"
 version = "0.1.0"
 dependencies = [
- "base",
+ "base_bot",
+ "base_cache",
+ "base_database",
+ "base_web",
+ "base_writing",
  "chrono",
  "entities_channels",
  "form_shared",
@@ -3257,7 +3762,14 @@ dependencies = [
 name = "guild_staff"
 version = "0.1.0"
 dependencies = [
- "base",
+ "base_bot",
+ "base_cache",
+ "base_database",
+ "base_discord",
+ "base_discord_people",
+ "base_security",
+ "base_web",
+ "base_writing",
  "chrono",
  "entities_sanctions",
  "entities_servers",
@@ -3278,7 +3790,13 @@ dependencies = [
 name = "guild_staff_server"
 version = "0.1.0"
 dependencies = [
- "base",
+ "base_bot",
+ "base_cache",
+ "base_database",
+ "base_discord",
+ "base_discord_people",
+ "base_web",
+ "base_writing",
  "chrono",
  "entities_games",
  "entities_progression",
@@ -3296,7 +3814,13 @@ dependencies = [
 name = "guild_starboard"
 version = "0.1.0"
 dependencies = [
- "base",
+ "base_bot",
+ "base_cache",
+ "base_database",
+ "base_discord",
+ "base_discord_people",
+ "base_web",
+ "base_writing",
  "chrono",
  "entities_progression",
  "form_shared",
@@ -3310,7 +3834,10 @@ dependencies = [
 name = "guild_state"
 version = "0.1.0"
 dependencies = [
- "base",
+ "base_database",
+ "base_discord",
+ "base_settings",
+ "base_writing",
  "chrono",
  "entities_measures",
  "entities_progression",
@@ -3328,7 +3855,11 @@ dependencies = [
 name = "guild_suggestions"
 version = "0.1.0"
 dependencies = [
- "base",
+ "base_cache",
+ "base_database",
+ "base_discord_people",
+ "base_web",
+ "base_writing",
  "chrono",
  "entities_community_life",
  "entities_settings",
@@ -3343,7 +3874,14 @@ dependencies = [
 name = "guild_tickets"
 version = "0.1.0"
 dependencies = [
- "base",
+ "base_bot",
+ "base_cache",
+ "base_database",
+ "base_discord",
+ "base_discord_people",
+ "base_security",
+ "base_web",
+ "base_writing",
  "chrono",
  "chrono-tz",
  "entities_servers",
@@ -3361,7 +3899,13 @@ dependencies = [
 name = "guild_tournaments"
 version = "0.1.0"
 dependencies = [
- "base",
+ "base_bot",
+ "base_cache",
+ "base_database",
+ "base_discord",
+ "base_discord_people",
+ "base_web",
+ "base_writing",
  "chrono",
  "entities_community_life",
  "form_shared",
@@ -3376,7 +3920,12 @@ dependencies = [
 name = "guild_tutoring"
 version = "0.1.0"
 dependencies = [
- "base",
+ "base_bot",
+ "base_cache",
+ "base_database",
+ "base_discord",
+ "base_web",
+ "base_writing",
  "chrono",
  "entities_servers",
  "entities_settings",
@@ -3393,7 +3942,11 @@ dependencies = [
 name = "guild_update_channel"
 version = "0.1.0"
 dependencies = [
- "base",
+ "base_cache",
+ "base_database",
+ "base_discord",
+ "base_web",
+ "base_writing",
  "chrono",
  "entities_kotbo_admin",
  "entities_servers",
@@ -3407,7 +3960,9 @@ dependencies = [
 name = "guild_welcome"
 version = "0.1.0"
 dependencies = [
- "base",
+ "base_bot",
+ "base_database",
+ "base_web",
  "chrono",
  "entities_servers",
  "guild_core",
@@ -3420,7 +3975,10 @@ dependencies = [
 name = "guild_welcome_experiments"
 version = "0.1.0"
 dependencies = [
- "base",
+ "base_cache",
+ "base_database",
+ "base_web",
+ "base_writing",
  "chrono",
  "entities_channels",
  "entities_measures",
@@ -3436,7 +3994,14 @@ dependencies = [
 name = "guild_wellbeing"
 version = "0.1.0"
 dependencies = [
- "base",
+ "base_bot",
+ "base_cache",
+ "base_database",
+ "base_discord",
+ "base_discord_people",
+ "base_security",
+ "base_web",
+ "base_writing",
  "chrono",
  "entities_settings",
  "entities_support",
@@ -3452,7 +4017,11 @@ dependencies = [
 name = "guild_workflows"
 version = "0.1.0"
 dependencies = [
- "base",
+ "base_bot",
+ "base_cache",
+ "base_database",
+ "base_web",
+ "base_writing",
  "chrono",
  "entities_automations",
  "form_shared",
@@ -3517,6 +4086,16 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "824e001ac4f3012dd16a264bec811403a67ca9deb6c102fc5049b32c4574b35f"
 dependencies = [
  "hashbrown 0.16.1",
+]
+
+[[package]]
+name = "health"
+version = "0.1.0"
+dependencies = [
+ "base_bot",
+ "base_database",
+ "redis",
+ "runique 4.1.0-preview",
 ]
 
 [[package]]
@@ -4278,38 +4857,14 @@ dependencies = [
 ]
 
 [[package]]
-name = "kotbo_administration"
-version = "0.1.0"
-dependencies = [
- "base",
- "chrono",
- "chrono-tz",
- "entities_kotbo_admin",
- "entities_measures",
- "entities_progression",
- "entities_protection",
- "entities_servers",
- "entities_settings",
- "entities_team",
- "entities_websites",
- "entities_wrapped_recaps",
- "forms_nicknames",
- "guild_community_site",
- "guild_core",
- "guild_onboarding",
- "guild_staff_server",
- "reqwest",
- "runique 4.1.0-preview",
- "sea-orm",
- "serde",
- "unicode-normalization",
-]
-
-[[package]]
 name = "kotbo_updates"
 version = "0.1.0"
 dependencies = [
- "base",
+ "base_auth",
+ "base_database",
+ "base_discord",
+ "base_web",
+ "base_writing",
  "chrono",
  "entities_kotbo_admin",
  "runique 4.1.0-preview",
@@ -4464,7 +5019,7 @@ checksum = "32a66949e030da00e8c7d4434b251670a91556f4144941d37452769c25d58a53"
 name = "list_pins"
 version = "0.1.0"
 dependencies = [
- "base",
+ "base_web",
  "dashboard_frame",
  "guild_core",
  "guild_doing_lists",
@@ -4576,7 +5131,12 @@ dependencies = [
 name = "member_notifications"
 version = "0.1.0"
 dependencies = [
- "base",
+ "base_auth",
+ "base_bot",
+ "base_database",
+ "base_settings",
+ "base_web",
+ "base_writing",
  "chrono",
  "entities_settings",
  "guild_core",
@@ -4719,7 +5279,8 @@ checksum = "743fb55ba31b18fb1ecef6bdc9aa2743314978ac084044301a7eee33fb99a20d"
 name = "named_members"
 version = "0.1.0"
 dependencies = [
- "base",
+ "base_cache",
+ "base_writing",
  "chrono-tz",
  "dashboard_frame",
  "guild_members",
@@ -4991,7 +5552,7 @@ dependencies = [
 name = "page_activity_log"
 version = "0.1.0"
 dependencies = [
- "base",
+ "base_web",
  "chrono",
  "dashboard_frame",
  "page_journal_table",
@@ -5003,32 +5564,103 @@ dependencies = [
 ]
 
 [[package]]
-name = "page_administration"
+name = "page_administration_analytics"
 version = "0.1.0"
 dependencies = [
- "base",
+ "administration_analytics",
+ "administration_frame",
+ "base_writing",
  "chrono",
- "chrono-tz",
  "dashboard_frame",
  "guild_core",
- "kotbo_administration",
- "page_channels_management",
- "page_my_wrapped",
- "page_profile",
- "page_server_public_pages",
- "page_site",
  "runique 4.1.0-preview",
- "sea-orm",
+ "serde",
+ "tools",
+]
+
+[[package]]
+name = "page_administration_communication"
+version = "0.1.0"
+dependencies = [
+ "administration_communication",
+ "administration_frame",
+ "dashboard_frame",
+ "guild_core",
+ "page_profile",
+ "runique 4.1.0-preview",
  "serde",
  "tools",
  "urlencoding",
 ]
 
 [[package]]
+name = "page_administration_moderation"
+version = "0.1.0"
+dependencies = [
+ "administration_frame",
+ "administration_moderation",
+ "base_settings",
+ "dashboard_frame",
+ "page_site",
+ "runique 4.1.0-preview",
+ "serde",
+ "tools",
+]
+
+[[package]]
+name = "page_administration_overview"
+version = "0.1.0"
+dependencies = [
+ "administration_frame",
+ "administration_moderation",
+ "administration_supervision",
+ "base_web",
+ "chrono",
+ "dashboard_frame",
+ "runique 4.1.0-preview",
+ "serde",
+ "tools",
+]
+
+[[package]]
+name = "page_administration_servers"
+version = "0.1.0"
+dependencies = [
+ "administration_frame",
+ "administration_servers",
+ "base_writing",
+ "chrono",
+ "dashboard_frame",
+ "guild_core",
+ "page_channels_management",
+ "page_my_wrapped",
+ "page_server_public_pages",
+ "runique 4.1.0-preview",
+ "serde",
+ "tools",
+ "urlencoding",
+]
+
+[[package]]
+name = "page_administration_supervision"
+version = "0.1.0"
+dependencies = [
+ "administration_frame",
+ "administration_supervision",
+ "base_web",
+ "chrono",
+ "dashboard_frame",
+ "runique 4.1.0-preview",
+ "serde",
+ "tools",
+]
+
+[[package]]
 name = "page_aegis"
 version = "0.1.0"
 dependencies = [
- "base",
+ "base_bot",
+ "base_web",
  "chrono",
  "chrono-tz",
  "dashboard_frame",
@@ -5046,7 +5678,8 @@ dependencies = [
 name = "page_ai_connection"
 version = "0.1.0"
 dependencies = [
- "base",
+ "base_settings",
+ "base_web",
  "chrono",
  "chrono-tz",
  "dashboard_frame",
@@ -5062,7 +5695,8 @@ dependencies = [
 name = "page_alert_settings"
 version = "0.1.0"
 dependencies = [
- "base",
+ "base_cache",
+ "base_web",
  "chrono",
  "dashboard_frame",
  "entities_servers",
@@ -5081,7 +5715,8 @@ dependencies = [
 name = "page_anti_raid"
 version = "0.1.0"
 dependencies = [
- "base",
+ "base_web",
+ "base_writing",
  "chrono",
  "chrono-tz",
  "dashboard_frame",
@@ -5102,7 +5737,7 @@ dependencies = [
 name = "page_automod_filters"
 version = "0.1.0"
 dependencies = [
- "base",
+ "base_web",
  "chrono",
  "dashboard_frame",
  "forms_settings_cards",
@@ -5118,7 +5753,7 @@ dependencies = [
 name = "page_automod_simulator"
 version = "0.1.0"
 dependencies = [
- "base",
+ "base_web",
  "chrono",
  "chrono-tz",
  "dashboard_frame",
@@ -5137,7 +5772,7 @@ dependencies = [
 name = "page_behavioral_filter"
 version = "0.1.0"
 dependencies = [
- "base",
+ "base_web",
  "chrono",
  "dashboard_frame",
  "forms_settings_cards",
@@ -5155,7 +5790,8 @@ dependencies = [
 name = "page_billing"
 version = "0.1.0"
 dependencies = [
- "base",
+ "base_bot",
+ "base_web",
  "chrono",
  "chrono-tz",
  "dashboard_frame",
@@ -5172,7 +5808,7 @@ dependencies = [
 name = "page_birthdays"
 version = "0.1.0"
 dependencies = [
- "base",
+ "base_web",
  "chrono",
  "dashboard_frame",
  "guild_birthdays",
@@ -5186,7 +5822,8 @@ dependencies = [
 name = "page_bot_identity"
 version = "0.1.0"
 dependencies = [
- "base",
+ "base_bot",
+ "base_web",
  "chrono",
  "dashboard_frame",
  "forms_custom_bot",
@@ -5200,7 +5837,8 @@ dependencies = [
 name = "page_bot_migration"
 version = "0.1.0"
 dependencies = [
- "base",
+ "base_cache",
+ "base_web",
  "chrono",
  "dashboard_frame",
  "forms_bot_migration",
@@ -5215,7 +5853,9 @@ dependencies = [
 name = "page_channel_health"
 version = "0.1.0"
 dependencies = [
- "base",
+ "base_cache",
+ "base_database",
+ "base_web",
  "chrono",
  "chrono-tz",
  "dashboard_frame",
@@ -5233,7 +5873,9 @@ dependencies = [
 name = "page_channels_management"
 version = "0.1.0"
 dependencies = [
- "base",
+ "base_bot",
+ "base_web",
+ "base_writing",
  "chrono",
  "dashboard_frame",
  "forms_channels_management",
@@ -5250,7 +5892,11 @@ dependencies = [
 name = "page_clans"
 version = "0.1.0"
 dependencies = [
- "base",
+ "base_bot",
+ "base_discord",
+ "base_settings",
+ "base_web",
+ "base_writing",
  "chrono",
  "chrono-tz",
  "dashboard_frame",
@@ -5269,7 +5915,8 @@ dependencies = [
 name = "page_command_access"
 version = "0.1.0"
 dependencies = [
- "base",
+ "base_cache",
+ "base_web",
  "chrono",
  "dashboard_frame",
  "forms_command_access",
@@ -5287,7 +5934,9 @@ dependencies = [
 name = "page_custom_forms"
 version = "0.1.0"
 dependencies = [
- "base",
+ "base_bot",
+ "base_settings",
+ "base_web",
  "chrono",
  "chrono-tz",
  "dashboard_frame",
@@ -5306,7 +5955,7 @@ dependencies = [
 name = "page_difficulties"
 version = "0.1.0"
 dependencies = [
- "base",
+ "base_web",
  "chrono",
  "dashboard_frame",
  "guild_economy",
@@ -5320,7 +5969,8 @@ dependencies = [
 name = "page_discord_logs"
 version = "0.1.0"
 dependencies = [
- "base",
+ "base_database",
+ "base_web",
  "chrono",
  "chrono-tz",
  "dashboard_frame",
@@ -5343,7 +5993,7 @@ dependencies = [
 name = "page_doing_lists"
 version = "0.1.0"
 dependencies = [
- "base",
+ "base_web",
  "chrono",
  "chrono-tz",
  "dashboard_frame",
@@ -5360,7 +6010,7 @@ dependencies = [
 name = "page_double_accounts"
 version = "0.1.0"
 dependencies = [
- "base",
+ "base_web",
  "chrono",
  "chrono-tz",
  "dashboard_frame",
@@ -5382,7 +6032,8 @@ dependencies = [
 name = "page_drops"
 version = "0.1.0"
 dependencies = [
- "base",
+ "base_bot",
+ "base_web",
  "chrono",
  "chrono-tz",
  "dashboard_frame",
@@ -5401,7 +6052,8 @@ dependencies = [
 name = "page_embed_builder"
 version = "0.1.0"
 dependencies = [
- "base",
+ "base_discord",
+ "base_web",
  "chrono",
  "dashboard_frame",
  "forms_embed_builder",
@@ -5415,7 +6067,8 @@ dependencies = [
 name = "page_emoji_bans"
 version = "0.1.0"
 dependencies = [
- "base",
+ "base_web",
+ "base_writing",
  "chrono",
  "dashboard_frame",
  "guild_automod",
@@ -5431,7 +6084,8 @@ dependencies = [
 name = "page_event_control"
 version = "0.1.0"
 dependencies = [
- "base",
+ "base_bot",
+ "base_web",
  "chrono",
  "chrono-tz",
  "dashboard_frame",
@@ -5447,7 +6101,8 @@ dependencies = [
 name = "page_event_editor"
 version = "0.1.0"
 dependencies = [
- "base",
+ "base_database",
+ "base_web",
  "chrono",
  "dashboard_frame",
  "entities_community_life",
@@ -5524,7 +6179,7 @@ dependencies = [
 name = "page_game_channels"
 version = "0.1.0"
 dependencies = [
- "base",
+ "base_web",
  "chrono",
  "chrono-tz",
  "dashboard_frame",
@@ -5540,7 +6195,8 @@ dependencies = [
 name = "page_giveaways"
 version = "0.1.0"
 dependencies = [
- "base",
+ "base_settings",
+ "base_web",
  "chrono",
  "chrono-tz",
  "dashboard_frame",
@@ -5557,7 +6213,8 @@ dependencies = [
 name = "page_home"
 version = "0.1.0"
 dependencies = [
- "base",
+ "base_auth",
+ "base_web",
  "chrono",
  "chrono-tz",
  "dashboard_frame",
@@ -5573,10 +6230,10 @@ dependencies = [
  "guild_wellbeing",
  "member_notifications",
  "page_management_center",
- "page_server_analytics",
  "runique 4.1.0-preview",
  "sea-orm",
  "serde",
+ "server_analytics_activity",
  "tools",
  "urlencoding",
 ]
@@ -5585,7 +6242,8 @@ dependencies = [
 name = "page_invitations"
 version = "0.1.0"
 dependencies = [
- "base",
+ "base_bot",
+ "base_web",
  "chrono",
  "chrono-tz",
  "dashboard_frame",
@@ -5603,7 +6261,7 @@ dependencies = [
 name = "page_journal_table"
 version = "0.1.0"
 dependencies = [
- "base",
+ "base_writing",
  "chrono",
  "chrono-tz",
  "runique 4.1.0-preview",
@@ -5617,7 +6275,9 @@ dependencies = [
 name = "page_kotbo_updates"
 version = "0.1.0"
 dependencies = [
- "base",
+ "base_auth",
+ "base_discord",
+ "base_web",
  "chrono",
  "chrono-tz",
  "dashboard_frame",
@@ -5634,7 +6294,8 @@ dependencies = [
 name = "page_linked_channels"
 version = "0.1.0"
 dependencies = [
- "base",
+ "base_bot",
+ "base_web",
  "chrono",
  "dashboard_frame",
  "forms_linked_channels",
@@ -5650,7 +6311,9 @@ dependencies = [
 name = "page_lotteries"
 version = "0.1.0"
 dependencies = [
- "base",
+ "base_settings",
+ "base_web",
+ "base_writing",
  "chrono",
  "chrono-tz",
  "dashboard_frame",
@@ -5668,7 +6331,10 @@ dependencies = [
 name = "page_management_center"
 version = "0.1.0"
 dependencies = [
- "base",
+ "base_cache",
+ "base_discord",
+ "base_web",
+ "base_writing",
  "chrono",
  "chrono-tz",
  "dashboard_frame",
@@ -5693,7 +6359,7 @@ dependencies = [
 name = "page_marketplace"
 version = "0.1.0"
 dependencies = [
- "base",
+ "base_web",
  "chrono",
  "chrono-tz",
  "dashboard_frame",
@@ -5708,7 +6374,9 @@ dependencies = [
 name = "page_member_and_staff"
 version = "0.1.0"
 dependencies = [
- "base",
+ "base_bot",
+ "base_web",
+ "base_writing",
  "chrono",
  "chrono-tz",
  "dashboard_frame",
@@ -5727,10 +6395,11 @@ dependencies = [
  "page_member_sheet",
  "page_reputation",
  "page_sanctions",
- "page_server_analytics",
  "runique 4.1.0-preview",
  "sea-orm",
  "serde",
+ "server_analytics_frame",
+ "server_analytics_members",
  "state_answer",
  "tools",
  "urlencoding",
@@ -5740,7 +6409,9 @@ dependencies = [
 name = "page_member_levels"
 version = "0.1.0"
 dependencies = [
- "base",
+ "base_bot",
+ "base_settings",
+ "base_web",
  "chrono",
  "dashboard_frame",
  "form_shared",
@@ -5759,7 +6430,7 @@ dependencies = [
 name = "page_member_list"
 version = "0.1.0"
 dependencies = [
- "base",
+ "base_web",
  "chrono",
  "chrono-tz",
  "dashboard_frame",
@@ -5775,7 +6446,8 @@ dependencies = [
 name = "page_member_sheet"
 version = "0.1.0"
 dependencies = [
- "base",
+ "base_web",
+ "base_writing",
  "chrono",
  "chrono-tz",
  "dashboard_frame",
@@ -5783,10 +6455,10 @@ dependencies = [
  "named_members",
  "page_aegis",
  "page_sanctions",
- "page_server_analytics",
  "runique 4.1.0-preview",
  "sea-orm",
  "serde",
+ "server_analytics_frame",
  "tools",
  "urlencoding",
 ]
@@ -5795,7 +6467,8 @@ dependencies = [
 name = "page_member_space"
 version = "0.1.0"
 dependencies = [
- "base",
+ "base_auth",
+ "base_bot",
  "chrono",
  "dashboard_frame",
  "page_profile",
@@ -5810,7 +6483,7 @@ dependencies = [
 name = "page_message_campaigns"
 version = "0.1.0"
 dependencies = [
- "base",
+ "base_web",
  "chrono",
  "chrono-tz",
  "dashboard_frame",
@@ -5826,7 +6499,9 @@ dependencies = [
 name = "page_message_search"
 version = "0.1.0"
 dependencies = [
- "base",
+ "base_cache",
+ "base_web",
+ "base_writing",
  "chrono",
  "chrono-tz",
  "dashboard_frame",
@@ -5844,7 +6519,9 @@ dependencies = [
 name = "page_modules"
 version = "0.1.0"
 dependencies = [
- "base",
+ "base_bot",
+ "base_web",
+ "base_writing",
  "chrono",
  "dashboard_frame",
  "forms_server_modules",
@@ -5860,7 +6537,10 @@ dependencies = [
 name = "page_my_wrapped"
 version = "0.1.0"
 dependencies = [
- "base",
+ "base_auth",
+ "base_discord",
+ "base_web",
+ "base_writing",
  "chrono",
  "dashboard_frame",
  "frontend",
@@ -5876,7 +6556,9 @@ dependencies = [
 name = "page_news"
 version = "0.1.0"
 dependencies = [
- "base",
+ "base_discord",
+ "base_settings",
+ "base_web",
  "chrono",
  "chrono-tz",
  "dashboard_frame",
@@ -5892,7 +6574,7 @@ dependencies = [
 name = "page_nickname_moderation"
 version = "0.1.0"
 dependencies = [
- "base",
+ "base_web",
  "chrono",
  "dashboard_frame",
  "forms_nicknames",
@@ -5909,7 +6591,9 @@ dependencies = [
 name = "page_notifications"
 version = "0.1.0"
 dependencies = [
- "base",
+ "base_auth",
+ "base_web",
+ "base_writing",
  "chrono",
  "dashboard_frame",
  "entities_settings",
@@ -5925,7 +6609,9 @@ dependencies = [
 name = "page_onboarding"
 version = "0.1.0"
 dependencies = [
- "base",
+ "base_bot",
+ "base_settings",
+ "base_web",
  "chrono",
  "dashboard_frame",
  "forms_bot_migration",
@@ -5944,7 +6630,7 @@ dependencies = [
 name = "page_outgoing_webhooks"
 version = "0.1.0"
 dependencies = [
- "base",
+ "base_web",
  "chrono",
  "chrono-tz",
  "dashboard_frame",
@@ -5960,7 +6646,7 @@ dependencies = [
 name = "page_overview"
 version = "0.1.0"
 dependencies = [
- "base",
+ "base_web",
  "chrono",
  "chrono-tz",
  "dashboard_frame",
@@ -5976,7 +6662,8 @@ dependencies = [
 name = "page_planning"
 version = "0.1.0"
 dependencies = [
- "base",
+ "base_bot",
+ "base_web",
  "chrono",
  "dashboard_frame",
  "forms_planning",
@@ -5997,7 +6684,9 @@ dependencies = [
 name = "page_prestige"
 version = "0.1.0"
 dependencies = [
- "base",
+ "base_bot",
+ "base_settings",
+ "base_web",
  "chrono",
  "chrono-tz",
  "dashboard_frame",
@@ -6015,7 +6704,8 @@ dependencies = [
 name = "page_profile"
 version = "0.1.0"
 dependencies = [
- "base",
+ "base_auth",
+ "base_web",
  "chrono",
  "chrono-tz",
  "dashboard_frame",
@@ -6032,7 +6722,9 @@ dependencies = [
 name = "page_public_pages"
 version = "0.1.0"
 dependencies = [
- "base",
+ "base_auth",
+ "base_discord",
+ "base_web",
  "chrono",
  "dashboard_frame",
  "guild_core",
@@ -6047,7 +6739,9 @@ dependencies = [
 name = "page_public_profile"
 version = "0.1.0"
 dependencies = [
- "base",
+ "base_auth",
+ "base_bot",
+ "base_writing",
  "chrono",
  "dashboard_frame",
  "frontend",
@@ -6063,7 +6757,8 @@ dependencies = [
 name = "page_quests"
 version = "0.1.0"
 dependencies = [
- "base",
+ "base_web",
+ "base_writing",
  "chrono",
  "chrono-tz",
  "dashboard_frame",
@@ -6080,7 +6775,8 @@ dependencies = [
 name = "page_reaction_roles"
 version = "0.1.0"
 dependencies = [
- "base",
+ "base_discord",
+ "base_web",
  "chrono",
  "dashboard_frame",
  "guild_reaction_roles",
@@ -6095,7 +6791,9 @@ dependencies = [
 name = "page_recruitment"
 version = "0.1.0"
 dependencies = [
- "base",
+ "base_discord",
+ "base_settings",
+ "base_web",
  "chrono",
  "chrono-tz",
  "dashboard_frame",
@@ -6117,7 +6815,7 @@ dependencies = [
 name = "page_regulation"
 version = "0.1.0"
 dependencies = [
- "base",
+ "base_web",
  "chrono",
  "dashboard_frame",
  "forms_regulation",
@@ -6137,7 +6835,8 @@ dependencies = [
 name = "page_reputation"
 version = "0.1.0"
 dependencies = [
- "base",
+ "base_web",
+ "base_writing",
  "chrono",
  "chrono-tz",
  "dashboard_frame",
@@ -6155,7 +6854,8 @@ dependencies = [
 name = "page_rpg"
 version = "0.1.0"
 dependencies = [
- "base",
+ "base_settings",
+ "base_web",
  "chrono",
  "chrono-tz",
  "dashboard_frame",
@@ -6175,7 +6875,8 @@ dependencies = [
 name = "page_sanctions"
 version = "0.1.0"
 dependencies = [
- "base",
+ "base_discord",
+ "base_web",
  "chrono",
  "chrono-tz",
  "dashboard_frame",
@@ -6201,7 +6902,7 @@ dependencies = [
 name = "page_scheduled_tasks"
 version = "0.1.0"
 dependencies = [
- "base",
+ "base_web",
  "chrono",
  "chrono-tz",
  "dashboard_frame",
@@ -6217,7 +6918,9 @@ dependencies = [
 name = "page_seasons"
 version = "0.1.0"
 dependencies = [
- "base",
+ "base_bot",
+ "base_web",
+ "base_writing",
  "chrono",
  "chrono-tz",
  "dashboard_frame",
@@ -6234,7 +6937,7 @@ dependencies = [
 name = "page_security_setup"
 version = "0.1.0"
 dependencies = [
- "base",
+ "base_web",
  "chrono",
  "dashboard_frame",
  "forms_protection_level",
@@ -6251,9 +6954,7 @@ dependencies = [
 name = "page_server_analytics"
 version = "0.1.0"
 dependencies = [
- "base",
- "chrono",
- "chrono-tz",
+ "base_web",
  "dashboard_frame",
  "form_shared",
  "guild_analytics",
@@ -6261,14 +6962,16 @@ dependencies = [
  "guild_community_site",
  "guild_core",
  "guild_members",
- "guild_staff",
- "named_members",
- "page_discord_logs",
  "page_site",
- "page_tag_automod",
  "runique 4.1.0-preview",
- "sea-orm",
  "serde",
+ "server_analytics_activity",
+ "server_analytics_channels",
+ "server_analytics_exchanges",
+ "server_analytics_frame",
+ "server_analytics_members",
+ "server_analytics_staff",
+ "server_analytics_tools",
  "tools",
  "urlencoding",
 ]
@@ -6277,7 +6980,7 @@ dependencies = [
 name = "page_server_backups"
 version = "0.1.0"
 dependencies = [
- "base",
+ "base_web",
  "chrono",
  "dashboard_frame",
  "forms_server_backups",
@@ -6293,7 +6996,9 @@ dependencies = [
 name = "page_server_economy"
 version = "0.1.0"
 dependencies = [
- "base",
+ "base_settings",
+ "base_web",
+ "base_writing",
  "chrono",
  "chrono-tz",
  "dashboard_frame",
@@ -6311,7 +7016,7 @@ dependencies = [
 name = "page_server_events"
 version = "0.1.0"
 dependencies = [
- "base",
+ "base_web",
  "chrono",
  "chrono-tz",
  "dashboard_frame",
@@ -6328,7 +7033,7 @@ dependencies = [
 name = "page_server_filters"
 version = "0.1.0"
 dependencies = [
- "base",
+ "base_web",
  "chrono",
  "dashboard_frame",
  "entities_protection",
@@ -6345,7 +7050,7 @@ dependencies = [
 name = "page_server_network"
 version = "0.1.0"
 dependencies = [
- "base",
+ "base_web",
  "chrono",
  "dashboard_frame",
  "forms_network",
@@ -6360,7 +7065,11 @@ dependencies = [
 name = "page_server_public_pages"
 version = "0.1.0"
 dependencies = [
- "base",
+ "base_auth",
+ "base_bot",
+ "base_settings",
+ "base_web",
+ "base_writing",
  "chrono",
  "chrono-tz",
  "dashboard_frame",
@@ -6383,7 +7092,8 @@ dependencies = [
 name = "page_server_pulse"
 version = "0.1.0"
 dependencies = [
- "base",
+ "base_web",
+ "base_writing",
  "chrono",
  "dashboard_frame",
  "guild_analytics",
@@ -6399,7 +7109,8 @@ dependencies = [
 name = "page_server_setup"
 version = "0.1.0"
 dependencies = [
- "base",
+ "base_bot",
+ "base_web",
  "chrono",
  "dashboard_frame",
  "forms_server_settings",
@@ -6416,7 +7127,7 @@ dependencies = [
 name = "page_settings_cards"
 version = "0.1.0"
 dependencies = [
- "base",
+ "base_web",
  "chrono",
  "forms_settings_cards",
  "runique 4.1.0-preview",
@@ -6429,7 +7140,9 @@ dependencies = [
 name = "page_shop"
 version = "0.1.0"
 dependencies = [
- "base",
+ "base_bot",
+ "base_web",
+ "base_writing",
  "chrono",
  "dashboard_frame",
  "frontend",
@@ -6442,7 +7155,10 @@ dependencies = [
 name = "page_site"
 version = "0.1.0"
 dependencies = [
- "base",
+ "base_bot",
+ "base_security",
+ "base_web",
+ "base_writing",
  "chrono",
  "chrono-tz",
  "dashboard_frame",
@@ -6458,7 +7174,8 @@ dependencies = [
 name = "page_social_networks"
 version = "0.1.0"
 dependencies = [
- "base",
+ "base_web",
+ "base_writing",
  "chrono",
  "dashboard_frame",
  "form_shared",
@@ -6474,7 +7191,7 @@ dependencies = [
 name = "page_staff_evaluations"
 version = "0.1.0"
 dependencies = [
- "base",
+ "base_web",
  "chrono",
  "chrono-tz",
  "dashboard_frame",
@@ -6490,7 +7207,8 @@ dependencies = [
 name = "page_staff_servers"
 version = "0.1.0"
 dependencies = [
- "base",
+ "base_bot",
+ "base_web",
  "chrono",
  "dashboard_frame",
  "guild_core",
@@ -6506,7 +7224,8 @@ dependencies = [
 name = "page_starboard"
 version = "0.1.0"
 dependencies = [
- "base",
+ "base_web",
+ "base_writing",
  "chrono",
  "chrono-tz",
  "dashboard_frame",
@@ -6522,7 +7241,8 @@ dependencies = [
 name = "page_suggestions"
 version = "0.1.0"
 dependencies = [
- "base",
+ "base_web",
+ "base_writing",
  "chrono",
  "chrono-tz",
  "dashboard_frame",
@@ -6539,7 +7259,9 @@ dependencies = [
 name = "page_tag_automod"
 version = "0.1.0"
 dependencies = [
- "base",
+ "base_bot",
+ "base_web",
+ "base_writing",
  "chrono",
  "chrono-tz",
  "dashboard_frame",
@@ -6559,7 +7281,8 @@ dependencies = [
 name = "page_ticket_reviews"
 version = "0.1.0"
 dependencies = [
- "base",
+ "base_web",
+ "base_writing",
  "chrono",
  "dashboard_frame",
  "guild_tickets",
@@ -6574,7 +7297,10 @@ dependencies = [
 name = "page_tickets"
 version = "0.1.0"
 dependencies = [
- "base",
+ "base_security",
+ "base_settings",
+ "base_web",
+ "base_writing",
  "chrono",
  "chrono-tz",
  "dashboard_frame",
@@ -6595,7 +7321,8 @@ dependencies = [
 name = "page_tournaments"
 version = "0.1.0"
 dependencies = [
- "base",
+ "base_settings",
+ "base_web",
  "chrono",
  "chrono-tz",
  "dashboard_frame",
@@ -6614,7 +7341,7 @@ dependencies = [
 name = "page_tutoring"
 version = "0.1.0"
 dependencies = [
- "base",
+ "base_web",
  "chrono",
  "chrono-tz",
  "dashboard_frame",
@@ -6632,7 +7359,8 @@ dependencies = [
 name = "page_user_settings"
 version = "0.1.0"
 dependencies = [
- "base",
+ "base_auth",
+ "base_web",
  "chrono",
  "dashboard_frame",
  "entities_settings",
@@ -6650,7 +7378,7 @@ dependencies = [
 name = "page_welcome_messages"
 version = "0.1.0"
 dependencies = [
- "base",
+ "base_web",
  "chrono",
  "chrono-tz",
  "dashboard_frame",
@@ -6669,7 +7397,8 @@ dependencies = [
 name = "page_wellbeing"
 version = "0.1.0"
 dependencies = [
- "base",
+ "base_bot",
+ "base_web",
  "chrono",
  "chrono-tz",
  "dashboard_frame",
@@ -6688,7 +7417,7 @@ dependencies = [
 name = "page_workflows"
 version = "0.1.0"
 dependencies = [
- "base",
+ "base_web",
  "chrono",
  "chrono-tz",
  "dashboard_frame",
@@ -7066,6 +7795,19 @@ checksum = "4488a4a36b9a4ba6b9334a32a39971f77c1436ec82c38707bce707699cc3bbcb"
 dependencies = [
  "quote",
  "syn 2.0.119",
+]
+
+[[package]]
+name = "public"
+version = "0.1.0"
+dependencies = [
+ "base_auth",
+ "base_settings",
+ "base_web",
+ "frontend",
+ "guild_custom_domains",
+ "runique 4.1.0-preview",
+ "telemetry",
 ]
 
 [[package]]
@@ -7461,12 +8203,19 @@ dependencies = [
 name = "rework-rust"
 version = "1.0.0"
 dependencies = [
- "base",
- "chrono",
+ "administration_analytics",
+ "administration_communication",
+ "administration_frame",
+ "administration_moderation",
+ "administration_servers",
+ "administration_supervision",
+ "base_auth",
+ "base_bot",
+ "base_database",
+ "base_discord_people",
+ "base_settings",
  "dashboard_frame",
- "entities_community_life",
- "entities_protection",
- "entities_settings",
+ "form_fields",
  "frontend",
  "guild_absences",
  "guild_analytics",
@@ -7525,11 +8274,16 @@ dependencies = [
  "guild_welcome_experiments",
  "guild_wellbeing",
  "guild_workflows",
- "kotbo_administration",
+ "health",
  "kotbo_updates",
  "member_notifications",
  "page_activity_log",
- "page_administration",
+ "page_administration_analytics",
+ "page_administration_communication",
+ "page_administration_moderation",
+ "page_administration_overview",
+ "page_administration_servers",
+ "page_administration_supervision",
  "page_aegis",
  "page_ai_connection",
  "page_alert_settings",
@@ -7619,11 +8373,13 @@ dependencies = [
  "page_welcome_messages",
  "page_wellbeing",
  "page_workflows",
- "redis",
- "reqwest",
+ "public",
  "runique 4.1.0-preview",
- "sea-orm",
  "serde",
+ "server_analytics_channels",
+ "server_analytics_server_sheet",
+ "startup",
+ "telemetry",
 ]
 
 [[package]]
@@ -8347,6 +9103,136 @@ dependencies = [
 ]
 
 [[package]]
+name = "server_analytics_activity"
+version = "0.1.0"
+dependencies = [
+ "chrono-tz",
+ "dashboard_frame",
+ "guild_analytics",
+ "runique 4.1.0-preview",
+ "serde",
+ "server_analytics_frame",
+ "tools",
+ "urlencoding",
+]
+
+[[package]]
+name = "server_analytics_channels"
+version = "0.1.0"
+dependencies = [
+ "base_web",
+ "base_writing",
+ "chrono",
+ "chrono-tz",
+ "dashboard_frame",
+ "guild_analytics",
+ "guild_core",
+ "named_members",
+ "runique 4.1.0-preview",
+ "serde",
+ "server_analytics_frame",
+ "tools",
+ "urlencoding",
+]
+
+[[package]]
+name = "server_analytics_exchanges"
+version = "0.1.0"
+dependencies = [
+ "chrono",
+ "chrono-tz",
+ "dashboard_frame",
+ "guild_analytics",
+ "guild_automod",
+ "guild_core",
+ "runique 4.1.0-preview",
+ "serde",
+ "server_analytics_frame",
+ "tools",
+ "urlencoding",
+]
+
+[[package]]
+name = "server_analytics_frame"
+version = "0.1.0"
+dependencies = [
+ "chrono",
+ "chrono-tz",
+ "dashboard_frame",
+ "guild_analytics",
+ "named_members",
+ "runique 4.1.0-preview",
+ "serde",
+ "tools",
+ "urlencoding",
+]
+
+[[package]]
+name = "server_analytics_members"
+version = "0.1.0"
+dependencies = [
+ "chrono",
+ "chrono-tz",
+ "dashboard_frame",
+ "guild_analytics",
+ "guild_core",
+ "guild_members",
+ "named_members",
+ "runique 4.1.0-preview",
+ "serde",
+ "server_analytics_frame",
+ "tools",
+ "urlencoding",
+]
+
+[[package]]
+name = "server_analytics_server_sheet"
+version = "0.1.0"
+dependencies = [
+ "base_web",
+ "base_writing",
+ "chrono-tz",
+ "dashboard_frame",
+ "page_tag_automod",
+ "runique 4.1.0-preview",
+ "serde",
+ "server_analytics_frame",
+ "tools",
+ "urlencoding",
+]
+
+[[package]]
+name = "server_analytics_staff"
+version = "0.1.0"
+dependencies = [
+ "chrono-tz",
+ "dashboard_frame",
+ "guild_analytics",
+ "page_discord_logs",
+ "runique 4.1.0-preview",
+ "serde",
+ "server_analytics_frame",
+ "tools",
+ "urlencoding",
+]
+
+[[package]]
+name = "server_analytics_tools"
+version = "0.1.0"
+dependencies = [
+ "chrono",
+ "chrono-tz",
+ "dashboard_frame",
+ "guild_analytics",
+ "guild_staff",
+ "runique 4.1.0-preview",
+ "serde",
+ "server_analytics_frame",
+ "tools",
+ "urlencoding",
+]
+
+[[package]]
 name = "sha1"
 version = "0.11.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -8670,10 +9556,25 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "6ce2be8dc25455e1f91df71bfa12ad37d7af1092ae736f3a6cd0e37bc7810596"
 
 [[package]]
+name = "startup"
+version = "0.1.0"
+dependencies = [
+ "base_bot",
+ "base_database",
+ "base_settings",
+ "entities_community_life",
+ "entities_protection",
+ "reqwest",
+ "runique 4.1.0-preview",
+ "sea-orm",
+ "serde",
+]
+
+[[package]]
 name = "state_answer"
 version = "0.1.0"
 dependencies = [
- "base",
+ "base_web",
  "dashboard_frame",
  "guild_full_state",
  "runique 4.1.0-preview",
@@ -8810,6 +9711,21 @@ name = "target-features"
 version = "0.1.6"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "c1bbb9f3c5c463a01705937a24fdabc5047929ac764b2d5b9cf681c1f5041ed5"
+
+[[package]]
+name = "telemetry"
+version = "0.1.0"
+dependencies = [
+ "base_auth",
+ "base_database",
+ "base_security",
+ "base_web",
+ "base_writing",
+ "entities_settings",
+ "guild_core",
+ "redis",
+ "runique 4.1.0-preview",
+]
 
 [[package]]
 name = "tempfile"
@@ -9090,7 +10006,10 @@ checksum = "009dbb7700f11c55ef83aebbe4c0e9cf1f1ac0844bd8d6f00dc38f302026e13a"
 name = "tools"
 version = "0.1.0"
 dependencies = [
- "base",
+ "base_bot",
+ "base_discord_people",
+ "base_web",
+ "base_writing",
  "chrono",
  "chrono-tz",
  "form_shared",

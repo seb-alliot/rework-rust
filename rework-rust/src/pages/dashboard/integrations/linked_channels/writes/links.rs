@@ -6,7 +6,7 @@ use runique::{
 
 use super::{answered, here, listed, path_of, sent_form, show_failure, told};
 use crate::{Answer, PATH};
-use base::common::web::response::Failure;
+use base_web::response::Failure;
 use dashboard_frame::{integrations::say_failed_action, visit::member_visit::OwnVisit};
 use forms_linked_channels::{LinkContent, LinkSwitch, NewChannelLink};
 use tools::{forms::htmx_forms::check_action, writing::translated_texts::text};

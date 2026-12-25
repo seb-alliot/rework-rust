@@ -16,7 +16,7 @@ pub use routes::routes;
 use runique::{prelude::*, translation::t, utils::aliases::ADb};
 use sea_orm::Condition;
 
-use base::common::web::response::Failure;
+use base_web::response::Failure;
 use entities_team::staff_server_link as link;
 use guild_core::{
     access::InGuild,

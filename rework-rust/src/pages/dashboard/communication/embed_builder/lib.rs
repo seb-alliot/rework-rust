@@ -14,11 +14,9 @@ pub use writes::send_message;
 use runique::prelude::serde_json::{Map, Value as Json, json};
 use runique::prelude::*;
 
-use base::discord::server_content::channel_lists as channels;
-use base::{
-    common::web::response::Failure,
-    discord::server_content::server::{self, Server},
-};
+use base_discord::server_content::channel_lists as channels;
+use base_discord::server_content::server::{self, Server};
+use base_web::response::Failure;
 use dashboard_frame::{layout::page_frame, visit::member_visit::Visit};
 use tools::{
     forms::form_choices::{self, Choice},

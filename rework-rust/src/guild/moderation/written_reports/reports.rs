@@ -3,7 +3,7 @@ use runique::prelude::Serialize;
 use runique::{prelude::*, utils::aliases::ADb};
 
 use crate::MAX;
-use base::common::writing::format::iso_date;
+use base_writing::format::iso_date;
 use entities_sanctions::sanction_report;
 
 #[derive(Serialize)]

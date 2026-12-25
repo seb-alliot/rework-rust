@@ -5,7 +5,7 @@ use runique::{prelude::*, utils::aliases::ADb};
 use sea_orm::Condition;
 
 use super::sending::{FAILED, PENDING, SUCCESS};
-use base::common::writing::format::iso_date;
+use base_writing::format::iso_date;
 use entities_channels::outgoing_webhook_delivery::{Column, Entity, Model};
 
 /// How long the bot keeps them, in days.

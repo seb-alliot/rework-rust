@@ -7,7 +7,8 @@ use super::{
     cards::{Card, Reader},
     overview::until_one_gets_there,
 };
-use base::common::{web::response::Failure, writing::format::is_discord_id};
+use base_web::response::Failure;
+use base_writing::format::is_discord_id;
 use dashboard_frame::visit::member_visit::Visit;
 use guild_starboard::gallery;
 use tools::{

@@ -2,7 +2,7 @@
 //! their rankings.
 use runique::{prelude::Serialize, translation::current_lang};
 
-use crate::layout::figures::{NOTHING, share};
+use administration_frame::figures::{NOTHING, share};
 use tools::{
     figures::measures::Change,
     writing::translated_texts::{counted, duration, number, text_with},
@@ -95,7 +95,7 @@ impl Line {
         Self::new(label, count as f64, number(count))
     }
 
-    pub fn sub(self, sub: String) -> Self {
+    pub fn said_beside(self, sub: String) -> Self {
         Self { sub, ..self }
     }
 }

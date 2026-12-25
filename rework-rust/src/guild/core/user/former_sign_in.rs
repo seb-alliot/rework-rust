@@ -2,7 +2,7 @@
 //! the token Discord gave the browser. That way of signing in is closed.
 use runique::{prelude::*, translation::t};
 
-use base::common::web::response::json_error;
+use base_web::response::json_error;
 
 /// Always 410: the page that still calls is told to sign in again.
 pub async fn refuse() -> Response {

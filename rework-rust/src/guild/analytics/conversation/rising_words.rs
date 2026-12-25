@@ -9,7 +9,8 @@ use crate::{
     reading::periods::{Range, key},
     rounded,
 };
-use base::common::{database::db::read_column, web::response::Failure};
+use base_database::db::read_column;
+use base_web::response::Failure;
 use entities_measures::guild_word_stat::{Column, Entity};
 use entities_servers::guild;
 use guild_core::access::InGuild;

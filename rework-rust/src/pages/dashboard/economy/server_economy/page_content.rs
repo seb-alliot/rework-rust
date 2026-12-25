@@ -6,7 +6,7 @@ use crate::{
     answer::Config, black_market::BlackMarket, items::ItemsTab, players::PlayersTab,
     settings::Settings, shop::ShopTab,
 };
-use base::common::web::response::Failure;
+use base_web::response::Failure;
 use dashboard_frame::{
     economy::{currency::Currency, game_items::Items},
     layout::page_frame,

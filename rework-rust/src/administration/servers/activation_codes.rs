@@ -11,17 +11,14 @@ use runique::{
     translation::{t, tf},
 };
 
-use crate::{Admin, Decision, servers::server_names};
-use base::common::{
-    database::whole_row::whole_row,
-    security::crypto::random_bytes,
-    web::{
-        request::JsonBody,
-        response::Failure,
-        sent_values::{number, text},
-    },
-    writing::format::{iso_date, merged},
+use base_database::whole_row::whole_row;
+use base_security::crypto::random_bytes;
+use base_web::{request::JsonBody, response::Failure};
+use base_writing::{
+    format::{iso_date, merged},
+    sent_values::{number, text},
 };
+use bot_administrators::{Admin, Decision, server_names};
 use entities_kotbo_admin::activation_code::{ActiveModel, Column, Entity};
 use entities_servers::guild;
 

@@ -5,7 +5,7 @@ use runique::prelude::{
     *,
 };
 
-use base::common::web::sent_values::{cut_text, text};
+use base_writing::sent_values::{cut_text, text};
 use form_shared::{once_each, refuse};
 
 const LONGEST_SLUG: usize = 80;

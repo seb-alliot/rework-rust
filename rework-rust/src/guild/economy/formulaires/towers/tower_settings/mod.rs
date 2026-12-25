@@ -17,7 +17,7 @@ use runique::{
     translation::tf,
 };
 
-use base::common::web::sent_values::{clamped, length, text};
+use base_writing::sent_values::{clamped, length, text};
 use entities_games::rpg_tower_config::{self, ActiveModel};
 use form_shared::page_form::{
     Field, List, PageForm,

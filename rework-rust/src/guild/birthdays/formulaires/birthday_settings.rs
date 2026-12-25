@@ -8,7 +8,7 @@ use runique::prelude::{
     *,
 };
 
-use base::common::{web::sent_values::length, writing::format::is_discord_id};
+use base_writing::{format::is_discord_id, sent_values::length};
 use entities_community_life::birthday_config;
 use form_shared::{
     camel_case, leave_labels_to_page, once_each, sent_in_camel_case,

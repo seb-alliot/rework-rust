@@ -6,7 +6,7 @@ use crate::{
     labels::{action_label, action_text, minutes_written},
     wizard::Target,
 };
-use base::common::writing::format::is_discord_id;
+use base_writing::format::is_discord_id;
 use dashboard_frame::visit::member_visit::Visit;
 use guild_automod::tag_automod;
 use guild_core::access::Own;

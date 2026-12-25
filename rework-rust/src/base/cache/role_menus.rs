@@ -6,16 +6,14 @@ use std::{
     time::Duration,
 };
 
-use crate::{
-    cache::discord_refusals,
-    discord::{
-        DiscordError,
-        requests::{
-            messages,
-            recent::{Recent, STALE_TTL},
-        },
-        server_content::server,
+use crate::discord_refusals;
+use base_discord::{
+    DiscordError,
+    requests::{
+        messages,
+        recent::{Recent, STALE_TTL},
     },
+    server_content::server,
 };
 
 const KEPT: Duration = Duration::from_secs(30);

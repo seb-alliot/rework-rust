@@ -13,9 +13,9 @@ use runique::{
 use super::tag_sanctions::{
     ACTIONS, LONGEST_TAG, MILDEST_ACTION, MOST_SANCTION_MINUTES, choice_field, lasts, minutes,
 };
-use base::common::{
-    web::sent_values::{cut_text, length},
-    writing::format::is_discord_id,
+use base_writing::{
+    format::is_discord_id,
+    sent_values::{cut_text, length},
 };
 use entities_protection::tag_automod_rule;
 use form_shared::{

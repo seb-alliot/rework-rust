@@ -7,12 +7,10 @@ use super::{
     capitalized, installs_and_customers,
 };
 use crate::{
-    analytics::{
-        Picked,
-        wording::{Line, drawn, exact_percent, largest_first, moved},
-    },
-    layout::figures::{NOTHING, StillFigure},
+    Picked,
+    wording::{Line, drawn, exact_percent, largest_first, moved},
 };
+use administration_frame::figures::{NOTHING, StillFigure};
 use tools::writing::translated_texts::{duration, number, text, text_with};
 
 /// What `pages/administration/analytics/acquisition.html` shows.
@@ -64,11 +62,11 @@ impl FunnelShown {
             .filter(|(_, button)| picked.shows_idle || !button.is_idle())
             .map(|(name, button)| {
                 Line::count(name.clone(), button.clicks)
-                    .sub(installs_and_customers(button.joins, button.paid))
+                    .said_beside(installs_and_customers(button.joins, button.paid))
             });
         let sources = funnel.sources.iter().map(|(name, source)| {
             Line::count(capitalized(name), source.visits)
-                .sub(installs_and_customers(source.joins, source.paid))
+                .said_beside(installs_and_customers(source.joins, source.paid))
         });
         let steps = funnel.steps.iter().enumerate();
         Self {

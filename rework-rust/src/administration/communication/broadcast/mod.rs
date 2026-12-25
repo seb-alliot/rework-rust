@@ -7,14 +7,10 @@ use runique::prelude::Serialize;
 use runique::prelude::serde_json::{Value, json};
 use runique::{prelude::*, translation::t};
 
-use crate::{Admin, Decision};
-use base::{
-    common::{
-        database::{db::now, whole_row::whole_row},
-        web::{request::non_empty, response::Failure},
-    },
-    discord::server_content::emojis,
-};
+use base_database::{db::now, whole_row::whole_row};
+use base_discord::server_content::emojis;
+use base_web::{request::non_empty, response::Failure};
+use bot_administrators::{Admin, Decision};
 use entities_kotbo_admin::{broadcast_delivery as delivery, broadcast_log as announcement};
 
 const MOST_DELIVERIES: u64 = 1000;

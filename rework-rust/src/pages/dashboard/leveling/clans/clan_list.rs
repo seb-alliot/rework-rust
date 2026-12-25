@@ -8,7 +8,7 @@ use super::{
     answer::{Clan, Overview, Task},
     next_season, season_badge, version_of,
 };
-use base::settings::SETTINGS;
+use base_settings::SETTINGS;
 use dashboard_frame::visit::member_visit::Visit;
 use guild_clans::formulaires::{ClanDetails, ClansSettings, Rebalancing};
 use tools::{

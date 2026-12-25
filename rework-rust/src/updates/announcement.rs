@@ -6,10 +6,9 @@ use runique::{
 };
 
 use super::SENT;
-use base::{
-    common::{database::db::now, writing::format::iso_date},
-    discord::server_content::emojis::Emojis,
-};
+use base_database::db::now;
+use base_discord::server_content::emojis::Emojis;
+use base_writing::format::iso_date;
 use entities_kotbo_admin::{broadcast_log, broadcast_poll_vote as vote};
 
 /// An announcement, with what the member answered. Its texts still hold the

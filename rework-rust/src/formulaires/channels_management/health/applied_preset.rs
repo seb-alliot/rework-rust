@@ -3,7 +3,7 @@
 //! by hand: a preset is no column.
 use runique::{prelude::*, translation::t, utils::aliases::ADb};
 
-use base::common::database::db::{create_or_change, read_column};
+use base_database::db::{create_or_change, read_column};
 use entities_channels::channel_health_config as config;
 use entities_servers::guild;
 

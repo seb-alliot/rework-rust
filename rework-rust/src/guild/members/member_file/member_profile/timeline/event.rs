@@ -1,9 +1,9 @@
 //! An event of the timeline.
 use runique::prelude::*;
 
-use base::common::{
-    web::sent_values::{cut_text, length},
-    writing::format::iso_date,
+use base_writing::{
+    format::iso_date,
+    sent_values::{cut_text, length},
 };
 
 /// The longest text shown under an event.

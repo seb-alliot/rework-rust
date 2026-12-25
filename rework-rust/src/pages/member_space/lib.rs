@@ -14,7 +14,8 @@ use runique::{
     prelude::*,
 };
 
-use base::{auth::signed_in::SignedIn, bot::relay::read_from_bot};
+use base_auth::signed_in::SignedIn;
+use base_bot::relay::read_from_bot;
 use dashboard_frame::{
     entrance::turned_away,
     layout::page_frame::Shell,

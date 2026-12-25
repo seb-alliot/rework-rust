@@ -8,7 +8,7 @@ use runique::prelude::serde_json::json;
 use runique::{prelude::*, utils::aliases::ADb};
 
 use crate::{Doing, enter};
-use base::common::web::response::Failure;
+use base_web::response::Failure;
 use entities_measures::member_invite as invite;
 use entities_sanctions::sanction::{self, SanctionType};
 use guild_core::{access::Own, network::data_server};

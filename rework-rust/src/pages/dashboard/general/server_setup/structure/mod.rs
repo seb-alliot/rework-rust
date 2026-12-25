@@ -9,7 +9,7 @@ mod planned_rows;
 
 use runique::prelude::{serde_json, *};
 
-use base::common::web::response::Failure;
+use base_web::response::Failure;
 use bot_answers::{Answer, Planned};
 use dashboard_frame::visit::member_visit::Visit;
 use languages::{Language, VERIFICATIONS, Verification};

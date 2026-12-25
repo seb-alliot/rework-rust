@@ -1,10 +1,10 @@
 //! The formatting of the messages.
 use super::{ContentView, reading::Reading};
-use crate::drawing::{
+use server_analytics_frame::drawing::{
     chart_card::written_number,
     parts::{Bar, bars, share_of},
 };
-use ::tools::{
+use tools::{
     figures::measures::Figure,
     writing::translated_texts::{percent, text, text_with},
 };

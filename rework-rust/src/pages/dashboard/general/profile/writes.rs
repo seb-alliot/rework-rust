@@ -11,10 +11,8 @@ use runique::{
 };
 
 use super::{InPath, PATH, is_member_id, show};
-use base::{
-    auth::signed_in::SignedIn,
-    common::web::{request::JsonBody, response::Failure},
-};
+use base_auth::signed_in::SignedIn;
+use base_web::{request::JsonBody, response::Failure};
 use dashboard_frame::{
     communication::answers::{from_bot, written_by},
     visit::{

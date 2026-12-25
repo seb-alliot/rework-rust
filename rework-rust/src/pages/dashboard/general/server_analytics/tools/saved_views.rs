@@ -3,13 +3,12 @@
 use runique::prelude::serde_json::json;
 use runique::prelude::*;
 
-use super::filters::SavedPayload;
-use crate::overview::Ask;
-use ::tools::{
+use guild_analytics::kept::saved_views;
+use server_analytics_frame::{filters::SavedPayload, overview::Ask};
+use tools::{
     answers::route_answers::read_answer,
     writing::translated_texts::{text, text_with},
 };
-use guild_analytics::kept::saved_views;
 
 /// One of `/analytics/views`.
 #[derive(Deserialize)]

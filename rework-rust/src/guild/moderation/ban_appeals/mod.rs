@@ -16,10 +16,9 @@ pub use self::{
     change_settings::{save as save_settings, turns_module},
     settings::read as read_settings,
 };
-use base::{
-    cache::shared_with_bot::forget_server_at_once,
-    common::{web::response::Failure, writing::format::iso_date},
-};
+use base_cache::shared_with_bot::forget_server_at_once;
+use base_web::response::Failure;
+use base_writing::format::iso_date;
 use entities_sanctions::{
     ban_appeal_blacklist as blacklist, ban_appeal_sanction as contested,
     ban_appeal_sanction::AppealItemOutcome,

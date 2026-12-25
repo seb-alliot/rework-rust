@@ -6,13 +6,10 @@ use runique::{
 
 use super::bad_request;
 use crate::{formulaires::BirthdaySettings, may_be_given, role_manageable};
-use base::{
-    common::{
-        database::db::set_if_sent,
-        web::{response::Failure, sent_values::whole_in},
-    },
-    discord::{rights::bot_rights::BotRights, server_content::server::Server},
-};
+use base_database::db::set_if_sent;
+use base_discord::{rights::bot_rights::BotRights, server_content::server::Server};
+use base_web::response::Failure;
+use base_writing::sent_values::whole_in;
 use entities_community_life::birthday_config as config;
 use entities_games::rpg_item as item;
 use form_shared::first_refusal;

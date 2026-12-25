@@ -8,13 +8,9 @@ use super::{
     STAFF_SERVER,
     links::{link_columns, shown_hierarchy, shown_mapping},
 };
-use base::{
-    common::web::response::Failure,
-    discord::{
-        people::identities::icon_of,
-        server_content::server::{self, Server},
-    },
-};
+use base_discord::server_content::server::{self, Server};
+use base_discord_people::identities::icon_of;
+use base_web::response::Failure;
 use entities_team::{
     staff_hierarchy as hierarchy, staff_role as grade, staff_server_link as link,
     staff_server_link::Column, staff_server_role_mapping as mapping,

@@ -6,10 +6,10 @@ use runique::prelude::serde_json::{Value, json};
 use runique::prelude::*;
 
 use crate::formulaires::{MOST_PROFILES, MOST_QUESTIONS, TicketSettings};
-use base::common::{
-    security::crypto::{hex, random_bytes},
-    web::sent_values::{cut_text, number, text},
-    writing::format::merged,
+use base_security::crypto::{hex, random_bytes};
+use base_writing::{
+    format::merged,
+    sent_values::{cut_text, number, text},
 };
 
 /// The choices of a menu, and the buttons of a radio question.

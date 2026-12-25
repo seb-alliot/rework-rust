@@ -18,7 +18,7 @@ use crate::home_blocks::{
     server_life::{self, Around, Changelog, Sections},
     server_team::{self, Absences, Meetings, StaffServer},
 };
-use base::common::web::response::Failure;
+use base_web::response::Failure;
 use dashboard_frame::{layout::page_frame::Overview, visit::member_visit::Visit};
 use guild_absences as absences;
 use guild_analytics::period_summary;
@@ -31,7 +31,7 @@ use page_management_center::{
     overview::{Language, TimeZone},
     saved_settings,
 };
-use page_server_analytics::activity::home_rankings::{self, Ranked, TopList};
+use server_analytics_activity::home_rankings::{self, Ranked, TopList};
 use shortcuts::{SHORTCUTS, Shortcut, running_modules};
 use tools::{
     answers::route_answers::{query_in, read_answer},

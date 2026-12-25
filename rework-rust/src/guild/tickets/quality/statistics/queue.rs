@@ -10,7 +10,7 @@ use super::{
     durations::{durations, minutes_between, share_kept},
     service_clock::{ClockState, Objectives, Ticket, clock},
 };
-use base::common::writing::format::iso_date;
+use base_writing::format::iso_date;
 use entities_support::ticket::TicketStatus;
 
 /// The delays of the tickets opened over the period.

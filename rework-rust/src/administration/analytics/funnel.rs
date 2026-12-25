@@ -7,10 +7,8 @@ use runique::{prelude::*, utils::aliases::ADb};
 use sea_orm::{JoinType, RelationDef};
 
 use super::{Admin, Asked, Period, compares, median, percent, seconds_between};
-use base::common::{
-    web::{response::Failure, sent_values::cut_text},
-    writing::format::iso_date,
-};
+use base_web::response::Failure;
+use base_writing::{format::iso_date, sent_values::cut_text};
 use entities_measures::{acquisition_event as event, guild_lifecycle as lifecycle};
 
 const VISITED: &str = "site_visit";

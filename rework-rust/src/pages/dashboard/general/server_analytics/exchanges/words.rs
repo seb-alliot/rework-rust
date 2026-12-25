@@ -4,12 +4,12 @@
 //! need the following of words, an option of its own, anonymous.
 use runique::prelude::*;
 
-use crate::{drawing::chart_card::written_number, overview::Ask, tools::advanced};
-use ::tools::{
+use guild_analytics::conversation::rising_words;
+use server_analytics_frame::{advanced, drawing::chart_card::written_number, overview::Ask};
+use tools::{
     answers::route_answers::{query_in, read_answer},
     writing::translated_texts::{change_in, text, text_with},
 };
-use guild_analytics::conversation::rising_words;
 
 /// What the bot answers to `/analytics/insights/words`.
 #[derive(Deserialize, Default)]

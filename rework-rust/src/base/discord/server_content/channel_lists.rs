@@ -2,7 +2,7 @@
 use runique::prelude::serde_json::{Value, json};
 
 use super::server::{Channel, Server, kind};
-use crate::common::writing::format::name_sort_key;
+use base_writing::format::name_sort_key;
 
 /// Those the bot may write in, with their kind.
 pub fn writable(server: &Server) -> Vec<Value> {

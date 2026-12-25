@@ -10,13 +10,14 @@ path = "lib.rs"
 doctest = false
 
 [dependencies]
-base.workspace = true
+base_web.workspace = true
+base_writing.workspace = true
 dashboard_frame.workspace = true
 guild_members.workspace = true
 named_members.workspace = true
 page_aegis.workspace = true
 page_sanctions.workspace = true
-page_server_analytics.workspace = true
+server_analytics_frame.workspace = true
 tools.workspace = true
 
 runique.workspace = true

@@ -5,16 +5,12 @@ pub use answers::{ShownReaction, ShownReactionCountDetails};
 use runique::prelude::serde_json::{self, Map, Value, json};
 
 use super::{Members, PICTURE, text};
-use base::{
-    common::{web::sent_values::date_in, writing::format::iso_date},
-    discord::{
-        people::{
-            identities::{account_avatar, avatar_of},
-            present_members::usual_picture,
-        },
-        server_content::server::{self, Member, Server, User},
-    },
+use base_discord::server_content::server::{self, Member, Server, User};
+use base_discord_people::{
+    identities::{account_avatar, avatar_of},
+    present_members::usual_picture,
 };
+use base_writing::{format::iso_date, sent_values::date_in};
 
 /// Discord marks a verified application in its public flags.
 const VERIFIED_BOT: u64 = 1 << 16;

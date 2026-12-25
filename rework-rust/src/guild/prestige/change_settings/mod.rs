@@ -20,15 +20,11 @@ use super::{
     ladder::{self, Tier},
 };
 use crate::formulaires::RankingSettings;
-use base::{
-    bot::relay::forward_to_bot,
-    cache::{self, shared_with_bot::forget_server_at_once},
-    common::{
-        database::db::{create_or_change, now},
-        web::response::Failure,
-        writing::format::iso_date,
-    },
-};
+use base_bot::relay::forward_to_bot;
+use base_cache::{self as cache, shared_with_bot::forget_server_at_once};
+use base_database::db::{create_or_change, now};
+use base_web::response::Failure;
+use base_writing::format::iso_date;
 use entities_progression::{
     ranked_config::{ActiveModel, Column, Model},
     ranked_member as ranked, ranked_tier_role as tier_role,

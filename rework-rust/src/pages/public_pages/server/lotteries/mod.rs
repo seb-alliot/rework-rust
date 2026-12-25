@@ -11,7 +11,7 @@ use runique::{
 
 use super::{Notice, open_public_page, rendered};
 use crate::is_plain;
-use base::common::web::request::VisitorIp;
+use base_web::request::VisitorIp;
 use bot_answers::Answer;
 use guild_lotteries::public_page;
 use page_content::LotteriesPage;

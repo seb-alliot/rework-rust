@@ -14,9 +14,9 @@ use runique::{
 };
 
 use crate::formulaires::general::role_playing::KEPT;
-use base::common::{
-    web::sent_values::{clamped, cut_text, length, number, text},
-    writing::format::is_discord_id,
+use base_writing::{
+    format::is_discord_id,
+    sent_values::{clamped, cut_text, length, number, text},
 };
 use entities_games::rpg_monster::{self, ActiveModel};
 use form_shared::page_form::{

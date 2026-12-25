@@ -4,11 +4,11 @@
 use runique::prelude::serde_json::{Value, json};
 use runique::prelude::*;
 
-use crate::{
+use server_analytics_frame::{
     overview::Ask,
     sections::{SECTIONS, Section},
 };
-use ::tools::writing::translated_texts::{text, text_with};
+use tools::writing::translated_texts::{text, text_with};
 
 /// The categories that have data to give. The climate, the website and the
 /// automations only have what is shown.

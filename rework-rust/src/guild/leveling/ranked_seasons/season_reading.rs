@@ -11,14 +11,11 @@ use super::{
     seasons::{SEASONS, SeasonInPath},
 };
 use crate::enter_to_read;
-use base::{
-    cache,
-    common::{database::whole_row::whole_row, web::response::Failure},
-    discord::{
-        people::identities::{self, Identity},
-        rights::bot_rights,
-    },
-};
+use base_cache as cache;
+use base_database::whole_row::whole_row;
+use base_discord::rights::bot_rights;
+use base_discord_people::identities::{self, Identity};
+use base_web::response::Failure;
 use entities_progression::{
     leveling_season as season, leveling_season::SeasonStatus, season_snapshot as archived,
 };

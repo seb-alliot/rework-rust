@@ -8,7 +8,8 @@ use runique::prelude::serde_json::{Value, json};
 use runique::{prelude::*, utils::aliases::ADb};
 
 use super::{day_key, rounded, to_tenth};
-use base::common::{database::db::now, writing::format::iso_date};
+use base_database::db::now;
+use base_writing::format::iso_date;
 use entities_protection::{aegis_detection as detection, aegis_member_daily_stat as daily};
 
 /// The latest detections shown.

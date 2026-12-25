@@ -5,7 +5,7 @@ use runique::{
     translation::{Lang, t},
 };
 
-use base::common::{web::sent_values::cut_text, writing::languages::AVAILABLE};
+use base_writing::{languages::AVAILABLE, sent_values::cut_text};
 use entities_protection::banned_word;
 use form_shared::{leave_labels_to_page, refuse};
 

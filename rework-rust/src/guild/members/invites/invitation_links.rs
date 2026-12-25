@@ -2,10 +2,9 @@
 //! was shared, and whether it still counts. Discord isn't told of either.
 use runique::{prelude::*, translation::t, utils::aliases::ADb};
 
-use base::{
-    cache::shared_with_bot::forget_server_at_once,
-    common::{database::db::now, web::response::Failure},
-};
+use base_cache::shared_with_bot::forget_server_at_once;
+use base_database::db::now;
+use base_web::response::Failure;
 use entities_measures::guild_invite::{ActiveModel, Column, Entity};
 use guild_core::{
     access::InGuild,

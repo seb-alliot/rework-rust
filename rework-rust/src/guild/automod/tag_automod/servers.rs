@@ -9,10 +9,8 @@ use sea_orm::{Condition, QueryTrait};
 use sea_query::{NullOrdering, Order, SelectStatement};
 
 use super::{Doing, enter, fleet};
-use base::common::{
-    web::{response::Failure, sent_values::cut_text},
-    writing::format::is_discord_id,
-};
+use base_web::response::Failure;
+use base_writing::{format::is_discord_id, sent_values::cut_text};
 use entities_measures::discord_external_guild::{Column, Entity, Model};
 use entities_servers::member_profile as profile;
 use guild_core::{access::Own, network::data_server};

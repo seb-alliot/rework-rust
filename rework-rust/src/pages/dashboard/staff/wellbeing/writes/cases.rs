@@ -9,7 +9,7 @@ use runique::{
 
 use super::{Told, here, refusal_with_text, told};
 use crate::{BIN, PART, read_bin};
-use base::common::web::{request::JsonBody, response::Failure};
+use base_web::{request::JsonBody, response::Failure};
 use dashboard_frame::{
     staff::answers::{answer_of_write, by_bot, encoded, named, sent_form_and_values},
     visit::member_visit::{OwnVisit, Visit, render_page},

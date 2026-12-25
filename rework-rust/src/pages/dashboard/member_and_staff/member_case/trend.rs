@@ -4,7 +4,7 @@ use runique::prelude::*;
 
 use super::Case;
 use guild_analytics::activity::member_activity;
-use page_server_analytics::member_views::member_curve::{self, Asked, ChartCard, Days, Shown};
+use server_analytics_frame::drawing::member_curve::{self, Asked, ChartCard, Days, Shown};
 use tools::answers::route_answers::{query_in, read_answer};
 
 const SHOWN: u64 = 30;

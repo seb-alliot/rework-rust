@@ -6,7 +6,7 @@ mod ranked_members;
 
 use runique::prelude::*;
 
-use crate::layout::figures::{Bars, Ranked, discord_image};
+use administration_frame::figures::{Bars, Ranked, discord_image};
 use bot_answers::Neighbour;
 use how_long_they_stay::{Month, filled, retention_text};
 use ranked_members::{active, age, badges, link, moderator, sheet_of, source, worn_tag};
@@ -122,7 +122,7 @@ impl Members {
                     .into_iter()
                     .map(|member| {
                         Ranked::new(member.name, member.count)
-                            .sub(text("cns_risk_sanctions"))
+                            .said_beside(text("cns_risk_sanctions"))
                             .image(member.avatar_url.as_deref())
                     })
                     .collect(),
@@ -133,7 +133,7 @@ impl Members {
                 |member| {
                     let analyzed = number(member.analyzed);
                     Ranked::new(member.name, member.toxic)
-                        .sub(text_with("cns_risk_analyzed", &[("n", &analyzed)]))
+                        .said_beside(text_with("cns_risk_analyzed", &[("n", &analyzed)]))
                         .image(member.avatar_url.as_deref())
                 },
                 USUAL_LINES,

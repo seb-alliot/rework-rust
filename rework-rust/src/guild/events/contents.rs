@@ -9,14 +9,10 @@ use runique::{
 
 use super::EVENTS;
 use crate::formulaires::{WrittenChallenge, WrittenQuestion};
-use base::{
-    bot::told::live_updates::{self, tell_pages},
-    cache::shared_with_bot::forget_server_at_once,
-    common::{
-        database::db::{now, short_id},
-        web::response::{Failure, refused_by_rule},
-    },
-};
+use base_bot::told::live_updates::{self, tell_pages};
+use base_cache::shared_with_bot::forget_server_at_once;
+use base_database::db::{now, short_id};
+use base_web::response::{Failure, refused_by_rule};
 use entities_community_life::{
     event::{self, EventStatus, EventType},
     event_ctf_challenge as challenge, event_quiz_question as question,

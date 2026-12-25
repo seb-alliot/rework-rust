@@ -14,7 +14,7 @@ use runique::prelude::Serialize;
 use runique::prelude::serde_json::{Value, json};
 use runique::{prelude::*, translation::t, utils::aliases::ADb};
 
-use base::common::web::response::Failure;
+use base_web::response::Failure;
 use entities_community_life::fun_game_state::{ActiveModel, Entity, Model};
 use entities_servers::guild;
 use guild_core::{

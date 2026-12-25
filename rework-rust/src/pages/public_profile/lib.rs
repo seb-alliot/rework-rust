@@ -13,9 +13,9 @@ use runique::{
     prelude::*,
 };
 
-use base::{
-    auth::signed_in::SignedIn, bot::relay::read_from_bot, common::writing::format::is_discord_id,
-};
+use base_auth::signed_in::SignedIn;
+use base_bot::relay::read_from_bot;
+use base_writing::format::is_discord_id;
 use bot_answers::Profile;
 use frontend::{is_preview_crawler, serve_browser_request, serve_link_preview};
 use guild_core::user::views::Reachable;

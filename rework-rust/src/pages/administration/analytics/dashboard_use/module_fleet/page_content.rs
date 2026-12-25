@@ -7,16 +7,14 @@ use super::{
     milliseconds_text,
 };
 use crate::{
-    analytics::{
-        Picked,
-        names::module_name,
-        wording::{Line, count_of, drawn, drawn_against, moved},
-    },
-    layout::{
-        figures::{NOTHING, StillFigure},
-        searched_list::ListTools,
-    },
-    servers::server_sheet::overview::{BLUE, Card, Drawn, drawings, whole_number_text},
+    Picked,
+    names::module_name,
+    wording::{Line, count_of, drawn, drawn_against, moved},
+};
+use administration_frame::{
+    curves::{BLUE, Card, Drawn, drawings, whole_number_text},
+    figures::{NOTHING, StillFigure},
+    searched_list::ListTools,
 };
 use tools::{
     figures::charts::Layer,
@@ -93,7 +91,7 @@ impl Read {
                 module.said_usage(),
                 module.said_trend()
             );
-            Line::count(module_name(&module.module), module.total_usage).sub(about)
+            Line::count(module_name(&module.module), module.total_usage).said_beside(about)
         });
         let mut on: Vec<&Module> = modules
             .iter()
@@ -108,7 +106,7 @@ impl Read {
                 module.activation_rate,
                 percent(module.activation_rate, 1),
             )
-            .sub(servers)
+            .said_beside(servers)
         });
         let mut idle: Vec<&Module> = modules.iter().filter(|module| module.is_idle()).collect();
         idle.sort_by_key(|module| std::cmp::Reverse(module.enabled_guilds));

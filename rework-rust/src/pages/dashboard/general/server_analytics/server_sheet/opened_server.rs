@@ -6,17 +6,11 @@ use super::{
     ASSETS, MEMBERS, MODERATION, OVERVIEW, PICTURES, TAGS_AUTOMOD,
     assets::{AssetsTab, discord_image},
 };
-use crate::server_sheet::{
+use crate::{
     answer::{Answer, Insights},
     members::MembersTab,
     moderation::ModerationTab,
     overview::OverviewTab,
-};
-use ::tools::{
-    figures::measures::PageTab,
-    page::page_links::link_to,
-    people::initial_avatars::{color_of, initial_of},
-    writing::translated_texts::{number, text, text_with},
 };
 use dashboard_frame::{
     people::{
@@ -24,6 +18,12 @@ use dashboard_frame::{
         shown_members::MemberFiles,
     },
     visit::member_visit::Visit,
+};
+use tools::{
+    figures::measures::PageTab,
+    page::page_links::link_to,
+    people::initial_avatars::{color_of, initial_of},
+    writing::translated_texts::{number, text, text_with},
 };
 
 const TABS: [(&str, &str); 4] = [

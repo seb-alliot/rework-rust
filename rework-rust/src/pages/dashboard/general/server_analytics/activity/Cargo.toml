@@ -1,0 +1,21 @@
+[package]
+name = "server_analytics_activity"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish = false
+
+[lib]
+path = "lib.rs"
+doctest = false
+
+[dependencies]
+dashboard_frame.workspace = true
+guild_analytics.workspace = true
+server_analytics_frame.workspace = true
+tools.workspace = true
+
+runique.workspace = true
+serde.workspace = true
+chrono-tz.workspace = true
+urlencoding.workspace = true

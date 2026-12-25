@@ -9,7 +9,8 @@ use runique::{
 };
 
 use super::{Asked, PATH, catalog::name_of, show_page_again};
-use base::{bot::relay::Refusal, common::web::response::Failure};
+use base_bot::relay::Refusal;
+use base_web::response::Failure;
 use dashboard_frame::visit::member_visit::{OwnVisit, Visit};
 use forms_server_modules::{AppliedModules, MODULE_PRESETS, ModuleSwitch};
 use guild_core::modules::{presets as sets, switch};

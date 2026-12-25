@@ -3,7 +3,7 @@ use runique::{prelude::*, utils::aliases::ADb};
 
 use super::{MODULES, Module, requirements};
 use crate::network::data_server;
-use base::common::database::db::read_column;
+use base_database::db::read_column;
 use entities_progression::{level_config, ranked_config};
 use entities_sanctions::ban_appeal_config;
 use entities_servers::guild;

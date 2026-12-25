@@ -8,7 +8,7 @@ use super::{
     form::{Form, Kind, Known, OfferRow, PrizeRow, Start},
     labels::Labels,
 };
-use base::common::web::response::Failure;
+use base_web::response::Failure;
 use dashboard_frame::{
     people::assignable_roles::AssignableRoles,
     visit::member_visit::{Visit, render_page},

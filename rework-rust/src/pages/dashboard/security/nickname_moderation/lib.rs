@@ -10,7 +10,7 @@ use runique::{
     axum::extract::rejection::PathRejection, http::request::Request as Page, prelude::*,
 };
 
-use base::common::web::response::Failure;
+use base_web::response::Failure;
 use dashboard_frame::{
     layout::page_frame,
     people::shown_members::MemberFiles,

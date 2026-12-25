@@ -5,11 +5,11 @@ use super::{
     origins::{origin_color, origin_label, server_bars},
     reading::Reading,
 };
-use crate::drawing::{
+use server_analytics_frame::drawing::{
     chart_card::written_number,
     parts::{Bar, Shares, bars, share_of},
 };
-use ::tools::{
+use tools::{
     figures::measures::{Figure, PageTab},
     writing::translated_texts::{percent, text},
 };

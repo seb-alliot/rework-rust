@@ -19,7 +19,7 @@ pub mod tournament;
 pub use routes::routes;
 use runique::{prelude::*, translation::t, utils::aliases::ADb};
 
-use base::common::web::response::Failure;
+use base_web::response::Failure;
 use entities_community_life::event::{Column, Entity, EventType};
 use guild_core::{access::InGuild, features::sections::Sections, network::data_server};
 

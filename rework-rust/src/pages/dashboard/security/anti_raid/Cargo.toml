@@ -10,7 +10,8 @@ path = "lib.rs"
 doctest = false
 
 [dependencies]
-base.workspace = true
+base_web.workspace = true
+base_writing.workspace = true
 dashboard_frame.workspace = true
 forms_settings_cards.workspace = true
 forms_shield_panel.workspace = true

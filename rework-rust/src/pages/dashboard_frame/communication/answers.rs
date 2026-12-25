@@ -9,7 +9,8 @@ use runique::{
 };
 
 use crate::visit::member_visit::Visit;
-use base::{bot::relay::Refusal, common::web::response::Failure};
+use base_bot::relay::Refusal;
+use base_web::response::Failure;
 use tools::{answers::refusal_texts, writing::translated_texts::text};
 
 /// The largest answer read from a route that writes.

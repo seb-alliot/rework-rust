@@ -5,12 +5,12 @@ use super::{
     share_of,
 };
 use crate::{
-    analytics::{
-        Picked,
-        wording::{count_of, moved, time_spent},
-    },
-    layout::figures::NOTHING,
-    servers::server_sheet::overview::{Card, Drawn, drawings, whole_number_text},
+    Picked,
+    wording::{count_of, moved, time_spent},
+};
+use administration_frame::{
+    curves::{Card, Drawn, drawings, whole_number_text},
+    figures::NOTHING,
 };
 use tools::{
     figures::{charts::Layer, measures::MetricTab},

@@ -14,11 +14,14 @@ mod sign_in;
 
 use runique::prelude::*;
 
-use crate::{health, public};
-
 /// `/api`: what the dashboard reads and writes.
 fn of_modules() -> Vec<Routes> {
     vec![
+        administration_analytics::routes(),
+        administration_communication::routes(),
+        administration_moderation::routes(),
+        administration_servers::routes(),
+        administration_supervision::routes(),
         guild_absences::routes(),
         guild_analytics::routes(),
         guild_automod::routes(),
@@ -76,7 +79,6 @@ fn of_modules() -> Vec<Routes> {
         guild_welcome_experiments::routes(),
         guild_wellbeing::routes(),
         guild_workflows::routes(),
-        kotbo_administration::routes(),
         kotbo_updates::routes(),
         member_notifications::routes(),
     ]
@@ -85,9 +87,15 @@ fn of_modules() -> Vec<Routes> {
 /// The pages written with Tera, in `templates/`.
 fn of_pages() -> Vec<Routes> {
     vec![
+        administration_frame::routes(),
         dashboard_frame::routes(),
         page_activity_log::routes(),
-        page_administration::routes(),
+        page_administration_analytics::routes(),
+        page_administration_communication::routes(),
+        page_administration_moderation::routes(),
+        page_administration_overview::routes(),
+        page_administration_servers::routes(),
+        page_administration_supervision::routes(),
         page_aegis::routes(),
         page_ai_connection::routes(),
         page_alert_settings::routes(),
@@ -177,6 +185,8 @@ fn of_pages() -> Vec<Routes> {
         page_welcome_messages::routes(),
         page_wellbeing::routes(),
         page_workflows::routes(),
+        server_analytics_channels::routes(),
+        server_analytics_server_sheet::routes(),
     ]
 }
 

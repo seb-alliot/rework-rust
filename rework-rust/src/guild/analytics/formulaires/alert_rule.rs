@@ -6,7 +6,7 @@ use runique::{
     translation::t,
 };
 
-use base::common::{web::sent_values::cut_text, writing::format::is_discord_id};
+use base_writing::{format::is_discord_id, sent_values::cut_text};
 use entities_measures::analytics_alert_rule;
 use form_shared::{
     leave_labels_to_page, once_each, sent_in_camel_case,

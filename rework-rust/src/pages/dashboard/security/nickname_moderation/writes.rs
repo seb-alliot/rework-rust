@@ -10,7 +10,7 @@ use runique::{
 };
 
 use super::{MODULE, Sent, TAB, show};
-use base::common::web::response::Failure;
+use base_web::response::Failure;
 use dashboard_frame::{
     security::{
         answers::{check_action, check_token, from_bot, show_page_again},

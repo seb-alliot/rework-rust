@@ -4,14 +4,10 @@ use runique::prelude::serde_json::{Value, json};
 use runique::{prelude::*, translation::t};
 
 use super::{Doing, enter, note, tutoring_changes::non_empty_text};
-use base::{
-    cache::shared_with_bot::forget_server_at_once,
-    common::{
-        web::{request::JsonBody, response::Failure},
-        writing::format::{is_discord_id, iso_date},
-    },
-    discord::{rights::bot_rights, server_content::server},
-};
+use base_cache::shared_with_bot::forget_server_at_once;
+use base_discord::{rights::bot_rights, server_content::server};
+use base_web::{request::JsonBody, response::Failure};
+use base_writing::format::{is_discord_id, iso_date};
 use entities_team::{
     staff_hierarchy as pole,
     tutoring_item::{ActiveModel, Column, Entity, Model},

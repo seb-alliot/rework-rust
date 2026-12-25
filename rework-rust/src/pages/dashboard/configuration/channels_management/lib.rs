@@ -18,7 +18,7 @@ use runique::{
     prelude::*,
 };
 
-use base::common::web::response::Failure;
+use base_web::response::Failure;
 use dashboard_frame::visit::member_visit::Visit;
 use page_content::{show, unsaved};
 use tools::page::page_links::link_to;

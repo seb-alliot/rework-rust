@@ -7,9 +7,9 @@ mod page_texts;
 
 use runique::prelude::*;
 
-use crate::layout::{console::Console, visit::Visit};
+use administration_frame::{console::Console, visit::Visit};
+use administration_servers::whitelabel as instances;
 use bot_answers::{Details, Instances, Servers};
-use kotbo_administration::servers::whitelabel as instances;
 use page_content::{InstancesPage, Panel, Row};
 use page_texts::TEXTS;
 use tools::{

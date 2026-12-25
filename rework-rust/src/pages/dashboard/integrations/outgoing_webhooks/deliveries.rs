@@ -10,7 +10,7 @@ use super::{
     bot_answers::{Deliveries, Delivery, Webhook},
     filtered,
 };
-use base::common::web::response::Failure;
+use base_web::response::Failure;
 use dashboard_frame::visit::member_visit::Visit;
 use guild_outgoing_webhooks::log;
 use tools::writing::translated_texts::{day_and_time, number, text, text_with};

@@ -16,7 +16,7 @@ use crate::{
     reading::periods::{days_between, key, leading_whole_number, moved, today},
     rounded,
 };
-use base::common::web::response::Failure;
+use base_web::response::Failure;
 use entities_measures::{guild_daily_stat as daily, member_daily_stat as by_member};
 use guild_core::access::InGuild;
 

@@ -3,7 +3,7 @@
 use runique::prelude::*;
 
 use crate::screen_frame::Frame;
-use base::common::web::response::Failure;
+use base_web::response::Failure;
 use dashboard_frame::visit::member_visit::Visit;
 use tools::writing::translated_texts::{Texts, text, texts};
 

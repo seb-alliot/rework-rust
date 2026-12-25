@@ -17,7 +17,7 @@ use super::{Asked, enter_to_read, kept_or_read, to_keep};
 use crate::{
     activity::activity_heatmap::reading_zone, headcount::live_counts, reading::periods::text_asked,
 };
-use base::common::web::response::Failure;
+use base_web::response::Failure;
 use guild_core::{access::InGuild, network::data_server};
 
 const KEPT_SECONDS: u64 = 30;

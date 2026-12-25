@@ -4,10 +4,8 @@ use runique::prelude::serde_json::{Map, Value, json};
 use runique::{prelude::*, translation::t};
 
 use crate::{command_rules, enter, note};
-use base::{
-    cache::shared_with_bot::forget_server_at_once,
-    common::web::{request::JsonBody, response::Failure},
-};
+use base_cache::shared_with_bot::forget_server_at_once;
+use base_web::{request::JsonBody, response::Failure};
 use guild_core::access::InGuild;
 
 const GAMES: [&str; 4] = ["dice", "roulette", "rps", "guess"];

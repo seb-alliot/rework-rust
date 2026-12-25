@@ -14,7 +14,7 @@ use runique::{
 };
 
 use crate::entrance::turned_away;
-use base::auth::signed_in::SignedIn;
+use base_auth::signed_in::SignedIn;
 use tools::writing::translated_texts::{Texts, texts};
 
 const TEMPLATE: &str = "pages/my_servers.html";

@@ -1,0 +1,13 @@
+[package]
+name = "form_fields"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish = false
+
+[lib]
+path = "lib.rs"
+doctest = false
+
+[dependencies]
+runique.workspace = true

@@ -5,7 +5,7 @@ use super::{
     reading::Read,
     report::{Category, Entity, Fix, Report, Severity},
 };
-use base::discord::rights::permissions::SEND_MESSAGES;
+use base_discord::rights::permissions::SEND_MESSAGES;
 
 const MODULES: Category = Category::Modules;
 

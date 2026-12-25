@@ -20,7 +20,8 @@ use crate::threads::{
     thread_drafts::{self, HeldDraft, Making, is_draft},
     thread_rows,
 };
-use base::common::web::{response::Failure, sent_values::cut_text};
+use base_web::response::Failure;
+use base_writing::sent_values::cut_text;
 use guild_core::access::InGuild;
 
 const MOST_RULES: usize = 5;

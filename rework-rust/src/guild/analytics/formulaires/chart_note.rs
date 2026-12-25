@@ -5,7 +5,7 @@ use runique::{
     translation::{t, tf},
 };
 
-use base::common::web::sent_values::length;
+use base_writing::sent_values::length;
 use entities_measures::analytics_annotation;
 use form_shared::{leave_labels_to_page, refuse, refuse_saying, sent_in_camel_case};
 

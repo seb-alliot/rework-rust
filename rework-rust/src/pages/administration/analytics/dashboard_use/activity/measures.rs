@@ -3,11 +3,9 @@ use super::{
     MINUTES_PER_HOUR, Picked,
     bot_answers::{Day, Fleet},
 };
-use crate::{
-    layout::figures::{NOTHING, compact, voice},
-    servers::server_sheet::overview::{
-        BLUE, Drawn, GREEN, ORANGE, YELLOW, signed_or_zero, whole_number_text,
-    },
+use administration_frame::{
+    curves::{BLUE, Drawn, GREEN, ORANGE, YELLOW, signed_or_zero, whole_number_text},
+    figures::{NOTHING, compact, voice},
 };
 use tools::{
     figures::{charts::Layer, measures::MetricTab},

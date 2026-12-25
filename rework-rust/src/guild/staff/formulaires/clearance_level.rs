@@ -5,7 +5,7 @@ use std::ops::RangeInclusive;
 
 use runique::{prelude::*, translation::t};
 
-use base::common::web::sent_values::{cut_text, length};
+use base_writing::sent_values::{cut_text, length};
 use entities_team::staff_clearance_level::{self, ActiveModel};
 use form_shared::{
     leave_labels_to_page, refuse_saying,

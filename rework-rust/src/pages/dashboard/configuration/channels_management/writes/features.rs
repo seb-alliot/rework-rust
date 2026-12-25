@@ -10,7 +10,8 @@ use runique::{
 
 use super::{Settings, ask, finish, in_path, say_without_redrawing};
 use crate::{Asked, PATH, Tab};
-use base::common::{web::response::Failure, writing::format::is_discord_id};
+use base_web::response::Failure;
+use base_writing::format::is_discord_id;
 use dashboard_frame::visit::member_visit::{OwnVisit, Visit};
 use forms_channels_management::{
     ChannelFeature, RenamedChannel, RenamedOpenChannel, ReservedOpenChannel,

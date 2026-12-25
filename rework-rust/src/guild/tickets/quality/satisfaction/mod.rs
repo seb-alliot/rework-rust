@@ -9,7 +9,8 @@ mod trend;
 use runique::prelude::Serialize;
 use runique::prelude::{serde_json::Value, *};
 
-use base::{common::web::response::Failure, discord::people::identities::once_each};
+use base_discord_people::identities::once_each;
+use base_web::response::Failure;
 use entities_support::ticket_satisfaction::{Column, Entity};
 use guild_core::access::InGuild;
 use reader::{Review, enter, people, shown_person};

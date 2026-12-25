@@ -10,7 +10,7 @@ use self::{
     answer::{Progress, Server, Servers, Stats},
     panel::Panel,
 };
-use crate::layout::{
+use administration_frame::{
     console::Console,
     figures::{NOTHING, Tile, day, discord_image},
     visit::Visit,

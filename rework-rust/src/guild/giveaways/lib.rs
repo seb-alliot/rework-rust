@@ -16,10 +16,8 @@ pub mod templates;
 pub use routes::routes;
 use runique::{prelude::*, translation::t, utils::aliases::ADb};
 
-use base::{
-    common::web::response::Failure,
-    discord::{rights::permissions::MANAGE_MESSAGES, server_content::server},
-};
+use base_discord::{rights::permissions::MANAGE_MESSAGES, server_content::server};
+use base_web::response::Failure;
 use entities_community_life::giveaway_config;
 use guild_core::{
     access::InGuild,

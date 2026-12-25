@@ -5,7 +5,7 @@ use runique::prelude::{Serialize, serde_json::Value};
 
 use super::{Entrant, Status, Stored};
 use crate::tournament::seeding::wins_needed;
-use base::common::web::sent_values::number;
+use base_writing::sent_values::number;
 
 #[derive(Clone, Serialize)]
 #[serde(rename_all = "camelCase")]

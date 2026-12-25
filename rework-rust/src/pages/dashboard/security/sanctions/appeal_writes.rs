@@ -15,7 +15,7 @@ use super::{
     writes::{Place, answer, in_path, sent_field},
 };
 use crate::tab_pages::history::Asked;
-use base::common::web::response::Failure;
+use base_web::response::Failure;
 use dashboard_frame::{
     security::answers::from_bot,
     visit::member_visit::{OwnVisit, Visit},

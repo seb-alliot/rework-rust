@@ -2,19 +2,14 @@
 use runique::prelude::serde_json::{Value, json};
 use runique::{prelude::*, translation::t};
 
-use crate::Admin;
-use base::{
-    common::{
-        database::whole_row::whole_row,
-        web::{
-            request::JsonBody,
-            response::Failure,
-            sent_values::{cut_text, length, text},
-        },
-        writing::format::strings_in,
-    },
-    discord::server_content::emojis::Emojis,
+use base_database::whole_row::whole_row;
+use base_discord::server_content::emojis::Emojis;
+use base_web::{request::JsonBody, response::Failure};
+use base_writing::{
+    format::strings_in,
+    sent_values::{cut_text, length, text},
 };
+use bot_administrators::Admin;
 use entities_kotbo_admin::broadcast_template::{ActiveModel, Column, Entity};
 
 const MOST_LISTED: u64 = 100;

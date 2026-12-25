@@ -6,13 +6,9 @@ use runique::{prelude::*, translation::t};
 use sea_orm::Condition;
 
 use super::{PICTURE, REPUTATION, start_of};
-use base::{
-    common::{
-        web::{page_cursor, request::non_empty, response::Failure},
-        writing::format::{is_discord_id, iso_date},
-    },
-    discord::people::identities,
-};
+use base_discord_people::identities;
+use base_web::{page_cursor, request::non_empty, response::Failure};
+use base_writing::format::{is_discord_id, iso_date};
 use entities_progression::reputation_vote::{Column, Entity, ReputationVoteKind};
 use guild_core::{access::InGuild, features::sections::Sections, network::data_server};
 

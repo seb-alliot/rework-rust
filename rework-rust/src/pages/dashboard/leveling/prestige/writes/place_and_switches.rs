@@ -17,7 +17,7 @@ use crate::{
     answer::Overview,
     tab_pages::announcements::{self, Place},
 };
-use base::common::web::response::Failure;
+use base_web::response::Failure;
 use dashboard_frame::visit::{member_visit::Visit, server_choices};
 use guild_prestige::formulaires::RankingSettings;
 use tools::{

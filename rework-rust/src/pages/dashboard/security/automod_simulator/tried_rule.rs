@@ -5,7 +5,7 @@ use runique::prelude::{
 };
 
 use super::{PATTERN, saved_rule::saved_rule};
-use base::common::web::response::Failure;
+use base_web::response::Failure;
 use dashboard_frame::visit::member_visit::Visit;
 use forms_settings_cards::{Kind, Setting};
 use page_settings_cards::{Config, is_on, listed, whole_number_in};

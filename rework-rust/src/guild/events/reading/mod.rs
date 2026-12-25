@@ -13,7 +13,7 @@ use runique::{
 };
 
 use super::{EVENTS, EventInPath};
-use base::common::web::response::Failure;
+use base_web::response::Failure;
 use entities_community_life::{
     custom_event_registration as registration, event, event_ctf_challenge as challenge,
     event_participant as participant, event_quiz_question as question,

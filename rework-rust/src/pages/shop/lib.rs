@@ -10,10 +10,9 @@ use runique::{
     translation::{current_lang, t},
 };
 
-use base::{
-    bot::relay::read_from_bot,
-    common::{web::request::GuildInPath, writing::format::grouped_number},
-};
+use base_bot::relay::read_from_bot;
+use base_web::request::GuildInPath;
+use base_writing::format::grouped_number;
 use frontend::{is_preview_crawler, serve_link_preview};
 
 const TEMPLATE: &str = "pages/shop.html";

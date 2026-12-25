@@ -4,10 +4,8 @@
 //! `guild::members::ghost_members::configure`.
 use runique::prelude::{serde_json::Value, *};
 
-use base::common::{
-    database::db::set_if_present,
-    web::sent_values::{cut_text, text},
-};
+use base_database::db::set_if_present;
+use base_writing::sent_values::{cut_text, text};
 use entities_measures::ghost_analyzer_config::{self, ActiveModel};
 use form_shared::{
     page_form::{

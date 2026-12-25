@@ -17,7 +17,7 @@ pub mod tutoring_sheet;
 pub use routes::routes;
 use runique::{prelude::*, translation::t, utils::aliases::ADb};
 
-use base::common::web::response::Failure;
+use base_web::response::Failure;
 use entities_team::staff_member;
 use guild_core::{
     access::InGuild,

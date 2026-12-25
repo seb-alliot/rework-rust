@@ -6,7 +6,8 @@ use super::{
     reader::{Review, enter, people},
     reviews::{Asked, page_of},
 };
-use base::{common::web::response::Failure, discord::people::identities::once_each};
+use base_discord_people::identities::once_each;
+use base_web::response::Failure;
 use entities_support::ticket_satisfaction::{Column, Entity};
 use guild_core::access::InGuild;
 

@@ -5,7 +5,7 @@ use runique::{
 };
 
 use super::{answer, named, page_of};
-use base::common::web::{request::JsonBody, response::Failure};
+use base_web::{request::JsonBody, response::Failure};
 use dashboard_frame::{staff::answers::answer_of_write, visit::member_visit::OwnVisit};
 use guild_core::access::Own;
 use guild_doing_lists::{self as doing_lists, formulaires::ListDetails};

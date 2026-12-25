@@ -5,7 +5,7 @@ use runique::{
 };
 
 use super::{Then, accepted, answer, answer_alone, ask_site, remove, segment};
-use base::common::web::response::Failure;
+use base_web::response::Failure;
 use dashboard_frame::visit::member_visit::OwnVisit;
 use guild_community_site::formulaires::SharedTemplate;
 use tools::{

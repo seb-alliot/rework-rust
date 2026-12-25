@@ -3,11 +3,11 @@ use super::{
     Figure, Row,
     segments::{Kind, Segment},
 };
-use crate::{
+use server_analytics_frame::{
     answers::Activity,
     drawing::chart_card::{SERIES, day_and_month, relative_delta, written_minutes, written_number},
 };
-use ::tools::{
+use tools::{
     figures::charts::{Chart, Layer, lines},
     writing::translated_texts::{change_in, text, text_with},
 };

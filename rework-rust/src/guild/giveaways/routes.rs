@@ -2,7 +2,7 @@
 use runique::prelude::*;
 
 use super::{listing, prize_items, saved_settings, settings, templates};
-use base::bot::relay::forward_to_bot;
+use base_bot::relay::forward_to_bot;
 
 pub fn routes() -> Routes {
     urlpatterns! {

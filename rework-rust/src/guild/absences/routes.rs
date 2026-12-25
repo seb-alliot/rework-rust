@@ -5,7 +5,7 @@ use super::{
     read, read_calendar, read_export, read_extras, read_ical_link, read_settings, read_superiors,
     remove, renew_ical_link, write_approval, write_settings,
 };
-use base::bot::relay::forward_to_bot;
+use base_bot::relay::forward_to_bot;
 
 pub fn routes() -> Routes {
     urlpatterns! {

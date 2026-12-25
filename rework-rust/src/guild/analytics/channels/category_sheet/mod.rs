@@ -18,10 +18,10 @@ use crate::{
     reading::periods::{Range, each_day, key},
     rounded, share, to_keep,
 };
-use base::{
-    common::{web::response::Failure, writing::format::is_discord_id},
-    discord::{people::present_members::usual_picture, server_content::server::kind},
-};
+use base_discord::server_content::server::kind;
+use base_discord_people::present_members::usual_picture;
+use base_web::response::Failure;
+use base_writing::format::is_discord_id;
 use entities_measures::{
     channel_daily_stat as by_channel, guild_daily_stat as whole,
     message_content_daily_stat as written,

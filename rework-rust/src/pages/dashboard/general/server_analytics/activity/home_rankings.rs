@@ -3,15 +3,15 @@
 use chrono_tz::Tz;
 
 use super::rankings::{self, Dimension, Ranking};
-use crate::{
-    drawing::chart_card::{SERIES, written_number},
-    overview::Ask,
-    tools::filters::{Asked, Settings},
-};
-use ::tools::page::page_links::home_of;
 use dashboard_frame::{
     layout::page_frame::Overview, people::shown_members::MemberFiles, visit::member_visit::Visit,
 };
+use server_analytics_frame::{
+    drawing::chart_card::{SERIES, written_number},
+    filters::{Asked, Settings},
+    overview::Ask,
+};
+use tools::page::page_links::home_of;
 
 pub use super::rankings::TopList;
 

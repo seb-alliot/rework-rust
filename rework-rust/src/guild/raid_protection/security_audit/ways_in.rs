@@ -4,7 +4,7 @@ use super::{
     reading::{Invite, Read, Webhook},
     report::{Category, Entity, Report, Severity},
 };
-use base::discord::server_content::server::kind;
+use base_discord::server_content::server::kind;
 
 const WEBHOOKS: Category = Category::Webhooks;
 const INVITES: Category = Category::Invites;

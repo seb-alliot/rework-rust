@@ -6,15 +6,11 @@ use super::{
     access,
     guilds::{self, Guild, Guilds},
 };
-use base::{
-    auth::{session::Session, signed_in::SignedIn},
-    common::{
-        web::response::{Failure, missing_settings_response},
-        writing::format::name_sort_key,
-    },
-    discord::DiscordError,
-    settings::SETTINGS,
-};
+use base_auth::{session::Session, signed_in::SignedIn};
+use base_discord::DiscordError;
+use base_settings::SETTINGS;
+use base_web::response::{Failure, missing_settings_response};
+use base_writing::format::name_sort_key;
 use entities_team::staff_server_link;
 
 /// Administrator, which covers all the bot needs.

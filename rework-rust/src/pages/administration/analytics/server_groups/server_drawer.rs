@@ -3,16 +3,14 @@ use runique::prelude::*;
 
 use super::segments;
 use crate::{
-    analytics::{
-        Picked,
-        wording::{count_of, euros},
-    },
-    layout::{
-        figures::{ZONE, discord_image},
-        visit::Visit,
-    },
+    Picked,
+    wording::{count_of, euros},
 };
-use kotbo_administration::analytics::servers;
+use administration_analytics::servers;
+use administration_frame::{
+    figures::{ZONE, discord_image},
+    visit::Visit,
+};
 use tools::{
     answers::route_answers::read_long_answer_or_say,
     page::page_links::query_of,

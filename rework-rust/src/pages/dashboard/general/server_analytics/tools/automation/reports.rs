@@ -11,16 +11,16 @@ use super::{
     report_form::{ReportForm, ReportPreset, SECTIONS, WEEKDAYS, blank_schedule, report_form},
     switched,
 };
-use crate::{
+use guild_analytics::kept::report_schedules;
+use server_analytics_frame::{
     drawing::dates::{instant, written_moment},
+    filters::Options,
     overview::Ask,
-    tools::filters::Options,
 };
-use ::tools::{
+use tools::{
     answers::route_answers::read_answer,
     writing::translated_texts::{text, text_with},
 };
-use guild_analytics::kept::report_schedules;
 
 /// The short names of the days, from Monday.
 const SHORT_DAYS: [&str; 7] = [

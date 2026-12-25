@@ -5,13 +5,9 @@ use runique::prelude::serde_json::{Map, Value, json};
 use runique::prelude::*;
 
 use super::{Doing, enter, fleet, rules, settings};
-use base::{
-    common::{
-        database::{db::now, whole_row::whole_row},
-        web::response::Failure,
-    },
-    discord::people::identities::tag_badge,
-};
+use base_database::{db::now, whole_row::whole_row};
+use base_discord_people::identities::tag_badge;
+use base_web::response::Failure;
 use entities_measures::discord_external_guild as known_server;
 use entities_protection::{
     tag_automod_config as config, tag_automod_event as event, tag_automod_rule as rule,

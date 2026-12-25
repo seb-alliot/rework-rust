@@ -3,14 +3,12 @@
 //! quick query asked a hundred thousand times costs more than a slow report.
 use runique::prelude::*;
 
-use crate::{
-    layout::{
-        console::Console,
-        figures::{NOTHING, Tile, compact, share},
-        searched_list::ListTools,
-        visit::Visit,
-    },
-    overview::uptime,
+use administration_frame::{
+    console::Console,
+    durations::uptime,
+    figures::{NOTHING, Tile, compact, share},
+    searched_list::ListTools,
+    visit::Visit,
 };
 use tools::writing::translated_texts::{Texts, decimal, number, text, text_with, texts};
 

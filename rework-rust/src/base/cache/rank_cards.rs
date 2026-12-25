@@ -4,7 +4,7 @@ use redis::{AsyncCommands, RedisResult};
 use runique::prelude::serde_json::Value;
 use runique::prelude::*;
 
-use crate::common::database::redis_db::shared_redis;
+use base_database::redis_db::shared_redis;
 
 pub use super::shared_with_bot::kept as read;
 

@@ -4,10 +4,8 @@ use std::collections::BTreeMap;
 use runique::prelude::*;
 
 use super::{InvoiceShown, Move, SHORTEST, YEARLY};
-use crate::{
-    analytics::wording::{Line, euros},
-    layout::figures::day,
-};
+use crate::wording::{Line, euros};
+use administration_frame::figures::day;
 use tools::writing::translated_texts::text;
 
 /// What `/api/admin/analytics/revenue` answers.
@@ -109,7 +107,7 @@ impl Moves {
 
 impl Paying {
     pub(super) fn line(&self, label: String, sub: String) -> Line {
-        Line::new(label, self.mrr_cents as f64, euros(self.mrr_cents)).sub(sub)
+        Line::new(label, self.mrr_cents as f64, euros(self.mrr_cents)).said_beside(sub)
     }
 }
 

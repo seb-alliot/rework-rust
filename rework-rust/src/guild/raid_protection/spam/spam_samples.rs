@@ -5,10 +5,8 @@ use runique::prelude::serde_json::Value;
 use runique::prelude::*;
 
 use crate::{Doing, MOST_LISTED, enter};
-use base::common::{
-    web::{request::non_empty, response::Failure},
-    writing::format::iso_date,
-};
+use base_web::{request::non_empty, response::Failure};
+use base_writing::format::iso_date;
 use entities_protection::spam_detection_sample::{Column, Entity, Model};
 use guild_core::{access::Own, network::data_server};
 

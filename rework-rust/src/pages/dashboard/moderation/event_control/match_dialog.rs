@@ -7,7 +7,7 @@ use runique::{
 };
 
 use super::{address_of, answer::Match, event_in, read_tournament};
-use base::common::web::response::Failure;
+use base_web::response::Failure;
 use dashboard_frame::visit::member_visit::{Visit, render_page};
 use guild_events::formulaires::MatchScore;
 use tools::writing::translated_texts::{Texts, text_with, texts};

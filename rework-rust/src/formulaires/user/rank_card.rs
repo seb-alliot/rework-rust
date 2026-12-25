@@ -6,7 +6,7 @@ use runique::prelude::{
     *,
 };
 
-use base::common::writing::format::strings_in;
+use base_writing::format::strings_in;
 use entities_progression::rank_card_preference;
 use form_shared::{leave_labels_to_page, sent_in_camel_case};
 use rank_card_catalogue::{EMOJIS, FONTS, MAX_EMOJIS, USUAL_FONT};

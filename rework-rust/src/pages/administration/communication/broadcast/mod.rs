@@ -11,12 +11,10 @@ mod page_texts;
 
 use runique::prelude::*;
 
-use crate::layout::{console::Console, visit::Visit};
+use administration_communication::broadcast::{media, read_emojis, templates as saved_templates};
+use administration_frame::{console::Console, visit::Visit};
 use answers::{Emojis, Logs, Media, SavedTemplates, Servers};
 use history::Report;
-use kotbo_administration::communication::broadcast::{
-    media, read_emojis, templates as saved_templates,
-};
 use page_content::{Answers, BroadcastPage};
 use tools::{
     answers::route_answers::{query_in, read_answer, read_long_answer_or_say},

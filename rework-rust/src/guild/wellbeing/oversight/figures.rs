@@ -17,10 +17,9 @@ use crate::{
     people::{profiles, team},
     setup::customization::{Customization, board_columns},
 };
-use base::{
-    bot::relay::forward_to_bot,
-    common::{database::db::now, web::response::Failure},
-};
+use base_bot::relay::forward_to_bot;
+use base_database::db::now;
+use base_web::response::Failure;
 use entities_support::{
     wellbeing_case as case, wellbeing_case_event as event, wellbeing_profile as profile,
     wellbeing_profile_note as note,

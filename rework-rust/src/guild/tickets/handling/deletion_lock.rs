@@ -10,11 +10,10 @@ use crate::{
     formulaires::DeletionLock,
     records::journal::{self, Event},
 };
-use base::{
-    bot::told::live_updates::{self, tell_pages},
-    cache::shared_with_bot::forget_server_at_once,
-    common::{database::db::now, web::response::Failure},
-};
+use base_bot::told::live_updates::{self, tell_pages};
+use base_cache::shared_with_bot::forget_server_at_once;
+use base_database::db::now;
+use base_web::response::Failure;
 use entities_support::ticket;
 use form_shared::sent_columns::checked;
 use guild_core::access::InGuild;

@@ -8,9 +8,9 @@ mod page_texts;
 use runique::prelude::*;
 
 use self::announcement::Announcement;
-use crate::layout::{console::Console, figures::ZONE, visit::Visit};
-use base::common::writing::format::is_discord_id;
-use kotbo_administration::servers::wrapped as snapshots;
+use administration_frame::{console::Console, figures::ZONE, visit::Visit};
+use administration_servers::wrapped as snapshots;
+use base_writing::format::is_discord_id;
 use page_my_wrapped::{OWN_SAID, OWN_TEXTS};
 use page_server_public_pages::wrapped as stories;
 use page_texts::{TEXTS, WORDS};

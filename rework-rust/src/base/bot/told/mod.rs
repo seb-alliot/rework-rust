@@ -13,11 +13,9 @@ use reqwest::Client;
 use runique::prelude::{Duration, LazyLock, serde_json::Value};
 use serde::de::DeserializeOwned;
 
-use crate::{
-    bot::{presence, relay::BOT_API_PORT},
-    common::security::crypto::sha256_hex,
-    settings::SETTINGS,
-};
+use crate::{presence, relay::BOT_API_PORT};
+use base_security::crypto::sha256_hex;
+use base_settings::SETTINGS;
 
 /// Proves to the bot that the request comes from here.
 const SECRET_HEADER: &str = "x-kotbo-internal-secret";

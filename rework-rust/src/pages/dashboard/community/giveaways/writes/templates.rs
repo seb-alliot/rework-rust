@@ -14,7 +14,7 @@ use super::{
     settings::look_of_the_bot,
 };
 use crate::saved::Templates;
-use base::common::web::{request::JsonBody, response::Failure};
+use base_web::{request::JsonBody, response::Failure};
 use dashboard_frame::{
     community::bot_deeds::refused_by,
     visit::member_visit::{OwnVisit, Visit},

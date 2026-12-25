@@ -7,10 +7,8 @@ use runique::{
     translation::t,
 };
 
-use base::common::web::{
-    response::Failure,
-    sent_values::{cut_text, text},
-};
+use base_web::response::Failure;
+use base_writing::sent_values::{cut_text, text};
 use entities_channels::hugging_face_follow::{self, ActiveModel};
 use form_shared::page_form::{
     Field, PageForm,

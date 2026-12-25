@@ -1,7 +1,7 @@
 //! The names and the pictures of the members in the rankings.
 use runique::{prelude::*, utils::aliases::ADb};
 
-use base::discord::people::identities::{self, Identity};
+use base_discord_people::identities::{self, Identity};
 use entities_servers::member_profile as profile;
 use guild_core::network::data_server;
 

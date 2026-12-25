@@ -13,11 +13,9 @@ use runique::{
 };
 
 use super::{Asked, Section, refusal, show_page_again};
-use base::{
-    cache::shared_with_bot::forget_server_at_once,
-    common::web::{request::JsonBody, response::Failure},
-    discord::server_content::server,
-};
+use base_cache::shared_with_bot::forget_server_at_once;
+use base_discord::server_content::server;
+use base_web::{request::JsonBody, response::Failure};
 use dashboard_frame::visit::member_visit::Visit;
 use forms_management_center::{AccessRules, Holders, SectionLine, WrittenSection};
 use forms_server_settings::{BotLanguage, GeneralSettings, TimeZone};

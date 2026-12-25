@@ -7,10 +7,8 @@ use runique::prelude::serde_json::json;
 use runique::{prelude::*, translation::t};
 
 use crate::{access, network::data_server};
-use base::{
-    auth::signed_in::SignedIn,
-    common::web::{request::GuildInPath, response::Failure},
-};
+use base_auth::signed_in::SignedIn;
+use base_web::{request::GuildInPath, response::Failure};
 use entities_wrapped_recaps::wrapped_announcement::{Column, Entity};
 
 /// After this many failures the bot stops trying.

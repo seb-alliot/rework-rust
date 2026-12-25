@@ -3,7 +3,7 @@
 //! the same rule. Empty for no signature: the row may only say who the answers are from.
 use runique::prelude::*;
 
-use base::common::web::sent_values::cut_text;
+use base_writing::sent_values::cut_text;
 use entities_support::ticket_staff_signature;
 use form_shared::{
     leave_labels_to_page,

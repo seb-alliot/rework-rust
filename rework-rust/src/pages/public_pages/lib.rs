@@ -15,7 +15,7 @@ pub mod wrapped;
 pub use routes::routes;
 use runique::prelude::*;
 
-use base::auth::session::Session;
+use base_auth::session::Session;
 use dashboard_frame::rendered;
 
 /// Whoever fills a page in, as the session knows them.

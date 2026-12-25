@@ -5,7 +5,8 @@
 //! every filter.
 use runique::prelude::*;
 
-use crate::{
+use guild_analytics::conversation::response_times;
+use server_analytics_frame::{
     answers::Anomaly,
     drawing::{
         chart_card::{Card, ChartCard, Metric, SERIES, relative_delta, written_number},
@@ -13,12 +14,11 @@ use crate::{
     },
     overview::{Ask, read_annotations},
 };
-use ::tools::{
+use tools::{
     answers::route_answers::{query_in, read_answer},
     page::page_links::channel_sheet,
     writing::translated_texts::{duration, percent, text},
 };
-use guild_analytics::conversation::response_times;
 
 /// What the bot answers to `/analytics/conversation/responses`.
 #[derive(Deserialize, Default)]

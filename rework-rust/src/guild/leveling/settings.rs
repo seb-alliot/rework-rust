@@ -5,10 +5,10 @@ use runique::prelude::serde_json::{Value, json};
 use runique::prelude::*;
 
 use super::{LEVELING, enter_to_read};
-use base::{
-    common::{database::whole_row::whole_row, web::response::Failure, writing::format::merged},
-    discord::people::identities,
-};
+use base_database::whole_row::whole_row;
+use base_discord_people::identities;
+use base_web::response::Failure;
+use base_writing::format::merged;
 use entities_progression::{
     level_config as config, level_role_reward as reward, member_level as level,
 };

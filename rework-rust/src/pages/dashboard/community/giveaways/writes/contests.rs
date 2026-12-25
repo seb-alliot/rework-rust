@@ -7,7 +7,7 @@ use runique::{
 
 use super::{answer, settings::look_of_the_bot};
 use crate::{Bonus, PATH};
-use base::common::web::response::Failure;
+use base_web::response::Failure;
 use dashboard_frame::{
     community::bot_deeds::ask_bot,
     visit::{

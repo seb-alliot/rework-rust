@@ -21,7 +21,7 @@ use runique::{
     axum::extract::rejection::QueryRejection, http::request::Request as Page, prelude::*,
 };
 
-use base::common::web::response::Failure;
+use base_web::response::Failure;
 use bot_answers::Rule;
 use dashboard_frame::visit::member_visit::Visit;
 use guild_automod::tag_automod;

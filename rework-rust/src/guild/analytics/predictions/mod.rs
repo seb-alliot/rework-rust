@@ -18,7 +18,7 @@ use crate::{
     activity::activity_heatmap::{reading_zone, slot_of},
     reading::periods::{day_of_key, days_asked, key, moved, today},
 };
-use base::common::web::response::Failure;
+use base_web::response::Failure;
 use entities_measures::{guild_daily_stat as daily, guild_hourly_stat as hourly};
 use guild_core::{access::InGuild, features::sections::Sections};
 

@@ -9,7 +9,8 @@ use runique::{
     tokio::time::sleep,
 };
 
-use crate::{discord::DiscordError, settings::SETTINGS};
+use crate::DiscordError;
+use base_settings::SETTINGS;
 
 const API: &str = "https://discord.com/api/v10";
 

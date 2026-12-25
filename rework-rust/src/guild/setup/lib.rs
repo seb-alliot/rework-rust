@@ -10,7 +10,7 @@ use runique::prelude::serde_json::json;
 use runique::{prelude::*, translation::t, utils::aliases::ADb};
 use sea_orm::DerivePartialModel;
 
-use base::common::web::response::{Failure, json_error};
+use base_web::response::{Failure, json_error};
 use entities_servers::{guild, welcome_config};
 use entities_settings::dashboard_feature_config as feature;
 use guild_core::{access::InGuild, not_found};

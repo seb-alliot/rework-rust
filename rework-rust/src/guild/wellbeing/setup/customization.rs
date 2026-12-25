@@ -9,13 +9,10 @@ use runique::prelude::serde_json::{Map, Value, json};
 use runique::prelude::*;
 
 use crate::{Cell, cases::network_cases::sharing_cells};
-use base::{
-    common::{
-        security::crypto::{hex, random_bytes},
-        web::{response::Failure, sent_values::cut_text},
-    },
-    discord::server_content::server,
-};
+use base_discord::server_content::server;
+use base_security::crypto::{hex, random_bytes};
+use base_web::response::Failure;
+use base_writing::sent_values::cut_text;
 use entities_support::wellbeing_config as config;
 use guild_core::access::InGuild;
 

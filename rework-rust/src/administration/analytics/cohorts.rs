@@ -7,7 +7,7 @@ use chrono::{Datelike, Months};
 use runique::{prelude::*, utils::aliases::ADb};
 
 use super::{Admin, percent};
-use base::common::web::response::Failure;
+use base_web::response::Failure;
 use entities_measures::guild_lifecycle as lifecycle;
 
 const MOST_COHORTS: usize = 12;

@@ -7,7 +7,7 @@ use super::{
     not_found_notice, notice_of,
 };
 use crate::server::{Face, Notice, Server, texts_with_frame};
-use base::bot::relay::Refusal;
+use base_bot::relay::Refusal;
 use dashboard_frame::people::assignable_roles::AssignableRoles;
 use page_lotteries::labels::Labels;
 use tools::{

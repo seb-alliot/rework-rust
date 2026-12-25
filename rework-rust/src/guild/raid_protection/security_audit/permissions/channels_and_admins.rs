@@ -4,7 +4,7 @@ use crate::security_audit::{
     reading::{DORMANT_DAYS, Read},
     report::{Entity, Report, Severity, listed},
 };
-use base::discord::{
+use base_discord::{
     rights::permissions,
     server_content::server::{Member, Role},
 };

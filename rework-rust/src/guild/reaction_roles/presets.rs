@@ -4,9 +4,9 @@ use runique::prelude::serde_json::{Value, json};
 use runique::{prelude::*, translation::t};
 
 use super::REACTION_ROLES;
-use base::{
-    cache::server_language, common::web::response::Failure, discord::server_content::server,
-};
+use base_cache::server_language;
+use base_discord::server_content::server;
+use base_web::response::Failure;
 use guild_core::{access::InGuild, features::sections::Sections, language};
 
 struct Preset {

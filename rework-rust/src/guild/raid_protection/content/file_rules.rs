@@ -8,14 +8,10 @@ use runique::{
 };
 
 use crate::{Doing, enter};
-use base::{
-    cache::shared_with_bot::forget_server_at_once,
-    common::{
-        database::{db::create_or_change, whole_row::whole_row},
-        web::response::Failure,
-    },
-    discord::server_content::server::{self, kind},
-};
+use base_cache::shared_with_bot::forget_server_at_once;
+use base_database::{db::create_or_change, whole_row::whole_row};
+use base_discord::server_content::server::{self, kind};
+use base_web::response::Failure;
 use entities_protection::file_filter_rule::{ActiveModel, Column, Entity};
 use forms_file_filters::{NewFileRule, file_lists::GROUPS};
 use guild_core::{

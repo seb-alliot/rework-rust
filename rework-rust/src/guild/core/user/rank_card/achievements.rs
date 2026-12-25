@@ -8,10 +8,10 @@ use super::{
     catalogue::{ACHIEVEMENTS, Achievement, MANUAL},
     measures::{self, MEASURES},
 };
-use base::{
-    cache::rank_cards,
-    common::{database::db::now, web::response::Failure, writing::format::iso_date},
-};
+use base_cache::rank_cards;
+use base_database::db::now;
+use base_web::response::Failure;
+use base_writing::format::iso_date;
 use entities_progression::user_achievement::{ActiveModel, Column, Entity};
 
 /// Opens the whole catalogue to the Kotbo team, without being written down:

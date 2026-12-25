@@ -1,0 +1,23 @@
+[package]
+name = "base_database"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish = false
+
+[lib]
+path = "lib.rs"
+doctest = false
+
+[dependencies]
+base_settings.workspace = true
+base_web.workspace = true
+base_writing.workspace = true
+entities_servers.workspace = true
+entities_support.workspace = true
+
+runique.workspace = true
+serde.workspace = true
+sea-orm.workspace = true
+redis.workspace = true
+reqwest.workspace = true

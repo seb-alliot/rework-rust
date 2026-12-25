@@ -9,7 +9,7 @@ use runique::{
 };
 
 use super::{ExtraMessage, Mark, PATH, member_marks, show};
-use base::common::web::response::Failure;
+use base_web::response::Failure;
 use dashboard_frame::{
     community::bot_deeds::{ask_bot, refused_by},
     visit::{

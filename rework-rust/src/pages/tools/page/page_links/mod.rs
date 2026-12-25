@@ -1,7 +1,7 @@
 //! The addresses of the dashboard's pages, in Tera or in Svelte.
 mod pages_in_tera;
 
-use base::common::writing::format::is_discord_id;
+use base_writing::format::is_discord_id;
 use pages_in_tera::is_in_tera;
 
 /// A member's profile, their id and a tab after it: in Tera whoever it is.

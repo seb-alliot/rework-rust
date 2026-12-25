@@ -1,7 +1,7 @@
 //! The modules, as the dashboard's "Modules" page lists them.
 use runique::prelude::serde_json::{Value, json};
 
-use base::common::writing::format::iso_date;
+use base_writing::format::iso_date;
 use entities_servers::guild;
 use guild_core::modules::{self, MODULES, plan::PLAN_ON_SALE, states::States};
 

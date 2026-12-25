@@ -7,7 +7,7 @@ use runique::{
 
 use super::{tab::show_page_again, told};
 use crate::{Asked, Tab};
-use base::common::web::response::Failure;
+use base_web::response::Failure;
 use dashboard_frame::visit::member_visit::{Visit, render_page};
 use guild_core::access::Own;
 use guild_prestige::{formulaires::MemberPoints, inactivity_decay};

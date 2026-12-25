@@ -7,7 +7,7 @@ mod todo_and_settings;
 use runique::{http::request::Request as Page, prelude::*};
 
 use super::{Asked, BLOCKS, BlocksPart, Opened, Saved, here, layout, texts::TEXTS};
-use base::common::web::response::Failure;
+use base_web::response::Failure;
 use dashboard_frame::visit::{
     member_visit::{Visit, render_page},
     opened_page::OpenedPage,

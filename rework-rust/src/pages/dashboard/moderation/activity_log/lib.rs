@@ -4,7 +4,7 @@ mod routes;
 pub use routes::routes;
 use runique::{http::request::Request as Page, prelude::*};
 
-use base::common::web::response::Failure;
+use base_web::response::Failure;
 use dashboard_frame::{
     layout::page_frame,
     visit::member_visit::{Visit, render_page},

@@ -11,14 +11,10 @@ use sea_orm::TransactionTrait;
 
 use super::{note, tell_changed};
 use crate::formulaires::{TagAutomodSettings, tag_sanctions::MILDEST_ACTION};
-use base::{
-    cache::shared_with_bot::forget_server_at_once,
-    common::{
-        database::db::create_or_change,
-        web::response::Failure,
-        writing::format::{iso_date, merged},
-    },
-};
+use base_cache::shared_with_bot::forget_server_at_once;
+use base_database::db::create_or_change;
+use base_web::response::Failure;
+use base_writing::format::{iso_date, merged};
 use entities_protection::tag_automod_config::{ActiveModel, Column, Model};
 use form_shared::{save_in_row, settings_parts::names_saved, why_refused};
 use guild_core::access::InGuild;

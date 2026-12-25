@@ -7,9 +7,9 @@ mod page_texts;
 
 use runique::prelude::*;
 
-use crate::layout::{console::Console, visit::Visit};
+use administration_communication::feature_pages as pages;
+use administration_frame::{console::Console, visit::Visit};
 use bot_answers::Answer;
-use kotbo_administration::communication::feature_pages as pages;
 use page_content::FeaturePages;
 use tools::{
     answers::route_answers::read_long_answer_or_say, page::page_links::query_of,

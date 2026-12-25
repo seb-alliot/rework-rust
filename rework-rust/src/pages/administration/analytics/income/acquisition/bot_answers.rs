@@ -4,7 +4,7 @@ use std::collections::BTreeMap;
 use runique::prelude::*;
 
 use super::STEPS;
-use crate::analytics::wording::{Line, exact_percent};
+use crate::wording::{Line, exact_percent};
 use tools::writing::translated_texts::{duration, text, text_with};
 
 /// What `/api/admin/analytics/funnel` answers.
@@ -85,7 +85,7 @@ impl Step {
             .median_duration_seconds
             .map(|seconds| text_with("cns_an_acq_median", &[("time", &duration(seconds as f64))]));
         let said: Vec<String> = of_previous.into_iter().chain(median).collect();
-        Line::count(self.name(), self.count).sub(said.join(" · "))
+        Line::count(self.name(), self.count).said_beside(said.join(" · "))
     }
 }
 

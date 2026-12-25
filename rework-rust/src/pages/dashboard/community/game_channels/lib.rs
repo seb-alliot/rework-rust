@@ -13,7 +13,7 @@ use runique::{
     prelude::*,
 };
 
-use base::common::web::response::Failure;
+use base_web::response::Failure;
 use bot_answers::{Answer, Confessions, Riddles};
 use dashboard_frame::{
     layout::page_frame,

@@ -10,7 +10,10 @@ path = "lib.rs"
 doctest = false
 
 [dependencies]
-base.workspace = true
+base_bot.workspace = true
+base_discord_people.workspace = true
+base_web.workspace = true
+base_writing.workspace = true
 form_shared.workspace = true
 
 runique.workspace = true

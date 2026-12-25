@@ -3,15 +3,15 @@
 use runique::prelude::serde_json::json;
 
 use super::bot_answers::{Answer, BanList, BanRule};
-use crate::{
+use guild_automod::formulaires::Picked;
+use server_analytics_frame::{
     drawing::parts::{Ban, share_of},
     overview::Ask,
 };
-use ::tools::{
+use tools::{
     figures::measures::{Change, Figure},
     writing::translated_texts::{percent, text},
 };
-use guild_automod::formulaires::Picked;
 
 pub(super) struct Reading<'a> {
     pub(super) ask: &'a Ask<'a>,

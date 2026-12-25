@@ -6,7 +6,8 @@ use runique::{
 };
 
 use super::PATH;
-use base::{bot::relay::forward_to_bot, common::web::response::Failure};
+use base_bot::relay::forward_to_bot;
+use base_web::response::Failure;
 use dashboard_frame::visit::{member_visit::Visit, opened_page::OpenedPage};
 use forms_server_settings::{BotLanguage, ServerLayout};
 use tools::forms::htmx_forms::{is_from_htmx, refused, why_refused};

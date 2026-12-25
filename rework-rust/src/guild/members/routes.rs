@@ -8,7 +8,7 @@ use crate::{
     member_file::{member_profile, moderator_note, sheet_layout},
     verification::{security_verification, verification_sign_in},
 };
-use base::bot::relay::forward_to_bot;
+use base_bot::relay::forward_to_bot;
 
 pub fn routes() -> Routes {
     urlpatterns! {

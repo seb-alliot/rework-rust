@@ -2,8 +2,8 @@
 use runique::prelude::*;
 
 use super::TAB;
-use crate::tools::filters::Settings;
-use ::tools::writing::translated_texts::{text, text_with};
+use server_analytics_frame::filters::Settings;
+use tools::writing::translated_texts::{text, text_with};
 
 /// How far back the reference may be.
 pub(super) const FURTHEST: u32 = 5;

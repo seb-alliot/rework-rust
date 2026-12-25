@@ -6,7 +6,8 @@ use crate::{
     history::{History, WinnerChip},
     saved::{HistoryAnswer, WinnersAnswer},
 };
-use base::{bot::relay::Refusal, common::web::response::Failure};
+use base_bot::relay::Refusal;
+use base_web::response::Failure;
 use dashboard_frame::{
     layout::page_frame,
     visit::member_visit::{Visit, render_page},

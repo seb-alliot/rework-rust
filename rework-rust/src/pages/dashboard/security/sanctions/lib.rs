@@ -38,7 +38,8 @@ use crate::tab_pages::{
     settings::Settings,
     trash::Trash,
 };
-use base::{common::web::response::Failure, discord::server_content::server};
+use base_discord::server_content::server;
+use base_web::response::Failure;
 use dashboard_frame::{
     layout::page_frame,
     people::{role_rights::RoleRights, shown_members::MemberFiles},

@@ -6,15 +6,12 @@ mod measures;
 use runique::prelude::*;
 
 use crate::{
-    analytics::{
-        Picked, or_note,
-        wording::{Line, count_of, drawn, largest_first},
-    },
-    layout::visit::Visit,
-    servers::server_sheet::overview::Card,
+    Picked, or_note,
+    wording::{Line, count_of, drawn, largest_first},
 };
+use administration_analytics::revenue;
+use administration_frame::{curves::Card, visit::Visit};
 use bot_answers::{Invoice, Paying, Revenue};
-use kotbo_administration::analytics::revenue;
 use measures::{cards, metrics};
 use tools::{
     answers::route_answers::read_long_answer_or_say,

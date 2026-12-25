@@ -13,7 +13,7 @@ use runique::{
 
 use super::roles::role_as_json;
 use crate::{enter, formulaires::StaffGrade, record_write, refused};
-use base::common::web::{
+use base_web::{
     request::JsonBody,
     response::{Failure, refused_by_rule},
 };

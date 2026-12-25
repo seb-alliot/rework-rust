@@ -18,7 +18,7 @@ use runique::prelude::{
 use tokio::sync::OwnedMutexGuard;
 
 use super::thread_drafts::{connection, unavailable};
-use base::common::web::response::Failure;
+use base_web::response::Failure;
 
 type Turn = tokio::sync::Mutex<()>;
 
