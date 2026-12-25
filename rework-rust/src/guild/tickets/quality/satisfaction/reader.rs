@@ -20,9 +20,9 @@ use base::{
         server_content::server,
     },
 };
-use entities::{
-    guild, member_profile as profile, staff_member as staff, ticket_satisfaction::Entity,
-};
+use entities_servers::{guild, member_profile as profile};
+use entities_support::ticket_satisfaction::Entity;
+use entities_team::staff_member as staff;
 use guild_core::{
     access::InGuild,
     features::sections::{self, Sections},

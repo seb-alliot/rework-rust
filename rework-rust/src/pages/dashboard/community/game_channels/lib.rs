@@ -15,23 +15,24 @@ use runique::{
 
 use base::common::web::response::Failure;
 use bot_answers::{Answer, Confessions, Riddles};
+use dashboard_frame::{
+    layout::page_frame,
+    visit::{
+        member_visit::{Visit, render_page},
+        server_choices,
+    },
+};
 use forms::{ConfessionsTab, Form, RiddlesTab};
 use games::{Overview, Status};
 use guild_fun::{self as fun, confessions, emoji_riddles};
 use page_texts::TEXTS;
-use pages_core::dashboard::{
-    layout::page_frame,
-    shared::{
-        answers::route_answers::read_answer,
-        discord::emojis::Emojis,
-        figures::measures::PageTab,
-        forms::{form_choices, htmx_forms::is_from_htmx},
-        page::{
-            member_visit::{Visit, render_page},
-            page_links::link_to,
-        },
-        writing::translated_texts::{Texts, text, texts},
-    },
+use tools::{
+    answers::route_answers::read_answer,
+    discord::emojis::Emojis,
+    figures::measures::PageTab,
+    forms::htmx_forms::is_from_htmx,
+    page::page_links::link_to,
+    writing::translated_texts::{Texts, text, texts},
 };
 
 pub use routes::routes;
@@ -135,7 +136,7 @@ async fn show(
         page_frame::load(engine, &visit.member, PATH),
         read_answer::<Answer>(fun::read(visit.engine(), visit.member.clone())),
         visit.timezone(engine),
-        form_choices::writable_channels(visit),
+        server_choices::writable_channels(visit),
         async {
             match tab {
                 Tab::Confessions => {
@@ -206,7 +207,7 @@ async fn show(
                     &game_state.one_word_story_last_user_id,
                 ];
                 let ids: Vec<_> = players.into_iter().flatten().map(String::as_str).collect();
-                let names = form_choices::members(visit, &ids).await;
+                let names = named_members::members(visit, &ids).await;
                 page.overview = Some(Overview::of(&config, &game_state, &channels, &names));
             }
             Tab::Confessions => {

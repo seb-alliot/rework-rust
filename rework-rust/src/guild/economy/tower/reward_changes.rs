@@ -16,7 +16,7 @@ use base::common::{
     database::whole_row::whole_row,
     web::{request::JsonBody, response::Failure, sent_values::text},
 };
-use entities::rpg_tower_reward::{ActiveModel, Column, Entity, Model};
+use entities_games::rpg_tower_reward::{ActiveModel, Column, Entity, Model};
 use guild_core::{access::InGuild, network::data_server};
 
 const WRONG: StatusCode = StatusCode::BAD_REQUEST;

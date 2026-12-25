@@ -3,7 +3,7 @@
 //! level, gives its place to a new one, and moves its members.
 use runique::{http::request::Request as Page, prelude::*, translation::t};
 
-use entities::staff_role::{self, ActiveModel};
+use entities_team::staff_role::{self, ActiveModel};
 use form_shared::{
     leave_labels_to_page,
     sent_columns::{as_typed, if_saved, keep_unsent, words_or_none},

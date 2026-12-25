@@ -13,23 +13,23 @@ use runique::{
 
 use super::{OTHER_PATH, PATH, Tab, show};
 use base::common::web::response::Failure;
-use formulaires::welcome_messages::{
+use dashboard_frame::{
+    communication::answers::ask_bot,
+    visit::{
+        member_visit::{OwnVisit, Visit},
+        opened_page::OpenedPage,
+    },
+};
+use forms_welcome_messages::{
     ArrivalMessage, AutoRolesSettings, BoostMessage, DepartureMessage, ThreadSettings,
 };
 use guild_raid_protection::settings as protection;
-use pages_core::dashboard::{
-    communication::answers::ask_bot,
-    shared::{
-        forms::htmx_forms::{
-            check_action, is_from_htmx, moved_to, refused, telling_in_page, why_refused,
-            with_failure_message,
-        },
-        page::{
-            member_visit::{OwnVisit, Visit},
-            opened_page::OpenedPage,
-        },
-        writing::translated_texts::text,
+use tools::{
+    forms::htmx_forms::{
+        check_action, is_from_htmx, moved_to, refused, telling_in_page, why_refused,
+        with_failure_message,
     },
+    writing::translated_texts::text,
 };
 
 pub use tests::{change_experiment, create_experiment, new_version, ship_version};

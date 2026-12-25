@@ -8,10 +8,8 @@ use super::figures::{
     status_tone,
 };
 use crate::{Asked, saved::Invite};
-use pages_core::dashboard::shared::{
-    people::shown_members::{MemberFiles, ShownMember},
-    writing::translated_texts::{number, text, text_with},
-};
+use dashboard_frame::people::shown_members::{MemberFiles, ShownMember};
+use tools::writing::translated_texts::{number, text, text_with};
 
 /// The form its buttons send, each to its address.
 const CHANGES: &str = "invitations-changes";

@@ -18,10 +18,8 @@ use base::common::{
     database::db::now,
     web::{limits::rate_limiter, request::VisitorIp, response::Failure, sent_values::cut_text},
 };
-use entities::{
-    guild,
-    ticket::{self, TicketStatus},
-};
+use entities_servers::guild;
+use entities_support::ticket::{self, TicketStatus};
 use guild_core::network::data_server;
 
 const EMAIL: &str = "EMAIL";

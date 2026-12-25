@@ -15,19 +15,18 @@ use runique::{
 use self::answer::Answer;
 use super::{PATH, sections::FREE_DAYS};
 use crate::tools::filters::{Asked, Settings};
+use ::tools::{
+    answers::route_answers::{path_with, query_in, read_long_answer_or_say},
+    page::page_links::link_to,
+    writing::translated_texts::{Texts, text, texts},
+};
 use base::common::{web::response::Failure, writing::format::is_discord_id};
+use dashboard_frame::{
+    layout::page_frame, people::shown_members::MemberFiles, visit::member_visit::Visit,
+};
 use guild_analytics::channels::category_sheet;
 use guild_core::modules::plan::FREE;
 use opened_category::{Opened, Sheet};
-use pages_core::dashboard::{
-    layout::page_frame,
-    shared::{
-        answers::route_answers::{path_with, query_in, read_long_answer_or_say},
-        page::{member_visit::Visit, page_links::link_to},
-        people::shown_members::MemberFiles,
-        writing::translated_texts::{Texts, text, texts},
-    },
-};
 
 const TEMPLATE: &str = "pages/dashboard/general/category_sheet.html";
 

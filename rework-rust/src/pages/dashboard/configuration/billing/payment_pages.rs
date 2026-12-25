@@ -10,11 +10,12 @@ use runique::{
 
 use super::PATH;
 use base::{bot::relay::Refusal, common::web::response::Failure};
-use formulaires::billing::{PlanCheckout, SubscriptionTransfer};
-use pages_core::dashboard::shared::{
+use dashboard_frame::visit::member_visit::OwnVisit;
+use forms_billing::{PlanCheckout, SubscriptionTransfer};
+use tools::{
     answers::refusal_texts,
     forms::htmx_forms::{check_action, leaving_for, refused, why_refused, with_failure_message},
-    page::{member_visit::OwnVisit, page_links::link_to},
+    page::page_links::link_to,
     writing::translated_texts::text,
 };
 

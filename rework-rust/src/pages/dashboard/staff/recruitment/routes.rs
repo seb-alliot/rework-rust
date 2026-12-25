@@ -5,7 +5,7 @@ use super::{
     accept, approve, change_settings, create_form, export, fail_candidature, pass_candidature,
     recruitment, reject, remove, remove_form, renew_key, write_notes,
 };
-use pages_core::not_found::page;
+use dashboard_frame::not_found::page;
 
 pub fn routes() -> Routes {
     urlpatterns! {

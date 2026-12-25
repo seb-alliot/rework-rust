@@ -8,7 +8,7 @@ use super::{
     reasons::level_of,
 };
 use habits::{Habit, day_of, week_of};
-use pages_core::dashboard::shared::{
+use tools::{
     figures::{
         charts::{Chart, Kind, Plot, Series},
         measures::{Figure, MetricTab, PageTab},

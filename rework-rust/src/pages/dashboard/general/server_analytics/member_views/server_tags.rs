@@ -10,12 +10,12 @@ use crate::{
     },
     overview::Ask,
 };
-use pages_core::dashboard::shared::{
+use ::tools::{
     figures::measures::Figure,
     page::page_links::server_sheet,
-    people::shown_members::{MemberFiles, ShownMember},
     writing::translated_texts::{percent, text, text_with},
 };
+use dashboard_frame::people::shown_members::{MemberFiles, ShownMember};
 
 /// The page's policy refuses the images of anyone else.
 const DISCORD_IMAGES: &str = "https://cdn.discordapp.com/";

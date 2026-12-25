@@ -8,13 +8,11 @@ use super::{
     feature_groups::{self, Group},
     saved_settings::SavedSettings,
 };
-use pages_core::dashboard::{
-    layout::page_frame::ModuleState,
-    shared::{
-        forms::form_choices::SelectOption,
-        page::page_links::link_to,
-        writing::translated_texts::{percent, text, text_with},
-    },
+use dashboard_frame::layout::page_frame::ModuleState;
+use tools::{
+    forms::form_choices::SelectOption,
+    page::page_links::link_to,
+    writing::translated_texts::{percent, text, text_with},
 };
 
 const LANGUAGES: [(&str, &str); 2] = [("fr", "home_botlanguage_fr"), ("en", "home_botlanguage_en")];

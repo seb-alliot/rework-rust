@@ -1,13 +1,11 @@
 //! What the pages, the tabs and the modules counted by the statistics are
 //! called: they are counted by their address and their key.
-use guild_core::modules;
-use pages_core::dashboard::{
-    layout::{
-        page_tabs::tabs_of,
-        side_menu::{Declared, declared},
-    },
-    shared::writing::translated_texts::text,
+use dashboard_frame::layout::{
+    page_tabs::tabs_of,
+    side_menu::{Declared, declared},
 };
+use guild_core::modules;
+use tools::writing::translated_texts::text;
 
 /// The commands of no module.
 pub const GENERAL: &str = "core";

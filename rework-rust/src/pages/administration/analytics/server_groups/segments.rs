@@ -12,7 +12,7 @@ use crate::{
     layout::visit::Visit,
 };
 use kotbo_administration::analytics::segments;
-use pages_core::dashboard::shared::{
+use tools::{
     answers::route_answers::read_long_answer_or_say,
     figures::measures::PageTab,
     writing::translated_texts::{number, text},

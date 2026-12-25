@@ -3,7 +3,7 @@ use runique::prelude::serde_json::Value as Json;
 use runique::prelude::*;
 
 use super::saved::{CategoryChannel, filled};
-use pages_core::dashboard::shared::{
+use tools::{
     forms::form_choices::{self, Choice},
     writing::translated_texts::{number, text, text_with},
 };

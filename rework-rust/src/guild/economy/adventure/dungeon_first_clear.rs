@@ -6,7 +6,7 @@ use sea_orm::ActiveValue::Unchanged;
 
 use crate::{enter, record_write};
 use base::common::web::response::Failure;
-use entities::rpg_dungeon::{ActiveModel, Entity};
+use entities_games::rpg_dungeon::{ActiveModel, Entity};
 use guild_core::{access::InGuild, language, network::data_server};
 
 #[derive(Deserialize)]

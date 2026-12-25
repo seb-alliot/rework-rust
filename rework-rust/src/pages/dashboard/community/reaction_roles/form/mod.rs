@@ -12,14 +12,14 @@ use super::{
     saved::{Menu, Preset},
 };
 use guild_reaction_roles::formulaires::{LONGEST_LABEL, MOST_BUTTONS};
-use pages_core::dashboard::shared::{
+use rows::{Row, rows_of_menu, rows_of_preset};
+use tools::{
     forms::{
         form_choices::{Choice, Color},
         shown_choices::ChoiceCard,
     },
     writing::translated_texts::{text, text_with},
 };
-use rows::{Row, rows_of_menu, rows_of_preset};
 
 pub use rows::NewRow;
 

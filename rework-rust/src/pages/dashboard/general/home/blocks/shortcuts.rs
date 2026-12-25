@@ -2,10 +2,8 @@
 use runique::prelude::*;
 
 use crate::cards::{Card, CardLink, Said, Stat};
-use pages_core::dashboard::{
-    layout::page_frame::Overview,
-    shared::writing::translated_texts::{counted, text},
-};
+use dashboard_frame::layout::page_frame::Overview;
+use tools::writing::translated_texts::{counted, text};
 
 /// The pages « Raccourcis » leads to: their text, their icon and its tone.
 pub(super) const SHORTCUTS: [(&str, &str, &str, &str); 5] = [

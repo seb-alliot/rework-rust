@@ -10,9 +10,8 @@ use crate::{
     drawing::chart_card::{ChartCard, SERIES, written_minutes, written_number},
     overview::{Ask, activity_card, read_annotations, read_legacy, read_on_demand},
 };
-use pages_core::dashboard::shared::{
-    figures::tiles::KpiTile, people::shown_members::MemberFiles, writing::translated_texts::text,
-};
+use ::tools::{figures::tiles::KpiTile, writing::translated_texts::text};
+use dashboard_frame::people::shown_members::MemberFiles;
 
 /// What `components/analytics/traffic.html` shows.
 #[derive(Serialize)]

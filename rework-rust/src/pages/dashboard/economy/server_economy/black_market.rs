@@ -2,9 +2,7 @@
 use runique::prelude::*;
 
 use super::answer::Config;
-use pages_core::dashboard::shared::forms::form_choices::{
-    Choice, SelectOption, with_missing_choices,
-};
+use tools::forms::form_choices::{Choice, SelectOption, with_missing_choices};
 
 const ANNOUNCES: [(&str, &str); 3] = [
     ("NONE", "eco_bm_announce_none"),

@@ -1,9 +1,7 @@
 //! The rooms a floor can hold.
 use runique::prelude::*;
 
-use pages_core::dashboard::shared::{
-    forms::form_choices::SelectOption, writing::translated_texts::text,
-};
+use tools::{forms::form_choices::SelectOption, writing::translated_texts::text};
 
 /// A family of rooms: its name, its icon, and its rooms with their icon.
 pub(super) type RoomFamily = (

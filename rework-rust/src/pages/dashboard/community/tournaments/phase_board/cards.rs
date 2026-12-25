@@ -7,7 +7,7 @@ use crate::{
     answer::{Entrant, Match, MatchKind, MatchStatus, Stage},
     labels::{duel_mark, match_number, round_title, schedule_text, text_of},
 };
-use pages_core::dashboard::shared::writing::translated_texts::{text, text_with};
+use tools::writing::translated_texts::{text, text_with};
 
 /// In pixels, as `components/tournaments/match_card.css` draws them.
 const CARD_WIDTH: f64 = 208.0;

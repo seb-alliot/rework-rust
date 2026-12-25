@@ -9,7 +9,7 @@ use base::common::{
     database::db::{create_or_change, now},
     web::{request::JsonBody, response::Failure},
 };
-use entities::rpg_clan_tower_config::{ActiveModel, Column, Entity};
+use entities_games::rpg_clan_tower_config::{ActiveModel, Column, Entity};
 use guild_core::access::InGuild;
 
 const WRONG: StatusCode = StatusCode::BAD_REQUEST;

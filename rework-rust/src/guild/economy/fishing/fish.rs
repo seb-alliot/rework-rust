@@ -5,7 +5,7 @@ use runique::prelude::*;
 
 use crate::enter;
 use base::common::{web::response::Failure, writing::format::iso_date};
-use entities::{
+use entities_games::{
     rpg_fish, rpg_fish_book_reward as book_reward, rpg_fish_catch as fish_catch, rpg_title,
 };
 use guild_core::{access::InGuild, network::data_server};

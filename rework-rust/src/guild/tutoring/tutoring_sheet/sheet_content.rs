@@ -15,10 +15,11 @@ use crate::{
     trial_periods::shown_report,
 };
 use base::common::writing::format::iso_date;
-use entities::{
+use entities_servers::member_profile as profile;
+use entities_team::{
     doing_list as list, doing_list_column as step, doing_list_item as card,
-    member_profile as profile, mentor_report as report, staff_absence as absence, staff_member,
-    staff_task as task, testing_period as period, tutoring_checklist_progress as progress,
+    mentor_report as report, staff_absence as absence, staff_member, staff_task as task,
+    testing_period as period, tutoring_checklist_progress as progress,
     tutoring_checklist_progress::TutoringItemState, tutoring_item as objective,
     tutoring_log as log,
 };

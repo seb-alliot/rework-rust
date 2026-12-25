@@ -5,7 +5,7 @@ use super::{
     add_reward, change_resync, create_channel, create_channel_at_start, draw_multipliers,
     member_levels, read_resync, remove_reward, resume, save,
 };
-use pages_core::not_found::page;
+use dashboard_frame::not_found::page;
 
 pub fn routes() -> Routes {
     urlpatterns! {

@@ -11,7 +11,8 @@ use runique::{
 use super::{Settings, ask, finish, in_path, say_without_redrawing};
 use crate::{Asked, PATH, Tab};
 use base::common::{web::response::Failure, writing::format::is_discord_id};
-use formulaires::channels_management::{
+use dashboard_frame::visit::member_visit::{OwnVisit, Visit};
+use forms_channels_management::{
     ChannelFeature, RenamedChannel, RenamedOpenChannel, ReservedOpenChannel,
 };
 use guild_channels::{
@@ -19,10 +20,7 @@ use guild_channels::{
     threads::auto_threads::{Doing, enter},
 };
 use guild_core::journal;
-use pages_core::dashboard::shared::{
-    forms::htmx_forms::{check_action, refused, why_refused},
-    page::member_visit::{OwnVisit, Visit},
-};
+use tools::forms::htmx_forms::{check_action, refused, why_refused};
 
 /// `POST /channels-management/by-channel/{channel_id}/{change}`: `feature`,
 /// `rename` or `delete`.

@@ -21,7 +21,7 @@ use base::{
         web::{request::JsonBody, response::Failure, sent_values::text},
     },
 };
-use entities::{
+use entities_games::{
     rpg_dungeon::{ActiveModel, Column, Entity, Model},
     rpg_dungeon_run as run,
 };

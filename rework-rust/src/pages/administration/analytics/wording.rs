@@ -3,7 +3,7 @@
 use runique::{prelude::Serialize, translation::current_lang};
 
 use crate::layout::figures::{NOTHING, share};
-use pages_core::dashboard::shared::{
+use tools::{
     figures::measures::Change,
     writing::translated_texts::{counted, duration, number, text_with},
 };

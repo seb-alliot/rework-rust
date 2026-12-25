@@ -4,7 +4,7 @@ use crate::drawing::{
     chart_card::{SERIES, SERIES_NEUTRAL, written_number},
     parts::{Bar, Shares, bars, share_of},
 };
-use pages_core::dashboard::shared::writing::translated_texts::{percent, text, text_with};
+use ::tools::writing::translated_texts::{percent, text, text_with};
 
 pub(super) fn show(shown: &mut ContentView, seen: &Reading<'_>) {
     shown.figures = vec![

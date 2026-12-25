@@ -11,7 +11,7 @@ use base::common::{
     web::response::Failure,
     writing::format::iso_date,
 };
-use entities::{
+use entities_support::{
     wellbeing_case as case, wellbeing_case_attachment as attachment, wellbeing_case_event as event,
     wellbeing_case_note as note, wellbeing_case_task as task,
     wellbeing_reporter_message as message,

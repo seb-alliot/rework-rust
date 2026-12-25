@@ -8,7 +8,7 @@ use crate::{
     analytics::wording::{Line, euros},
     layout::figures::day,
 };
-use pages_core::dashboard::shared::writing::translated_texts::text;
+use tools::writing::translated_texts::text;
 
 /// What `/api/admin/analytics/revenue` answers.
 #[derive(Deserialize)]

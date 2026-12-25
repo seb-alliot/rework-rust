@@ -6,7 +6,7 @@ use runique::{
 };
 
 use base::common::plan::PLANS;
-use entities::guild;
+use entities_servers::guild;
 use form_shared::{leave_labels_to_page, refuse_saying};
 
 /// `reason` goes to the audit log, not to the server.

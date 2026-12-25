@@ -10,11 +10,7 @@ mod comparison;
 use runique::prelude::*;
 
 use crate::overview::Ask;
-use asked::{Asking, FURTHEST};
-use bot_answers::Answer;
-use comparison::Comparison;
-use guild_analytics::activity::period_comparison;
-use pages_core::dashboard::shared::{
+use ::tools::{
     answers::route_answers::{query_in, read_answer},
     figures::{
         charts::Chart,
@@ -22,6 +18,10 @@ use pages_core::dashboard::shared::{
     },
     writing::translated_texts::text,
 };
+use asked::{Asking, FURTHEST};
+use bot_answers::Answer;
+use comparison::Comparison;
+use guild_analytics::activity::period_comparison;
 
 pub use asked::Asked;
 

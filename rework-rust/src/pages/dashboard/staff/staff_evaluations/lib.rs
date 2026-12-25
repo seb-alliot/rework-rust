@@ -8,20 +8,18 @@ use runique::prelude::serde_json::Value;
 use runique::{http::request::Request as Page, prelude::*, success};
 
 use base::common::web::response::Failure;
+use dashboard_frame::{
+    layout::page_frame::{self, Shell},
+    visit::member_visit::{OwnVisit, Visit, render_page},
+};
 use guild_core::access::Own;
 use guild_staff::evaluation::{evaluations, new_evaluations};
-use pages_core::dashboard::{
-    layout::page_frame::{self, Shell},
-    shared::{
-        answers::route_answers::{read_answer, read_long_answer},
-        figures::measures::Score,
-        forms::htmx_forms::{check_action, is_from_htmx, refused, with_failure_message},
-        page::{
-            member_visit::{OwnVisit, Visit, render_page},
-            page_links::link_to,
-        },
-        writing::translated_texts::{Texts, day, number, signed, text, text_with, texts},
-    },
+use tools::{
+    answers::route_answers::{read_answer, read_long_answer},
+    figures::measures::Score,
+    forms::htmx_forms::{check_action, is_from_htmx, refused, with_failure_message},
+    page::page_links::link_to,
+    writing::translated_texts::{Texts, day, number, signed, text, text_with, texts},
 };
 
 const TEMPLATE: &str = "pages/dashboard/staff/staff_evaluations.html";

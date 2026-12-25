@@ -9,12 +9,10 @@ use super::{
     wording::{default_avatar, full_day, status_label},
 };
 use base::settings::SETTINGS;
-use page_planning::clock::short_day;
-use pages_core::dashboard::shared::{
-    page::{
-        member_visit::Visit,
-        page_links::{link_to, server_sheet},
-    },
+use dashboard_frame::visit::member_visit::Visit;
+use tools::writing::clock::short_day;
+use tools::{
+    page::page_links::{link_to, server_sheet},
     people::boost_badges::BoostBadge,
     writing::translated_texts::{text, text_with},
 };

@@ -7,7 +7,8 @@ use runique::{axum::http::header, prelude::*};
 
 use crate::{Cell, JOURNAL};
 use base::common::{database::db::now, web::response::Failure, writing::format::iso_date};
-use entities::{dashboard_audit_log as entry, wellbeing_break_glass_log as emergency};
+use entities_settings::dashboard_audit_log as entry;
+use entities_support::wellbeing_break_glass_log as emergency;
 use guild_core::{access::InGuild, journal};
 
 const DAYS: i64 = 365;

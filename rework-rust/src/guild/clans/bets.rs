@@ -10,10 +10,8 @@ use base::{
     common::{web::response::Failure, writing::format::iso_date},
     discord::people::identities,
 };
-use entities::{
-    clan, clan_bet as bet, clan_bet_participant as participant, clan_bet_side as side,
-    clan_point_debt as debt,
-};
+use entities_community_life::{clan, clan_point_debt as debt};
+use entities_games::{clan_bet as bet, clan_bet_participant as participant, clan_bet_side as side};
 use guild_core::{
     access::Own,
     features::sections::{self, Sections},

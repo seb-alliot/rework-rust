@@ -16,9 +16,10 @@ use base::{
         web::{request::JsonBody, response::Failure, sent_values::is_truthy},
     },
 };
-use entities::{
-    ban_appeal_config as appeal_settings, custom_form as form, guild, staff_hierarchy as pole,
-};
+use entities_questionnaires::custom_form as form;
+use entities_sanctions::ban_appeal_config as appeal_settings;
+use entities_servers::guild;
+use entities_team::staff_hierarchy as pole;
 use guild_core::{
     access::{InGuild, Own},
     modules::plan::{FREE, plan_of},

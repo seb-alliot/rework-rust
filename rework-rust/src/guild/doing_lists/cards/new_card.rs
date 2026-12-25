@@ -26,9 +26,10 @@ use base::{
         web::{request::JsonBody, response::Failure, sent_values::cut_text},
     },
 };
-use entities::{
+use entities_community_life::suggestion;
+use entities_support::ticket;
+use entities_team::{
     doing_list as list, doing_list_item as card, staff_task as task, staff_task::TaskStatus,
-    suggestion, ticket,
 };
 use guild_core::access::{InGuild, Own};
 

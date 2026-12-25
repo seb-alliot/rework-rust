@@ -7,7 +7,7 @@ use runique::{
     translation::{t, tf},
 };
 
-use entities::sanction_evidence_file;
+use entities_sanctions::sanction_evidence_file;
 use form_shared::{leave_labels_to_page, refuse_saying, sent_in_camel_case};
 
 const KINDS: [&str; 8] = [

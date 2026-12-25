@@ -3,7 +3,7 @@
 use runique::prelude::serde_json::Value;
 use runique::prelude::*;
 
-use pages_core::dashboard::layout::page_frame::Overview;
+use dashboard_frame::layout::page_frame::Overview;
 
 /// The columns and the rows a block takes at most.
 const LARGEST_SPAN: u8 = 3;

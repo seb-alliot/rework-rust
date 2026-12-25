@@ -3,7 +3,7 @@
 use runique::{prelude::*, translation::t, utils::aliases::ADb};
 
 use base::common::database::db::create_or_change;
-use entities::wrapped_announcement;
+use entities_wrapped_recaps::wrapped_announcement;
 
 #[form(schema = wrapped_announcement, fields = [enabled, channel_id])]
 pub struct WrappedAnnouncement;

@@ -5,7 +5,7 @@ use super::{
     add_rule, apply_template, apply_to_server, change_rule, pick_wave_preset, preview_rule,
     save_settings, scan_server, search_servers, tag_automod,
 };
-use pages_core::not_found::page;
+use dashboard_frame::not_found::page;
 
 pub fn routes() -> Routes {
     urlpatterns! {

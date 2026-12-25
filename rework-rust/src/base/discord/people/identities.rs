@@ -8,8 +8,8 @@ use runique::{prelude::*, utils::aliases::ADb};
 use crate::{
     common::database::data_server::data_server,
     discord::server_content::server::{self, Member, Server, User},
-    entities::member_profile as profile,
 };
+use entities_servers::member_profile as profile;
 
 const IMAGES: &str = "https://cdn.discordapp.com";
 /// Discord is asked about that many members at most for one page, unless

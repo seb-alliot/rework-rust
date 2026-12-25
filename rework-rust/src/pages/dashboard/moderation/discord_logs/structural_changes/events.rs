@@ -4,7 +4,7 @@ use runique::prelude::{serde_json::Value, *};
 
 use super::asked::KINDS;
 use crate::text_comparison::Comparison;
-use pages_core::dashboard::shared::writing::translated_texts::{day, text};
+use tools::writing::translated_texts::{day, text};
 
 /// `/audit-events`, as the bot answers it.
 #[derive(Deserialize)]

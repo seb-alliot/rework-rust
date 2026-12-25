@@ -1,0 +1,28 @@
+[package]
+name = "forms_administration"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish = false
+
+[lib]
+path = "lib.rs"
+doctest = false
+
+[dependencies]
+base.workspace = true
+entities_kotbo_admin.workspace = true
+entities_progression.workspace = true
+entities_protection.workspace = true
+entities_servers.workspace = true
+entities_settings.workspace = true
+entities_websites.workspace = true
+entities_wrapped_recaps.workspace = true
+form_shared.workspace = true
+forms_nicknames.workspace = true
+rank_card_catalogue.workspace = true
+
+runique.workspace = true
+serde.workspace = true
+chrono.workspace = true
+sea-orm.workspace = true

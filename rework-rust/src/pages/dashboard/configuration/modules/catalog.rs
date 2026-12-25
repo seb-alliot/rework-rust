@@ -7,14 +7,12 @@ use super::{
     with_query,
 };
 use base::common::writing::format::without_accents;
-use formulaires::server_modules::ModuleSwitch;
-use pages_core::dashboard::{
-    layout::page_frame::{ModuleState, Overview},
-    shared::{
-        figures::measures::PageTab,
-        page::{icon_names::icon_of, page_links::link_to},
-        writing::translated_texts::{text, text_with},
-    },
+use dashboard_frame::layout::page_frame::{ModuleState, Overview};
+use forms_server_modules::ModuleSwitch;
+use tools::{
+    figures::measures::PageTab,
+    page::{icon_names::icon_of, page_links::link_to},
+    writing::translated_texts::{text, text_with},
 };
 
 /// The categories in their order (`MODULE_CATEGORIES` of `packages/contracts`):

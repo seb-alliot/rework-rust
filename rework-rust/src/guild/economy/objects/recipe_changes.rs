@@ -10,7 +10,7 @@ use base::common::{
     database::{db::read_column, whole_row::whole_row},
     web::{request::JsonBody, response::Failure, sent_values::text},
 };
-use entities::{
+use entities_games::{
     rpg_item,
     rpg_recipe::{ActiveModel, Column, Entity},
 };

@@ -7,9 +7,10 @@ use sea_query::Query as Statement;
 
 use crate::{access::InGuild, features, modules, staff_rows as rows};
 use base::common::{web::response::Failure, writing::format::iso_date};
-use entities::{
+use entities_servers::guild;
+use entities_settings::{
     dashboard_feature_config as settings, dashboard_feature_role_access as role_rule,
-    dashboard_role_access as level_rule, guild, mcp_api_key, mcp_key_feature_access as key_rule,
+    dashboard_role_access as level_rule, mcp_api_key, mcp_key_feature_access as key_rule,
     notification_target as target,
 };
 

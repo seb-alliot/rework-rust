@@ -7,7 +7,7 @@ use sea_orm::SqlErr;
 use super::{MOST_CODES, enter, refused};
 use crate::formulaires::PromoCode;
 use base::common::web::{request::JsonBody, response::Failure};
-use entities::shop_promo_code::{Column, Entity};
+use entities_games::shop_promo_code::{Column, Entity};
 use guild_core::access::Own;
 
 #[derive(Deserialize)]

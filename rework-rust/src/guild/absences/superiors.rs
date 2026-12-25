@@ -13,7 +13,7 @@ use base::{
         server_content::server,
     },
 };
-use entities::{
+use entities_team::{
     staff_member as staff, staff_role as grade, testing_period as period,
     testing_period::TestingPeriodStatus,
 };

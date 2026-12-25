@@ -9,21 +9,19 @@ use crate::{
     tower::TowerTab,
 };
 use base::{common::web::response::Failure, settings::SETTINGS};
-use guild_economy as economy;
-use pages_core::dashboard::{
+use dashboard_frame::{
     economy::currency::Currency,
     layout::page_frame::{self, Overview},
-    shared::{
-        answers::route_answers::read_answer,
-        discord::emojis::Emojis,
-        figures::measures::PageTab,
-        forms::htmx_forms::is_from_htmx,
-        page::{
-            member_visit::{Visit, render_page},
-            page_links::link_to,
-        },
-        writing::translated_texts::{Texts, text, text_with, texts},
-    },
+    visit::member_visit::{Visit, render_page},
+};
+use guild_economy as economy;
+use tools::{
+    answers::route_answers::read_answer,
+    discord::emojis::Emojis,
+    figures::measures::PageTab,
+    forms::htmx_forms::is_from_htmx,
+    page::page_links::link_to,
+    writing::translated_texts::{Texts, text, text_with, texts},
 };
 
 /// What `pages/dashboard/economy/_rpg_content.html` shows.

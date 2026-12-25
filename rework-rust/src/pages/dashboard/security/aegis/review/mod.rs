@@ -7,12 +7,10 @@ mod detection;
 use chrono_tz::Tz;
 use runique::prelude::*;
 
+use dashboard_frame::{people::shown_members::MemberFiles, visit::member_visit::Visit};
 use detection::{Detection, Shown, shown_detection};
 use page_settings_cards::{self as settings_cards, Config};
-use pages_core::dashboard::shared::{
-    page::filter_links::FilterLink, page::member_visit::Visit, people::shown_members::MemberFiles,
-    writing::translated_texts::text,
-};
+use tools::{page::filter_links::FilterLink, writing::translated_texts::text};
 
 const STATUSES: [(&str, &str); 5] = [
     ("PENDING", "aegis_filter_pending"),

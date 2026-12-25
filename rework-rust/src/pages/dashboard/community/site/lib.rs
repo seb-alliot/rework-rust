@@ -24,8 +24,8 @@ use runique::{
 };
 
 use base::common::web::response::Failure;
+use dashboard_frame::visit::member_visit::Visit;
 use page_content::show;
-use pages_core::dashboard::shared::page::member_visit::Visit;
 
 pub use self::writes::{
     add_category, add_page, add_vote_site, change_agent, change_category, change_comment,

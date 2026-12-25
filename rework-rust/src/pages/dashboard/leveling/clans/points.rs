@@ -6,13 +6,13 @@ use super::{
     answer::{LevelCurve, Levels, Overview},
     version_of,
 };
+use dashboard_frame::visit::member_visit::Visit;
 use guild_clans::formulaires::{ClansSettings, HandGivenPoints};
 use guild_core::access::Own;
 use guild_leveling as leveling;
-use pages_core::dashboard::shared::{
+use tools::{
     answers::route_answers::read_answer,
     forms::form_choices::Choice,
-    page::member_visit::Visit,
     writing::translated_texts::{Texts, texts},
 };
 

@@ -9,7 +9,7 @@ use runique::prelude::{
 };
 
 use base::common::{web::sent_values::length, writing::format::is_discord_id};
-use entities::birthday_config;
+use entities_community_life::birthday_config;
 use form_shared::{
     camel_case, leave_labels_to_page, once_each, sent_in_camel_case,
     settings_parts::{ON, field_text, is_saved, save_only, toggle},

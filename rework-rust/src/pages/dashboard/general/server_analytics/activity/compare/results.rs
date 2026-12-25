@@ -7,7 +7,7 @@ use crate::{
     answers::Activity,
     drawing::chart_card::{SERIES, day_and_month, relative_delta, written_minutes, written_number},
 };
-use pages_core::dashboard::shared::{
+use ::tools::{
     figures::charts::{Chart, Layer, lines},
     writing::translated_texts::{change_in, text, text_with},
 };

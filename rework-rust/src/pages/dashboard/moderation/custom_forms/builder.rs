@@ -7,19 +7,17 @@ use runique::{
 
 use super::{MODULE, PATH, builder_of, is_form_id, texts};
 use base::{common::web::response::Failure, settings::SETTINGS};
-use guild_custom_forms::{self as custom_forms, formulaires::FormContent};
-use pages_core::dashboard::{
+use dashboard_frame::{
     layout::page_frame,
     moderation::answers::from_bot,
-    shared::{
-        answers::route_answers::{path_with, read_answer},
-        forms::htmx_forms::{is_from_htmx, refused, why_refused},
-        page::{
-            member_visit::{OwnVisit, Visit},
-            page_links::link_to,
-        },
-        writing::translated_texts::{Texts, text, text_with, texts as read_texts},
-    },
+    visit::member_visit::{OwnVisit, Visit},
+};
+use guild_custom_forms::{self as custom_forms, formulaires::FormContent};
+use tools::{
+    answers::route_answers::{path_with, read_answer},
+    forms::htmx_forms::{is_from_htmx, refused, why_refused},
+    page::page_links::link_to,
+    writing::translated_texts::{Texts, text, text_with, texts as read_texts},
 };
 
 const TEMPLATE: &str = "pages/dashboard/moderation/form_builder.html";

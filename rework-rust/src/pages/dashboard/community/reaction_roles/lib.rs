@@ -23,24 +23,22 @@ use self::{
     rules::{Known, Role},
     saved::{MenusAnswer, PresetAnswer},
 };
+use base::discord::server_content::channel_lists as channels;
 use base::{
     common::web::response::Failure,
     discord::server_content::server::{self, Server},
 };
-use guild_channels as channels;
-use guild_reaction_roles::{menus, presets};
-use pages_core::dashboard::{
+use dashboard_frame::{
     layout::page_frame,
-    shared::{
-        answers::route_answers::{path_with, read_answer},
-        discord::emojis::Emojis,
-        forms::{form_choices, htmx_forms::is_from_htmx},
-        page::{
-            member_visit::{Visit, render_page},
-            page_links::{link_to, query_of},
-        },
-        writing::translated_texts::{Texts, number, text, text_with, texts},
-    },
+    visit::member_visit::{Visit, render_page},
+};
+use guild_reaction_roles::{menus, presets};
+use tools::{
+    answers::route_answers::{path_with, read_answer},
+    discord::emojis::Emojis,
+    forms::{form_choices, htmx_forms::is_from_htmx},
+    page::page_links::{link_to, query_of},
+    writing::translated_texts::{Texts, number, text, text_with, texts},
 };
 
 const TEMPLATE: &str = "pages/dashboard/community/reaction_roles.html";

@@ -10,7 +10,8 @@ use base::{
     common::{web::response::Failure, writing::format::iso_date},
     discord::{people::identities::most_asked, server_content::server},
 };
-use entities::{member_profile as profile, staff_member, staff_warning as warning};
+use entities_servers::member_profile as profile;
+use entities_team::{staff_member, staff_warning as warning};
 use guild_core::{
     access::InGuild, features::sections::Sections, network::data_server, staff_rows::staff_by_id,
 };

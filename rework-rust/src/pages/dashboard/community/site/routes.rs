@@ -8,7 +8,7 @@ use super::{
     page_editor, run_automatic, save_automatic, save_look, save_menu, save_profile, save_settings,
     settle_category, settle_template, settle_vote_site, share_template, site,
 };
-use pages_core::not_found::page;
+use dashboard_frame::not_found::page;
 
 pub fn routes() -> Routes {
     urlpatterns! {

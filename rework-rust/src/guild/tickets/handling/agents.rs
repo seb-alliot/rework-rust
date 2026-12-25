@@ -15,10 +15,11 @@ use base::{
         writing::{format::strings_in, name_order::place_of},
     },
 };
-use entities::{
-    guild, staff_hierarchy as hierarchy, staff_member as staff,
+use entities_servers::guild;
+use entities_support::ticket::{self, TicketStatus};
+use entities_team::{
+    staff_hierarchy as hierarchy, staff_member as staff,
     staff_member_hierarchy_grade as grade_held, staff_role as grade,
-    ticket::{self, TicketStatus},
 };
 use guild_core::access::InGuild;
 

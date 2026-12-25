@@ -1,0 +1,58 @@
+//! The addresses this crate answers.
+use runique::prelude::*;
+
+use crate::{
+    components, entrance, evidence_file, general, last_server, layout, login, my_servers,
+    not_found::page, old_addresses,
+};
+
+pub fn routes() -> Routes {
+    urlpatterns! {
+        "/dashboard/{guild_id}/absences" => get(old_addresses::moved), name = "former_absences_address",
+        "/dashboard/{guild_id}/meetings" => get(old_addresses::moved), name = "former_meetings_address",
+        "/dashboard/{guild_id}/server-template" => get(old_addresses::moved), name = "former_server_template_address",
+        "/dashboard/{guild_id}/satisfaction" => get(old_addresses::moved), name = "former_satisfaction_address",
+        "/dashboard/{guild_id}/predictions" => get(old_addresses::moved), name = "former_predictions_address",
+        "/dashboard/{guild_id}/widget" => get(old_addresses::moved), name = "former_widget_address",
+        "/dashboard/{guild_id}/transcripts-list" => get(old_addresses::moved), name = "former_transcripts_list_address",
+        "/dashboard/{guild_id}/inbox" => get(old_addresses::moved), name = "former_inbox_address",
+        "/dashboard/{guild_id}/inbox/{*rest}" => get(old_addresses::moved), name = "former_inbox_subpages",
+        "/dashboard/{guild_id}/onboarding" => get(old_addresses::moved), name = "former_onboarding_address",
+        "/dashboard/{guild_id}/automod" => get(old_addresses::moved), name = "former_automod_address",
+        "/dashboard/{guild_id}/automod/{*rest}" => get(old_addresses::moved), name = "former_automod_subpages",
+        "/dashboard/{guild_id}/raid-protection" => get(old_addresses::moved), name = "former_raid_protection_address",
+        "/dashboard/{guild_id}/raid-protection/{*rest}" => get(old_addresses::moved), name = "former_raid_protection_subpages",
+        "/dashboard/{guild_id}/security-audit" => get(old_addresses::moved), name = "former_security_audit_address",
+        "/dashboard/{guild_id}/security-audit/{*rest}" => get(old_addresses::moved), name = "former_security_audit_subpages",
+        "/dashboard/{guild_id}/double-accounts" => get(old_addresses::moved), name = "former_double_accounts_address",
+        "/dashboard/{guild_id}/double-accounts/{*rest}" => get(old_addresses::moved), name = "former_double_accounts_subpages",
+        "/dashboard/{guild_id}/detections" => get(old_addresses::moved), name = "former_detections_address",
+        "/dashboard/{guild_id}/detections/{*rest}" => get(old_addresses::moved), name = "former_detections_subpages",
+        "/dashboard/{guild_id}/nickname-moderation" => get(old_addresses::moved), name = "former_nickname_moderation_address",
+        "/dashboard/{guild_id}/nickname-moderation/{*rest}" => get(old_addresses::moved), name = "former_nickname_moderation_subpages",
+        "/dashboard/{guild_id}/sanctions" => get(old_addresses::moved), name = "former_sanctions_address",
+        "/dashboard/{guild_id}/sanctions/{*rest}" => get(old_addresses::moved), name = "former_sanctions_subpages",
+        "/dashboard/{guild_id}/appeals" => get(old_addresses::moved), name = "former_appeals_address",
+        "/dashboard/{guild_id}/appeals/{*rest}" => get(old_addresses::moved), name = "former_appeals_subpages",
+        "/dashboard/{guild_id}/admin-lock" => get(old_addresses::moved), name = "former_admin_lock_address",
+        "/dashboard/{guild_id}/admin-lock/{*rest}" => get(old_addresses::moved), name = "former_admin_lock_subpages",
+        "/dashboard/{guild_id}/security/verification" => get(old_addresses::moved), name = "former_security_verification_address",
+        "/dashboard/{guild_id}/security/verification/{*rest}" => get(old_addresses::moved), name = "former_security_verification_subpages",
+        "/dashboard/{guild_id}/security/filters/ai" => get(old_addresses::moved), name = "former_security_filters_ai_address",
+        "/dashboard/{guild_id}/security/filters/ai/{*rest}" => get(old_addresses::moved), name = "former_security_filters_ai_subpages",
+        "/dashboard/{guild_id}/module-settings/{module}" => get(old_addresses::module_settings), name = "server_module_settings",
+        "/" => get(last_server::last_server), name = "dashboard",
+        "/dashboard/{guild_id}/partnerships" => page(general::retired_feature::partnerships), name = "server_partnerships",
+        "/dashboard/{guild_id}/partnerships/{*rest}" => page(general::retired_feature::partnerships), name = "server_partnerships_subpages",
+        "/dashboard/{guild_id}/daily-algo" => page(general::retired_feature::daily_algo), name = "server_daily_algo",
+        "/dashboard/{guild_id}/daily-algo/{*rest}" => page(general::retired_feature::daily_algo), name = "server_daily_algo_subpages",
+        "/dashboard" => page(entrance::first_server), name = "first_server",
+        "/dashboard/{guild_id}/palette" => page(layout::command_palette::of_server), name = "server_command_palette",
+        "/dev/components" => page(components::components_page), name = "components",
+        "/dashboard/bot-state" => get(layout::bot_state::bot_state), name = "bot_state",
+        "/login" => page(login::login), name = "login_page",
+        "/palette" => page(layout::command_palette::without_server), name = "command_palette",
+        "/servers" => page(my_servers::my_servers), name = "my_servers_page",
+        "/sanction-evidence/{file_id}" => page(evidence_file::evidence_file), name = "sanction_evidence_page",
+    }
+}

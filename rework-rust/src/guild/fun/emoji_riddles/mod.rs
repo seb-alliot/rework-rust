@@ -19,7 +19,7 @@ use base::{
     cache::shared_with_bot::forget_server_at_once,
     common::web::{request::JsonBody, response::Failure},
 };
-use entities::fun_emoji_riddle::{ActiveModel, Column, Entity};
+use entities_community_life::fun_emoji_riddle::{ActiveModel, Column, Entity};
 use form_shared::why_refused;
 use guild_core::{access::InGuild, network::data_server};
 use riddle_storage::{

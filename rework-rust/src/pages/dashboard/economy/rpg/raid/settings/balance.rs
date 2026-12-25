@@ -3,7 +3,7 @@ use runique::prelude::*;
 
 use super::{ASSAULTS, BOUGHT_ASSAULTS, HEALTH_BOUND, HEALTH_PER_MEMBER, PERCENT, Settings};
 use crate::{Known, figures::Figure, raid::Boss};
-use pages_core::dashboard::shared::{
+use tools::{
     forms::form_choices::SelectOption,
     writing::translated_texts::{text, text_with, without_custom_emoji},
 };

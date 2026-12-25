@@ -4,7 +4,7 @@ use super::{
     bot_answers::ListAnswer,
     ticket_list::{ViewEntry, ViewGroup},
 };
-use pages_core::dashboard::shared::{
+use tools::{
     page::page_links::{link_to, query_of},
     writing::translated_texts::text,
 };

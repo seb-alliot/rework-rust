@@ -9,7 +9,7 @@ mod tier_roles;
 use runique::prelude::*;
 
 use base::{bot::relay::Refusal, common::web::response::Failure};
-use pages_core::dashboard::shared::{answers::refusal_texts, writing::translated_texts::text};
+use tools::{answers::refusal_texts, writing::translated_texts::text};
 
 pub use place_and_switches::{create_channel, save_place, save_switches};
 pub use points::{adjust_points, preview_decay};

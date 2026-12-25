@@ -2,7 +2,7 @@
 use chrono::TimeDelta;
 use runique::prelude::*;
 
-use pages_core::dashboard::shared::people::assignable_roles::BotRights;
+use dashboard_frame::people::assignable_roles::BotRights;
 
 /// The bot refuses to open a lottery drawn sooner or later than this.
 pub const SHORTEST: TimeDelta = TimeDelta::minutes(5);

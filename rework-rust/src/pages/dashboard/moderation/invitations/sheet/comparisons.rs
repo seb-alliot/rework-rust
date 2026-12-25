@@ -7,10 +7,8 @@ use super::{
     views::Bar,
 };
 use crate::{list::optional_percent, saved::Details};
-use pages_core::dashboard::shared::{
-    people::shown_members::{MemberFiles, ShownMember},
-    writing::translated_texts::{decimal, number, text, text_with},
-};
+use dashboard_frame::people::shown_members::{MemberFiles, ShownMember};
+use tools::writing::translated_texts::{decimal, number, text, text_with};
 
 #[derive(Serialize)]
 pub(super) struct RankingView {

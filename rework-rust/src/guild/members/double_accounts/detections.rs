@@ -15,7 +15,8 @@ use base::{
     cache::shared_with_bot::forget_server_at_once,
     common::{database::db::now, web::response::Failure, writing::format::is_discord_id},
 };
-use entities::{linked_account::LinkedAccountType, member_profile as profile};
+use entities_sanctions::linked_account::LinkedAccountType;
+use entities_servers::member_profile as profile;
 use guild_core::{
     access::{InGuild, Own},
     network::data_server,

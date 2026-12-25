@@ -24,7 +24,7 @@ use base::common::{
     },
     writing::format::iso_date,
 };
-use entities::transcript::{Column, Entity};
+use entities_support::transcript::{Column, Entity};
 use guild_core::access::InGuild;
 use message_search::{SHORTEST_SEARCH_IN_MESSAGES, found_in_messages};
 

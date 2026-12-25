@@ -12,12 +12,13 @@ use crate::{
     layout::Item,
 };
 use base::common::web::response::Failure;
+use dashboard_frame::{
+    layout::page_frame::{self, Overview, Shell},
+    visit::member_visit::Visit,
+};
 use guild_home::tasks as waiting;
 use guild_preferences as preferences;
-use pages_core::dashboard::{
-    layout::page_frame::{self, Overview, Shell},
-    shared::{answers::route_answers::read_answer, page::member_visit::Visit},
-};
+use tools::answers::route_answers::read_answer;
 
 /// What every answer of the page is made from.
 pub(super) struct Opened {

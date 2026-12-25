@@ -16,17 +16,17 @@ use crate::{
     tab_pages::{events, presets},
 };
 use base::common::web::{request::JsonBody, response::Failure};
+use dashboard_frame::visit::member_visit::Visit;
 use guild_core::access::Own;
 use guild_prestige::{
     change_settings, events as event_routes,
     formulaires::{Part, RankingEvent, RankingPreset, RankingSettings},
 };
-use pages_core::dashboard::shared::{
+use tools::{
     answers::route_answers::{path_with, read_answer_or_why},
     forms::htmx_forms::{
         check_action, is_from_htmx, refused, saved_form, why_refused, with_failure_message,
     },
-    page::member_visit::Visit,
     writing::translated_texts::{Texts, number, text, text_with},
 };
 

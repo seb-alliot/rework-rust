@@ -7,7 +7,7 @@ use sea_orm::Condition;
 
 use super::{Period, blacklisted};
 use crate::{rows, staff_by_id};
-use entities::{
+use entities_team::{
     staff_call as call, staff_call_invitee as invitee, staff_meeting as meeting,
     staff_meeting_presence as presence, staff_reminder as reminder, staff_task as task,
 };

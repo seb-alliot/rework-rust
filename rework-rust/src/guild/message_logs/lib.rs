@@ -17,7 +17,7 @@ use base::{
     cache::shared_with_bot::forget_server_at_once,
     common::web::{response::Failure, sent_values::date_in},
 };
-use entities::message_log::{Column, Entity};
+use entities_measures::message_log::{Column, Entity};
 use guild_core::{
     access::{InGuild, Own},
     features::sections::{self, Sections},

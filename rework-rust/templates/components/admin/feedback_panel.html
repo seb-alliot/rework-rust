@@ -16,7 +16,17 @@
       data-tells-why
       data-says="{{ text.toast_reply_sent }}">
     <div class="report-panel__text">
-        <p>{{ panel.message }}</p>
+        <p>{{ <linked_text parts={panel.message} /> }}</p>
+        {% if panel.attachments %}
+            <div class="feedback-files"
+                 data-download-failed="{{ text.d1_fb_download_failed }}">
+                {% for file in panel.attachments %}
+                    <a class="btn btn-secondary btn-sm"
+                       href="{{ file.href }}"
+                       download="{{ file.name }}">{{ <icon name="download" size={14} /> }}{{ file.name }}</a>
+                {% endfor %}
+            </div>
+        {% endif %}
         <small>{{ panel.place }} · {{ <local_date date={panel.date} /> }}</small>
     </div>
     <div class="report-panel__statuses"
@@ -35,7 +45,7 @@
             {% for message in panel.messages %}
                 <li {% if message.is_staff %}class="is-staff"{% endif %}>
                     <small>{{ message.author }} · {{ <local_date date={message.date} /> }}</small>
-                    <p>{{ message.content }}</p>
+                    <p>{{ <linked_text parts={message.content} /> }}</p>
                 </li>
             {% endfor %}
         </ul>

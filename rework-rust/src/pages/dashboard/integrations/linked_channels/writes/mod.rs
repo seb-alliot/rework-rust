@@ -6,13 +6,11 @@ use runique::{http::request::Request as Page, prelude::*};
 
 use super::{Answer, LinkedChannelsPage, NAME, PART, PATH, WINDOW_TEXTS, load};
 use base::{bot::relay::Refusal, common::web::response::Failure};
-use pages_core::dashboard::shared::{
+use dashboard_frame::visit::member_visit::{Visit, render_page};
+use tools::{
     answers::refusal_texts,
     forms::htmx_forms::{is_from_htmx, refused, saved_form, why_refused, with_failure_message},
-    page::{
-        member_visit::{Visit, render_page},
-        page_links::link_to,
-    },
+    page::page_links::link_to,
     writing::translated_texts::texts,
 };
 

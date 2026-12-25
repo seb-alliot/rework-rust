@@ -16,20 +16,18 @@ use runique::{
 };
 
 use base::common::web::response::Failure;
-use list::{Asked, CATALOG, List};
-use pages_core::dashboard::{
+use dashboard_frame::{
     layout::page_frame,
-    shared::{
-        forms::{
-            form_choices::{self, Choice},
-            htmx_forms::is_from_htmx,
-        },
-        page::{
-            member_visit::{Visit, render_page},
-            page_links::link_to,
-        },
-        writing::translated_texts::{Texts, text, texts},
+    visit::{
+        member_visit::{Visit, render_page},
+        server_choices,
     },
+};
+use list::{Asked, CATALOG, List};
+use tools::{
+    forms::{form_choices::Choice, htmx_forms::is_from_htmx},
+    page::page_links::link_to,
+    writing::translated_texts::{Texts, text, texts},
 };
 pub use writes::change_workflow;
 
@@ -174,9 +172,9 @@ const WATCHED_MODULES: [&str; 3] = ["fun", "logs", "reputation"];
 
 async fn editing(visit: &Visit, state: &page_frame::Overview) -> Editing {
     let (roles, places, voice) = tokio::join!(
-        form_choices::roles(visit),
-        form_choices::places(visit),
-        form_choices::voice_channels(visit),
+        server_choices::roles(visit),
+        server_choices::places(visit),
+        server_choices::voice_channels(visit),
     );
     let places = places.unwrap_or_default();
     Editing {

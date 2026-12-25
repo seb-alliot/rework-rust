@@ -4,7 +4,7 @@ use runique::prelude::*;
 
 use super::answers::{Trained, Training};
 use crate::layout::figures::{ago, compact};
-use pages_core::dashboard::shared::writing::translated_texts::{counted, number, text, text_with};
+use tools::writing::translated_texts::{counted, number, text, text_with};
 
 #[derive(Serialize)]
 pub struct TrainingCard {

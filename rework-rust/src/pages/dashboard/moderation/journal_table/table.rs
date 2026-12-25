@@ -10,7 +10,7 @@ use super::{
 };
 use crate::details::{Details, Names};
 use base::common::writing::format::name_sort_key;
-use pages_core::dashboard::shared::{
+use tools::{
     forms::form_choices::{Select, SelectOption},
     page::page_links::link_to,
     writing::translated_texts::{day, number, text, text_with},

@@ -15,25 +15,23 @@ use base::{
     auth::signed_in::SignedIn,
     common::web::{request::JsonBody, response::Failure},
 };
-use formulaires::user::{ManagerNote, RankCard, Resignation};
+use dashboard_frame::{
+    communication::answers::{from_bot, written_by},
+    visit::{
+        member_visit::{OwnVisit, Visit},
+        opened_page::OpenedPage,
+    },
+};
+use forms_user::{ManagerNote, RankCard, Resignation};
 use guild_core::{access::InGuild, user::rank_card};
 use guild_staff::{
     formulaires::NewApiKey,
     team::{api_keys, manager_notes},
 };
-use pages_core::dashboard::{
-    communication::answers::{from_bot, written_by},
-    shared::{
-        answers::route_answers::{path_of, path_with},
-        forms::htmx_forms::{
-            check_action, is_from_htmx, refused, why_refused, with_failure_message,
-        },
-        page::{
-            member_visit::{OwnVisit, Visit},
-            opened_page::OpenedPage,
-        },
-        writing::translated_texts::text,
-    },
+use tools::{
+    answers::route_answers::{path_of, path_with},
+    forms::htmx_forms::{check_action, is_from_htmx, refused, why_refused, with_failure_message},
+    writing::translated_texts::text,
 };
 
 /// `POST /profile/rank_card/save`

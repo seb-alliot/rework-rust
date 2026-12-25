@@ -14,7 +14,7 @@ use base::{
     common::web::response::Failure,
     discord::server_content::server::{Channel, Role},
 };
-use entities::member_profile as profile;
+use entities_servers::member_profile as profile;
 use guild_core::{access::InGuild, network::data_server};
 
 const KEPT_SECONDS: u64 = 60;

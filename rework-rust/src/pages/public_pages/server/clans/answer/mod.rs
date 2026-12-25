@@ -8,9 +8,7 @@ use runique::{axum::http::request::Parts, prelude::*};
 use super::Asked;
 use crate::server::Face;
 use base::bot::relay::read_from_bot;
-use pages_core::dashboard::shared::{
-    page::page_links::query_of, writing::translated_texts::text_with,
-};
+use tools::{page::page_links::query_of, writing::translated_texts::text_with};
 
 pub use bets_and_debts::{Bet, Bettor, BettorRewards, ClanDebts, Debtor, Debts, Side};
 pub use rpg_answer::{

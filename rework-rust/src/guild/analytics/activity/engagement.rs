@@ -19,7 +19,7 @@ use crate::{
     },
 };
 use base::{bot::relay::forward_to_bot, common::web::response::Failure};
-use entities::member_daily_stat as stat;
+use entities_measures::member_daily_stat as stat;
 use guild_core::access::InGuild;
 
 /// Past three months, one point a week: each point reads thirty days again.

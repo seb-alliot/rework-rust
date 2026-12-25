@@ -7,7 +7,8 @@ rust-version = "1.94"
 # One crate for each module: `guild_<module>` holds its rules and its forms, `page_<page>`
 # a page. Changing one compiles again only that one, those that call it, and this one.
 # Each has its folder under `src/`, with its `Cargo.toml` and its `routes.rs`; what the
-# others share is in `guild_core` and `pages_core`.
+# others share is in `guild_core`, `tools` and `dashboard_frame`. The tables are in `entities_<theme>`,
+# under `src/entities`: a crate names only the themes it reads.
 [workspace]
 members = ["migration"]
 
@@ -43,9 +44,48 @@ chrono-tz = "0.10"
 unicode-normalization = "0.1"
 
 base = { path = "src/base" }
-entities = { path = "src/entities" }
+dashboard_frame = { path = "src/pages/dashboard_frame" }
+entities_automations = { path = "src/entities/automations" }
+entities_channels = { path = "src/entities/channels" }
+entities_community_life = { path = "src/entities/community_life" }
+entities_games = { path = "src/entities/games" }
+entities_kotbo_admin = { path = "src/entities/kotbo_admin" }
+entities_measures = { path = "src/entities/measures" }
+entities_progression = { path = "src/entities/progression" }
+entities_protection = { path = "src/entities/protection" }
+entities_questionnaires = { path = "src/entities/questionnaires" }
+entities_sanctions = { path = "src/entities/sanctions" }
+entities_servers = { path = "src/entities/servers" }
+entities_settings = { path = "src/entities/settings" }
+entities_support = { path = "src/entities/support" }
+entities_team = { path = "src/entities/team" }
+entities_websites = { path = "src/entities/websites" }
+entities_wrapped_recaps = { path = "src/entities/wrapped_recaps" }
 form_shared = { path = "src/formulaires/shared" }
-formulaires = { path = "src/formulaires" }
+forms_administration = { path = "src/formulaires/administration" }
+forms_billing = { path = "src/formulaires/billing" }
+forms_bot_migration = { path = "src/formulaires/bot_migration" }
+forms_channels_management = { path = "src/formulaires/channels_management" }
+forms_command_access = { path = "src/formulaires/command_access" }
+forms_custom_bot = { path = "src/formulaires/custom_bot" }
+forms_embed_builder = { path = "src/formulaires/embed_builder" }
+forms_file_filters = { path = "src/formulaires/security/file_filters" }
+forms_linked_channels = { path = "src/formulaires/linked_channels" }
+forms_management_center = { path = "src/formulaires/management_center" }
+forms_network = { path = "src/formulaires/network" }
+forms_nicknames = { path = "src/formulaires/nicknames" }
+forms_notification_preference = { path = "src/formulaires/notifications/preference" }
+forms_planning = { path = "src/formulaires/planning" }
+forms_protection_level = { path = "src/formulaires/security/protection_level" }
+forms_regulation = { path = "src/formulaires/regulation" }
+forms_server_backups = { path = "src/formulaires/server_backups" }
+forms_server_modules = { path = "src/formulaires/server_modules" }
+forms_server_settings = { path = "src/formulaires/server_settings" }
+forms_settings_cards = { path = "src/formulaires/security/settings_cards" }
+forms_shield_panel = { path = "src/formulaires/security/shield_panel" }
+forms_updates = { path = "src/formulaires/updates" }
+forms_user = { path = "src/formulaires/user" }
+forms_welcome_messages = { path = "src/formulaires/welcome_messages" }
 frontend = { path = "src/frontend" }
 guild_absences = { path = "src/guild/absences" }
 guild_analytics = { path = "src/guild/analytics" }
@@ -64,6 +104,7 @@ guild_doing_lists = { path = "src/guild/doing_lists" }
 guild_drops = { path = "src/guild/drops" }
 guild_economy = { path = "src/guild/economy" }
 guild_events = { path = "src/guild/events" }
+guild_full_state = { path = "src/guild/full_state" }
 guild_fun = { path = "src/guild/fun" }
 guild_giveaways = { path = "src/guild/giveaways" }
 guild_home = { path = "src/guild/home" }
@@ -106,7 +147,10 @@ guild_wellbeing = { path = "src/guild/wellbeing" }
 guild_workflows = { path = "src/guild/workflows" }
 kotbo_administration = { path = "src/administration" }
 kotbo_updates = { path = "src/updates" }
+list_pins = { path = "src/pages/module_answers/list_pins" }
 member_notifications = { path = "src/notifications" }
+named_members = { path = "src/pages/module_answers/named_members" }
+notification_categories = { path = "src/formulaires/notifications/categories" }
 page_activity_log = { path = "src/pages/dashboard/moderation/activity_log" }
 page_administration = { path = "src/pages/administration" }
 page_aegis = { path = "src/pages/dashboard/security/aegis" }
@@ -201,7 +245,9 @@ page_user_settings = { path = "src/pages/dashboard/general/user_settings" }
 page_welcome_messages = { path = "src/pages/dashboard/communication/welcome_messages" }
 page_wellbeing = { path = "src/pages/dashboard/staff/wellbeing" }
 page_workflows = { path = "src/pages/dashboard/community/workflows" }
-pages_core = { path = "src/pages/core" }
+rank_card_catalogue = { path = "src/formulaires/rank_card_catalogue" }
+state_answer = { path = "src/pages/module_answers/state_answer" }
+tools = { path = "src/pages/tools" }
 
 [dependencies]
 runique.workspace = true
@@ -212,7 +258,10 @@ redis.workspace = true
 reqwest.workspace = true
 
 base.workspace = true
-entities.workspace = true
+dashboard_frame.workspace = true
+entities_community_life.workspace = true
+entities_protection.workspace = true
+entities_settings.workspace = true
 frontend.workspace = true
 guild_absences.workspace = true
 guild_analytics.workspace = true
@@ -231,6 +280,7 @@ guild_doing_lists.workspace = true
 guild_drops.workspace = true
 guild_economy.workspace = true
 guild_events.workspace = true
+guild_full_state.workspace = true
 guild_fun.workspace = true
 guild_giveaways.workspace = true
 guild_home.workspace = true
@@ -261,7 +311,6 @@ guild_social_follows.workspace = true
 guild_staff.workspace = true
 guild_staff_server.workspace = true
 guild_starboard.workspace = true
-guild_state.workspace = true
 guild_suggestions.workspace = true
 guild_tickets.workspace = true
 guild_tournaments.workspace = true
@@ -365,7 +414,6 @@ page_user_settings.workspace = true
 page_welcome_messages.workspace = true
 page_wellbeing.workspace = true
 page_workflows.workspace = true
-pages_core.workspace = true
 
 # Keeps the work between two builds: remove for a real deployment.
 [profile.release]

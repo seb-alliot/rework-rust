@@ -15,11 +15,12 @@ use runique::{
 
 use super::{Asked, Making, PATH, reasons, show};
 use base::common::web::response::Failure;
-use pages_core::dashboard::shared::{
+use dashboard_frame::visit::{member_visit::Visit, opened_page::OpenedPage};
+use tools::{
     forms::htmx_forms::{
         accepted, check_action, is_from_htmx, moved_to, refused, with_failure_message,
     },
-    page::{member_visit::Visit, opened_page::OpenedPage, page_links::link_to},
+    page::page_links::link_to,
 };
 
 pub use pages_and_look::{

@@ -9,9 +9,10 @@ use crate::staff_management::{
     },
     grades_and_poles::organisation::Organisation,
 };
+use dashboard_frame::visit::member_visit::Visit;
 use guild_staff::organisation::{organisation_chart, organisation_schema};
-use pages_core::dashboard::shared::{
-    answers::route_answers::read_answer, page::filter_links::FilterLink, page::member_visit::Visit,
+use tools::{
+    answers::route_answers::read_answer, page::filter_links::FilterLink,
     writing::translated_texts::text,
 };
 

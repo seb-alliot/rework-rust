@@ -20,7 +20,7 @@ use base::{
     common::{web::response::Failure, writing::format::iso_date},
     discord::people::identities::tag_badge,
 };
-use entities::member_profile::{Column, Entity};
+use entities_servers::member_profile::{Column, Entity};
 use guild_core::{access::InGuild, features::sections::Sections, network::data_server};
 
 pub(crate) use asked_of_discord::keep_names;

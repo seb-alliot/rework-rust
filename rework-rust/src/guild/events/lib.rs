@@ -20,7 +20,7 @@ pub use routes::routes;
 use runique::{prelude::*, translation::t, utils::aliases::ADb};
 
 use base::common::web::response::Failure;
-use entities::event::{Column, Entity, EventType};
+use entities_community_life::event::{Column, Entity, EventType};
 use guild_core::{access::InGuild, features::sections::Sections, network::data_server};
 
 const EVENTS: &str = "events";

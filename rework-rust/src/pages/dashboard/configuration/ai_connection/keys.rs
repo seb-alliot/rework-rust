@@ -9,7 +9,7 @@ use super::{
     MadeLink,
     editor::{Permission, permission},
 };
-use pages_core::dashboard::shared::writing::translated_texts::{day_and_time, text, text_with};
+use tools::writing::translated_texts::{day_and_time, text, text_with};
 
 /// The colours of `localInitialAvatar`, dark enough under white text.
 const INITIAL_COLORS: [&str; 10] = [

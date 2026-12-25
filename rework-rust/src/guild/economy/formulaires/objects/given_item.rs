@@ -6,7 +6,7 @@ use runique::prelude::{serde_json::Value, *};
 
 use crate::formulaires::{BotRefusal, bad_request};
 use base::common::web::{response::Failure, sent_values::number};
-use entities::rpg_inventory_item;
+use entities_games::rpg_inventory_item;
 use form_shared::page_form::{
     Field, PageForm,
     Sent::{Number, Words},

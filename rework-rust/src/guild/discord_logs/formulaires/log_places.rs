@@ -10,7 +10,7 @@ use runique::{
 };
 
 use base::common::writing::format::discord_id_in;
-use entities::guild;
+use entities_servers::guild;
 use form_shared::once_each;
 
 const CHANNEL: &str = "log_channel_id";

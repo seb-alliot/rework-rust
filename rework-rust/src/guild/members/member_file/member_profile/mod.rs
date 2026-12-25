@@ -19,7 +19,8 @@ use base::common::{
     web::{response::Failure, sent_values::date_in},
     writing::format::is_discord_id,
 };
-use entities::{aegis_config, guild};
+use entities_protection::aegis_config;
+use entities_servers::guild;
 use guild_core::{
     access::InGuild,
     features::sections::{self, Sections},

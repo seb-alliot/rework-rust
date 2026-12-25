@@ -1,5 +1,5 @@
 //! How a sanction is named, as `lib/sanctions/formatters.ts`.
-use pages_core::dashboard::shared::writing::translated_texts::{text, text_with};
+use tools::writing::translated_texts::{text, text_with};
 
 /// `weight` tells a reminder (a warn of weight 0) from a warning.
 pub fn type_label(kind: &str, weight: Option<i64>) -> String {

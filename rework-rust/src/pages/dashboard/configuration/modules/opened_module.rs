@@ -5,12 +5,10 @@ use super::{
     Status,
     catalog::{Catalog, Row, description_of, name_of},
 };
-use pages_core::dashboard::{
-    layout::page_frame::ModuleState,
-    shared::{
-        page::page_links::link_to,
-        writing::translated_texts::{text, text_with},
-    },
+use dashboard_frame::layout::page_frame::ModuleState;
+use tools::{
+    page::page_links::link_to,
+    writing::translated_texts::{text, text_with},
 };
 
 /// The module whose name was clicked.

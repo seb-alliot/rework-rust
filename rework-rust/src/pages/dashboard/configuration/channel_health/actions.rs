@@ -8,16 +8,14 @@ use runique::{
 
 use super::{PATH, Tab, show};
 use base::{cache::shared_with_bot::forget_server_at_once, common::web::response::Failure};
-use formulaires::channels_management::{AppliedPreset, JudgedChannel, ResolvedAlert};
+use dashboard_frame::visit::member_visit::{OwnVisit, Visit};
+use forms_channels_management::{AppliedPreset, JudgedChannel, ResolvedAlert};
 use guild_channels::health::channel_health::{Doing, enter};
 use guild_core::network::data_server;
-use pages_core::dashboard::shared::{
+use tools::{
     answers::refusal_texts,
     forms::htmx_forms::{is_from_htmx, refused, why_refused},
-    page::{
-        member_visit::{OwnVisit, Visit},
-        page_links::link_to,
-    },
+    page::page_links::link_to,
 };
 
 /// `POST /channel-health`

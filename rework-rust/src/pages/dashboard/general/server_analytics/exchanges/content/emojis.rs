@@ -9,7 +9,7 @@ use crate::drawing::{
     chart_card::written_number,
     parts::{Bar, Shares, bars, share_of},
 };
-use pages_core::dashboard::shared::{
+use ::tools::{
     figures::measures::{Figure, PageTab},
     writing::translated_texts::{percent, text},
 };

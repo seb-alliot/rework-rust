@@ -10,26 +10,24 @@ use runique::{
 
 use super::{MODULE, PATH, show, tiers};
 use base::common::web::{request::JsonBody, response::Failure};
+use dashboard_frame::{
+    community::bot_deeds::{ask_bot, refused_by},
+    visit::{
+        member_visit::{OwnVisit, Visit, render_page},
+        opened_page::OpenedPage,
+    },
+};
 use form_shared::page_form::PageForm;
 use guild_core::access::Own;
 use guild_reputation::{
     formulaires::{MemberReset, PointsAdjustment, ReputationSettings, TierEditor},
     settings,
 };
-use pages_core::dashboard::{
-    community::bot_deeds::{ask_bot, refused_by},
-    shared::{
-        answers::route_answers::read_answer_or_why,
-        forms::htmx_forms::{
-            check_action, is_from_htmx, refused, why_refused, with_failure_message,
-        },
-        page::{
-            member_visit::{OwnVisit, Visit, render_page},
-            opened_page::OpenedPage,
-        },
-        people::role_tiers::NewLine,
-        writing::translated_texts::text,
-    },
+use tools::{
+    answers::route_answers::read_answer_or_why,
+    forms::htmx_forms::{check_action, is_from_htmx, refused, why_refused, with_failure_message},
+    people::role_tiers::NewLine,
+    writing::translated_texts::text,
 };
 
 const TIER_LINE: &str = "pages/dashboard/community/_role_tier_line.html";

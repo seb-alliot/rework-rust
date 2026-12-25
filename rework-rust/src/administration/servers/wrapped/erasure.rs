@@ -8,7 +8,7 @@ use sea_query::IntoCondition;
 
 use crate::{Admin, Decision};
 use base::common::web::response::Failure;
-use entities::{
+use entities_wrapped_recaps::{
     member_gain_daily_stat as gain, member_hourly_stat as hour, member_role_gain as role,
     staff_grade_change as grade, voice_co_presence_daily_stat as voice,
     wrapped_baseline as baseline, wrapped_slide_reaction as reaction, wrapped_snapshot as snapshot,

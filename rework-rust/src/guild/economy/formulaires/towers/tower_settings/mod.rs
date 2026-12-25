@@ -18,7 +18,7 @@ use runique::{
 };
 
 use base::common::web::sent_values::{clamped, length, text};
-use entities::rpg_tower_config::{self, ActiveModel};
+use entities_games::rpg_tower_config::{self, ActiveModel};
 use form_shared::page_form::{
     Field, List, PageForm,
     Sent::{Number, SeveralIfShown, Toggle, ToggleIfShown, Words, WordsOrNull},

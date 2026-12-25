@@ -12,13 +12,11 @@ use runique::{
 };
 
 use base::common::web::response::Failure;
+use dashboard_frame::{layout::page_frame, visit::member_visit::Visit};
 use guild_setup::{Progress, Step};
-use pages_core::dashboard::{
-    layout::page_frame,
-    shared::{
-        page::{member_visit::Visit, page_links::link_to, setup_steps::step_texts},
-        writing::translated_texts::{Texts, text, text_with, texts},
-    },
+use tools::{
+    page::{page_links::link_to, setup_steps::step_texts},
+    writing::translated_texts::{Texts, text, text_with, texts},
 };
 
 const TEMPLATE: &str = "pages/dashboard/general/server_setup.html";

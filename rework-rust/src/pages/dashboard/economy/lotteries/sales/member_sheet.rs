@@ -7,7 +7,7 @@ use super::{
 };
 use base::common::writing::format::is_discord_id;
 use guild_lotteries::member_purchases;
-use pages_core::dashboard::shared::{
+use tools::{
     answers::route_answers::{path_of, read_answer},
     writing::translated_texts::{day_and_time, number, text, text_with},
 };

@@ -13,11 +13,11 @@ use super::{
     writes::{LIVE_PARTS, show_page_again},
 };
 use base::common::web::response::Failure;
+use dashboard_frame::visit::member_visit::{Visit, render_page};
 use guild_clans::formulaires::Rebalancing;
-use pages_core::dashboard::shared::{
+use tools::{
     answers::refusal_texts,
     forms::htmx_forms::{is_from_htmx, refused, why_refused},
-    page::member_visit::{Visit, render_page},
     writing::translated_texts::{Texts, number, text, text_with, texts},
 };
 

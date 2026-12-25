@@ -3,7 +3,7 @@ use std::collections::BTreeMap;
 
 use runique::prelude::*;
 
-use pages_core::dashboard::shared::people::role_tiers::Tier;
+use tools::people::role_tiers::Tier;
 
 /// `/starboard`. An older bot sends less: what it lacks is left as usual.
 #[derive(Deserialize)]

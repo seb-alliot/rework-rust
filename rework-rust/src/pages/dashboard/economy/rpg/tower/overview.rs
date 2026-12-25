@@ -7,9 +7,7 @@ use super::{
     navigation::Section,
 };
 use crate::Known;
-use pages_core::dashboard::shared::writing::translated_texts::{
-    decimal, number, percent, text, text_with,
-};
+use tools::writing::translated_texts::{decimal, number, percent, text, text_with};
 
 const FIRST: usize = 5;
 

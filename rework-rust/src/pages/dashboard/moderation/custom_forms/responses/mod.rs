@@ -12,22 +12,20 @@ use runique::{
 
 use super::{MODULE, PATH, is_form_id, responses_of, statistics::Statistics, texts};
 use base::common::web::response::Failure;
-use guild_custom_forms as custom_forms;
-use pages_core::dashboard::{
+use dashboard_frame::{
     layout::page_frame,
-    shared::{
-        answers::route_answers::{path_with, read_answer},
-        figures::measures::CountedTab,
-        forms::htmx_forms::is_from_htmx,
-        page::{
-            member_visit::{Visit, render_page},
-            page_links::link_to,
-        },
-        people::shown_members::{MemberFiles, ShownMember},
-        writing::translated_texts::{Texts, date_and_time, text, text_with, texts as read_texts},
-    },
+    people::shown_members::{MemberFiles, ShownMember},
+    visit::member_visit::{Visit, render_page},
 };
+use guild_custom_forms as custom_forms;
 use saved::{Answer, Submissions, answerable_questions, every, read};
+use tools::{
+    answers::route_answers::{path_with, read_answer},
+    figures::measures::CountedTab,
+    forms::htmx_forms::is_from_htmx,
+    page::page_links::link_to,
+    writing::translated_texts::{Texts, date_and_time, text, text_with, texts as read_texts},
+};
 
 pub use export::export_responses;
 pub use saved::{Question, Submission, answer_text};

@@ -19,17 +19,18 @@ use runique::{axum::extract::rejection::QueryRejection, prelude::*};
 
 use base::common::web::response::Failure;
 use blocks::Block;
+use dashboard_frame::visit::member_visit::Visit;
 use home_blocks::{
     activity_card::{Measure, Period},
     todo_list::{PutAside, Todo},
     wellbeing_agenda::Agenda,
 };
 use opened_home::Opened;
-use pages_core::dashboard::shared::{
-    page::{member_visit::Visit, page_links::link_to},
+use studio::{Picture, Saved, Studio};
+use tools::{
+    page::page_links::link_to,
     writing::translated_texts::{Texts, text_with, texts},
 };
-use studio::{Picture, Saved, Studio};
 
 pub use routes::routes;
 

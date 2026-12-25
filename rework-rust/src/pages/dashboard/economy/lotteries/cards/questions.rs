@@ -3,7 +3,7 @@ use runique::prelude::*;
 
 use super::Reader;
 use crate::answer::Lottery;
-use pages_core::dashboard::shared::writing::translated_texts::{number, text, text_with};
+use tools::writing::translated_texts::{number, text, text_with};
 
 /// Asked before each action that can't be undone.
 #[derive(Serialize)]

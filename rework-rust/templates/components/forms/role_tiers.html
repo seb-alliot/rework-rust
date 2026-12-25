@@ -1,7 +1,7 @@
 {# Roles given once a threshold is reached, inside the form of the page: they are
    saved with it, the bot refusing two tiers with the same threshold or the same
    role. `role_tiers.js` checks them as they are written. `tiers`: a `RoleTiers` of
-   `pages/dashboard/shared/role_tiers.rs`; `adds`: the address that gives a new line;
+   `pages/tools/people/role_tiers.rs`; `adds`: the address that gives a new line;
    what is said when there is none goes between the tags. #}
 {% component role_tiers(tiers, adds: string, may_manage: bool) %}
 {% set said = tiers.said %}

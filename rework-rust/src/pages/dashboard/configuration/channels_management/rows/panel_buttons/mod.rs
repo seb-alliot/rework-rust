@@ -22,17 +22,15 @@ use super::{
 };
 use crate::threads::thread_panels::{self as panels_page, Shown};
 use base::common::web::response::Failure;
-use formulaires::channels_management::{PanelButton, PanelQuestion};
+use dashboard_frame::visit::member_visit::{OwnVisit, Visit};
+use forms_channels_management::{PanelButton, PanelQuestion};
 use guild_channels::threads::{
     auto_threads::{Doing, enter},
     thread_drafts::{self, Draft, Making, is_draft},
     thread_panels::buttons::{self, HeldPanel},
 };
-use pages_core::dashboard::shared::{
-    forms::htmx_forms::{check_action, refused, saved_form},
-    page::member_visit::{OwnVisit, Visit},
-};
 use saved_buttons::{alter_saved, keep_new, store};
+use tools::forms::htmx_forms::{check_action, refused, saved_form};
 
 pub use saved_buttons::{saved_panel, with_draft_buttons};
 

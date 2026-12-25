@@ -12,10 +12,10 @@ use base::{
     cache::shared_with_bot::forget_server_at_once,
     common::{database::db::now, web::response::Failure},
 };
-use entities::{
-    dashboard_audit_log as log, guild_daily_stat as stat, member_profile as profile,
-    sanction::SanctionType,
-};
+use entities_measures::guild_daily_stat as stat;
+use entities_sanctions::sanction::SanctionType;
+use entities_servers::member_profile as profile;
+use entities_settings::dashboard_audit_log as log;
 use guild_core::{access::InGuild, journal, network::data_server};
 use imported_row::{Known, Row};
 use sea_query::{ExprTrait, OnConflict};

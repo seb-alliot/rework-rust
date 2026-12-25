@@ -27,8 +27,9 @@ use base::{
     },
     settings::SETTINGS,
 };
-use entities::{
-    community_site as site, guild, site_page as page,
+use entities_servers::guild;
+use entities_websites::{
+    community_site as site, site_page as page,
     site_page::{SitePageKind, SiteVisibility},
     site_slug_redirect as redirect,
 };

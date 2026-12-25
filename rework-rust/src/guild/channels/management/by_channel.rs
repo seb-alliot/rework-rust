@@ -1,7 +1,7 @@
 //! `GET /api/dashboard/guilds/{guild_id}/channels-management/by-channel`: each
 //! channel of the server with what the bot does in it.
 //!
-//! The dashboard turns them on or off with `formulaires::channels_management::ChannelFeature`.
+//! The dashboard turns them on or off with `forms_channels_management::ChannelFeature`.
 use runique::prelude::Serialize;
 use runique::prelude::serde_json::{Map, Value, json};
 use runique::{prelude::*, translation::t};
@@ -15,7 +15,8 @@ use base::{
         server_content::server::{self, Channel, kind},
     },
 };
-use entities::{guild, sticky_message as sticky};
+use entities_channels::sticky_message as sticky;
+use entities_servers::guild;
 use guild_core::access::Own;
 
 /// The channels each feature was given.

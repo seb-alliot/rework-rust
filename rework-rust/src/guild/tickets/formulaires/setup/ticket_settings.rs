@@ -15,7 +15,7 @@ use super::{
     web_address::is_address,
 };
 use base::common::{web::sent_values::cut_text, writing::format::is_discord_id};
-use entities::guild::{self, ActiveModel};
+use entities_servers::guild::{self, ActiveModel};
 use form_shared::{
     leave_labels_to_page, name_field_as, once_each, refuse,
     sent_columns::{as_list, as_typed, listed, make_whole, words_or_none},

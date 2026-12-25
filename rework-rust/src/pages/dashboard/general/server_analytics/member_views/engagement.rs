@@ -12,11 +12,11 @@ use crate::{
     },
     overview::{Ask, read_annotations},
 };
-use guild_analytics as analytics;
-use pages_core::dashboard::shared::{
+use ::tools::{
     answers::route_answers::{query_in, read_answer},
     writing::translated_texts::{percent, text, text_with},
 };
+use guild_analytics as analytics;
 
 /// What the bot answers to `/analytics/audience/engagement`.
 #[derive(Deserialize, Default)]

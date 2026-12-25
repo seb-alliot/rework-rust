@@ -14,7 +14,7 @@ use runique::{
 };
 
 use base::common::web::sent_values::{cut_text, number};
-use entities::ranked_config::{self, ActiveModel};
+use entities_progression::ranked_config::{self, ActiveModel};
 use form_shared::{
     camel_case, leave_labels_to_page, sent_in_camel_case,
     settings_parts::{decimal, field_text, whole_number_field},

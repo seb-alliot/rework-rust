@@ -3,7 +3,7 @@
 use runique::prelude::*;
 
 use page_member_sheet::case_file::CaseFile;
-use pages_core::dashboard::shared::{
+use tools::{
     figures::measures::{CountedTab, PageTab},
     writing::translated_texts::{number, text},
 };

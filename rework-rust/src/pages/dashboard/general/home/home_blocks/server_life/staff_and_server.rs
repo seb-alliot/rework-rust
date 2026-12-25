@@ -12,7 +12,7 @@ use crate::{
     cards::{Card, Curve, Line, Said, Stat, first_lines, or_dash},
     layout::Item,
 };
-use pages_core::dashboard::shared::{
+use tools::{
     page::page_links::link_to,
     writing::{local_dates::DatedText, translated_texts::text},
 };

@@ -5,7 +5,7 @@ use runique::{
     translation::t,
 };
 
-use entities::recruitment_form;
+use entities_questionnaires::recruitment_form;
 use form_shared::{leave_labels_to_page, refuse, sent_in_camel_case};
 
 const INVALID: &str = "api.recruitment_form_invalid";

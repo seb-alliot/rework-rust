@@ -1,7 +1,7 @@
 //! The scale of a score, from calm to dangerous.
 use runique::prelude::*;
 
-use pages_core::dashboard::shared::writing::translated_texts::text;
+use tools::writing::translated_texts::text;
 
 /// The scale of toxicity, as `components/aegis/scale.html` takes it.
 #[derive(Serialize)]

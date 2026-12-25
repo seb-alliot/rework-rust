@@ -7,8 +7,10 @@ use super::{
     cards::{Card, Reader, STALE_DAYS},
     history::NO_CATEGORY,
 };
-use pages_core::dashboard::shared::page::filter_links::FilterLink;
-use pages_core::dashboard::shared::writing::translated_texts::{number, percent, text, text_with};
+use tools::{
+    page::filter_links::FilterLink,
+    writing::translated_texts::{number, percent, text, text_with},
+};
 
 /// What the bot counts.
 const STATS_DAYS: &str = "30";

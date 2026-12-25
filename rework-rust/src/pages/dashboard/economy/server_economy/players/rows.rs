@@ -3,7 +3,7 @@ use runique::prelude::*;
 
 use super::bot_answers::{Held, Player, Worn};
 use crate::Known;
-use pages_core::dashboard::shared::{
+use tools::{
     discord::discord_text::{Piece, pieces},
     forms::form_choices::Choice,
     writing::translated_texts::{number, text, text_with},

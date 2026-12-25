@@ -4,7 +4,7 @@
 //! typed.
 use runique::{prelude::*, translation::t};
 
-use entities::white_label_instance;
+use entities_servers::white_label_instance;
 use form_shared::{leave_labels_to_page, sent_in_camel_case};
 
 /// In the order of the route.

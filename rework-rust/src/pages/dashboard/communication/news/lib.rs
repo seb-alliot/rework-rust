@@ -19,21 +19,19 @@ use self::{
     editor::Editor,
     saved::{Article, CategoryChannel},
 };
+use base::discord::server_content::channel_lists as channels;
 use base::{common::web::response::Failure, discord::server_content::server, settings::SETTINGS};
-use guild_channels as channels;
-use guild_news as news;
-use pages_core::dashboard::{
+use dashboard_frame::{
     layout::page_frame,
-    shared::{
-        answers::route_answers::read_answer,
-        figures::measures::PageTab,
-        forms::htmx_forms::is_from_htmx,
-        page::{
-            member_visit::{Visit, render_page},
-            page_links::{link_to, query_of},
-        },
-        writing::translated_texts::{Texts, text, texts},
-    },
+    visit::member_visit::{Visit, render_page},
+};
+use guild_news as news;
+use tools::{
+    answers::route_answers::read_answer,
+    figures::measures::PageTab,
+    forms::htmx_forms::is_from_htmx,
+    page::page_links::{link_to, query_of},
+    writing::translated_texts::{Texts, text, texts},
 };
 
 const TEMPLATE: &str = "pages/dashboard/communication/news.html";

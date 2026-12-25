@@ -4,7 +4,7 @@ use crate::drawing::{
     chart_card::written_number,
     parts::{Bar, bars, share_of},
 };
-use pages_core::dashboard::shared::{
+use ::tools::{
     figures::measures::Figure,
     writing::translated_texts::{percent, text, text_with},
 };

@@ -5,7 +5,7 @@ use super::{
     add_log, add_mission, add_report, change_details, change_rhythm, create, decide,
     note_objective, open_missions, remove, remove_objective, save_objective, tutoring,
 };
-use pages_core::not_found::page;
+use dashboard_frame::not_found::page;
 
 pub fn routes() -> Routes {
     urlpatterns! {

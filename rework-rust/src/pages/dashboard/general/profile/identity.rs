@@ -3,9 +3,7 @@ use runique::prelude::*;
 
 use super::saved::{CommunityProfile, StaffMember, filled};
 use base::auth::session::Session;
-use pages_core::dashboard::shared::people::initial_avatars::{
-    DISCORD_IMAGES, color_of, initial_of, own_avatar,
-};
+use tools::people::initial_avatars::{DISCORD_IMAGES, color_of, initial_of, own_avatar};
 
 #[derive(Serialize)]
 pub struct Identity {

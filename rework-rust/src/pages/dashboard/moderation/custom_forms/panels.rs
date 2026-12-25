@@ -2,7 +2,7 @@
 use runique::prelude::*;
 
 use super::cards::Form;
-use pages_core::dashboard::shared::{
+use tools::{
     forms::form_choices::{Choice, channel_name, with_missing_choices},
     writing::translated_texts::text_with,
 };

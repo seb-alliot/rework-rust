@@ -2,7 +2,7 @@
 use runique::prelude::*;
 
 use super::{DAYS_TOLD_AGO, MINUTES_PER_DAY, bot_answers::Profile, file_of};
-use pages_core::dashboard::shared::{
+use tools::{
     people::boost_badges::BoostBadge,
     writing::translated_texts::{Texts, number, text, text_with},
 };

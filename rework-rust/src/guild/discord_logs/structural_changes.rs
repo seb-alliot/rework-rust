@@ -16,7 +16,7 @@ use base::common::{
         sent_values::{cut_text, date_in},
     },
 };
-use entities::{
+use entities_measures::{
     audit_event::{Column, Entity},
     audit_logger_config as settings,
 };

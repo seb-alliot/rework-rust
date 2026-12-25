@@ -16,7 +16,9 @@ use crate::{
     share,
 };
 use base::common::{web::response::Failure, writing::format::merged};
-use entities::{aegis_config as config, aegis_detection as detection, aegis_hourly_stat as stat};
+use entities_protection::{
+    aegis_config as config, aegis_detection as detection, aegis_hourly_stat as stat,
+};
 use guild_core::{access::InGuild, network::data_server};
 use mood::{Mood, Row, average, counted, summed};
 use toxicity::{most_toxic, of_detections, toxic_curves};

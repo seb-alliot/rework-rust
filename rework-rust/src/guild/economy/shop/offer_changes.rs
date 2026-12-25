@@ -14,7 +14,7 @@ use base::{
     },
     discord::{rights::bot_rights, server_content::server},
 };
-use entities::{
+use entities_games::{
     rpg_item as item,
     shop_offer::{ActiveModel, Column, Entity, Model},
 };

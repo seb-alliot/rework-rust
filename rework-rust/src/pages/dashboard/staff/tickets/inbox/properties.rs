@@ -14,14 +14,12 @@ use super::{
     wording::{default_avatar, span},
 };
 use base::settings::SETTINGS;
+use dashboard_frame::visit::member_visit::Visit;
 use guild_members::member_file::member_profile;
 use guild_wellbeing as wellbeing;
-use pages_core::dashboard::shared::{
+use list_pins::{PinLists, Pins};
+use tools::{
     answers::route_answers::{path_with, query_in, read_answer},
-    page::{
-        list_pins::{PinLists, Pins},
-        member_visit::Visit,
-    },
     writing::translated_texts::{date_and_time, text, text_with},
 };
 

@@ -12,7 +12,7 @@ use base::common::{
     web::{request::GuildInPath, response::Failure},
     writing::format::iso_date,
 };
-use entities::wrapped_announcement::{ActiveModel, Column, Entity, Model};
+use entities_wrapped_recaps::wrapped_announcement::{ActiveModel, Column, Entity, Model};
 use guild_core::user::wrapped::date_set;
 
 /// Nothing was sent, nor tried.

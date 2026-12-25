@@ -6,8 +6,8 @@ use super::{
     saved::{Forum, Panel, Tag},
 };
 use crate::{choice_cards::Described, rows::RowState, threads::auto_threads::Addresses};
-use formulaires::channels_management::{BUTTON_LIMITS, ButtonLimits};
-use pages_core::dashboard::shared::{
+use forms_channels_management::{BUTTON_LIMITS, ButtonLimits};
+use tools::{
     forms::form_choices::{Choice, channel_name, with_missing_choices},
     writing::translated_texts::{number, text, text_with},
 };

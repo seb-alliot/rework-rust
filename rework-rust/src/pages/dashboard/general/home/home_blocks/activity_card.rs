@@ -3,7 +3,7 @@
 use runique::prelude::*;
 
 use guild_core::modules::plan::FREE;
-use pages_core::dashboard::shared::{
+use tools::{
     figures::charts::{Chart, Kind, Plot, Series},
     page::{
         filter_links::FilterLink,

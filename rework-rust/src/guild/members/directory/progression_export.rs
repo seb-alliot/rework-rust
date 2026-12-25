@@ -4,10 +4,9 @@ use runique::prelude::Serialize;
 use runique::prelude::*;
 
 use base::common::web::response::Failure;
-use entities::{
-    member_level as level, member_profile as profile, rpg_profile as player,
-    rpg_quest_progress as quest,
-};
+use entities_games::{rpg_profile as player, rpg_quest_progress as quest};
+use entities_progression::member_level as level;
+use entities_servers::member_profile as profile;
 use guild_core::{access::InGuild, network::data_server};
 
 #[derive(Default)]

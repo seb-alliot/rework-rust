@@ -7,7 +7,7 @@ use runique::{
 };
 
 use super::{Actor, CHANGES, Event, Page, shortened, shortened_to};
-use entities::{audit_event as change, member_profile_history as identity};
+use entities_measures::{audit_event as change, member_profile_history as identity};
 
 const MEMBER: &str = "MEMBER";
 

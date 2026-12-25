@@ -17,15 +17,15 @@ use base::{
     bot::relay::Refusal,
     common::web::{request::JsonBody, response::Failure},
 };
+use dashboard_frame::visit::member_visit::{OwnVisit, Visit, render_page};
 use guild_core::access::Own;
 use guild_wellbeing::people::profile_changes;
-use pages_core::dashboard::shared::{
+use tools::{
     answers::{
         refusal_texts,
         route_answers::{path_with, read_answer_or_why},
     },
     forms::htmx_forms::{check_token, is_from_htmx, refused, with_failure_message},
-    page::member_visit::{OwnVisit, Visit, render_page},
     writing::translated_texts::{Texts, text, texts},
 };
 

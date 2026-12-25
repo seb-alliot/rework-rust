@@ -18,7 +18,7 @@ use kotbo_administration::communication::broadcast::{
     media, read_emojis, templates as saved_templates,
 };
 use page_content::{Answers, BroadcastPage};
-use pages_core::dashboard::shared::{
+use tools::{
     answers::route_answers::{query_in, read_answer, read_long_answer_or_say},
     writing::translated_texts::text,
 };

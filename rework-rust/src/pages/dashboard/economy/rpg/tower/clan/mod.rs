@@ -10,7 +10,7 @@ use super::{
     overview::Tile,
 };
 use crate::Known;
-use pages_core::dashboard::shared::writing::translated_texts::{day_and_time, text, text_with};
+use tools::writing::translated_texts::{day_and_time, text, text_with};
 
 pub use rules_and_rewards::{ClanRewards, ClanRules};
 pub use saved::ClanTower;

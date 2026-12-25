@@ -5,7 +5,7 @@
 use runique::{prelude::*, translation::t};
 
 use base::common::writing::format::is_discord_id;
-use entities::guild;
+use entities_servers::guild;
 use form_shared::{leave_labels_to_page, name_field_as, refuse};
 
 const CHANNEL: &str = "broadcast_channel_id";

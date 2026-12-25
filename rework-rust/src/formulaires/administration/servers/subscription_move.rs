@@ -2,7 +2,7 @@
 //! to another server. The bot's route (`admin.ts`).
 use runique::{prelude::*, translation::t};
 
-use crate::administration::show_as_id;
+use crate::show_as_id;
 use form_shared::refuse;
 
 const TARGET: &str = "targetGuildId";

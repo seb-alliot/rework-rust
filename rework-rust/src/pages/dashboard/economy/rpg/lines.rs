@@ -9,17 +9,15 @@ use runique::{
 
 use super::{Asked, TEXTS, Tab, may_manage, open, read_config};
 use base::common::web::response::Failure;
+use dashboard_frame::{
+    layout::page_frame,
+    visit::member_visit::{Visit, render_page},
+};
 use form_shared::page_form::free_line;
 use guild_economy::formulaires::{
     CHOICES, FLOORS, LOOT, MATERIALS, MOST_CHOICES, MOST_FLOORS, MOST_LOOT, MOST_MATERIALS,
 };
-use pages_core::dashboard::{
-    layout::page_frame,
-    shared::{
-        page::member_visit::{Visit, render_page},
-        writing::translated_texts::{Texts, texts},
-    },
-};
+use tools::writing::translated_texts::{Texts, texts};
 
 const LINE: &str = "pages/dashboard/economy/_rpg_line.html";
 

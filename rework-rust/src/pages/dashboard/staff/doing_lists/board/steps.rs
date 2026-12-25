@@ -12,7 +12,7 @@ use crate::{
     index::{DEEDS, NEW},
     saved::{Card, Step},
 };
-use pages_core::dashboard::shared::{
+use tools::{
     forms::menu_items::MenuItem,
     page::page_links::query_of,
     writing::translated_texts::{text, text_with},

@@ -3,9 +3,9 @@
 use runique::prelude::*;
 
 use super::answer::{MenuPage, Step, Thread, USUAL_COLOR, USUAL_DELAY};
-use pages_core::dashboard::shared::{
+use dashboard_frame::visit::member_visit::Visit;
+use tools::{
     forms::form_choices::{Choice, Select, SelectOption, with_missing_choices},
-    page::member_visit::Visit,
     writing::translated_texts::{Texts, text, texts},
 };
 

@@ -9,7 +9,7 @@ use runique::{
 };
 
 use base::common::web::sent_values::cut_text;
-use entities::doing_list_event;
+use entities_team::doing_list_event;
 use form_shared::{leave_labels_to_page, settings_parts::field_text};
 
 const LONGEST_COMMENT: usize = 4000;

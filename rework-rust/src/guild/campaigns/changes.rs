@@ -18,7 +18,7 @@ use base::{
     },
     discord::server_content::server,
 };
-use entities::{
+use entities_channels::{
     campaign::{self, CampaignStatus},
     campaign_step as step,
     campaign_step::{CampaignDelivery, CampaignStepStatus},

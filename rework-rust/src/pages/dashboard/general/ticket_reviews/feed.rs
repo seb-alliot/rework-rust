@@ -7,7 +7,7 @@ use super::{
     bot_answers::{Found, Person, Review, StaffTotals},
     figures::tone_of,
 };
-use pages_core::dashboard::shared::{
+use tools::{
     forms::form_choices::{Select, SelectOption},
     page::page_links::link_to,
     writing::translated_texts::{ago, number, text, text_with},

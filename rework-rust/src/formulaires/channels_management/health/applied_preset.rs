@@ -4,7 +4,8 @@
 use runique::{prelude::*, translation::t, utils::aliases::ADb};
 
 use base::common::database::db::{create_or_change, read_column};
-use entities::{channel_health_config as config, guild};
+use entities_channels::channel_health_config as config;
+use entities_servers::guild;
 
 /// What a preset sets, always together. `overload_msg_per_hour` is compared by
 /// the bot to a day's messages, whatever its name says.

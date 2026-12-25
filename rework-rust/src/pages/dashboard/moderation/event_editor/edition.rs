@@ -7,12 +7,13 @@ use crate::{
     rows::QuestionRow,
     sections::{Launch, Seasonal, Tournament},
 };
+use dashboard_frame::visit::{member_visit::Visit, server_choices};
 use guild_custom_forms as custom_forms;
 use guild_events::formulaires::{EventSettings, Offered, QuestionsFile};
-use pages_core::dashboard::shared::{
+use tools::{
     answers::route_answers::{query_in, read_answer},
-    forms::form_choices::{self, Choice, with_missing_choices},
-    page::{member_visit::Visit, page_links::link_to},
+    forms::form_choices::{Choice, with_missing_choices},
+    page::page_links::link_to,
     writing::translated_texts::text,
 };
 
@@ -73,8 +74,8 @@ pub(super) async fn with_choices(request: &Page, visit: &Visit, event: &Event) -
         forms.await.map(|answer| answer.forms).unwrap_or_default()
     };
     let (channels, roles, forms) = tokio::join!(
-        form_choices::text_channels(visit),
-        form_choices::roles(visit),
+        server_choices::text_channels(visit),
+        server_choices::roles(visit),
         forms,
     );
     let config = event.config();

@@ -29,7 +29,7 @@ use base::{
         writing::format::iso_date,
     },
 };
-use entities::{
+use entities_progression::{
     ranked_config::{ActiveModel, Column, Model},
     ranked_member as ranked, ranked_tier_role as tier_role,
 };

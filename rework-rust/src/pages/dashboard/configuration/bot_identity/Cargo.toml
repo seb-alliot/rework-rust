@@ -11,8 +11,9 @@ doctest = false
 
 [dependencies]
 base.workspace = true
-formulaires.workspace = true
-pages_core.workspace = true
+dashboard_frame.workspace = true
+forms_custom_bot.workspace = true
+tools.workspace = true
 
 runique.workspace = true
 serde.workspace = true

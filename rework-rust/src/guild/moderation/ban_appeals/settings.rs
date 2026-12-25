@@ -6,7 +6,8 @@ use runique::{prelude::*, utils::aliases::ADb};
 
 use super::enter;
 use base::common::{web::response::Failure, writing::format::iso_date};
-use entities::{ban_appeal_config as settings, custom_form as form};
+use entities_questionnaires::custom_form as form;
+use entities_sanctions::ban_appeal_config as settings;
 use guild_core::access::InGuild;
 
 /// `null` on a server that never set its appeals up.

@@ -3,7 +3,7 @@
 use runique::prelude::serde_json::{Value, json};
 use runique::{prelude::*, translation::t};
 
-use entities::staff_server_link;
+use entities_team::staff_server_link;
 use form_shared::{
     leave_labels_to_page, sent_in_camel_case,
     settings_parts::{field_text, id_sent},

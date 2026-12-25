@@ -18,19 +18,14 @@ use runique::{
 
 use answer::Overview;
 use base::common::web::response::Failure;
-use guild_prestige::formulaires::RankingSettings;
-use pages_core::dashboard::{
+use dashboard_frame::{
     layout::page_frame::{self, Shell},
-    shared::{
-        figures::measures::CountedTab,
-        forms::{form_choices, htmx_forms::is_from_htmx},
-        page::{
-            member_visit::{Visit, render_page},
-            page_links::link_to,
-        },
-        writing::translated_texts::{Texts, number, text, texts},
+    visit::{
+        member_visit::{Visit, render_page},
+        server_choices,
     },
 };
+use guild_prestige::formulaires::RankingSettings;
 use tab_pages::announcements::Announcements;
 use tab_pages::events::Events;
 use tab_pages::gains::GainsTab;
@@ -38,6 +33,12 @@ use tab_pages::ladder::LadderTab;
 use tab_pages::leaderboard::Board;
 use tab_pages::presets::Home;
 use tab_pages::{announcements, events, gains, ladder, leaderboard, presets};
+use tools::{
+    figures::measures::CountedTab,
+    forms::htmx_forms::is_from_htmx,
+    page::page_links::link_to,
+    writing::translated_texts::{Texts, number, text, texts},
+};
 pub use writes::{
     adjust_points, cancel_event, change_roles, create_channel, link_role, preview_decay, read_sync,
     save, save_place, save_switches,
@@ -233,24 +234,24 @@ async fn show(
     if let Some(overview) = &overview {
         match tab {
             Tab::Home => {
-                let roles = form_choices::roles(visit).await;
+                let roles = server_choices::roles(visit).await;
                 page.home = Some(presets::load(visit, overview, roles.as_deref(), &request));
             }
             Tab::Gains => {
                 page.gains = Some(gains::load(overview, &request, refused));
             }
             Tab::Ladder => {
-                let roles = form_choices::roles(visit).await;
+                let roles = server_choices::roles(visit).await;
                 page.ladder = Some(ladder::load(overview, roles.as_deref(), &request, refused));
             }
             Tab::Announcements => {
-                let channels = form_choices::text_channels(visit).await;
+                let channels = server_choices::text_channels(visit).await;
                 page.announcements =
                     Some(announcements::load(overview, channels, &request, refused));
             }
             Tab::Events => {
                 let zone = visit.timezone(engine).await?;
-                let channels = form_choices::text_channels(visit).await;
+                let channels = server_choices::text_channels(visit).await;
                 page.events = Some(events::load(overview, channels, &zone, &request));
             }
             Tab::Leaderboard => {

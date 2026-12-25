@@ -13,7 +13,7 @@ use crate::{
     },
     overview::Ask,
 };
-use pages_core::dashboard::shared::writing::translated_texts::text;
+use ::tools::writing::translated_texts::text;
 
 pub(super) fn curve_card(
     ask: &Ask<'_>,

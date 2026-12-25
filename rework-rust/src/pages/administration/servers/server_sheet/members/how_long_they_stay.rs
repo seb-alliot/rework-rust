@@ -4,8 +4,8 @@ use runique::prelude::*;
 
 use super::{USUAL_EMPTY, bot_answers::Cohort};
 use crate::layout::figures::{Bars, NOTHING, Ranked};
-use page_planning::clock::month_and_year;
-use pages_core::dashboard::shared::writing::translated_texts::{number, percent, text_with};
+use tools::writing::clock::month_and_year;
+use tools::writing::translated_texts::{number, percent, text_with};
 
 /// Out of 100, what a server keeps of those who join.
 const WELL_KEPT: f64 = 70.0;

@@ -7,7 +7,7 @@ use base::{
     cache::shared_with_bot::forget_server_at_once,
     common::web::{request::JsonBody, response::Failure},
 };
-use entities::guild;
+use entities_servers::guild;
 use guild_core::access::Own;
 use guild_recruitment_forms::{Doing, enter};
 

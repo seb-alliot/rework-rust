@@ -12,6 +12,10 @@ use runique::{
 
 use super::{Done, Then, answer, named, saving::change_settings};
 use base::common::web::{request::JsonBody, response::Failure};
+use dashboard_frame::{
+    economy::page_writes::{Said, answer_of_write, ask_bot_to_change},
+    visit::member_visit::Visit,
+};
 use guild_core::access::InGuild;
 use guild_economy::{
     adventure::{adventure_changes, dungeon_changes, dungeon_first_clear},
@@ -23,12 +27,9 @@ use guild_economy::{
     rewards::quests,
     tower,
 };
-use pages_core::dashboard::{
-    economy::page_writes::{Said, answer_of_write, ask_bot_to_change},
-    shared::{
-        answers::route_answers::path_with, forms::htmx_forms::check_action,
-        page::member_visit::Visit, writing::translated_texts::text,
-    },
+use tools::{
+    answers::route_answers::path_with, forms::htmx_forms::check_action,
+    writing::translated_texts::text,
 };
 
 /// `POST /rpg/{what}/{id}/{deed}`: the buttons without a field.

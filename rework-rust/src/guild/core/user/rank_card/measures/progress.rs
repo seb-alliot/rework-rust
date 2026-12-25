@@ -7,10 +7,10 @@ use crate::{
     network::data_server,
     user::rank_card::level_curve::{Curve, USUAL},
 };
-use entities::{
-    level_config, member_level, rpg_quest_progress as quest_progress,
-    rpg_quest_team_progress as team_progress,
+use entities_games::{
+    rpg_quest_progress as quest_progress, rpg_quest_team_progress as team_progress,
 };
+use entities_progression::{level_config, member_level};
 
 /// The servers looked at for a first place, those with the most XP first.
 const MOST_RANKINGS: u64 = 25;

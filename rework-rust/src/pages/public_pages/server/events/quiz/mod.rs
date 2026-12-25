@@ -17,7 +17,7 @@ use base::{auth::signed_in::SignedIn, common::web::request::VisitorIp};
 use bot_answers::Answer;
 use guild_events::public_quiz;
 use page_content::QuizPage;
-use pages_core::dashboard::shared::answers::route_answers::{path_of, read_answer_or_why};
+use tools::answers::route_answers::{path_of, read_answer_or_why};
 
 const TEMPLATE: &str = "pages/public_server/event_quiz.html";
 

@@ -6,7 +6,7 @@ use runique::prelude::*;
 
 use super::WORKFLOWS;
 use base::common::{web::response::Failure, writing::format::iso_date};
-use entities::auto_response::{Column, Entity, Model};
+use entities_automations::auto_response::{Column, Entity, Model};
 use guild_core::{
     access::InGuild,
     features::sections::{self, Sections},

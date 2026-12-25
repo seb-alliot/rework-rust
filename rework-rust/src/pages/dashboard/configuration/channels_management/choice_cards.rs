@@ -1,8 +1,6 @@
 //! One choice among several that need explaining, or one in a short list.
 
-use pages_core::dashboard::shared::{
-    forms::shown_choices::ChoiceCard, writing::translated_texts::text,
-};
+use tools::{forms::shown_choices::ChoiceCard, writing::translated_texts::text};
 
 /// `value`, the name of its text, then those of what it means.
 pub type Described = (&'static str, &'static str, &'static [&'static str]);

@@ -8,28 +8,26 @@ use base::{
     bot::relay::Refusal,
     common::web::{request::JsonBody, response::Failure},
 };
+use dashboard_frame::{
+    integrations::say_failed_action,
+    visit::member_visit::{OwnVisit, Visit, render_page},
+};
 use guild_core::access::Own;
 use guild_staff_server::{
     formulaires::{LinkSettings, NewLink, RoleMapping},
     links, role_mappings,
 };
-use pages_core::dashboard::{
-    integrations::say_failed_action,
-    shared::{
-        answers::{
-            refusal_texts,
-            route_answers::{path_of, path_with, read_answer_or_why},
-        },
-        forms::htmx_forms::{
-            check_action, is_from_htmx, moved_to, refused, saved_form, saying_failed, why_refused,
-            with_failure_message,
-        },
-        page::{
-            member_visit::{OwnVisit, Visit, render_page},
-            page_links::link_to,
-        },
-        writing::translated_texts::{text, text_with},
+use tools::{
+    answers::{
+        refusal_texts,
+        route_answers::{path_of, path_with, read_answer_or_why},
     },
+    forms::htmx_forms::{
+        check_action, is_from_htmx, moved_to, refused, saved_form, saying_failed, why_refused,
+        with_failure_message,
+    },
+    page::page_links::link_to,
+    writing::translated_texts::{text, text_with},
 };
 
 /// The ties, beside what the form of a window asked for, which closes.

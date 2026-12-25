@@ -7,23 +7,19 @@ use runique::{
 use super::{Done, Said, Then, answer};
 use crate::staff_management::grades_and_poles::roles_forms::Imported;
 use base::common::web::response::Failure;
+use dashboard_frame::{
+    staff::answers::{answer_of_write, by_bot, encoded, named, sent_form_and_values},
+    visit::member_visit::{OwnVisit, Visit},
+};
 use form_shared::sent_columns::checked;
 use guild_staff::{
     formulaires::{ClearanceLevel, ImportedRole, ListPanel, PoleDetails, StaffGrade},
     organisation::{grade_changes, list_panels, separators},
     team::clearance_levels,
 };
-use pages_core::dashboard::{
-    shared::{
-        answers::route_answers::path_with,
-        forms::htmx_forms::check_action,
-        page::{
-            member_visit::{OwnVisit, Visit},
-            page_links::query_of,
-        },
-        writing::translated_texts::text,
-    },
-    staff::answers::{answer_of_write, by_bot, encoded, named, sent_form_and_values},
+use tools::{
+    answers::route_answers::path_with, forms::htmx_forms::check_action, page::page_links::query_of,
+    writing::translated_texts::text,
 };
 
 /// `POST /staff-management/new/grade`.

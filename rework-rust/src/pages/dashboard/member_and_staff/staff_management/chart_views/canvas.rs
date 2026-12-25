@@ -9,7 +9,7 @@ use runique::prelude::*;
 
 use super::chart::{Schema, SchemaPole};
 use crate::staff_management::{Staff, grades_and_poles::organisation::PoleLook, here};
-use pages_core::dashboard::shared::writing::translated_texts::{text, text_with};
+use tools::writing::translated_texts::{text, text_with};
 
 const CARD_WIDTH: f64 = 200.0;
 const CARD_HEIGHT: f64 = 84.0;

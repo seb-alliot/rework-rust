@@ -9,17 +9,17 @@ use runique::{
 
 use super::{answer, answer_to_field, change, save_setting};
 use base::common::web::{request::JsonBody, response::Failure};
-use formulaires::regulation::{ArticlesOrder, RegulationChannel};
+use dashboard_frame::{
+    communication::answers::{ask_bot, written_by},
+    visit::member_visit::{OwnVisit, Visit},
+};
+use forms_regulation::{ArticlesOrder, RegulationChannel};
 use guild_core::access::Own;
 use guild_moderation::{formulaires::RegulationArticle, regulation::article_changes};
-use pages_core::dashboard::{
-    communication::answers::{ask_bot, written_by},
-    shared::{
-        answers::route_answers::path_with,
-        forms::htmx_forms::{check_action, is_from_htmx, why_refused, with_failure_message},
-        page::member_visit::{OwnVisit, Visit},
-        writing::translated_texts::text,
-    },
+use tools::{
+    answers::route_answers::path_with,
+    forms::htmx_forms::{check_action, is_from_htmx, why_refused, with_failure_message},
+    writing::translated_texts::text,
 };
 
 /// `POST /regulation/publication/channel`

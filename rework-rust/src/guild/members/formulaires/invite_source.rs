@@ -2,7 +2,7 @@
 //! link was shared (`guild::members::invitation_links`).
 use runique::prelude::*;
 
-use entities::guild_invite;
+use entities_measures::guild_invite;
 use form_shared::leave_labels_to_page;
 
 const SOURCE: &str = "source_label";

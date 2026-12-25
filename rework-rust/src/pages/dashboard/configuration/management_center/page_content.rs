@@ -10,24 +10,23 @@ use crate::{
     overview::Overview,
 };
 use base::common::web::response::Failure;
-use formulaires::{
-    management_center::{AccessRules, MemberFileRule, SectionLine},
-    server_modules::AppliedModules,
-    server_settings::{BotLanguage, GeneralSettings, TimeZone},
+use dashboard_frame::{
+    layout::page_frame,
+    visit::member_visit::{Visit, render_page},
 };
+use forms_management_center::{AccessRules, MemberFileRule, SectionLine};
+use forms_server_modules::AppliedModules;
+use forms_server_settings::{BotLanguage, GeneralSettings, TimeZone};
 use guild_core::{access::Own, notifications::feature_settings};
 use guild_mcp_keys as mcp_keys;
 use guild_members::member_file::sheet_layout;
 use page_modules::{PresetButton, presets};
-use pages_core::dashboard::{
-    layout::page_frame,
-    shared::{
-        answers::route_answers::{read_answer, read_state},
-        figures::measures::PageTab,
-        forms::htmx_forms::{is_from_htmx, moved_to, saved_form},
-        page::member_visit::{Visit, render_page},
-        writing::translated_texts::{Texts, text, text_with, texts},
-    },
+use state_answer::read_state;
+use tools::{
+    answers::route_answers::read_answer,
+    figures::measures::PageTab,
+    forms::htmx_forms::{is_from_htmx, moved_to, saved_form},
+    writing::translated_texts::{Texts, text, text_with, texts},
 };
 
 /// What `pages/dashboard/configuration/management_center.html` shows: one

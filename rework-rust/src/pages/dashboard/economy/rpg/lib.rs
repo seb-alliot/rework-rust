@@ -25,9 +25,9 @@ use runique::{
 };
 
 use base::common::web::response::Failure;
+use dashboard_frame::visit::member_visit::Visit;
 use page_content::{Known, may_manage, open, read_config, show};
 use page_texts::TEXTS;
-use pages_core::dashboard::shared::page::member_visit::Visit;
 
 pub use routes::routes;
 

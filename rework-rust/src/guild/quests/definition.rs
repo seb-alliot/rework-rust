@@ -12,7 +12,7 @@ use base::common::{
         sent_values::{clamped, cut_text, date, length, text},
     },
 };
-use entities::rpg_quest::{self, RpgQuestObjective as Objective, RpgQuestScope as Scope};
+use entities_games::rpg_quest::{self, RpgQuestObjective as Objective, RpgQuestScope as Scope};
 
 const LONGEST_NAME: usize = 60;
 const LONGEST_DESCRIPTION: usize = 300;

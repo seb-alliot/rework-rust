@@ -12,7 +12,7 @@ use base::{
         writing::format::iso_date,
     },
 };
-use entities::member_report::{ActiveModel, Column, Entity, Model};
+use entities_protection::member_report::{ActiveModel, Column, Entity, Model};
 use guild_core::{
     access::{InGuild, Own},
     network::data_server,

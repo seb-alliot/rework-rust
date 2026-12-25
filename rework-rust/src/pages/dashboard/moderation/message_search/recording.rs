@@ -11,21 +11,22 @@ use runique::{
 
 use super::{Asked, PATH, bot_answers::Recording, search_form::address_of, show, show_page_again};
 use base::{cache::shared_with_bot::forget_server_at_once, common::web::response::Failure};
-use entities::guild;
-use guild_message_logs::{self as message_logs, formulaires::RecordingSettings};
-use pages_core::dashboard::{
+use dashboard_frame::{
     moderation::answers::from_bot,
-    shared::{
-        forms::{
-            form_choices::{self, with_missing_choices},
-            htmx_forms::{check_action, is_from_htmx, refused, saved_form},
-        },
-        page::{
-            member_visit::{OwnVisit, Visit},
-            page_links::link_to,
-        },
-        writing::translated_texts::text,
+    visit::{
+        member_visit::{OwnVisit, Visit},
+        server_choices,
     },
+};
+use entities_servers::guild;
+use guild_message_logs::{self as message_logs, formulaires::RecordingSettings};
+use tools::{
+    forms::{
+        form_choices::with_missing_choices,
+        htmx_forms::{check_action, is_from_htmx, refused, saved_form},
+    },
+    page::page_links::link_to,
+    writing::translated_texts::text,
 };
 
 pub(super) const SETTINGS: &str = "settings";
@@ -131,7 +132,7 @@ pub(super) async fn settings_form(
         .and_then(|row| row.message_logging_ignored_channels)
         .unwrap_or_default();
     let kept: Vec<_> = ignored.iter().cloned().map(Some).collect();
-    let channels = form_choices::writable_channels(visit).await;
+    let channels = server_choices::writable_channels(visit).await;
     let channels = with_missing_choices(
         channels.unwrap_or_default(),
         &kept.iter().collect::<Vec<_>>(),

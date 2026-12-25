@@ -10,7 +10,7 @@ use base::common::{
     web::response::Failure,
     writing::format::{iso_date, merged},
 };
-use entities::wellbeing_config as config;
+use entities_support::wellbeing_config as config;
 use guild_core::access::{InGuild, Own};
 
 /// What warns the cell until the owner chooses.

@@ -17,28 +17,28 @@ use base::common::{
     web::{request::JsonBody, response::Failure},
     writing::format::iso_date,
 };
+use dashboard_frame::{
+    economy::page_writes::{
+        answer_at_once, answer_of_write, instant_in, saying_if_any, sent_form_values,
+    },
+    visit::{
+        member_visit::{OwnVisit, Visit, render_page},
+        opened_page::OpenedPage,
+    },
+};
 use form_shared::page_form::{free_line, line_start};
 use guild_core::access::Own;
 use guild_quests::{
     self as routes,
     formulaires::{MOST_REWARDS, QuestForm, REWARDS},
 };
-use pages_core::dashboard::{
-    economy::page_writes::{
-        answer_at_once, answer_of_write, instant_in, saying_if_any, sent_form_values,
+use tools::{
+    answers::route_answers::path_with,
+    forms::{
+        form_choices::Choice,
+        htmx_forms::{check_action, moved_to},
     },
-    shared::{
-        answers::route_answers::path_with,
-        forms::{
-            form_choices::Choice,
-            htmx_forms::{check_action, moved_to},
-        },
-        page::{
-            member_visit::{OwnVisit, Visit, render_page},
-            opened_page::OpenedPage,
-        },
-        writing::translated_texts::{Texts, text, texts},
-    },
+    writing::translated_texts::{Texts, text, texts},
 };
 
 const LINE: &str = "pages/dashboard/economy/_quest_reward.html";

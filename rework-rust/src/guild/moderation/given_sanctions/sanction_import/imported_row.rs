@@ -9,10 +9,8 @@ use base::common::{
     web::sent_values::{date, text},
     writing::format::is_discord_id,
 };
-use entities::{
-    dashboard_audit_log as log,
-    sanction::{ActiveModel, Column, Entity, SanctionStatus, SanctionType},
-};
+use entities_sanctions::sanction::{ActiveModel, Column, Entity, SanctionStatus, SanctionType};
+use entities_settings::dashboard_audit_log as log;
 use guild_core::access::InGuild;
 
 /// The same sanction given this close to another one is the same.

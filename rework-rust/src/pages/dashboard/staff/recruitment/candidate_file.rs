@@ -11,7 +11,7 @@ use super::{
     saved::{Candidature, Forms, Hierarchy, Tutor},
 };
 use page_member_and_staff::staff_management::dates::{from_now, precisely};
-use pages_core::dashboard::shared::{
+use tools::{
     forms::{form_choices::Choice, menu_items::MenuItem},
     writing::translated_texts::{day, text, text_with},
 };

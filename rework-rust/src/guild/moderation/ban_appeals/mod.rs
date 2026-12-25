@@ -20,7 +20,7 @@ use base::{
     cache::shared_with_bot::forget_server_at_once,
     common::{web::response::Failure, writing::format::iso_date},
 };
-use entities::{
+use entities_sanctions::{
     ban_appeal_blacklist as blacklist, ban_appeal_sanction as contested,
     ban_appeal_sanction::AppealItemOutcome,
 };

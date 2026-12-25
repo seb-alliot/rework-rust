@@ -10,11 +10,11 @@ use super::{
     written_voice,
 };
 use crate::drawing::dates::{instant, written_day};
-use pages_core::dashboard::shared::{
+use ::tools::{
     forms::form_choices::Choice,
-    people::shown_members::MemberFiles,
     writing::translated_texts::{number, text, text_with},
 };
+use dashboard_frame::people::shown_members::MemberFiles;
 
 pub(super) fn day_or_never(iso: &Option<String>, zone: &Tz) -> String {
     iso.as_deref()

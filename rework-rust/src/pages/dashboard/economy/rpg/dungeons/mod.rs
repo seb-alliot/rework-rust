@@ -8,9 +8,10 @@ use runique::prelude::*;
 use super::Known;
 use bot_answers::Answer;
 use cards::Card;
+use dashboard_frame::visit::server_choices;
 use form::Form;
 use guild_economy::adventure::dungeons;
-use pages_core::dashboard::shared::{answers::route_answers::read_answer, forms::form_choices};
+use tools::answers::route_answers::read_answer;
 
 #[derive(Serialize)]
 pub struct DungeonsTab {
@@ -29,7 +30,7 @@ impl DungeonsTab {
                 known.visit.member.clone(),
                 known.visit.request_to("/economy/dungeons")
             )),
-            form_choices::roles(known.visit),
+            server_choices::roles(known.visit),
         );
         let answer = answer?;
         let roles = roles.unwrap_or_default();

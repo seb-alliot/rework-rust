@@ -2,12 +2,11 @@
 use runique::prelude::*;
 
 use super::word_lists::{Allowed, Language, WordList, Words};
-use pages_core::dashboard::shared::{
-    forms::form_choices,
-    page::member_visit::Visit,
+use dashboard_frame::{
     people::shown_members::{MemberFiles, ShownMember},
-    writing::translated_texts::text,
+    visit::member_visit::Visit,
 };
+use tools::writing::translated_texts::text;
 
 /// The most the bot names at once.
 const NAMED_AT_ONCE: usize = 100;
@@ -66,7 +65,7 @@ pub(super) async fn exempt(
     let mut shown = Vec::with_capacity(ids.len());
     for ids in ids.chunks(NAMED_AT_ONCE) {
         let asked: Vec<&str> = ids.iter().map(String::as_str).collect();
-        let known = form_choices::members(visit, &asked).await;
+        let known = named_members::members(visit, &asked).await;
         shown.extend(ids.iter().map(|id| {
             let member = known.get(id);
             files.show(

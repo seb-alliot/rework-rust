@@ -5,9 +5,9 @@ use chrono_tz::Tz;
 use runique::prelude::*;
 
 use super::answer::{Event, Given, Question, Stats};
-use pages_core::dashboard::shared::{
+use dashboard_frame::people::shown_members::{MemberFiles, ShownMember};
+use tools::{
     figures::measures::CountedTab,
-    people::shown_members::{MemberFiles, ShownMember},
     writing::translated_texts::{date_and_time, text, text_with},
 };
 

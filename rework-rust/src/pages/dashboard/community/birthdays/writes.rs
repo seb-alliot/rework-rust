@@ -10,23 +10,21 @@ use runique::{
 
 use super::{ExtraMessage, Mark, PATH, member_marks, show};
 use base::common::web::response::Failure;
+use dashboard_frame::{
+    community::bot_deeds::{ask_bot, refused_by},
+    visit::{
+        member_visit::{OwnVisit, Visit, render_page},
+        opened_page::OpenedPage,
+    },
+};
 use guild_birthdays::{
     formulaires::{BirthdayPanel, BirthdaySettings, extra_message_field, free_field},
     settings_changes::{self, save_sent},
 };
-use pages_core::dashboard::{
-    community::bot_deeds::{ask_bot, refused_by},
-    shared::{
-        answers::route_answers::read_answer_or_why,
-        forms::htmx_forms::{
-            check_token, is_from_htmx, refused, why_refused, with_failure_message,
-        },
-        page::{
-            member_visit::{OwnVisit, Visit, render_page},
-            opened_page::OpenedPage,
-        },
-        writing::translated_texts::{Texts, text, texts},
-    },
+use tools::{
+    answers::route_answers::read_answer_or_why,
+    forms::htmx_forms::{check_token, is_from_htmx, refused, why_refused, with_failure_message},
+    writing::translated_texts::{Texts, text, texts},
 };
 
 const MESSAGE_LINE: &str = "pages/dashboard/community/_birthday_message_line.html";

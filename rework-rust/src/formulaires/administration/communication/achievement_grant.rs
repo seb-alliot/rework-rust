@@ -3,13 +3,11 @@
 //! doesn't know and an achievement already held.
 use runique::{prelude::*, translation::t};
 
-use crate::{
-    administration::show_as_id,
-    user::rank_card_catalogue::{ACHIEVEMENTS, MANUAL},
-};
+use crate::show_as_id;
 use base::common::{web::sent_values::cut_text, writing::format::is_discord_id};
-use entities::user_achievement;
+use entities_progression::user_achievement;
 use form_shared::{leave_labels_to_page, refuse, sent_in_camel_case};
+use rank_card_catalogue::{ACHIEVEMENTS, MANUAL};
 
 const LONGEST_NOTE: usize = 300;
 const ACCOUNT_INVALID: &str = "api.discord_id_invalid";

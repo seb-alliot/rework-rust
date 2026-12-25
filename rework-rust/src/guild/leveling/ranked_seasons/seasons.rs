@@ -10,7 +10,7 @@ use base::{
     bot::told::live_updates, cache::shared_with_bot::forget_server_at_once,
     common::web::response::Failure,
 };
-use entities::{leveling_season as season, leveling_season::SeasonStatus};
+use entities_progression::{leveling_season as season, leveling_season::SeasonStatus};
 use guild_core::{
     access::Own,
     features::sections::{self, Sections},

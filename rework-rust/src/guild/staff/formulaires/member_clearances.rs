@@ -6,7 +6,7 @@ use runique::prelude::{
     *,
 };
 
-use entities::staff_member;
+use entities_team::staff_member;
 use form_shared::{
     leave_labels_to_page,
     sent_columns::{as_typed, words_or_none},

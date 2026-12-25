@@ -4,15 +4,13 @@
 use chrono_tz::Tz;
 use runique::prelude::*;
 
+use dashboard_frame::{layout::page_frame::Overview, visit::member_visit::Visit};
 use guild_wellbeing::people::my_deadlines;
-use page_planning::clock::{short_day, short_weekday};
-use pages_core::dashboard::{
-    layout::page_frame::Overview,
-    shared::{
-        answers::route_answers::read_answer,
-        page::{member_visit::Visit, page_links::link_to},
-        writing::translated_texts::{text, text_with},
-    },
+use tools::writing::clock::{short_day, short_weekday};
+use tools::{
+    answers::route_answers::read_answer,
+    page::page_links::link_to,
+    writing::translated_texts::{text, text_with},
 };
 
 const MODULE: &str = "wellbeing";

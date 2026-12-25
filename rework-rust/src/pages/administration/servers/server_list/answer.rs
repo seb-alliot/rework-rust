@@ -1,7 +1,7 @@
 //! What the bot answers of the servers it is on.
 use runique::prelude::*;
 
-use pages_core::dashboard::shared::writing::translated_texts::{number, text_with};
+use tools::writing::translated_texts::{number, text_with};
 
 #[derive(Default, Deserialize)]
 #[serde(default)]

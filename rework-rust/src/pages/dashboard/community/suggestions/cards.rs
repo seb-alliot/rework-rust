@@ -8,11 +8,9 @@ use super::{
     address,
     answer::{Status, Suggestion},
 };
-use pages_core::dashboard::shared::{
-    page::list_pins::{PinLists, Pins},
-    people::shown_members::{MemberFiles, ShownMember},
-    writing::translated_texts::{date_and_time, signed, text, text_with},
-};
+use dashboard_frame::people::shown_members::{MemberFiles, ShownMember};
+use list_pins::{PinLists, Pins};
+use tools::writing::translated_texts::{date_and_time, signed, text, text_with};
 
 /// How long one waits before it is said to be forgotten.
 pub const STALE_DAYS: i64 = 7;

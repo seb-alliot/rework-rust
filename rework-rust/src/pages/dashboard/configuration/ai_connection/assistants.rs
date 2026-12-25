@@ -2,10 +2,10 @@
 use runique::prelude::*;
 
 use super::{DirectAnswer, MadeLink, keys::color_of};
+use dashboard_frame::visit::member_visit::Visit;
 use guild_mcp_keys as mcp_keys;
-use pages_core::dashboard::shared::{
+use tools::{
     answers::route_answers::{path_with, read_long_answer},
-    page::member_visit::Visit,
     writing::translated_texts::{Texts, day, text, text_with},
 };
 

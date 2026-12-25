@@ -5,7 +5,7 @@ use runique::prelude::*;
 
 use crate::{enter, rewards::reward_checks::items_of};
 use base::common::web::response::Failure;
-use entities::rpg_item::{Column, Entity, Model};
+use entities_games::rpg_item::{Column, Entity, Model};
 use guild_core::{access::InGuild, network::data_server};
 
 #[derive(Serialize)]

@@ -11,16 +11,15 @@ doctest = false
 
 [dependencies]
 base.workspace = true
+dashboard_frame.workspace = true
 guild_core.workspace = true
 kotbo_administration.workspace = true
 page_channels_management.workspace = true
-page_member_space.workspace = true
 page_my_wrapped.workspace = true
-page_planning.workspace = true
 page_profile.workspace = true
 page_server_public_pages.workspace = true
 page_site.workspace = true
-pages_core.workspace = true
+tools.workspace = true
 
 runique.workspace = true
 serde.workspace = true

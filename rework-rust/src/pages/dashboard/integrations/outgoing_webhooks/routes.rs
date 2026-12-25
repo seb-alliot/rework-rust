@@ -2,7 +2,7 @@
 use runique::prelude::*;
 
 use super::{create, remove, reveal, rotate, save, send_again, switch, test, webhooks};
-use pages_core::not_found::page;
+use dashboard_frame::not_found::page;
 
 pub fn routes() -> Routes {
     urlpatterns! {

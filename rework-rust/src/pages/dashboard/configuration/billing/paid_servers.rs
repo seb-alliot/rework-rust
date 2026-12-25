@@ -6,7 +6,7 @@ use super::{
     saved::{Overview, Paid},
     wording::{Badge, badge, long_day, period, price},
 };
-use pages_core::dashboard::shared::{
+use tools::{
     page::page_links::link_to,
     writing::translated_texts::{number, text, text_with},
 };

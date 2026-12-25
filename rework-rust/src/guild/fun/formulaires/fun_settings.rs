@@ -5,7 +5,7 @@ use runique::prelude::{
     *,
 };
 
-use entities::guild;
+use entities_servers::guild;
 use form_shared::{leave_labels_to_page, sent_in_camel_case, settings_parts::toggle};
 
 const WAIT: &str = "fun_confession_cooldown_seconds";

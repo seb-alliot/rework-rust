@@ -28,7 +28,7 @@ use base::{
         writing::format::iso_date,
     },
 };
-use entities::guild;
+use entities_servers::guild;
 use form_shared::{first_refusal, save_in_row};
 use guild_core::{
     access::{InGuild, Own},

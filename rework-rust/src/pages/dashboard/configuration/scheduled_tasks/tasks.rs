@@ -2,14 +2,14 @@
 use chrono_tz::Tz;
 use runique::prelude::{serde_json::Value, *};
 
+use dashboard_frame::visit::{member_visit::Visit, server_choices};
 use guild_scheduled_tasks::{
     self as scheduled_tasks,
     formulaires::{BACKUP, KINDS, MESSAGE, TaskDetails},
 };
-use pages_core::dashboard::shared::{
+use tools::{
     answers::route_answers::read_answer,
     forms::form_choices::{self, Choice, Color, SelectOption, with_missing_choices},
-    page::member_visit::Visit,
     writing::translated_texts::{day_and_time, text, text_with},
 };
 
@@ -75,7 +75,7 @@ pub(super) async fn tasks_of(visit: &Visit) -> Option<Vec<Value>> {
 
 /// The channels `task` may be given, as `(id, name)`, its own included.
 pub(super) async fn channels_for(visit: &Visit, task: Option<&Value>) -> Vec<(String, String)> {
-    let channels = form_choices::writable_channels(visit).await;
+    let channels = server_choices::writable_channels(visit).await;
     with_channel_of_task(task, channels.unwrap_or_default())
 }
 

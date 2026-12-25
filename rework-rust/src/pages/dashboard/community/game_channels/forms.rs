@@ -6,7 +6,7 @@ use super::{
     bot_answers::{Riddles, Settings},
     games::{GAMES, channel_of},
 };
-use pages_core::dashboard::shared::{
+use tools::{
     discord::discord_text::{Piece, pieces},
     forms::form_choices::{Choice, with_missing_choices},
     writing::translated_texts::{text, text_with},

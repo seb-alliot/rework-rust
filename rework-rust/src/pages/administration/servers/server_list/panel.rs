@@ -7,7 +7,7 @@ use super::{
     size,
 };
 use crate::layout::figures::{Fact, NOTHING, day, discord_image};
-use pages_core::dashboard::shared::writing::{
+use tools::writing::{
     local_dates::{DatedText, LocalDate},
     translated_texts::{number, text, text_with},
 };

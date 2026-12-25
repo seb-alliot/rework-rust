@@ -15,7 +15,7 @@ use base::{
         web::{request::JsonBody, response::Failure, sent_values::cut_text},
     },
 };
-use entities::welcome_experiment as experiment;
+use entities_channels::welcome_experiment as experiment;
 use guild_core::access::Own;
 
 pub(super) const LONGEST_NAME: usize = 80;

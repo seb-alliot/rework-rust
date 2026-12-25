@@ -16,7 +16,7 @@ use base::{
     },
     discord::people::identities,
 };
-use entities::event::{self, EventType};
+use entities_community_life::event::{self, EventType};
 use guild_core::network::data_server;
 
 /// A visitor reads a board 60 times a minute at most.

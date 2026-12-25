@@ -12,9 +12,8 @@ use super::{
     candidatures_and_forms,
 };
 use base::common::web::response::Failure;
-use pages_core::dashboard::shared::{
-    figures::csv_file::CsvFile, page::member_visit::Visit, writing::translated_texts::text,
-};
+use dashboard_frame::visit::member_visit::Visit;
+use tools::{figures::csv_file::CsvFile, writing::translated_texts::text};
 
 /// `kotbo_candidatures_2026-12-22.csv`: the day is the one of UTC, as in the
 /// dashboard.

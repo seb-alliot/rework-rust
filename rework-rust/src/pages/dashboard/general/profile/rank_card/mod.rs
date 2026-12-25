@@ -18,7 +18,7 @@ use guild_core::user::rank_card::catalogue::{
     ACHIEVEMENTS, Achievement, BACKGROUNDS, BAR_STYLES, Decor, EMOJIS, FONTS, FRAMES, MANUAL,
     MAX_BADGES, MAX_EMOJIS, PATTERNS,
 };
-use pages_core::dashboard::shared::writing::translated_texts::{text, text_with};
+use tools::writing::translated_texts::{text, text_with};
 
 pub use drawing::{Drawing, Tier, drawing, label_text, tiers};
 

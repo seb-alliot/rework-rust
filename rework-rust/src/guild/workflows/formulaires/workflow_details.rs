@@ -6,7 +6,7 @@
 use runique::prelude::*;
 
 use base::common::web::sent_values::cut_text;
-use entities::workflow;
+use entities_automations::workflow;
 use form_shared::leave_labels_to_page;
 
 const LONGEST_NAME: usize = 100;

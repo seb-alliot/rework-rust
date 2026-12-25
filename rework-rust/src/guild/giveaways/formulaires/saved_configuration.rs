@@ -16,7 +16,7 @@ use base::common::web::{
     response::Failure,
     sent_values::{length, text},
 };
-use entities::giveaway_config_preset;
+use entities_community_life::giveaway_config_preset;
 use form_shared::{
     leave_labels_to_page,
     sent_columns::as_typed,

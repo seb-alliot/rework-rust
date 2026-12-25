@@ -11,8 +11,9 @@ doctest = false
 
 [dependencies]
 base.workspace = true
-entities.workspace = true
-formulaires.workspace = true
+dashboard_frame.workspace = true
+entities_settings.workspace = true
+forms_server_settings.workspace = true
 guild_absences.workspace = true
 guild_analytics.workspace = true
 guild_core.workspace = true
@@ -23,9 +24,8 @@ guild_staff_server.workspace = true
 guild_wellbeing.workspace = true
 member_notifications.workspace = true
 page_management_center.workspace = true
-page_planning.workspace = true
 page_server_analytics.workspace = true
-pages_core.workspace = true
+tools.workspace = true
 
 runique.workspace = true
 serde.workspace = true

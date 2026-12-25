@@ -5,7 +5,7 @@ use runique::prelude::*;
 
 use super::STEPS;
 use crate::analytics::wording::{Line, exact_percent};
-use pages_core::dashboard::shared::writing::translated_texts::{duration, text, text_with};
+use tools::writing::translated_texts::{duration, text, text_with};
 
 /// What `/api/admin/analytics/funnel` answers.
 #[derive(Deserialize)]

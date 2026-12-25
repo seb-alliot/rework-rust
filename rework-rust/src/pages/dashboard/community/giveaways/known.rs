@@ -8,7 +8,7 @@ use super::{
     saved::{Item, SavedSettings},
     templates::PRIZES_TO_SET,
 };
-use pages_core::dashboard::shared::{
+use tools::{
     forms::form_choices::Choice,
     writing::translated_texts::{text, text_with, without_custom_emoji},
 };

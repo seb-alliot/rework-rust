@@ -10,7 +10,7 @@ use super::{
     questions::Question,
 };
 use base::common::security::crypto::{hex, random_bytes};
-use pages_core::dashboard::shared::{
+use tools::{
     forms::form_choices::Choice,
     writing::translated_texts::{text, text_with},
 };

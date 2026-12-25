@@ -8,7 +8,7 @@ use super::{
     remove_absence, remove_call, remove_meeting, remove_pin, remove_reminder, remove_task,
     set_absence_status, set_meeting_status, set_task_status, undate_task,
 };
-use pages_core::not_found::page;
+use dashboard_frame::not_found::page;
 
 pub fn routes() -> Routes {
     urlpatterns! {

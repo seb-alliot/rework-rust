@@ -14,7 +14,7 @@ use base::common::web::{
     response::Failure,
     sent_values::{clamped, cut_text, length, text},
 };
-use entities::rpg_raid_boss::{self, ActiveModel};
+use entities_games::rpg_raid_boss::{self, ActiveModel};
 use form_shared::page_form::{
     Field, PageForm,
     Sent::{Json, Number, Several, Toggle, Words},

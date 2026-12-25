@@ -5,13 +5,11 @@ use super::{
     bot_answers::Settings,
     overview::{Mark, member_marks},
 };
+use dashboard_frame::layout::page_frame::Shell;
 use guild_birthdays::formulaires::{BirthdaySettings, extra_message_field};
-use pages_core::dashboard::{
-    layout::page_frame::Shell,
-    shared::{
-        forms::form_choices::Choice,
-        writing::translated_texts::{text, text_with},
-    },
+use tools::{
+    forms::form_choices::Choice,
+    writing::translated_texts::{text, text_with},
 };
 
 /// What the bot colors the calendar with, until the server picks a color.

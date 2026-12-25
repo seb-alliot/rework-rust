@@ -15,22 +15,20 @@ use runique::{
 
 use base::common::web::response::Failure;
 use copies::{Backup, Card, Editor};
-use formulaires::server_backups::{ImportedBackup, NewBackup};
-use guild_backups as backups;
-use pages_core::dashboard::{
+use dashboard_frame::{
     layout::page_frame,
-    shared::{
-        answers::{
-            refusal_texts,
-            route_answers::{path_with, read_long_answer, read_long_answer_or_say},
-        },
-        forms::htmx_forms::{check_action, is_from_htmx, moved_to, refused, with_failure_message},
-        page::{
-            member_visit::{Visit, render_page},
-            page_links::link_to,
-        },
-        writing::translated_texts::{Texts, day, text, texts},
+    visit::member_visit::{Visit, render_page},
+};
+use forms_server_backups::{ImportedBackup, NewBackup};
+use guild_backups as backups;
+use tools::{
+    answers::{
+        refusal_texts,
+        route_answers::{path_with, read_long_answer, read_long_answer_or_say},
     },
+    forms::htmx_forms::{check_action, is_from_htmx, moved_to, refused, with_failure_message},
+    page::page_links::link_to,
+    writing::translated_texts::{Texts, day, text, texts},
 };
 
 pub use routes::routes;

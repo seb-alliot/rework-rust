@@ -3,7 +3,7 @@ use runique::prelude::Serialize;
 
 use super::level_of;
 use crate::answer::Alert;
-use pages_core::dashboard::shared::{
+use tools::{
     page::page_links::link_to,
     writing::translated_texts::{decimal, text},
 };

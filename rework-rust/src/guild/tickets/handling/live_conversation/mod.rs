@@ -19,7 +19,7 @@ use base::{
         },
     },
 };
-use entities::ticket_web_message as written_elsewhere;
+use entities_support::ticket_web_message as written_elsewhere;
 use mentions::{Mentioned, commanders, members_of, texts_of};
 use shown_message::{
     account_name, author_id, filled, list, made_up_id, member_of, shown_author, shown_message,

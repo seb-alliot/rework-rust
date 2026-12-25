@@ -21,7 +21,8 @@ use base::{
         writing::format::strings_in,
     },
 };
-use entities::{guild, message_log};
+use entities_measures::message_log;
+use entities_servers::guild;
 use guild_core::{access::Own, save};
 
 const USUAL_DAYS: i32 = 90;

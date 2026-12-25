@@ -11,21 +11,19 @@ use crate::{
     sheet::{Opened, Sheet},
 };
 use base::common::web::response::Failure;
+use dashboard_frame::{
+    layout::page_frame,
+    people::shown_members::MemberFiles,
+    visit::member_visit::{Visit, render_page},
+};
 use guild_analytics::headcount::members_overview;
 use guild_members::{formulaires::SuspendedInviter, invites::invitations};
-use pages_core::dashboard::{
-    layout::page_frame,
-    shared::{
-        answers::route_answers::{query_in, read_answer},
-        figures::measures::CountedTab,
-        forms::htmx_forms::is_from_htmx,
-        page::{
-            member_visit::{Visit, render_page},
-            page_links::link_to,
-        },
-        people::shown_members::MemberFiles,
-        writing::translated_texts::{Texts, number, text, texts},
-    },
+use tools::{
+    answers::route_answers::{query_in, read_answer},
+    figures::measures::CountedTab,
+    forms::htmx_forms::is_from_htmx,
+    page::page_links::link_to,
+    writing::translated_texts::{Texts, number, text, texts},
 };
 
 /// What `pages/dashboard/moderation/invitations.html` shows.

@@ -6,17 +6,15 @@ use runique::{
 
 use super::{Asked, PATH, Tab, show};
 use base::common::web::{request::JsonBody, response::Failure};
+use dashboard_frame::{
+    communication::answers::written_by,
+    visit::{member_visit::Visit, opened_page::OpenedPage},
+};
 use guild_analytics::{formulaires::PulseWatch, kept::alerts, pulse as scores};
 use guild_core::access::Own;
-use pages_core::dashboard::{
-    communication::answers::written_by,
-    shared::{
-        forms::htmx_forms::{
-            check_action, is_from_htmx, refused, why_refused, with_failure_message,
-        },
-        page::{member_visit::Visit, opened_page::OpenedPage},
-        writing::translated_texts::{text, text_with},
-    },
+use tools::{
+    forms::htmx_forms::{check_action, is_from_htmx, refused, why_refused, with_failure_message},
+    writing::translated_texts::{text, text_with},
 };
 
 /// `POST /pulse/recompute`

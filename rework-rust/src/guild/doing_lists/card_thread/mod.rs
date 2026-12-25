@@ -22,7 +22,7 @@ use base::{
     bot::told::live_updates,
     common::web::{request::JsonBody, response::Failure},
 };
-use entities::doing_list_event as event;
+use entities_team::doing_list_event as event;
 use guild_core::access::{InGuild, Own};
 
 pub use card_links::{add_link, links_of, remove_link};

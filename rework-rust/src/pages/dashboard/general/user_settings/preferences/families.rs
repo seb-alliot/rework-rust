@@ -1,10 +1,12 @@
 //! Where each family of notifications reaches the member.
 use runique::{prelude::*, utils::aliases::ADb};
 
-use entities::notification_preference::{Column, Entity, Model};
+use entities_settings::notification_preference::{Column, Entity, Model};
 use member_notifications::CATEGORIES;
-use pages_core::dashboard::shared::page::icon_names::category_icon;
-use pages_core::dashboard::shared::writing::translated_texts::{Texts, text, texts};
+use tools::{
+    page::icon_names::category_icon,
+    writing::translated_texts::{Texts, text, texts},
+};
 
 /// Where a family of notifications reaches the member.
 #[derive(Serialize)]

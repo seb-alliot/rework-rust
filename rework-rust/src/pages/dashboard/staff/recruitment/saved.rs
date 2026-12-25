@@ -5,7 +5,7 @@ use std::collections::HashMap;
 use runique::prelude::serde_json::Value as Json;
 use runique::prelude::*;
 
-use pages_core::dashboard::shared::writing::translated_texts::text;
+use tools::writing::translated_texts::text;
 
 /// A path nobody wrote has this one step, as `recruitmentSteps` of the bot.
 const USUAL_STEP: &str = "Entretien oral";

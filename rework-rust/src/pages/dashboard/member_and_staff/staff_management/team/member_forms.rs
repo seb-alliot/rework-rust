@@ -3,7 +3,7 @@ use runique::prelude::*;
 
 use super::person::{HeldGrade, People};
 use crate::staff_management::{answer::Member, grades_and_poles::organisation::Organisation};
-use pages_core::dashboard::shared::writing::translated_texts::{text, text_with};
+use tools::writing::translated_texts::{text, text_with};
 
 /// A grade the script finds by its pole, or by the Discord role of the member.
 #[derive(Serialize)]

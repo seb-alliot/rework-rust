@@ -10,7 +10,7 @@ use super::{
 };
 use crate::layout::figures::{Fact, NOTHING, compact, day, share, voice};
 use daily_curves::drawn;
-use pages_core::dashboard::shared::{
+use tools::{
     figures::measures::{MetricTab, PageTab},
     writing::translated_texts::{number, signed, text, text_with},
 };

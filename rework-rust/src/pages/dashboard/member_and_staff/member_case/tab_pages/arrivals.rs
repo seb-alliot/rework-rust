@@ -6,7 +6,7 @@ use crate::member_case::{
     Case,
     said::{Fact, day},
 };
-use pages_core::dashboard::shared::writing::{
+use tools::writing::{
     local_dates::{LocalDate, Written},
     translated_texts::{text, text_with},
 };

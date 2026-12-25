@@ -9,16 +9,14 @@ use runique::{
 };
 
 use base::common::web::response::Failure;
-use formulaires::regulation::IdentityCheck;
+use dashboard_frame::{
+    communication::answers::{ask_bot, from_bot},
+    visit::member_visit::Visit,
+};
+use forms_regulation::IdentityCheck;
 use guild_core::modules::switch;
 use guild_members::verification::security_verification;
-use pages_core::dashboard::{
-    communication::answers::{ask_bot, from_bot},
-    shared::{
-        forms::htmx_forms::{check_action, why_refused},
-        page::member_visit::Visit,
-    },
-};
+use tools::forms::htmx_forms::{check_action, why_refused};
 
 /// The module is turned on and off by the bot, as are the word statistics.
 /// `with_warns`: see `IdentityCheck::settings`.

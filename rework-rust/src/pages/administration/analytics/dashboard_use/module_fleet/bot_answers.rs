@@ -6,7 +6,7 @@ use crate::{
     analytics::{names::GENERAL, wording::count_of},
     layout::figures::NOTHING,
 };
-use pages_core::dashboard::shared::writing::translated_texts::{percent, text};
+use tools::writing::translated_texts::{percent, text};
 
 /// What `/api/admin/analytics/module-fleet` answers.
 #[derive(Deserialize)]

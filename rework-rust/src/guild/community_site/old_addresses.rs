@@ -9,8 +9,10 @@ use base::{
     cache::shared_with_bot::{keep, kept},
     common::{web::response::Failure, writing::format::is_discord_id},
 };
-use entities::{
-    community_site as site, custom_form as form, guild, site_page as page,
+use entities_questionnaires::custom_form as form;
+use entities_servers::guild;
+use entities_websites::{
+    community_site as site, site_page as page,
     site_page::{SitePageKind, SiteVisibility},
 };
 use guild_core::features;

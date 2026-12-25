@@ -2,7 +2,7 @@
 use runique::prelude::*;
 
 use super::{analytics, category_sheet, channel_sheet, server_sheet, writes};
-use pages_core::not_found::page;
+use dashboard_frame::not_found::page;
 
 pub fn routes() -> Routes {
     urlpatterns! {

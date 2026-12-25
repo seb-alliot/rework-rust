@@ -11,7 +11,7 @@ use crate::{
     prizes::{Names, Offered, Prizes},
     titles,
 };
-use pages_core::dashboard::shared::{
+use tools::{
     discord::emojis::Emojis,
     forms::form_choices::{Choice, SelectOption},
     writing::translated_texts::text,

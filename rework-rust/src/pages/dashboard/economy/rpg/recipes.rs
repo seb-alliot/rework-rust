@@ -3,15 +3,13 @@ use runique::prelude::serde_json::json;
 use runique::prelude::*;
 
 use super::Known;
+use dashboard_frame::economy::game_items::{self, Item, Items, NamedItem};
 use guild_economy::{self as economy, formulaires::MOST_MATERIALS, objects::recipes};
-use pages_core::dashboard::{
-    economy::game_items::{self, Item, Items, NamedItem},
-    shared::{
-        answers::route_answers::read_answer,
-        discord::discord_text::{Piece, pieces},
-        forms::form_choices::Choice,
-        writing::translated_texts::{number, text, text_with},
-    },
+use tools::{
+    answers::route_answers::read_answer,
+    discord::discord_text::{Piece, pieces},
+    forms::form_choices::Choice,
+    writing::translated_texts::{number, text, text_with},
 };
 
 const MATERIAL: &str = "MATERIAL";

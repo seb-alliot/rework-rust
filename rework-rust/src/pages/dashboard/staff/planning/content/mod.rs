@@ -16,16 +16,17 @@ use crate::{
     forms::CallsForm,
     views::days_shown,
 };
+use dashboard_frame::{
+    layout::page_frame::Overview,
+    visit::{member_visit::Visit, server_choices},
+};
 use guild_absences as absences;
 use guild_core::access::Own;
 use guild_staff::{self as staff, agenda::call_rights};
-use pages_core::dashboard::{
-    layout::page_frame::Overview,
-    shared::{
-        answers::route_answers::{query_in, read_answer},
-        forms::form_choices::{self, Choice},
-        page::{list_pins::PinLists, member_visit::Visit},
-    },
+use list_pins::PinLists;
+use tools::{
+    answers::route_answers::{query_in, read_answer},
+    forms::form_choices::Choice,
 };
 
 pub(super) use shown_planning::{Content, Planning};
@@ -153,8 +154,8 @@ pub(super) async fn content(
             return Vec::new();
         }
         let (voice, written) = tokio::join!(
-            form_choices::voice_channels(visit),
-            form_choices::writable_channels(visit),
+            server_choices::voice_channels(visit),
+            server_choices::writable_channels(visit),
         );
         let voice: Vec<Choice> = voice.unwrap_or_default();
         voice
@@ -166,8 +167,8 @@ pub(super) async fn content(
         let rights = &calls.as_ref().filter(|_| sets_calls)?.config;
         let ids: Vec<&str> = rights.allowed_user_ids.iter().map(String::as_str).collect();
         let (roles, members) = tokio::join!(
-            form_choices::roles(visit),
-            form_choices::members(visit, &ids),
+            server_choices::roles(visit),
+            named_members::members(visit, &ids),
         );
         let names = members
             .into_iter()

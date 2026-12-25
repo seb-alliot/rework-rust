@@ -12,7 +12,7 @@ use crate::{
     layout::figures::NOTHING,
     servers::server_sheet::overview::{Card, Drawn, drawings, whole_number_text},
 };
-use pages_core::dashboard::shared::{
+use tools::{
     figures::{charts::Layer, measures::MetricTab},
     writing::translated_texts::{decimal, number, percent, short_day, text, text_with},
 };

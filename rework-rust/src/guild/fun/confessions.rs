@@ -5,7 +5,7 @@ use runique::prelude::*;
 
 use super::enter;
 use base::common::{web::response::Failure, writing::format::iso_date};
-use entities::confession::{Column, Entity};
+use entities_community_life::confession::{Column, Entity};
 use guild_core::{access::InGuild, network::data_server};
 
 const MOST_CONFESSIONS: u64 = 50;

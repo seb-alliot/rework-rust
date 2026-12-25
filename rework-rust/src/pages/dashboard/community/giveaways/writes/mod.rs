@@ -12,9 +12,9 @@ use runique::{
 
 use super::{PATH, show};
 use base::common::web::response::Failure;
-use pages_core::dashboard::shared::{
+use dashboard_frame::visit::{member_visit::Visit, opened_page::OpenedPage};
+use tools::{
     forms::htmx_forms::{is_from_htmx, refused, telling_in_page},
-    page::{member_visit::Visit, opened_page::OpenedPage},
     writing::translated_texts::{text, text_with},
 };
 

@@ -11,7 +11,7 @@ mod spam_filter;
 use runique::prelude::*;
 
 use page_settings_cards::{Card, Config, Field, Row, fields, number, shown_when};
-use pages_core::dashboard::shared::forms::form_choices::Choice;
+use tools::forms::form_choices::Choice;
 
 pub use bot_filters::bot;
 pub use discord_filters::discord;

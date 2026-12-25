@@ -9,7 +9,7 @@ use super::{
 };
 use crate::Known;
 use guild_economy::formulaires::MOST_UPGRADES;
-use pages_core::dashboard::shared::{
+use tools::{
     discord::discord_text::{Piece, pieces},
     writing::translated_texts::{number, text, text_with},
 };

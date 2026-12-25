@@ -16,7 +16,7 @@ use crate::{
 use bot_answers::{Invoice, Paying, Revenue};
 use kotbo_administration::analytics::revenue;
 use measures::{cards, metrics};
-use pages_core::dashboard::shared::{
+use tools::{
     answers::route_answers::read_long_answer_or_say,
     figures::measures::MetricTab,
     writing::{local_dates::LocalDate, translated_texts::text},

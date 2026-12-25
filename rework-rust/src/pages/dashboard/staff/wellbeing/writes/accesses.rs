@@ -11,23 +11,21 @@ use runique::{
 use super::here;
 use crate::{Asked, NAME, TEMPLATE, page_of};
 use base::common::web::response::Failure;
+use dashboard_frame::{
+    staff::answers::{answer_of_write, by_bot, encoded, named, sent_fields, sent_form_and_values},
+    visit::member_visit::{OwnVisit, Visit, render_page},
+};
 use guild_core::access::Own;
 use guild_wellbeing::{
     self as wellbeing,
     formulaires::{CellSettings, EmergencyReading},
 };
-use pages_core::dashboard::{
-    shared::{
-        forms::htmx_forms::{
-            check_action, is_from_htmx, leaving_for, refused, saved_form, with_failure_message,
-        },
-        page::{
-            member_visit::{OwnVisit, Visit, render_page},
-            page_links::query_of,
-        },
-        writing::translated_texts::{date_and_time, text, text_with},
+use tools::{
+    forms::htmx_forms::{
+        check_action, is_from_htmx, leaving_for, refused, saved_form, with_failure_message,
     },
-    staff::answers::{answer_of_write, by_bot, encoded, named, sent_fields, sent_form_and_values},
+    page::page_links::query_of,
+    writing::translated_texts::{date_and_time, text, text_with},
 };
 
 /// The page once `done`, whose form picks the parts that changed.

@@ -10,9 +10,10 @@ use super::{
     wording::{status_label, tone_of},
 };
 use crate::PATH;
-use pages_core::dashboard::shared::{
+use dashboard_frame::visit::member_visit::Visit;
+use tools::{
     discord::discord_conversation::ShownMessage,
-    page::{member_visit::Visit, page_links::link_to},
+    page::page_links::link_to,
     writing::translated_texts::{day, text, text_with},
 };
 
@@ -33,6 +34,9 @@ pub(super) struct Opened {
     closes: bool,
     /// Closed or archived, with a channel still there.
     reopens: bool,
+    deletes: bool,
+    /// What deleting it does.
+    deletion: String,
     is_archived: bool,
     is_pending: bool,
     rejected: Option<Rejected>,
@@ -136,6 +140,13 @@ pub(super) async fn open(
         overclaims,
         closes: is_active,
         reopens: is_done && has_channel,
+        // Written from the web or by e-mail, it never had a channel.
+        deletes: is_done && (has_channel || !matches!(detail.source.as_str(), "" | "DISCORD")),
+        deletion: text(if has_channel {
+            "e1_tickets_delete_modal_desc"
+        } else {
+            "tickets_delete_web_desc"
+        }),
         is_archived: status == "ARCHIVED",
         is_pending: status == "PENDING",
         rejected: (status == "REJECTED").then(|| rejected_of(&detail)),

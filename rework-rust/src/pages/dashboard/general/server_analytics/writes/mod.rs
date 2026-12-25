@@ -10,15 +10,15 @@ mod views_and_notes;
 use runique::{http::request::Request as Page, prelude::*};
 
 use super::{PATH, show};
-use base::common::web::response::Failure;
-use guild_core::access::Own;
-use pages_core::dashboard::shared::{
+use ::tools::{
     forms::htmx_forms::{
         is_from_htmx, refused, saying_failed, saying_partly, with_failure_message,
     },
-    page::{member_visit::Visit, opened_page::OpenedPage},
     writing::translated_texts::text,
 };
+use base::common::web::response::Failure;
+use dashboard_frame::visit::{member_visit::Visit, opened_page::OpenedPage};
+use guild_core::access::Own;
 
 pub use alerts_and_reports::{act_on_alert, act_on_report, save_alert, save_report};
 pub use emojis_and_words::{allow_emoji, ban_emoji, count_members_again, enable_words};

@@ -7,14 +7,9 @@ use runique::{
 use super::{answered, here, listed, path_of, sent_form, show_failure, told};
 use crate::{Answer, PATH};
 use base::common::web::response::Failure;
-use formulaires::linked_channels::{LinkContent, LinkSwitch, NewChannelLink};
-use pages_core::dashboard::{
-    integrations::say_failed_action,
-    shared::{
-        forms::htmx_forms::check_action, page::member_visit::OwnVisit,
-        writing::translated_texts::text,
-    },
-};
+use dashboard_frame::{integrations::say_failed_action, visit::member_visit::OwnVisit};
+use forms_linked_channels::{LinkContent, LinkSwitch, NewChannelLink};
+use tools::{forms::htmx_forms::check_action, writing::translated_texts::text};
 
 /// `POST /channel-links`: links the channels, and creates those that were asked for.
 pub async fn link_channels(

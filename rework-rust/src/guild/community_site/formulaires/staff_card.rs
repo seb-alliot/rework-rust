@@ -5,7 +5,7 @@ use runique::prelude::{
     *,
 };
 
-use entities::site_staff_profile;
+use entities_websites::site_staff_profile;
 use form_shared::{
     leave_labels_to_page,
     settings_parts::{ON, field_text, toggle},

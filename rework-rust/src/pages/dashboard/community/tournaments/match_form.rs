@@ -8,7 +8,7 @@ use super::{
     phase_board::{Label, Painter},
     results::{DuelSide, duel_sides},
 };
-use pages_core::dashboard::shared::{
+use tools::{
     forms::form_choices::SelectOption,
     writing::translated_texts::{text, text_with},
 };

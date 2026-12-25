@@ -11,8 +11,10 @@ doctest = false
 
 [dependencies]
 base.workspace = true
+dashboard_frame.workspace = true
 guild_suggestions.workspace = true
-pages_core.workspace = true
+list_pins.workspace = true
+tools.workspace = true
 
 runique.workspace = true
 serde.workspace = true

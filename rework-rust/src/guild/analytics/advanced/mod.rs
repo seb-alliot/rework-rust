@@ -19,7 +19,7 @@ use crate::{
     reading::periods::{key, moved, text_asked, today},
 };
 use base::common::{database::db::now, web::response::Failure};
-use entities::member_profile as profile;
+use entities_servers::member_profile as profile;
 use guild_core::{access::InGuild, network::data_server};
 
 const SECTIONS: [&str; 7] = [

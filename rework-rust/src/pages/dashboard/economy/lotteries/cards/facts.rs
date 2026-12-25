@@ -3,7 +3,7 @@ use runique::prelude::*;
 
 use super::Reader;
 use crate::answer::{Lottery, Prize, Status};
-use pages_core::dashboard::shared::{
+use tools::{
     forms::form_choices::channel_name,
     writing::translated_texts::{number, text, text_with},
 };

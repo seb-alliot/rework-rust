@@ -24,7 +24,7 @@ use base::{
         writing::format::iso_date,
     },
 };
-use entities::{simulation_config as config, simulation_scenario as scenario};
+use entities_team::{simulation_config as config, simulation_scenario as scenario};
 use guild_core::{access::InGuild, journal, network::data_server};
 
 /// How long a moderator has to answer an incident, in seconds.

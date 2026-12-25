@@ -7,7 +7,7 @@ use runique::prelude::*;
 use super::NOTHING;
 use crate::layout::{figures::ZONE, visit::Visit};
 use kotbo_administration::servers::wrapped::announcement as announcements;
-use pages_core::dashboard::shared::{
+use tools::{
     answers::route_answers::read_long_answer_or_say,
     writing::{
         local_dates::{LocalDate, Written},

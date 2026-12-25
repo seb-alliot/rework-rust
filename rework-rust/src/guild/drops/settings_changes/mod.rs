@@ -25,7 +25,7 @@ use base::{
         sent_values::{clamped, number},
     },
 };
-use entities::drop_config::ActiveModel;
+use entities_games::drop_config::ActiveModel;
 use guild_core::{
     access::{InGuild, Own},
     features::sections::{self, Sections},

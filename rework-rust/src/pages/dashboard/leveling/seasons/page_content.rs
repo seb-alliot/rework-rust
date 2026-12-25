@@ -14,24 +14,25 @@ use crate::{
     standings::Leaderboards,
 };
 use base::common::web::response::Failure;
+use dashboard_frame::{
+    layout::page_frame::{self, Overview, Shell},
+    people::assignable_roles::AssignableRoles,
+    visit::{
+        member_visit::{Visit, render_page},
+        server_choices,
+    },
+};
 use guild_core::access::Own;
 use guild_leveling::{formulaires::SeasonDetails, ranked_seasons::season_reading};
-use pages_core::dashboard::{
-    layout::page_frame::{self, Overview, Shell},
-    shared::{
-        answers::route_answers::{path_with, read_answer},
-        figures::measures::PageTab,
-        forms::{
-            form_choices::{self, Choice, channel_name},
-            htmx_forms::is_from_htmx,
-        },
-        page::{
-            member_visit::{Visit, render_page},
-            page_links::link_to,
-        },
-        people::assignable_roles::AssignableRoles,
-        writing::translated_texts::{Texts, day, text, text_with, texts},
+use tools::{
+    answers::route_answers::{path_with, read_answer},
+    figures::measures::PageTab,
+    forms::{
+        form_choices::{Choice, channel_name},
+        htmx_forms::is_from_htmx,
     },
+    page::page_links::link_to,
+    writing::translated_texts::{Texts, day, text, text_with, texts},
 };
 
 /// What `pages/dashboard/leveling/_seasons_content.html` shows.
@@ -98,7 +99,7 @@ pub(super) async fn load(engine: &AEngine, visit: &Visit) -> Result<Option<Loade
             visit.engine(),
             Own(visit.member.clone())
         )),
-        form_choices::writable_channels(visit),
+        server_choices::writable_channels(visit),
         AssignableRoles::ask(visit),
         visit.timezone(engine),
     );

@@ -8,7 +8,7 @@ use crate::layout::{
     figures::{Bars, Fact, NOTHING, Ranked},
     searched_list::ListTools,
 };
-use pages_core::dashboard::shared::writing::{
+use tools::writing::{
     local_dates::LocalDate,
     translated_texts::{number, text, text_with},
 };

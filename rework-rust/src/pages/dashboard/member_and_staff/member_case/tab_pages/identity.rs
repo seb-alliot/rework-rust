@@ -8,7 +8,7 @@ use crate::member_case::{
     rail::{Tag, server_tag},
     said::Fact,
 };
-use pages_core::dashboard::shared::{
+use tools::{
     figures::measures::CountedTab,
     people::initial_avatars::DISCORD_IMAGES,
     writing::{

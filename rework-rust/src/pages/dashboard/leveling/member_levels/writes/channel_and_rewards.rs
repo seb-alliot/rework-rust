@@ -25,18 +25,15 @@ use base::{
     bot::relay::Refusal,
     common::web::{request::JsonBody, response::Failure},
 };
+use dashboard_frame::visit::{member_visit::Visit, server_choices};
 use guild_core::access::Own;
 use guild_leveling::{
     formulaires::{LevelUpMessage, RoleMultiplier, RoleReward, XpGains},
     levels::role_rewards,
 };
-use pages_core::dashboard::shared::{
+use tools::{
     answers::route_answers::{path_with, read_answer_or_why},
-    forms::{
-        form_choices,
-        htmx_forms::{check_action, refused, why_refused, with_failure_message},
-    },
-    page::member_visit::Visit,
+    forms::htmx_forms::{check_action, refused, why_refused, with_failure_message},
     writing::translated_texts::text,
 };
 
@@ -134,7 +131,7 @@ pub async fn draw_multipliers(
     }
     let (clans, roles) = tokio::join!(
         visit.ask_bot::<Clans>("/clans"),
-        form_choices::roles(&visit)
+        server_choices::roles(&visit)
     );
     let part: Multipliers = gains::multipliers(&given, clans.as_ref(), roles.as_deref());
     let here = Tab::Gains.address(visit.guild_id());
@@ -206,7 +203,7 @@ async fn show_rewards(
         Ok(answer) => answer,
         Err(response) => return Ok(response),
     };
-    let roles = form_choices::roles(visit).await;
+    let roles = server_choices::roles(visit).await;
     let part: Rewards = progression::rewards(&answer, roles.as_deref(), &request);
     Ok(part_or_page(visit, request, REWARDS, part, &here))
 }

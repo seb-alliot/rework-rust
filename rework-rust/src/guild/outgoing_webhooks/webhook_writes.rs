@@ -21,10 +21,8 @@ use base::{
         sent_values::{cut_text, text},
     },
 };
-use entities::{
-    guild,
-    outgoing_webhook::{ActiveModel, Column, Entity, Model},
-};
+use entities_channels::outgoing_webhook::{ActiveModel, Column, Entity, Model};
+use entities_servers::guild;
 use guild_core::access::InGuild;
 use reqwest::Url;
 

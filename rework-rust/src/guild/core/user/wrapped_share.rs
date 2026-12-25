@@ -22,8 +22,9 @@ use base::{
         writing::format::iso_date,
     },
 };
-use entities::{
-    guild, wrapped_guild_setting as setting,
+use entities_servers::guild;
+use entities_wrapped_recaps::{
+    wrapped_guild_setting as setting,
     wrapped_snapshot::{Column, Entity},
 };
 

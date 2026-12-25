@@ -13,21 +13,19 @@ use runique::{
 
 use super::{ALL, Asked, PATH, form, load, show};
 use base::{bot::relay::Refusal, common::web::response::Failure};
+use dashboard_frame::visit::member_visit::{Visit, render_page};
 use guild_core::access::Own;
 use guild_leveling::{
     formulaires::{PrizeLine, PrizeList, REWARDS, SeasonDetails},
     ranked_seasons::seasons,
 };
-use pages_core::dashboard::shared::{
+use tools::{
     answers::{
         refusal_texts,
         route_answers::{path_with, read_answer_or_why},
     },
     forms::htmx_forms::{check_action, is_from_htmx, moved_to, refused},
-    page::{
-        member_visit::{Visit, render_page},
-        page_links::link_to,
-    },
+    page::page_links::link_to,
     writing::translated_texts::{Texts, texts},
 };
 

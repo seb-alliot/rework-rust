@@ -2,7 +2,7 @@
 use runique::prelude::*;
 
 use guild_mcp_keys::formulaires::NewKey;
-use pages_core::dashboard::shared::writing::translated_texts::{text, text_with};
+use tools::writing::translated_texts::{text, text_with};
 
 /// What a key may read or do, in the order Svelte lists them.
 const PERMISSIONS: [(&str, &str); 18] = [

@@ -30,15 +30,15 @@ use self::{
     upgrades::Upgrades,
 };
 use super::Known;
+use dashboard_frame::visit::member_visit::Visit;
 use guild_economy::tower;
-use pages_core::dashboard::shared::{
+use tools::{
     answers::route_answers::read_answer,
     discord::{
         discord_text::{Piece, pieces},
         emojis::Emojis,
     },
     figures::measures::PageTab,
-    page::member_visit::Visit,
     writing::translated_texts::{self, Texts, text},
 };
 

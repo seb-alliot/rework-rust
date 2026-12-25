@@ -5,11 +5,11 @@ use runique::{prelude::*, translation::Lang};
 
 use crate::{preview_text::example_pieces, screen_frame::Frame};
 use base::common::web::response::Failure;
+use dashboard_frame::visit::member_visit::Visit;
 use guild_core::language;
-use pages_core::dashboard::shared::{
+use tools::{
     answers::route_answers::read_answer,
     discord::discord_text::Piece,
-    page::member_visit::Visit,
     writing::translated_texts::{Texts, text, texts},
 };
 

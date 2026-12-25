@@ -4,7 +4,7 @@ use runique::prelude::*;
 
 use super::follow_up::Member;
 use crate::saved::{Attachment, Task};
-use pages_core::dashboard::shared::writing::translated_texts::{day, text_with};
+use tools::writing::translated_texts::{day, text_with};
 
 /// The most a case holds, as the bot counts them.
 pub(super) const MOST_TASKS: usize = 30;

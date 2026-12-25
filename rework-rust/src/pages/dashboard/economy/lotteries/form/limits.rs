@@ -5,7 +5,7 @@ use runique::prelude::*;
 
 use crate::answer::{LONGEST, SHORTEST};
 use guild_lotteries::formulaires::{MOST_OFFERS, MOST_PRIZES};
-use pages_core::dashboard::shared::writing::translated_texts::{number, text, text_with};
+use tools::writing::translated_texts::{number, text, text_with};
 
 /// The bot's own limits.
 #[derive(Serialize)]

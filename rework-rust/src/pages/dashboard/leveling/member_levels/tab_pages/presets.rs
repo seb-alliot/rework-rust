@@ -12,10 +12,11 @@ use crate::{
     answer::Config,
     level_curve::{USUAL, Values},
 };
+use dashboard_frame::visit::{member_visit::Visit, server_choices};
 use guild_leveling::formulaires::LevelPreset;
-use pages_core::dashboard::shared::{
+use tools::{
     forms::form_choices,
-    page::{member_visit::Visit, page_links::link_to},
+    page::page_links::link_to,
     writing::translated_texts::{number, text, text_with},
 };
 
@@ -211,7 +212,7 @@ impl Shown {
 
 impl LevelUpChannel {
     pub async fn load(visit: &Visit, config: &Config) -> Self {
-        let channels = form_choices::writable_channels(visit).await;
+        let channels = server_choices::writable_channels(visit).await;
         let place = announcements::place_of(config, channels.as_deref());
         let is_set = place == announcements::Place::Channel;
         Self {

@@ -11,18 +11,16 @@ use runique::prelude::{serde_json, *};
 
 use base::common::web::response::Failure;
 use bot_answers::{Answer, Planned};
+use dashboard_frame::visit::member_visit::Visit;
 use languages::{Language, VERIFICATIONS, Verification};
 use modules::{Module, names_by_module};
 use page_channels_management::choice_cards::cards;
 use page_management_center::saved_settings;
-use pages_core::dashboard::shared::{
-    page::member_visit::Visit,
-    writing::{
-        local_dates::{DatedText, LocalDate, Written},
-        translated_texts::{Texts, text, text_with, texts},
-    },
-};
 use planned_rows::{Category, Existing, Row};
+use tools::writing::{
+    local_dates::{DatedText, LocalDate, Written},
+    translated_texts::{Texts, text, text_with, texts},
+};
 
 const TEMPLATE: &str = "pages/dashboard/general/server_structure.html";
 

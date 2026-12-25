@@ -14,7 +14,7 @@ use base::{
     common::{web::response::Failure, writing::format::is_discord_id},
     discord::{people::identities, server_content::server},
 };
-use entities::{wellbeing_case as case, wellbeing_config as config};
+use entities_support::{wellbeing_case as case, wellbeing_config as config};
 use guild_core::access::InGuild;
 
 /// Past this many members, reading them all here is slow: the bot answers.

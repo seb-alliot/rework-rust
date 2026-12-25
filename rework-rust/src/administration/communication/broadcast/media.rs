@@ -19,7 +19,7 @@ use base::common::{
     },
     writing::format::iso_date,
 };
-use entities::broadcast_media::{ActiveModel, Column, Entity};
+use entities_kotbo_admin::broadcast_media::{ActiveModel, Column, Entity};
 
 const TARGET: &str = "broadcast_media";
 

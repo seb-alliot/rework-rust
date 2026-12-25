@@ -7,7 +7,7 @@ use super::{
     answer::{Channel, Overwrite},
 };
 use crate::drawing::sheet_parts::Fact;
-use pages_core::dashboard::shared::writing::{
+use ::tools::writing::{
     local_dates::LocalDate,
     translated_texts::{text, text_with},
 };

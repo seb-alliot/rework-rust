@@ -10,21 +10,19 @@ use runique::{
 
 use base::common::web::response::Failure;
 use commands::{Command, Commands, Opened, command_form};
-use formulaires::command_access::{CommandRule, CommandSwitches};
-use guild_economy::command_rules::Rule;
-use pages_core::dashboard::{
+use dashboard_frame::{
     layout::page_frame,
-    shared::{
-        answers::route_answers::read_state,
-        forms::htmx_forms::is_from_htmx,
-        page::{
-            member_visit::{Visit, render_page},
-            page_links::link_to,
-        },
-        writing::translated_texts::{Texts, texts},
-    },
+    visit::member_visit::{Visit, render_page},
 };
+use forms_command_access::{CommandRule, CommandSwitches};
+use guild_economy::command_rules::Rule;
 use saving::{rule_of, save_access};
+use state_answer::read_state;
+use tools::{
+    forms::htmx_forms::is_from_htmx,
+    page::page_links::link_to,
+    writing::translated_texts::{Texts, texts},
+};
 
 pub use routes::routes;
 

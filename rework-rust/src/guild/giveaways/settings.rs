@@ -9,7 +9,7 @@ use base::{
     cache,
     common::{web::response::Failure, writing::format::merged},
 };
-use entities::giveaway_config::{Entity, Model};
+use entities_community_life::giveaway_config::{Entity, Model};
 use guild_core::access::InGuild;
 
 /// The columns of the appearance under the names the dashboard knows. An

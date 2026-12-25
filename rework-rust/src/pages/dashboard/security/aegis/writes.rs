@@ -12,22 +12,20 @@ use runique::{
 
 use super::{Answer, Asked, PATH, Scale, emotion_label, points, settings::offer, show, zone_of};
 use base::{bot::presence, common::web::response::Failure};
-use guild_automod::{aegis, formulaires::AegisSettings};
-use pages_core::dashboard::{
+use dashboard_frame::{
     security::answers::{from_bot, show_page_again},
-    shared::{
-        forms::htmx_forms::{
-            check_action, check_token, is_from_htmx, refused, saved_form, with_failure_message,
-        },
-        page::{
-            member_visit::{OwnVisit, Visit},
-            page_links::link_to,
-        },
-        writing::translated_texts::text,
+    visit::member_visit::{OwnVisit, Visit},
+};
+use guild_automod::{aegis, formulaires::AegisSettings};
+use tools::{
+    forms::htmx_forms::{
+        check_action, check_token, is_from_htmx, refused, saved_form, with_failure_message,
     },
+    page::page_links::link_to,
+    writing::translated_texts::text,
 };
 
-pub(super) use pages_core::dashboard::shared::forms::htmx_forms::sent_field;
+pub(super) use tools::forms::htmx_forms::sent_field;
 
 /// `POST /security/aegis?sub=…`: the settings, or the modules drawn from it.
 pub async fn save_settings(

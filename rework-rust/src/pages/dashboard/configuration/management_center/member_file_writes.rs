@@ -15,13 +15,14 @@ use super::{
     refusal, show_page_again, with_query,
 };
 use base::common::web::{request::JsonBody, response::Failure};
-use formulaires::management_center::MemberFileRule;
+use dashboard_frame::visit::member_visit::Visit;
+use forms_management_center::MemberFileRule;
 use guild_core::access::Own;
 use guild_members::member_file::sheet_layout;
-use pages_core::dashboard::shared::{
+use tools::{
     answers::route_answers::read_long_answer_or_say,
     forms::htmx_forms::{check_action, refused, why_refused},
-    page::{member_visit::Visit, page_links::link_to},
+    page::page_links::link_to,
     writing::translated_texts::text,
 };
 

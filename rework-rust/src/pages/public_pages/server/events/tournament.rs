@@ -12,7 +12,7 @@ use guild_events::tournament::public_page;
 use page_event_control::{
     answer::Tournament, tournament_board::Board, tournament_panel::Standings,
 };
-use pages_core::dashboard::shared::{
+use tools::{
     answers::route_answers::{path_of, read_answer_or_why},
     figures::measures::PageTab,
     writing::translated_texts::{Texts, text, text_with, texts},

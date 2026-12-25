@@ -11,7 +11,7 @@ use base::{
     auth::signed_in::SignedIn,
     common::{database::db::now, web::response::Failure},
 };
-use entities::{birthday_config as settings, member_birthday as birthday};
+use entities_community_life::{birthday_config as settings, member_birthday as birthday};
 
 #[derive(Deserialize)]
 pub struct ServerInPath {

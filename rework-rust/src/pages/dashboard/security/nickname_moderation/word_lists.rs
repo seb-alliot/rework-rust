@@ -2,12 +2,10 @@
 use runique::prelude::*;
 
 use super::{TAB, page_content::Config};
-use pages_core::dashboard::{
-    security::filter_tabs::filter_page,
-    shared::{
-        figures::measures::CountedTab,
-        writing::translated_texts::{number, text, text_with},
-    },
+use dashboard_frame::security::filter_tabs::filter_page;
+use tools::{
+    figures::measures::CountedTab,
+    writing::translated_texts::{number, text, text_with},
 };
 
 /// The kinds of words the bot knows, with their label and their color.

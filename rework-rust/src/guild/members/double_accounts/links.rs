@@ -9,10 +9,8 @@ use base::{
     common::{web::response::Failure, writing::format::iso_date},
     discord::server_content::server,
 };
-use entities::{
-    linked_account::{ActiveModel, Column, Entity, LinkedAccountStatus, Model},
-    member_profile as profile,
-};
+use entities_sanctions::linked_account::{ActiveModel, Column, Entity, LinkedAccountStatus, Model};
+use entities_servers::member_profile as profile;
 use guild_core::{
     access::{InGuild, Own},
     journal,

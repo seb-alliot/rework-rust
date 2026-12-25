@@ -6,7 +6,7 @@ use runique::prelude::{
 
 use super::{DEEDS_FORM, Known, board_tab::has_no_draw};
 use crate::answer::{Status, Tournament};
-use pages_core::dashboard::shared::{
+use tools::{
     forms::form_choices::channel_name,
     writing::translated_texts::{text, text_with},
 };

@@ -3,7 +3,7 @@ use runique::prelude::*;
 
 use super::page_content::{Reward, Shown};
 use crate::server::{Face, moment};
-use pages_core::dashboard::shared::writing::{
+use tools::writing::{
     local_dates::DatedText,
     translated_texts::{text, text_with},
 };

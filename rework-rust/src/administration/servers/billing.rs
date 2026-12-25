@@ -19,7 +19,8 @@ use base::{
         },
     },
 };
-use entities::{billing_trial as trial, guild};
+use entities_kotbo_admin::billing_trial as trial;
+use entities_servers::guild;
 use guild_core::{modules::plan::PLANS, save};
 
 /// `PUT /api/admin/guilds/{guild_id}/plan`: `{ plan, reason? }`. A server the

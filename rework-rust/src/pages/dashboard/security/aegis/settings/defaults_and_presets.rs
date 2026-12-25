@@ -4,12 +4,10 @@ use runique::prelude::{
     *,
 };
 
+use dashboard_frame::visit::{member_visit::Visit, server_choices};
 use guild_automod::formulaires::AegisSettings;
 use page_settings_cards::{self as settings_cards, Config};
-use pages_core::dashboard::shared::{
-    forms::form_choices::{self, Choice},
-    page::member_visit::Visit,
-};
+use tools::forms::form_choices::Choice;
 
 /// What the bot takes when it has nothing saved.
 pub fn defaults() -> Config {
@@ -84,14 +82,14 @@ pub async fn offer(visit: &Visit, config: &Config, form: &mut AegisSettings, is_
         form.offer(column, offered.filter(|(id, _)| !id.is_empty()).collect());
     };
     if is_in_modules {
-        let channels = form_choices::text_channels(visit).await;
+        let channels = server_choices::text_channels(visit).await;
         give("distress_channel_id", "distressChannelId", channels);
         return;
     }
     let (channels, places, roles) = tokio::join!(
-        form_choices::text_channels(visit),
-        form_choices::categories_and_channels(visit),
-        form_choices::roles(visit),
+        server_choices::text_channels(visit),
+        server_choices::categories_and_channels(visit),
+        server_choices::roles(visit),
     );
     give("review_channel_id", "reviewChannelId", channels);
     give("exempt_channel_ids", "exemptChannelIds", places);

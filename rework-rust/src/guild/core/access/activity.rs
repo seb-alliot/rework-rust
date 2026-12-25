@@ -10,7 +10,8 @@ use base::{
     },
     discord::server_content::server,
 };
-use entities::{admin_audit_log, guild, member_profile};
+use entities_kotbo_admin::admin_audit_log;
+use entities_servers::{guild, member_profile};
 
 /// Opening a dashboard is a sign of life from a member who never writes. Kept
 /// unless the server refuses the statistics.

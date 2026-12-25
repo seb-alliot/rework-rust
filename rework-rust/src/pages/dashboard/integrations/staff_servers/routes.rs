@@ -4,7 +4,7 @@ use runique::prelude::*;
 use super::{
     add_mapping, change_setting, link_server, remove_link, remove_mapping, staff_server, sync_roles,
 };
-use pages_core::not_found::page;
+use dashboard_frame::not_found::page;
 
 pub fn routes() -> Routes {
     urlpatterns! {

@@ -3,17 +3,17 @@
 use runique::prelude::*;
 
 use super::answer::{Answer, Config};
-use pages_core::dashboard::{
+use dashboard_frame::{
     layout::page_frame::Overview,
-    shared::{
-        discord::emojis::Emojis,
-        forms::{
-            form_choices::{self, Choice, with_missing_choices},
-            number_limits::{Folded, Limits, ranged},
-        },
-        page::member_visit::Visit,
-        writing::translated_texts::{text, text_with},
+    visit::{member_visit::Visit, server_choices},
+};
+use tools::{
+    discord::emojis::Emojis,
+    forms::{
+        form_choices::{Choice, with_missing_choices},
+        number_limits::{Folded, Limits, ranged},
     },
+    writing::translated_texts::{text, text_with},
 };
 
 /// The limits of the bot (`packages/shared/src/reputation/policy.ts`).
@@ -49,8 +49,8 @@ pub struct Settings {
 
 pub async fn load(visit: &Visit, state: &Overview, answer: Answer) -> Settings {
     let (channels, roles) = tokio::join!(
-        form_choices::writable_channels(visit),
-        form_choices::roles(visit),
+        server_choices::writable_channels(visit),
+        server_choices::roles(visit),
     );
     let config = answer.config;
     let limits = |range, hint| Limits::of(range, hint, "rep_rewards_range_error");

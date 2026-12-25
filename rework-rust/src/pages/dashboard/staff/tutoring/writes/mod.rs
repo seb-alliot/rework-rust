@@ -13,25 +13,23 @@ use runique::{
 
 use super::{Asked, PATH, PROGRAMS, show};
 use base::common::web::{request::JsonBody, response::Failure};
+use dashboard_frame::{
+    staff::answers::{answer_of_write, from_bot},
+    visit::member_visit::{OwnVisit, Visit},
+};
 use guild_core::access::Own;
 use guild_tutoring::{
     formulaires::{NewTutoring, TutoringChanges, TutoringDecision, TutoringSettings},
     settings, tutoring_changes,
 };
-use pages_core::dashboard::{
-    shared::{
-        answers::route_answers::path_with,
-        forms::htmx_forms::{
-            check_action, is_from_htmx, leaving_for, moved_to, refused, saved_form, why_refused,
-            with_failure_message,
-        },
-        page::{
-            member_visit::{OwnVisit, Visit},
-            page_links::link_to,
-        },
-        writing::translated_texts::text,
+use tools::{
+    answers::route_answers::path_with,
+    forms::htmx_forms::{
+        check_action, is_from_htmx, leaving_for, moved_to, refused, saved_form, why_refused,
+        with_failure_message,
     },
-    staff::answers::{answer_of_write, from_bot},
+    page::page_links::link_to,
+    writing::translated_texts::text,
 };
 
 pub use missions_and_log::{add_log, add_mission, add_report, open_missions};

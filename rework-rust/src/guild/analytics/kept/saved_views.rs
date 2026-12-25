@@ -21,7 +21,7 @@ use base::{
         writing::format::iso_date,
     },
 };
-use entities::analytics_saved_view::{ActiveModel, Column, Entity, Model};
+use entities_measures::analytics_saved_view::{ActiveModel, Column, Entity, Model};
 use guild_core::access::{InGuild, Own};
 
 const MOST_SHOWN: u64 = 100;

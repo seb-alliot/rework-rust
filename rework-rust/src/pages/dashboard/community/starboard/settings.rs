@@ -5,19 +5,19 @@ use super::{
     answer::{Answer, Blocked, Config, Labels},
     cards::named,
 };
-use pages_core::dashboard::shared::forms::shown_choices::PickedMember;
-use pages_core::dashboard::{
+use dashboard_frame::{
     layout::page_frame::Overview,
-    shared::{
-        discord::emojis::Emojis,
-        forms::{
-            form_choices::{self, Choice, with_missing_choices},
-            number_limits::{Limits, ranged},
-        },
-        page::member_visit::Visit,
-        people::role_tiers::{RoleTiers, names_of},
-        writing::translated_texts::{Texts, text, text_with, texts},
+    visit::{member_visit::Visit, server_choices},
+};
+use tools::{
+    discord::emojis::Emojis,
+    forms::{
+        form_choices::{Choice, with_missing_choices},
+        number_limits::{Limits, ranged},
+        shown_choices::PickedMember,
     },
+    people::role_tiers::{RoleTiers, names_of},
+    writing::translated_texts::{Texts, text, text_with, texts},
 };
 
 /// The limits of the bot (`packages/shared/src/starboard/policy.ts`).
@@ -95,7 +95,7 @@ pub async fn load(
     answer: Answer,
     channels: Vec<Choice>,
 ) -> Settings {
-    let roles = form_choices::roles(visit).await;
+    let roles = server_choices::roles(visit).await;
     let config = answer.config;
     let limits = |range, hint| Limits::of(range, hint, "starboard_range_error");
     // What the author gets is nothing while the module that gives it is off.

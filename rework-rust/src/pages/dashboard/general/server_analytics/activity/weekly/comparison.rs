@@ -10,7 +10,7 @@ use crate::{
     drawing::chart_card::{SERIES, day_and_month, relative_delta, written_minutes, written_number},
     tools::filters::Settings,
 };
-use pages_core::dashboard::shared::{
+use ::tools::{
     figures::{
         charts::{Chart, Kind, Plot, Series},
         measures::{Change, MetricTab},

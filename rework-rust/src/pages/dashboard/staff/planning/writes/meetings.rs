@@ -12,14 +12,12 @@ use super::{
     tell_bot,
 };
 use base::common::web::response::Failure;
-use formulaires::planning::{MeetingAnswer, MeetingDetails, MeetingRemoval};
-use pages_core::dashboard::{
-    shared::{
-        forms::htmx_forms::{check_action, refused, why_refused},
-        page::member_visit::{OwnVisit, Visit},
-    },
+use dashboard_frame::{
     staff::answers::from_bot,
+    visit::member_visit::{OwnVisit, Visit},
 };
+use forms_planning::{MeetingAnswer, MeetingDetails, MeetingRemoval};
+use tools::forms::htmx_forms::{check_action, refused, why_refused};
 
 /// `POST /planning/new/meeting`.
 pub async fn add_meeting(

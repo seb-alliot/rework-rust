@@ -8,7 +8,7 @@ use crate::{
     cases::case_list::{Tag, tags_of},
     saved::{CaseHeader, Customization, Profile, ProfileHeader, ProfileNote},
 };
-use pages_core::dashboard::shared::writing::translated_texts::{day, text, text_with};
+use tools::writing::translated_texts::{day, text, text_with};
 
 /// As `wb_people` of `components/wellbeing/people.html` takes it.
 #[derive(Serialize)]

@@ -6,7 +6,7 @@ use runique::{
 
 use super::bot_answers::Rule;
 use guild_automod::formulaires::{EmojiBan, Picked};
-use pages_core::dashboard::shared::writing::translated_texts::text;
+use tools::writing::translated_texts::text;
 
 /// The sanctions, with their label.
 pub(super) const ACTIONS: [(&str, &str); 7] = [

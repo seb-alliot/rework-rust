@@ -1,7 +1,7 @@
 //! The form that gives or takes points.
 use runique::prelude::*;
 
-use pages_core::dashboard::shared::writing::translated_texts::{text, text_with};
+use tools::writing::translated_texts::{text, text_with};
 
 /// The most points the staff gives or takes at once, and the longest reason.
 const MOST_POINTS: u32 = 1000;

@@ -14,21 +14,19 @@ use crate::{
     tab_pages::tier_roles::{self, Sync, TierRoles},
 };
 use base::common::web::{request::JsonBody, response::Failure};
+use dashboard_frame::visit::{
+    member_visit::{Visit, render_page},
+    server_choices,
+};
 use guild_core::access::Own;
 use guild_prestige::{formulaires::TierRoleLink, tier_roles as links};
-use pages_core::dashboard::shared::{
+use tools::{
     answers::{
         refusal_texts,
         route_answers::{path_with, read_answer_or_why},
     },
-    forms::{
-        form_choices,
-        htmx_forms::{check_action, is_from_htmx, refused, saying_failed, with_failure_message},
-    },
-    page::{
-        member_visit::{Visit, render_page},
-        page_links::link_to,
-    },
+    forms::htmx_forms::{check_action, is_from_htmx, refused, saying_failed, with_failure_message},
+    page::page_links::link_to,
     writing::translated_texts::{number, text, text_with, texts},
 };
 
@@ -156,7 +154,7 @@ pub(super) async fn show_roles(
         Ok(loaded) => loaded,
         Err(answer) => return Ok(answer),
     };
-    let roles = form_choices::roles(visit).await;
+    let roles = server_choices::roles(visit).await;
     let tiers = loaded
         .overview
         .as_ref()

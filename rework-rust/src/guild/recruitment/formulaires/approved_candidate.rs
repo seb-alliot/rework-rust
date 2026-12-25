@@ -9,7 +9,7 @@ use runique::{
     translation::t,
 };
 
-use entities::recruitment_candidature;
+use entities_questionnaires::recruitment_candidature;
 use form_shared::{leave_labels_to_page, name_field_as, settings_parts::field_text};
 
 const EMPTY: &str = "dashboard.common_reason_fill_field";

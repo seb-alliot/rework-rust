@@ -6,7 +6,7 @@ use crate::{
     layout::figures::{Ranked, compact},
     servers::server_sheet::answer::Content,
 };
-use pages_core::dashboard::shared::writing::translated_texts::{counted, text, text_with};
+use tools::writing::translated_texts::{counted, text, text_with};
 
 /// What the bot answers: `/api/admin/insights/activity`.
 #[derive(Default, Deserialize)]

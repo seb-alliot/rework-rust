@@ -15,8 +15,9 @@ use sea_orm::{ActiveValue::Unchanged, Condition, Iterable, SqlErr, TransactionTr
 use super::{definition::Definition, refused};
 use base::common::{database::db::now, web::response::Failure, writing::format::iso_date};
 use checks::{MOST_GIVEAWAYS, check_owner, check_prerequisite, check_team};
-use entities::{
-    giveaway, rpg_item,
+use entities_community_life::giveaway;
+use entities_games::{
+    rpg_item,
     rpg_quest::{ActiveModel, Column, Entity, Model, RpgQuestObjective},
     rpg_quest_progress as progress,
 };

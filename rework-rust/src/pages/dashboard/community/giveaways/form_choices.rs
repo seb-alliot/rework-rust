@@ -2,7 +2,7 @@
 //! kinds of condition, the usual durations, the styles of the button.
 use runique::prelude::*;
 
-use pages_core::dashboard::shared::writing::translated_texts::text;
+use tools::writing::translated_texts::text;
 
 #[derive(Serialize)]
 pub struct Named {

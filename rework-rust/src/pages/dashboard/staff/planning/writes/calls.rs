@@ -6,15 +6,13 @@ use runique::{
 
 use super::{Then, answer, clock_of, move_by_bot, named, plan, planning_of, sent, tell_bot};
 use base::common::web::{request::JsonBody, response::Failure};
-use formulaires::planning::NewCall;
-use guild_staff::{agenda::call_rights, formulaires::CallRights};
-use pages_core::dashboard::{
-    shared::{
-        forms::htmx_forms::{check_action, refused, why_refused},
-        page::member_visit::{OwnVisit, Visit},
-    },
+use dashboard_frame::{
     staff::answers::answer_of_write,
+    visit::member_visit::{OwnVisit, Visit},
 };
+use forms_planning::NewCall;
+use guild_staff::{agenda::call_rights, formulaires::CallRights};
+use tools::forms::htmx_forms::{check_action, refused, why_refused};
 
 /// `POST /planning/new/call`.
 pub async fn add_call(

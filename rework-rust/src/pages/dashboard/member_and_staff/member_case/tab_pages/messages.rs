@@ -6,11 +6,9 @@ use runique::prelude::*;
 use crate::member_case::{Asked, Case};
 use base::common::{web::response::Failure, writing::format::is_discord_id};
 use guild_message_logs::{self as message_logs, Search};
-use pages_core::dashboard::shared::{
-    discord::{
-        discord_conversation::{Conversation, ShownMessage},
-        logged_messages::{entities, mentioned},
-    },
+use named_members::logged_messages::{entities, mentioned};
+use tools::{
+    discord::discord_conversation::{Conversation, ShownMessage},
     forms::form_choices::SelectOption,
     page::page_links::query_of,
     writing::translated_texts::{number, text_with},

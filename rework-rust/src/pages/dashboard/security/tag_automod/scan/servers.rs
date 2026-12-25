@@ -2,11 +2,11 @@
 use runique::{http::request::Request as Page, prelude::*};
 
 use base::common::web::response::Failure;
+use dashboard_frame::visit::member_visit::{Visit, render_page};
 use guild_automod::tag_automod::servers;
 use guild_core::access::Own;
-use pages_core::dashboard::shared::{
+use tools::{
     answers::route_answers::{query_in, read_answer},
-    page::member_visit::{Visit, render_page},
     writing::translated_texts::{text, text_with},
 };
 

@@ -9,7 +9,7 @@ use page_settings_cards::{
     self as settings_cards, Card, Config, Field, Row, chips, fields, number, shown_when,
     single_choice_field, switch,
 };
-use pages_core::dashboard::shared::{
+use tools::{
     forms::form_choices,
     writing::translated_texts::{text, text_with},
 };

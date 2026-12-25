@@ -7,7 +7,7 @@ use super::{
     search_form::{File, Shown},
 };
 use guild_message_logs::formulaires::RecordingSettings;
-use pages_core::dashboard::shared::{
+use tools::{
     discord::discord_text::pieces_naming,
     page::page_links::link_to,
     writing::translated_texts::{day_and_time, number, text, text_with},

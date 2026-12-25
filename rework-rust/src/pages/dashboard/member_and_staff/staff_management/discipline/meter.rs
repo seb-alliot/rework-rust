@@ -1,7 +1,7 @@
 //! Where a member stands on the scale of the warnings.
 use runique::prelude::Serialize;
 
-use pages_core::dashboard::shared::writing::translated_texts::{text, text_with};
+use tools::writing::translated_texts::{text, text_with};
 
 const MOST_STEPS: i64 = 8;
 

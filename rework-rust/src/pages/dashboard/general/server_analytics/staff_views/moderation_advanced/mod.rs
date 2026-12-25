@@ -15,11 +15,9 @@ use crate::{
     overview::Ask,
     tools::advanced,
 };
+use ::tools::writing::translated_texts::{text, text_with};
 use bot_answers::Answer;
-use pages_core::dashboard::shared::{
-    people::shown_members::MemberFiles,
-    writing::translated_texts::{text, text_with},
-};
+use dashboard_frame::people::shown_members::MemberFiles;
 
 /// The ages of account the bot counts, in its order, their names, and how worrying.
 const AGES: [(&str, &str, &str); 4] = [

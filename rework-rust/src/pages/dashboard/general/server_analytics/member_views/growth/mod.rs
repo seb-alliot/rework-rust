@@ -15,18 +15,18 @@ use crate::{
     },
     overview::{Ask, read_legacy_as},
 };
-use bot_answers::{Activity, Day, InsightsAnswer, Inviter, Kpis, Legacy, Recent};
-use guild_analytics::headcount::growth_sources;
-use insights::{Insights, insights_shown};
-use pages_core::dashboard::shared::{
+use ::tools::{
     answers::route_answers::{query_in, read_answer},
     figures::{
         charts::{Chart, Kind, Plot, Series},
         measures::{Change, Figure},
     },
-    people::shown_members::{MemberFiles, ShownMember},
     writing::translated_texts::{number, percent, signed, text, text_with},
 };
+use bot_answers::{Activity, Day, InsightsAnswer, Inviter, Kpis, Legacy, Recent};
+use dashboard_frame::people::shown_members::{MemberFiles, ShownMember};
+use guild_analytics::headcount::growth_sources;
+use insights::{Insights, insights_shown};
 
 pub use insights::source_label;
 

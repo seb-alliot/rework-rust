@@ -6,7 +6,7 @@ mod raids;
 use runique::prelude::*;
 
 use super::answer::{ClanRaid, Raid, Rpg, RpgClan};
-use pages_core::dashboard::shared::writing::translated_texts::{text, text_with};
+use tools::writing::translated_texts::{text, text_with};
 
 pub use quests_and_players::{QuestBar, QuestShown, SoloShown, quest_bars};
 pub use raids::{RaidBar, RaidShown, RecapShown};

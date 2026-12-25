@@ -10,18 +10,19 @@ use runique::{
 
 use super::{PATH, show_page_again};
 use base::common::web::response::Failure;
-use formulaires::network::{AttachedServer, NetworkName};
+use dashboard_frame::visit::member_visit::Visit;
+use forms_network::{AttachedServer, NetworkName};
 use guild_core::{
     access::Own,
     network::{founding, leaving},
 };
-use pages_core::dashboard::shared::{
+use tools::{
     answers::{
         refusal_texts,
         route_answers::{path_with, read_answer_or_why},
     },
     forms::htmx_forms::{check_action, refused, why_refused},
-    page::{member_visit::Visit, page_links::link_to},
+    page::page_links::link_to,
     writing::translated_texts::{text, text_with},
 };
 

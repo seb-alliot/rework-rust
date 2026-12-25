@@ -19,20 +19,20 @@ use base::{
     bot::relay::Refusal,
     common::web::{request::JsonBody, response::Failure},
 };
+use dashboard_frame::{
+    moderation::answers::from_bot,
+    visit::member_visit::{OwnVisit, Visit, render_page},
+};
 use guild_core::{access::Own, language};
 use guild_custom_forms::{
     self as custom_forms,
     formulaires::{FormSetting, MOST_STEPS, NewForm, RecruitmentSteps, StatusPanel},
 };
-use page_planning::clock::Clock;
-use pages_core::dashboard::{
-    moderation::answers::from_bot,
-    shared::{
-        answers::route_answers::{path_with, query_in, read_answer, read_answer_or_why},
-        forms::htmx_forms::{check_action, is_from_htmx, leaving_for, refused, why_refused},
-        page::member_visit::{OwnVisit, Visit, render_page},
-        writing::translated_texts::{Texts, text_with, texts as read_texts},
-    },
+use tools::writing::clock::Clock;
+use tools::{
+    answers::route_answers::{path_with, query_in, read_answer, read_answer_or_why},
+    forms::htmx_forms::{check_action, is_from_htmx, leaving_for, refused, why_refused},
+    writing::translated_texts::{Texts, text_with, texts as read_texts},
 };
 
 const STEP: &str = "pages/dashboard/moderation/_custom_form_step.html";

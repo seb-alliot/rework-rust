@@ -8,7 +8,7 @@ use base::common::{
     database::db::set_if_present,
     web::sent_values::{cut_text, text},
 };
-use entities::ghost_analyzer_config::{self, ActiveModel};
+use entities_measures::ghost_analyzer_config::{self, ActiveModel};
 use form_shared::{
     page_form::{
         Field, PageForm,

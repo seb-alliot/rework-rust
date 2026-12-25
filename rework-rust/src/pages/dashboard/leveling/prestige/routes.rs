@@ -5,7 +5,7 @@ use super::{
     adjust_points, cancel_event, change_roles, create_channel, link_role, prestige, preview_decay,
     read_sync, save, save_place, save_switches,
 };
-use pages_core::not_found::page;
+use dashboard_frame::not_found::page;
 
 pub fn routes() -> Routes {
     urlpatterns! {

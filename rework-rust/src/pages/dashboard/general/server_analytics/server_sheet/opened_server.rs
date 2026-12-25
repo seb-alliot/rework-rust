@@ -12,15 +12,18 @@ use crate::server_sheet::{
     moderation::ModerationTab,
     overview::OverviewTab,
 };
-use pages_core::dashboard::shared::{
+use ::tools::{
     figures::measures::PageTab,
-    page::{member_visit::Visit, page_links::link_to},
+    page::page_links::link_to,
+    people::initial_avatars::{color_of, initial_of},
+    writing::translated_texts::{number, text, text_with},
+};
+use dashboard_frame::{
     people::{
         identity_card::{Badge, CardFact, Picture},
-        initial_avatars::{color_of, initial_of},
         shown_members::MemberFiles,
     },
-    writing::translated_texts::{number, text, text_with},
+    visit::member_visit::Visit,
 };
 
 const TABS: [(&str, &str); 4] = [

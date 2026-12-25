@@ -7,10 +7,8 @@ use crate::{
     labels::{status_label, type_label},
     saved::{Report, Sanction},
 };
-use pages_core::dashboard::shared::{
-    forms::form_choices::SelectOption, people::shown_members::ShownMember,
-    writing::translated_texts::text,
-};
+use dashboard_frame::people::shown_members::ShownMember;
+use tools::{forms::form_choices::SelectOption, writing::translated_texts::text};
 
 #[derive(Serialize)]
 pub(super) struct Column {

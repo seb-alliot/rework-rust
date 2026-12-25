@@ -10,7 +10,7 @@ use crate::layout::{console::Console, visit::Visit};
 use bot_answers::{Opened, Reports};
 use guild_core::user::feedback as reports;
 use page_content::{FeedbackPage, Line, Panel};
-use pages_core::dashboard::shared::{
+use tools::{
     answers::route_answers::{path_with, query_in, read_long_answer_or_say},
     figures::measures::PageTab,
     page::page_links::query_of,
@@ -50,6 +50,7 @@ const TEXTS: &[&str] = &[
     "cns_fb_type",
     "cns_refresh",
     "common_close",
+    "d1_fb_download_failed",
     "toast_reply_sent",
 ];
 

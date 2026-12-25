@@ -6,7 +6,7 @@ use runique::{
 };
 
 use super::{Actor, Event, Page, SUPPORT, shortened, span};
-use entities::{ticket, ticket_satisfaction as rating};
+use entities_support::{ticket, ticket_satisfaction as rating};
 
 const RATINGS_PAGE: &str = "/tickets/satisfaction";
 

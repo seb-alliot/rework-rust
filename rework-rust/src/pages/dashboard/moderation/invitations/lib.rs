@@ -16,9 +16,10 @@ use runique::{
 };
 
 use base::common::web::response::Failure;
+use dashboard_frame::visit::member_visit::Visit;
 use guild_members::invites::invitations;
 use page_content::show;
-use pages_core::dashboard::shared::page::{member_visit::Visit, page_links::link_to};
+use tools::page::page_links::link_to;
 
 pub use self::writes::{change_inviter, change_link, suspend_inviter};
 pub use routes::routes;

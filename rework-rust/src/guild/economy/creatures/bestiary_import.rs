@@ -19,7 +19,7 @@ use base::common::{
     database::db::create_or_change,
     web::{request::JsonBody, response::Failure},
 };
-use entities::{
+use entities_games::{
     rpg_item as item,
     rpg_monster::{Column, Model},
 };

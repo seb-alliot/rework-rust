@@ -2,9 +2,9 @@
 //! (`admin.ts`).
 use runique::{prelude::*, translation::t};
 
-use crate::administration::{ACCOUNT, add_account};
+use crate::{ACCOUNT, add_account};
 use base::common::writing::format::is_discord_id;
-use entities::global_blacklist;
+use entities_kotbo_admin::global_blacklist;
 use form_shared::{leave_labels_to_page, refuse};
 
 /// An account already shut out only gets another reason.

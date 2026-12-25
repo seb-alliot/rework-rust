@@ -15,11 +15,11 @@ use runique::{
 
 use super::{Asked, Tab, said_by_the_bot, show};
 use base::common::web::response::Failure;
-use formulaires::channels_management::SentSettings;
+use dashboard_frame::visit::member_visit::Visit;
+use forms_channels_management::SentSettings;
 use guild_channels::threads::thread_drafts::{self, Making};
-use pages_core::dashboard::shared::{
+use tools::{
     forms::htmx_forms::{is_from_htmx, moved_to, refused, why_refused, with_failure_message},
-    page::member_visit::Visit,
     writing::translated_texts::text,
 };
 

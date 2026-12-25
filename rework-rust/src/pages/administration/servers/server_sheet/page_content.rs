@@ -12,7 +12,7 @@ use crate::{
         setup::{Entry, Moderation, Setup},
     },
 };
-use pages_core::dashboard::shared::{
+use tools::{
     figures::measures::PageTab,
     page::{
         filter_links::CountedFilter,

@@ -7,7 +7,7 @@ use super::{
     panels::{FIELD_TIME, PRESETS},
 };
 use crate::drawing::time_series::Step;
-use pages_core::dashboard::shared::writing::translated_texts::text;
+use ::tools::writing::translated_texts::text;
 
 const DAY_SECONDS: f64 = 24.0 * 3600.0;
 

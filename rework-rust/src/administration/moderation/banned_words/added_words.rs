@@ -12,8 +12,8 @@ use base::common::{
     database::{db::now, whole_row::whole_row},
     web::{request::JsonBody, response::Failure, sent_values::text},
 };
-use entities::banned_word::{ActiveModel, Column, Entity};
-use formulaires::nicknames::is_reserved;
+use entities_protection::banned_word::{ActiveModel, Column, Entity};
+use forms_nicknames::is_reserved;
 use unicode_normalization::UnicodeNormalization;
 
 /// A word sent, with what is kept beside it.

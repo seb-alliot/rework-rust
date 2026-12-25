@@ -7,9 +7,10 @@ use runique::{http::request::Request as Page, prelude::*};
 
 use super::{Asked, PATH, show};
 use base::common::web::response::Failure;
-use pages_core::dashboard::shared::{
+use dashboard_frame::visit::member_visit::Visit;
+use tools::{
     forms::htmx_forms::{is_from_htmx, moved_to, refused, saying_failed, with_failure_message},
-    page::{member_visit::Visit, page_links::link_to},
+    page::page_links::link_to,
 };
 
 pub use attempts::{send_again, test};

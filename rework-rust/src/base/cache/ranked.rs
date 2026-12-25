@@ -1,7 +1,7 @@
 //! The settings of a server's ranking.
 use runique::{prelude::*, utils::aliases::ADb};
 
-use crate::entities::ranked_config;
+use entities_progression::ranked_config;
 
 /// The settings of the ranking for the server whose data is `data_id`; `None`
 /// for one that never opened it, which then follows the usual ones.

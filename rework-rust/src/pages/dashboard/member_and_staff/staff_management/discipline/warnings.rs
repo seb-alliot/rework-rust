@@ -11,12 +11,15 @@ use crate::staff_management::{
     answer::{Config, Member},
     dates::{from_now, precisely},
 };
+use dashboard_frame::{
+    people::shown_members::{MemberFiles, ShownMember},
+    visit::member_visit::Visit,
+};
 use guild_staff as staff;
-use pages_core::dashboard::shared::{
+use tools::{
     answers::route_answers::read_answer,
     forms::form_choices::Choice,
-    page::{filter_links::CountedFilter, member_visit::Visit},
-    people::shown_members::{MemberFiles, ShownMember},
+    page::filter_links::CountedFilter,
     writing::translated_texts::{number, text, text_with},
 };
 

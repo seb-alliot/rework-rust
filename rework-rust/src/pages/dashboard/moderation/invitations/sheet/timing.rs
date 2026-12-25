@@ -3,7 +3,7 @@ use runique::prelude::*;
 
 use super::views::bars;
 use crate::saved::Details;
-use pages_core::dashboard::shared::{
+use tools::{
     figures::charts::Chart,
     writing::translated_texts::{short_day, text, text_with},
 };

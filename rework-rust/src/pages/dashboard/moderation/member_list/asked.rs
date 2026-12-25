@@ -2,7 +2,7 @@
 use runique::prelude::*;
 
 use super::PATH;
-use pages_core::dashboard::shared::{
+use tools::{
     forms::form_choices::{Select, SelectOption},
     page::page_links::link_to,
     writing::translated_texts::text,

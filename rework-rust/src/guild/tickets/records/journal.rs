@@ -13,7 +13,8 @@ use base::{
         server_content::channels,
     },
 };
-use entities::{guild, ticket};
+use entities_servers::guild;
+use entities_support::ticket;
 use guild_core::language;
 
 /// The bot's colours.

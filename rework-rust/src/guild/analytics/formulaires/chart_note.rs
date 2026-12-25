@@ -6,7 +6,7 @@ use runique::{
 };
 
 use base::common::web::sent_values::length;
-use entities::analytics_annotation;
+use entities_measures::analytics_annotation;
 use form_shared::{leave_labels_to_page, refuse, refuse_saying, sent_in_camel_case};
 
 /// In UTF-16 units. Past it, it is refused, never cut.

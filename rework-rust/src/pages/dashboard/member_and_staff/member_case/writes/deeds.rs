@@ -13,6 +13,10 @@ use super::{
 };
 use crate::member_case::Tab;
 use base::common::web::{request::JsonBody, response::Failure};
+use dashboard_frame::{
+    moderation::answers::from_bot,
+    visit::member_visit::{OwnVisit, Visit},
+};
 use guild_core::access::Own;
 use guild_members::{
     double_accounts,
@@ -22,14 +26,10 @@ use guild_members::{
 use guild_moderation::written_reports::report_changes;
 use guild_reputation::formulaires::PointsAdjustment;
 use page_sanctions as sanctions;
-use pages_core::dashboard::{
-    moderation::answers::from_bot,
-    shared::{
-        answers::route_answers::{path_of, path_with, read_answer_or_why},
-        forms::htmx_forms::{check_action, why_refused},
-        page::member_visit::{OwnVisit, Visit},
-        writing::translated_texts::{text, text_with},
-    },
+use tools::{
+    answers::route_answers::{path_of, path_with, read_answer_or_why},
+    forms::htmx_forms::{check_action, why_refused},
+    writing::translated_texts::{text, text_with},
 };
 
 /// `POST /members/{user_id}/case/actions`

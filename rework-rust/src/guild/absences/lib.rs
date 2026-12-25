@@ -31,7 +31,7 @@ use base::{
     bot::told::live_updates, cache::shared_with_bot::forget_server_at_once,
     common::web::response::Failure,
 };
-use entities::{staff_absence as absence, staff_member};
+use entities_team::{staff_absence as absence, staff_member};
 use guild_core::{
     access::{InGuild, Own},
     features::sections::{self, Sections},

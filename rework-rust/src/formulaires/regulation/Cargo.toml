@@ -1,0 +1,16 @@
+[package]
+name = "forms_regulation"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish = false
+
+[lib]
+path = "lib.rs"
+doctest = false
+
+[dependencies]
+form_shared.workspace = true
+
+runique.workspace = true
+serde.workspace = true

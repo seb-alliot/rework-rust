@@ -5,10 +5,8 @@ use runique::prelude::*;
 use super::theme::THEMES;
 use crate::screen_frame::Frame;
 use base::common::web::response::Failure;
-use pages_core::dashboard::shared::{
-    page::member_visit::Visit,
-    writing::translated_texts::{Texts, text, texts},
-};
+use dashboard_frame::visit::member_visit::Visit;
+use tools::writing::translated_texts::{Texts, text, texts};
 
 const TEMPLATE: &str = "pages/dashboard/onboarding/steps/structure.html";
 /// The purposes offered again here.

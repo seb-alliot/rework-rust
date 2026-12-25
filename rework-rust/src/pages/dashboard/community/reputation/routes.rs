@@ -5,7 +5,7 @@ use super::{
     adjust_points, new_tier, remove_vote, reputation, reset_everyone, reset_member, save_settings,
     save_tiers,
 };
-use pages_core::not_found::page;
+use dashboard_frame::not_found::page;
 
 pub fn routes() -> Routes {
     urlpatterns! {

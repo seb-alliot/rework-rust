@@ -12,7 +12,7 @@ use base::{
     cache::shared_with_bot::forget_server_at_once,
     common::web::{request::GuildInPath, response::Failure},
 };
-use entities::guild;
+use entities_servers::guild;
 use guild_core::save;
 use guild_onboarding::{self as onboarding, Skipped};
 

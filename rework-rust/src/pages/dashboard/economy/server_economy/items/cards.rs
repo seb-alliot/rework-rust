@@ -3,12 +3,10 @@ use runique::prelude::*;
 
 use super::{RARITIES, form::COMMON};
 use crate::Known;
-use pages_core::dashboard::{
-    economy::game_items::Item,
-    shared::{
-        discord::discord_text::{Piece, pieces},
-        writing::translated_texts::{number, text, text_with},
-    },
+use dashboard_frame::economy::game_items::Item;
+use tools::{
+    discord::discord_text::{Piece, pieces},
+    writing::translated_texts::{number, text, text_with},
 };
 
 #[derive(Serialize)]

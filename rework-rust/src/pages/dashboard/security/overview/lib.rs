@@ -16,25 +16,23 @@ use runique::{
 };
 
 use base::common::web::response::Failure;
-use guild_core::access::Own;
-use guild_raid_protection::security_audit;
-use pages_core::dashboard::{
+use dashboard_frame::{
     layout::page_frame,
     security::answers::from_bot,
-    shared::{
-        answers::route_answers::{query_in, read_answer},
-        forms::htmx_forms::{
-            check_action, is_from_htmx, leaving_for, refused, saying_partly, with_failure_message,
-        },
-        page::{
-            member_visit::{OwnVisit, Visit, render_page},
-            page_links::{link_to, query_of},
-        },
-        writing::translated_texts::{Texts, text, text_with, texts},
-    },
+    visit::member_visit::{OwnVisit, Visit, render_page},
 };
+use guild_core::access::Own;
+use guild_raid_protection::security_audit;
 use report::Answer;
 use shown_report::{Shown, shown_report};
+use tools::{
+    answers::route_answers::{query_in, read_answer},
+    forms::htmx_forms::{
+        check_action, is_from_htmx, leaving_for, refused, saying_partly, with_failure_message,
+    },
+    page::page_links::{link_to, query_of},
+    writing::translated_texts::{Texts, text, text_with, texts},
+};
 
 pub use routes::routes;
 

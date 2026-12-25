@@ -7,17 +7,14 @@ use runique::{
 use super::{Done, Then, answer, clock_of, instant, words};
 use crate::staff_management::polls;
 use base::common::web::{request::JsonBody, response::Failure};
+use dashboard_frame::{
+    staff::answers::{answer_of_write, by_bot, named, sent_form_and_values},
+    visit::member_visit::{OwnVisit, Visit},
+};
 use guild_core::access::Own;
 use guild_staff::{agenda::polls as poll_routes, formulaires::NewPoll};
-use page_planning::clock::read_field;
-use pages_core::dashboard::{
-    shared::{
-        answers::route_answers::path_with,
-        forms::htmx_forms::check_action,
-        page::member_visit::{OwnVisit, Visit},
-    },
-    staff::answers::{answer_of_write, by_bot, named, sent_form_and_values},
-};
+use tools::writing::clock::read_field;
+use tools::{answers::route_answers::path_with, forms::htmx_forms::check_action};
 
 /// `POST /staff-management/new/poll`: the open ones are then shown.
 pub async fn add_poll(

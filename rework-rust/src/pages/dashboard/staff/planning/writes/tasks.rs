@@ -9,15 +9,15 @@ use runique::{
 
 use super::{Then, answer, clock_of, named, plan, planning_of, sent};
 use base::common::web::{request::JsonBody, response::Failure};
-use formulaires::planning::{ItemMove, NewTask};
-use guild_staff::agenda::tasks;
-use pages_core::dashboard::{
-    shared::{
-        answers::route_answers::path_with,
-        forms::htmx_forms::{check_action, refused, why_refused},
-        page::member_visit::{OwnVisit, Visit},
-    },
+use dashboard_frame::{
     staff::answers::answer_of_write,
+    visit::member_visit::{OwnVisit, Visit},
+};
+use forms_planning::{ItemMove, NewTask};
+use guild_staff::agenda::tasks;
+use tools::{
+    answers::route_answers::path_with,
+    forms::htmx_forms::{check_action, refused, why_refused},
 };
 
 /// `POST /planning/new/task`, and `POST /planning/tasks` beside the planning.

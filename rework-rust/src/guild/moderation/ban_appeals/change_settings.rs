@@ -15,10 +15,8 @@ use base::{
         web::{response::Failure, sent_values::is_truthy},
     },
 };
-use entities::{
-    ban_appeal_config::{ActiveModel, Column, Entity},
-    custom_form as form,
-};
+use entities_questionnaires::custom_form as form;
+use entities_sanctions::ban_appeal_config::{ActiveModel, Column, Entity};
 use guild_core::{access::InGuild, network::data_server};
 
 fn refused(why: &str) -> Failure {

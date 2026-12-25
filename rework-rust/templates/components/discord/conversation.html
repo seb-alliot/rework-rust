@@ -1,5 +1,5 @@
 {# A Discord conversation: `messages`, the `ShownMessage`s of
-   `pages/dashboard/shared/discord_conversation.rs`; `text` holds the `dui_*` texts.
+   `pages/tools/discord/discord_conversation/mod.rs`; `text` holds the `dui_*` texts.
    Its texts are read as Markdown by `conversation.js`. #}
 {% component discord_conversation(messages, text, label: string = "") %}
 <ol class="discord-conversation"
@@ -188,7 +188,7 @@
 {% endif %}
 </span>
 {% endcomponent discord_author %}
-{# `pieces`: the `Piece`s of `pages/dashboard/shared/discord_text.rs`. #}
+{# `pieces`: the `Piece`s of `pages/tools/discord/discord_text.rs`. #}
 {% component discord_text(pieces) %}
 <div class="discord-message__text" data-discord-markdown>
     <span>

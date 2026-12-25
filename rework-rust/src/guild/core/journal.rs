@@ -6,7 +6,7 @@ use runique::{prelude::*, utils::aliases::ADb};
 
 use super::access::InGuild;
 use base::{common::writing::format::iso_date, discord::server_content::server};
-use entities::dashboard_audit_log::{self, Column};
+use entities_settings::dashboard_audit_log::{self, Column};
 
 /// What the bot writes as the module of what happens on Discord itself.
 const DISCORD_EVENT: &str = "Discord";

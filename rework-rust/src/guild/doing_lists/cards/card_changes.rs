@@ -22,7 +22,9 @@ use base::{
     bot::told::live_updates,
     common::web::{request::JsonBody, response::Failure},
 };
-use entities::{doing_list as list, doing_list_item as card, staff_member, staff_task as task};
+use entities_team::{
+    doing_list as list, doing_list_item as card, staff_member, staff_task as task,
+};
 use guild_core::access::Own;
 
 /// Who a request gives a card to.

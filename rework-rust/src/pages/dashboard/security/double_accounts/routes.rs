@@ -5,7 +5,7 @@ use super::{
     change_link, decide_detection, deploy_identity, double_accounts, keep_messages, save_identity,
     save_settings, scan_members,
 };
-use pages_core::not_found::page;
+use dashboard_frame::not_found::page;
 
 pub fn routes() -> Routes {
     urlpatterns! {

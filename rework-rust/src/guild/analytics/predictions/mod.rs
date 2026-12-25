@@ -19,7 +19,7 @@ use crate::{
     reading::periods::{day_of_key, days_asked, key, moved, today},
 };
 use base::common::web::response::Failure;
-use entities::{guild_daily_stat as daily, guild_hourly_stat as hourly};
+use entities_measures::{guild_daily_stat as daily, guild_hourly_stat as hourly};
 use guild_core::{access::InGuild, features::sections::Sections};
 
 const KEPT_SECONDS: u64 = 120;

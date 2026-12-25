@@ -16,7 +16,8 @@ use base::common::{
     web::{request::GuildInPath, response::Failure},
     writing::format::iso_date,
 };
-use entities::{guild, news_article as article, news_category_config as category_channel};
+use entities_channels::{news_article as article, news_category_config as category_channel};
+use entities_servers::guild;
 use guild_core::{
     access::InGuild,
     features::sections::{self, Sections},

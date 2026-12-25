@@ -7,10 +7,8 @@ use super::{
     invites_tab::Where,
 };
 use crate::saved::Listed;
-use pages_core::dashboard::shared::{
-    people::shown_members::ShownMember,
-    writing::translated_texts::{number, text, text_with},
-};
+use dashboard_frame::people::shown_members::ShownMember;
+use tools::writing::translated_texts::{number, text, text_with};
 
 const TOP_INVITERS: usize = 6;
 

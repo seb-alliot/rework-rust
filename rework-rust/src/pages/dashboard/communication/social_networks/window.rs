@@ -8,13 +8,13 @@ use super::{
     networks::{GITHUB, HUGGING_FACE, HUGGING_FACE_KINDS, Network},
 };
 use base::common::web::response::Failure;
-use pages_core::dashboard::{
+use dashboard_frame::{
     layout::page_frame,
-    shared::{
-        forms::form_choices::{Choice, SelectOption, with_missing_choices},
-        page::member_visit::{Visit, render_page},
-        writing::translated_texts::{Texts, text, texts},
-    },
+    visit::member_visit::{Visit, render_page},
+};
+use tools::{
+    forms::form_choices::{Choice, SelectOption, with_missing_choices},
+    writing::translated_texts::{Texts, text, texts},
 };
 
 const WINDOW_TEXTS: &[&str] = &[

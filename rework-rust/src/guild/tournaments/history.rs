@@ -14,7 +14,7 @@ use base::{
         present_members::{Known, known_members},
     },
 };
-use entities::tournament_result_change::{Column, Entity};
+use entities_community_life::tournament_result_change::{Column, Entity};
 use guild_core::{access::InGuild, features::sections::Sections, network::data_server};
 
 const LISTED: u64 = 100;

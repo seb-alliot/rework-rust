@@ -6,12 +6,10 @@ use crate::member_case::{
     Case,
     said::{Fact, day, lasting, time_since},
 };
+use named_members::logged_messages::mentioned;
 use page_member_sheet::case_file::Role;
-use pages_core::dashboard::shared::{
-    discord::{
-        discord_text::{Piece, pieces_naming},
-        logged_messages::mentioned,
-    },
+use tools::{
+    discord::discord_text::{Piece, pieces_naming},
     people::initial_avatars::DISCORD_IMAGES,
     writing::{
         local_dates::{DatedText, LocalDate, relative},

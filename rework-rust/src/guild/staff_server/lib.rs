@@ -17,7 +17,7 @@ use runique::{prelude::*, translation::t, utils::aliases::ADb};
 use sea_orm::Condition;
 
 use base::common::web::response::Failure;
-use entities::staff_server_link as link;
+use entities_team::staff_server_link as link;
 use guild_core::{
     access::InGuild,
     features::{

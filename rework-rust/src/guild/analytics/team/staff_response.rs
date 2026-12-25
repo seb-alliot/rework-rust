@@ -14,7 +14,7 @@ use crate::{
     share, to_keep,
 };
 use base::common::web::response::Failure;
-use entities::ticket::{Column, Entity};
+use entities_support::ticket::{Column, Entity};
 use guild_core::{access::InGuild, network::data_server};
 
 const KEPT_SECONDS: u64 = 300;

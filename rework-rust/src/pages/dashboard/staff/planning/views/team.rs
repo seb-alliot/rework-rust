@@ -15,7 +15,7 @@ use crate::{
     clock::short_weekday,
     items::{Item, Layer},
 };
-use pages_core::dashboard::shared::{
+use tools::{
     figures::measures::PageTab,
     writing::translated_texts::{text, text_with},
 };

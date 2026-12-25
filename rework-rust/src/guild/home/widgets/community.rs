@@ -10,14 +10,12 @@ use super::{MOST_LISTED, Reading, Section, percent};
 use base::common::{
     database::db::read_column, web::sent_values::date_in, writing::format::iso_date,
 };
-use entities::{
-    economy_config,
-    event::{self, EventStatus, EventType},
-    guild_invite, level_config, member_invite, member_level, rpg_profile, staff_poll as poll,
-    staff_poll::PollStatus,
-    staff_poll_vote as vote,
-    ticket::{self, TicketStatus},
-};
+use entities_community_life::event::{self, EventStatus, EventType};
+use entities_games::{economy_config, rpg_profile};
+use entities_measures::{guild_invite, member_invite};
+use entities_progression::{level_config, member_level};
+use entities_support::ticket::{self, TicketStatus};
+use entities_team::{staff_poll as poll, staff_poll::PollStatus, staff_poll_vote as vote};
 
 fn count() -> FunctionCall {
     Func::count(Expr::col(Asterisk))

@@ -3,7 +3,7 @@ use runique::prelude::*;
 
 use super::answer::Clans;
 use crate::server::ZONE;
-use pages_core::dashboard::shared::writing::{
+use tools::writing::{
     local_dates::{DatedText, LocalDate, Written},
     translated_texts::{text, text_with},
 };

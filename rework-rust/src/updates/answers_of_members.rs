@@ -23,7 +23,7 @@ use base::{
     },
     discord::server_content::server,
 };
-use entities::{broadcast_feedback as feedback, broadcast_poll_vote as vote};
+use entities_kotbo_admin::{broadcast_feedback as feedback, broadcast_poll_vote as vote};
 use sea_query::OnConflict;
 
 /// The lengths a feedback may have, in UTF-16 units.

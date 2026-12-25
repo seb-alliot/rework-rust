@@ -17,10 +17,10 @@ use base::{
     },
     discord::{people::identities, server_content::server},
 };
-use entities::{
-    economy_config, guild, lottery, lottery_entry as entry, lottery_winner as winner,
-    rpg_item as item,
+use entities_games::{
+    economy_config, lottery, lottery_entry as entry, lottery_winner as winner, rpg_item as item,
 };
+use entities_servers::guild;
 use guild_core::features;
 
 const AVATAR_SIZE: u16 = 128;

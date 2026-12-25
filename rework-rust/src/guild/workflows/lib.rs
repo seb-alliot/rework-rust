@@ -27,7 +27,7 @@ use base::common::{
     web::{request::JsonBody, response::Failure},
     writing::format::iso_date,
 };
-use entities::workflow;
+use entities_automations::workflow;
 use guild_core::{
     access::{Doing, InGuild, Own},
     features::sections::{self, Sections},

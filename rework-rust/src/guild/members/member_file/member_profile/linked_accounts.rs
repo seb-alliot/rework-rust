@@ -2,7 +2,7 @@
 use runique::{prelude::*, utils::aliases::ADb};
 use sea_orm::Condition;
 
-use entities::linked_account::{Column, Entity, LinkedAccountStatus};
+use entities_sanctions::linked_account::{Column, Entity, LinkedAccountStatus};
 
 /// `user_id` and every account linked to it, directly or through another one:
 /// they count as a single member, who would otherwise spread their warnings

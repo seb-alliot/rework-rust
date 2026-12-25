@@ -17,17 +17,15 @@ use super::{
 };
 use absences_and_tasks::Step;
 use badges::Badge;
+use list_pins::{PinLists, Pins};
 use meetings_and_calls::Presences;
-use pages_core::dashboard::shared::{
+use reminders::Reminders;
+use tools::{
     discord::discord_text::{Piece, pieces_naming},
     forms::form_choices::{Choice, channel_name},
-    page::{
-        list_pins::{PinLists, Pins},
-        page_links::link_to,
-    },
+    page::page_links::link_to,
     writing::translated_texts::{text, text_with},
 };
-use reminders::Reminders;
 
 pub use badges::priority;
 

@@ -12,7 +12,7 @@ use super::{
     views::{Answer, Request},
 };
 use member_day::{COMPLETED, MyDay, countdown};
-use pages_core::dashboard::shared::{figures::measures::PageTab, writing::translated_texts::text};
+use tools::{figures::measures::PageTab, writing::translated_texts::text};
 
 pub use member_day::Today;
 

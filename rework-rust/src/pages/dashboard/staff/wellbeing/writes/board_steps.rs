@@ -10,16 +10,16 @@ use runique::{
 use super::here;
 use crate::{PART, saved::Status, texts};
 use base::common::web::{request::JsonBody, response::Failure};
+use dashboard_frame::{
+    staff::answers::{answer_of_write, from_bot, named, sent_form_and_values},
+    visit::member_visit::{OwnVisit, Visit, render_page},
+};
 use guild_core::access::Own;
 use guild_wellbeing::{self as wellbeing, formulaires::BoardStep};
-use pages_core::dashboard::{
-    shared::{
-        answers::route_answers::read_answer_or_why,
-        forms::htmx_forms::{check_action, refused, telling_script},
-        page::member_visit::{OwnVisit, Visit, render_page},
-        writing::translated_texts::{Texts, text, texts as translated},
-    },
-    staff::answers::{answer_of_write, from_bot, named, sent_form_and_values},
+use tools::{
+    answers::route_answers::read_answer_or_why,
+    forms::htmx_forms::{check_action, refused, telling_script},
+    writing::translated_texts::{Texts, text, texts as translated},
 };
 
 const COLUMNS: &str = "pages/dashboard/staff/_wellbeing_columns.html";

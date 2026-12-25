@@ -17,7 +17,7 @@ use base::{
         writing::format::{iso_date, strings_in},
     },
 };
-use entities::ticket_macro::{ActiveModel, Column, Entity, Model};
+use entities_support::ticket_macro::{ActiveModel, Column, Entity, Model};
 use form_shared::{save_in_row, sent_columns::checked, why_refused};
 use guild_core::access::InGuild;
 

@@ -6,6 +6,3 @@ pub mod cache;
 pub mod common;
 pub mod discord;
 pub mod settings;
-
-// So that `crate::entities` is written here as everywhere else.
-use ::entities;

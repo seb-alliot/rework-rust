@@ -4,7 +4,7 @@ use runique::{prelude::*, utils::aliases::ADb};
 
 use crate::MAX;
 use base::common::writing::format::iso_date;
-use entities::sanction_report;
+use entities_sanctions::sanction_report;
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -15,7 +15,7 @@ pub struct ListedLatest {
     pub incident_at: String,
     pub member_pseudo: String,
     pub member_reference: String,
-    pub sanction_type: entities::sanction_report::SanctionType,
+    pub sanction_type: entities_sanctions::sanction_report::SanctionType,
     pub sanction_duration_label: Option<String>,
     pub broken_rules: String,
     pub detailed_reason: String,

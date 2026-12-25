@@ -2,7 +2,7 @@
 //! (`administration::servers::self_hosted::ban`), by its account and by its machine.
 use runique::{prelude::*, translation::t};
 
-use entities::banned_instance;
+use entities_kotbo_admin::banned_instance;
 use form_shared::{leave_labels_to_page, refuse};
 
 const MODES: [&str; 2] = ["SHUTDOWN", "DISABLE_FEATURES"];

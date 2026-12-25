@@ -9,7 +9,7 @@ use crate::{
     labels::{phase_name, text_of},
     phase_board::{BoardPicture, Label, Painter},
 };
-use pages_core::dashboard::shared::{figures::measures::PageTab, writing::translated_texts::text};
+use tools::{figures::measures::PageTab, writing::translated_texts::text};
 
 /// A draw is read again at each name, within these limits: the bot counts the
 /// readings of an address.

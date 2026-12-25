@@ -3,7 +3,7 @@ use runique::prelude::*;
 
 use super::{KINDS, MINUTES_PER_DAY, MINUTES_PER_HOUR, PERMANENT};
 use crate::layout::figures::ZONE;
-use pages_core::dashboard::shared::writing::{
+use tools::writing::{
     local_dates::{DatedText, LocalDate, Written},
     translated_texts::{text, text_with},
 };

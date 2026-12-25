@@ -19,22 +19,20 @@ use crate::{
     },
 };
 use base::common::web::response::Failure;
-use formulaires::channels_management::{
+use dashboard_frame::{
+    layout::page_frame,
+    visit::member_visit::{Visit, render_page},
+};
+use forms_channels_management::{
     AccessToTempChannels, ChannelFeature, NamingRule, OwnCounter, PanelButton, PanelQuestion,
     PinnedMessage, RenamedChannel, RenamedOpenChannel, ReservedOpenChannel, SentSettings,
     TrapChannel, VoiceGenerator,
 };
-use pages_core::dashboard::{
-    layout::page_frame,
-    shared::{
-        figures::measures::PageTab,
-        forms::htmx_forms::is_from_htmx,
-        page::{
-            member_visit::{Visit, render_page},
-            page_links::link_to,
-        },
-        writing::translated_texts::{Texts, text, text_with, texts},
-    },
+use tools::{
+    figures::measures::PageTab,
+    forms::htmx_forms::is_from_htmx,
+    page::page_links::link_to,
+    writing::translated_texts::{Texts, text, text_with, texts},
 };
 
 /// What the parts of the page send. Each draws its own fields.

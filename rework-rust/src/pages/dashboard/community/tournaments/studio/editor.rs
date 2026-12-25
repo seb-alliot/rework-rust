@@ -7,7 +7,7 @@ use crate::{
     labels::{kind_of, text_of},
     studio::settings::{Setting, own_settings},
 };
-use pages_core::dashboard::shared::writing::translated_texts::text;
+use tools::writing::translated_texts::text;
 
 /// Every setting of the phase shown.
 #[derive(Serialize)]

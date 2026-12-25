@@ -9,18 +9,15 @@ use runique::{
 };
 
 use super::{NEW, Said, answer, named, own_address};
+use ::tools::{answers::route_answers::path_with, forms::htmx_forms::check_action};
 use base::common::web::{request::JsonBody, response::Failure};
+use dashboard_frame::{
+    communication::answers::{ask_bot, written_by},
+    visit::member_visit::{OwnVisit, Visit},
+};
 use guild_analytics::{
     formulaires::{AlertRule, ReportSchedule},
     kept::{alerts, report_schedules},
-};
-use pages_core::dashboard::{
-    communication::answers::{ask_bot, written_by},
-    shared::{
-        answers::route_answers::path_with,
-        forms::htmx_forms::check_action,
-        page::member_visit::{OwnVisit, Visit},
-    },
 };
 
 /// `POST /analytics/alerts/save/{id}`, `new` for one that isn't written yet.

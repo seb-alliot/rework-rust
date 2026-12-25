@@ -34,7 +34,7 @@ use base::{
     },
     discord::server_content::channels,
 };
-use entities::{
+use entities_community_life::{
     tournament::{ActiveModel, Column, Entity, Model},
     tournament_bet as bet, tournament_vote as vote,
 };

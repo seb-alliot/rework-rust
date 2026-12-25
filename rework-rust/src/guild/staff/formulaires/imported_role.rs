@@ -6,7 +6,7 @@ use runique::prelude::{
     *,
 };
 
-use entities::staff_member_hierarchy_grade;
+use entities_team::staff_member_hierarchy_grade;
 use form_shared::{leave_labels_to_page, sent_columns::as_typed, settings_parts::field_text};
 
 const GRADE: &str = "grade";

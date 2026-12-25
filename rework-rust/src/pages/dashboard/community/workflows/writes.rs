@@ -4,10 +4,10 @@ use runique::{http::request::Request as Page, prelude::*};
 
 use super::{InAddress, PATH, show};
 use base::common::web::response::Failure;
+use dashboard_frame::visit::{member_visit::OwnVisit, opened_page::OpenedPage};
 use guild_workflows as workflows;
-use pages_core::dashboard::shared::{
+use tools::{
     forms::htmx_forms::{check_action, is_from_htmx, refused, with_failure_message},
-    page::{member_visit::OwnVisit, opened_page::OpenedPage},
     writing::translated_texts::{text, text_with},
 };
 

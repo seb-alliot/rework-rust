@@ -21,7 +21,7 @@ use base::common::{
     security::crypto::random_bytes,
     web::{request::JsonBody, response::Failure, sent_values::number},
 };
-use entities::{
+use entities_community_life::{
     custom_event_registration as registration,
     event::{self, EventStatus},
     event_tournament_match as played,

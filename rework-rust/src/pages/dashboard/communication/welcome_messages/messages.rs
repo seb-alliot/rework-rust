@@ -3,8 +3,8 @@
 use runique::prelude::*;
 
 use super::{EXAMPLE, answer::Messages};
-use formulaires::welcome_messages::{ArrivalMessage, BoostMessage, DepartureMessage};
-use pages_core::dashboard::shared::{
+use forms_welcome_messages::{ArrivalMessage, BoostMessage, DepartureMessage};
+use tools::{
     forms::form_choices::{Choice, with_missing_choices},
     writing::translated_texts::{text, text_with},
 };

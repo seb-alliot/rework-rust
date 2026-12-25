@@ -4,7 +4,7 @@
 use runique::prelude::*;
 
 use super::layout_content;
-use entities::dashboard_layout_preset;
+use entities_settings::dashboard_layout_preset;
 use form_shared::name_field_as;
 
 #[form(schema = dashboard_layout_preset, fields = [name, description, layout, is_public])]

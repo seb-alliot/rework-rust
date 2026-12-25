@@ -6,9 +6,10 @@ use runique::prelude::{
 
 use super::{PATTERN, saved_rule::saved_rule};
 use base::common::web::response::Failure;
-use formulaires::security::{Kind, Setting};
+use dashboard_frame::visit::member_visit::Visit;
+use forms_settings_cards::{Kind, Setting};
 use page_settings_cards::{Config, is_on, listed, whole_number_in};
-use pages_core::dashboard::shared::{page::member_visit::Visit, writing::translated_texts::text};
+use tools::writing::translated_texts::text;
 
 /// The rules, with their icon and label.
 pub(super) const KINDS: [(&str, &str, &str); 9] = [

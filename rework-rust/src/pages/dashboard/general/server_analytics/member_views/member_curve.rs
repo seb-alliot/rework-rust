@@ -7,7 +7,7 @@ use crate::{
     },
     tools::filters::Settings,
 };
-use pages_core::dashboard::shared::writing::translated_texts::text;
+use ::tools::writing::translated_texts::text;
 
 pub use crate::{drawing::chart_card::ChartCard, tools::filters::Asked};
 

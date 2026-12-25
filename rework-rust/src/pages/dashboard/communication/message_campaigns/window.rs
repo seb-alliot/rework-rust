@@ -7,14 +7,15 @@ use super::{
     campaign::{Answer, Campaign, DIRECT_MESSAGE, DRAFT, Embed, Step, offset_label},
 };
 use base::common::web::response::Failure;
+use dashboard_frame::visit::{
+    member_visit::{Visit, render_page},
+    server_choices,
+};
 use guild_campaigns as campaigns;
-use pages_core::dashboard::shared::{
+use tools::{
     answers::route_answers::read_answer,
-    forms::form_choices::{self, Choice, SelectOption, with_missing_choices},
-    page::{
-        member_visit::{Visit, render_page},
-        page_links::link_to,
-    },
+    forms::form_choices::{Choice, SelectOption, with_missing_choices},
+    page::page_links::link_to,
     writing::translated_texts::{Texts, text, texts},
 };
 
@@ -172,8 +173,8 @@ impl Step {
 impl Form {
     async fn of(edited: Option<&Campaign>, here: &str, visit: &Visit, zone: &Tz) -> Self {
         let (channels, roles) = tokio::join!(
-            form_choices::writable_channels(visit),
-            form_choices::roles(visit)
+            server_choices::writable_channels(visit),
+            server_choices::roles(visit)
         );
         let blank = Campaign::blank();
         let saved = edited.unwrap_or(&blank);

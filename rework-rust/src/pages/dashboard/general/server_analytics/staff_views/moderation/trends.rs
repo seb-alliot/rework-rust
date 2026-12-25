@@ -7,15 +7,15 @@ use super::{
     kind_label,
 };
 use crate::drawing::chart_card::{SERIES, day_and_month, relative_delta, written_number};
-use page_discord_logs::automod_triggers::AutomodTriggers;
-use pages_core::dashboard::shared::{
+use ::tools::{
     figures::{
         charts::{Chart, Layer, stacked},
         measures::{Change, Figure},
     },
-    people::shown_members::{MemberFiles, ShownMember},
     writing::translated_texts::{change_in, duration, percent, text, text_with},
 };
+use dashboard_frame::people::shown_members::{MemberFiles, ShownMember};
+use page_discord_logs::automod_triggers::AutomodTriggers;
 
 pub(super) const TREND_COLOR: &str = "#f43f5e";
 

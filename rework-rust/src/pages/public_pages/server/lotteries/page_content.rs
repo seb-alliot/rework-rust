@@ -8,10 +8,10 @@ use super::{
 };
 use crate::server::{Face, Notice, Server, texts_with_frame};
 use base::bot::relay::Refusal;
+use dashboard_frame::people::assignable_roles::AssignableRoles;
 use page_lotteries::labels::Labels;
-use pages_core::dashboard::shared::{
+use tools::{
     answers::refusal_texts,
-    people::assignable_roles::AssignableRoles,
     writing::{
         local_dates::{DatedText, LocalDate},
         translated_texts::{Texts, text, text_with},

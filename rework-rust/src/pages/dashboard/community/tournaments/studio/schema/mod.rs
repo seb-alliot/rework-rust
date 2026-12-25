@@ -13,7 +13,7 @@ use super::{
     phases::{Cell, Flow, Schema, Slice},
     plays, short_range,
 };
-use pages_core::dashboard::shared::writing::translated_texts::{text, text_with};
+use tools::writing::translated_texts::{text, text_with};
 
 pub use mini_schema::MiniSchema;
 

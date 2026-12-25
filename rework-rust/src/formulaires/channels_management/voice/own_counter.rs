@@ -6,7 +6,7 @@ use runique::prelude::{
     *,
 };
 
-use crate::channels_management::refuse_unknown_channel;
+use crate::refuse_unknown_channel;
 
 #[derive(Serialize, Debug, Clone)]
 #[serde(transparent)]

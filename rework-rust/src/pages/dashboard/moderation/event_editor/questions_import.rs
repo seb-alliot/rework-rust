@@ -5,14 +5,14 @@ use runique::{http::request::Request as Page, prelude::*};
 
 use super::{address_of, event_in, rows::draw_questions};
 use base::common::web::response::Failure;
-use entities::event::EventType;
+use dashboard_frame::visit::member_visit::Visit;
+use entities_community_life::event::EventType;
 use guild_events::{
     contents::Contents,
     formulaires::{MOST_OPTIONS, QuestionsFile, WrittenQuestion},
 };
-use pages_core::dashboard::shared::{
+use tools::{
     forms::htmx_forms::{is_from_htmx, refused, why_refused, with_failure_message},
-    page::member_visit::Visit,
     writing::translated_texts::text,
 };
 

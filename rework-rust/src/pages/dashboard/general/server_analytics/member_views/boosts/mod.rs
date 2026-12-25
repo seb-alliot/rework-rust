@@ -16,16 +16,16 @@ use crate::{
     },
     overview::Ask,
 };
-use bot_answers::Answer;
-use pages_core::dashboard::shared::{
+use ::tools::{
     figures::{
         charts::{Chart, Layer, lines},
         measures::Figure,
     },
-    forms::form_choices::{self, Identity},
-    people::shown_members::{MemberFiles, ShownMember},
     writing::translated_texts::{short_day, text, text_with},
 };
+use bot_answers::Answer;
+use dashboard_frame::people::shown_members::{MemberFiles, ShownMember};
+use named_members::Identity;
 use tiers::{PERKS, Perk, TIER_THRESHOLDS, Tier, missing_boosts, reached_tier};
 
 /// The boosts a Nitro subscription holds.
@@ -178,7 +178,7 @@ async fn names(ask: &Ask<'_>, answer: &Answer) -> HashMap<String, Identity> {
     ids.dedup();
     let mut named = HashMap::new();
     for batch in ids.chunks(NAMED_AT_ONCE) {
-        named.extend(form_choices::members(ask.visit, batch).await);
+        named.extend(named_members::members(ask.visit, batch).await);
     }
     named
 }

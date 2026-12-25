@@ -23,7 +23,7 @@ use base::{
     },
     settings::SETTINGS,
 };
-use entities::guild;
+use entities_servers::guild;
 use guild_core::{access::InGuild, modules::plan, not_found, save};
 
 /// The setup only keeps a handful of answers.

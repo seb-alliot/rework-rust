@@ -12,14 +12,14 @@ use crate::{
     },
     tools::filters::Settings,
 };
-use pages_core::dashboard::shared::{
+use ::tools::{
     figures::{charts::Chart, measures::PageTab},
     page::page_links::channel_sheet,
-    people::{
-        identity_card::{CardFact, Picture},
-        shown_members::{MemberFiles, ShownMember},
-    },
     writing::translated_texts::{percent, text, text_with},
+};
+use dashboard_frame::people::{
+    identity_card::{CardFact, Picture},
+    shown_members::{MemberFiles, ShownMember},
 };
 
 const TABS: [(&str, &str); 3] = [

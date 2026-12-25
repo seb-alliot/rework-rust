@@ -16,7 +16,7 @@ use crate::{
     rounded, share, small_curve, to_keep,
 };
 use base::common::web::response::Failure;
-use entities::{
+use entities_measures::{
     command_usage_daily_stat::{Column, Entity},
     dashboard_command_usage as older,
 };

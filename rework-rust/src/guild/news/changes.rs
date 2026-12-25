@@ -11,7 +11,7 @@ use base::{
     },
     discord::{DiscordError, server_content::server},
 };
-use entities::{news_article as article, news_category_config as category_channel};
+use entities_channels::{news_article as article, news_category_config as category_channel};
 use guild_core::{access::InGuild, features::sections::Sections, journal, network::data_server};
 
 /// Refuses a server where the module is off, and who may not moderate. Gives the

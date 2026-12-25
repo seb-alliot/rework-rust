@@ -4,7 +4,7 @@ use runique::prelude::*;
 use crate::{
     answers::Activity, drawing::chart_card::day_and_month, overview::Ask, tools::filters::Settings,
 };
-use pages_core::dashboard::shared::writing::translated_texts::{text, text_with};
+use ::tools::writing::translated_texts::{text, text_with};
 
 pub(super) const LETTERS: [&str; 3] = ["A", "B", "C"];
 

@@ -15,7 +15,7 @@ use base::{
     common::{database::db::now, web::response::Failure},
     settings::SETTINGS,
 };
-use entities::staff_member::{Column, Entity};
+use entities_team::staff_member::{Column, Entity};
 use guild_core::{access::Own, network::data_server};
 
 /// What the signature is for: a token signed for something else isn't a link.

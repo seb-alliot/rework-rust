@@ -20,10 +20,11 @@ use runique::{
 
 use self::detections::Filters;
 use base::common::web::response::Failure;
+use dashboard_frame::visit::member_visit::Visit;
 use page_content::show;
-use pages_core::dashboard::shared::{
+use tools::{
     forms::htmx_forms::{is_from_htmx, leaving_for},
-    page::{member_visit::Visit, page_links::link_to},
+    page::page_links::link_to,
 };
 
 pub use self::writes::{

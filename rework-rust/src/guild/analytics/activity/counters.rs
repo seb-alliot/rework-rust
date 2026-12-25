@@ -8,7 +8,7 @@ use crate::{
     Asked,
     reading::{periods::text_asked, scope::Scope},
 };
-use entities::{
+use entities_measures::{
     channel_daily_stat as by_channel, member_daily_stat as by_member,
     message_content_daily_stat as by_both,
 };

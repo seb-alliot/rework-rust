@@ -2,7 +2,7 @@
 use runique::prelude::*;
 
 use crate::{figures::Figure, tower::settings::Settings};
-use pages_core::dashboard::shared::writing::translated_texts::text_with;
+use tools::writing::translated_texts::text_with;
 
 /// The bot's own limits (`rpgTowerPolicy.ts`).
 pub(super) const INHERITED: (i64, i64) = (0, 300);

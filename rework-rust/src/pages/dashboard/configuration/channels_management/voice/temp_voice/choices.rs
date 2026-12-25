@@ -2,10 +2,8 @@
 use runique::prelude::*;
 
 use crate::choice_cards::{Described, cards};
-use formulaires::channels_management::{MOST_ALLOWED_ROLES, MOST_USERS};
-use pages_core::dashboard::shared::{
-    forms::shown_choices::ChoiceCard, writing::translated_texts::text_with,
-};
+use forms_channels_management::{MOST_ALLOWED_ROLES, MOST_USERS};
+use tools::{forms::shown_choices::ChoiceCard, writing::translated_texts::text_with};
 
 const POWERS: [Described; 5] = [
     ("mute", "cm_tv_power_mute", &["cm_tv_power_mute_hint"]),

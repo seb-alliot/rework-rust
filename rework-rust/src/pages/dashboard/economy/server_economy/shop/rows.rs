@@ -6,7 +6,7 @@ use super::{
     bot_answers::{Code, Currency, Item, Kind, Offer, Order, Role, Status},
     forms::{USUAL_PERIOD, switched},
 };
-use pages_core::dashboard::shared::writing::translated_texts::{
+use tools::writing::translated_texts::{
     day, day_and_time, number, text, text_with, without_custom_emoji,
 };
 

@@ -19,7 +19,7 @@ use base::common::{
     web::{response::Failure, sent_values::number},
     writing::format::{iso_date, merged},
 };
-use entities::{drop, drop_claim, drop_config::Model};
+use entities_games::{drop, drop_claim, drop_config::Model};
 use guild_core::{
     access::InGuild,
     features::sections::{self, Sections},

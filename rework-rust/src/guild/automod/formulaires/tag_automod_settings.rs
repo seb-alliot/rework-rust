@@ -8,7 +8,7 @@ use super::tag_sanctions::{
     tags_in,
 };
 use base::common::{web::sent_values::length, writing::format::is_discord_id};
-use entities::tag_automod_config;
+use entities_protection::tag_automod_config;
 use form_shared::{
     leave_labels_to_page, once_each, sent_in_camel_case,
     settings_parts::{ON, field_text, ids_sent, is_saved, save_only, several_ids, toggle},

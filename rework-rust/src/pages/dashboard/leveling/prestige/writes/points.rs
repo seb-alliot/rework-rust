@@ -8,12 +8,12 @@ use runique::{
 use super::{tab::show_page_again, told};
 use crate::{Asked, Tab};
 use base::common::web::response::Failure;
+use dashboard_frame::visit::member_visit::{Visit, render_page};
 use guild_core::access::Own;
 use guild_prestige::{formulaires::MemberPoints, inactivity_decay};
-use pages_core::dashboard::shared::{
+use tools::{
     answers::route_answers::read_answer,
     forms::htmx_forms::{refused, why_refused},
-    page::member_visit::{Visit, render_page},
     writing::translated_texts::{text, text_with},
 };
 

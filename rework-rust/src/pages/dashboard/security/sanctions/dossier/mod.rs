@@ -11,13 +11,12 @@ use super::{
     rules::ShownRule,
     saved::{Report, Sanction},
 };
-use pages_core::dashboard::shared::{
-    forms::form_choices,
-    page::member_visit::Visit,
+use dashboard_frame::{
     people::shown_members::{MemberFiles, ShownMember},
-    writing::translated_texts::{date_and_time, text},
+    visit::member_visit::Visit,
 };
 use shown_report::{ReportForm, ShownReport};
+use tools::writing::translated_texts::{date_and_time, text};
 
 /// Discord's own picture, for who has none.
 const NO_AVATAR: &str = "https://cdn.discordapp.com/embed/avatars/0.png";
@@ -99,7 +98,7 @@ impl Dossier {
         .into_iter()
         .flatten()
         .collect();
-        let faces = form_choices::members(visit, &ids).await;
+        let faces = named_members::members(visit, &ids).await;
         let face = |id: &str| {
             faces
                 .get(id)

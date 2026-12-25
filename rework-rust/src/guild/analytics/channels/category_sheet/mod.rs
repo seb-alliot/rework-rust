@@ -22,10 +22,11 @@ use base::{
     common::{web::response::Failure, writing::format::is_discord_id},
     discord::{people::present_members::usual_picture, server_content::server::kind},
 };
-use entities::{
-    channel_daily_stat as by_channel, dc_voice_session as session, guild_daily_stat as whole,
+use entities_measures::{
+    channel_daily_stat as by_channel, guild_daily_stat as whole,
     message_content_daily_stat as written,
 };
+use entities_protection::dc_voice_session as session;
 use guild_core::{access::InGuild, network::data_server};
 
 const KEPT_SECONDS: u64 = 300;

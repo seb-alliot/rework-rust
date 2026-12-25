@@ -20,7 +20,7 @@ use base::{
     },
     discord::server_content::server,
 };
-use entities::{wellbeing_case as case, wellbeing_config as config};
+use entities_support::{wellbeing_case as case, wellbeing_config as config};
 use guild_core::access::Own;
 
 const ACTION: &str = "Réglages Cellule de suivi";

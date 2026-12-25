@@ -11,7 +11,7 @@ use runique::{
 };
 
 use base::common::web::sent_values::is_truthy;
-use entities::custom_form;
+use entities_questionnaires::custom_form;
 use form_shared::{leave_labels_to_page, sent_in_camel_case};
 
 /// In the order of the route.

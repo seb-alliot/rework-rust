@@ -3,7 +3,7 @@ use runique::prelude::Serialize;
 
 use super::{Asked, moved};
 use crate::saved::{VoteSite, VotesAnswer};
-use pages_core::dashboard::shared::writing::translated_texts::{number, text, text_with};
+use tools::writing::translated_texts::{number, text, text_with};
 
 /// The ranking sites Kotbo knows, as `packages/shared/src/site/votes.ts`: key,
 /// label, how a vote is checked (`webhook`, `user` or `ip`), hours between two

@@ -5,15 +5,15 @@ pub use routes::routes;
 use runique::{http::request::Request as Page, prelude::*};
 
 use base::common::web::response::Failure;
-use page_journal_table::{Asked, Column, Entry, Journal, JournalTable, State};
-use pages_core::dashboard::{
+use dashboard_frame::{
     layout::page_frame,
-    shared::{
-        answers::route_answers::read_state,
-        forms::htmx_forms::is_from_htmx,
-        page::member_visit::{Visit, render_page},
-        writing::translated_texts::{Texts, text_with, texts},
-    },
+    visit::member_visit::{Visit, render_page},
+};
+use page_journal_table::{Asked, Column, Entry, Journal, JournalTable, State};
+use state_answer::read_state;
+use tools::{
+    forms::htmx_forms::is_from_htmx,
+    writing::translated_texts::{Texts, text_with, texts},
 };
 
 const TEMPLATE: &str = "pages/dashboard/moderation/activity_log.html";

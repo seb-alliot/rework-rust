@@ -18,17 +18,15 @@ use base::{
     common::web::{request::JsonBody, response::Failure},
     discord::server_content::server,
 };
-use formulaires::{
-    management_center::{AccessRules, Holders, SectionLine, WrittenSection},
-    server_settings::{BotLanguage, GeneralSettings, TimeZone},
-};
+use dashboard_frame::visit::member_visit::Visit;
+use forms_management_center::{AccessRules, Holders, SectionLine, WrittenSection};
+use forms_server_settings::{BotLanguage, GeneralSettings, TimeZone};
 use guild_core::{journal, notifications::feature_settings::is_listed, timezone};
 use guild_settings as settings;
 use page_modules::apply_sent_preset;
-use pages_core::dashboard::shared::{
+use tools::{
     answers::{refusal_texts, route_answers::read_long_answer_or_say},
     forms::htmx_forms::{accepted, refused},
-    page::member_visit::Visit,
     writing::translated_texts::text,
 };
 

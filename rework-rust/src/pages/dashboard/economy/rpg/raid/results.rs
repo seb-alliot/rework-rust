@@ -3,7 +3,7 @@ use runique::prelude::*;
 
 use super::{Closed, Ended, Open, Team};
 use crate::Known;
-use pages_core::dashboard::shared::{
+use tools::{
     discord::discord_text::{Piece, pieces},
     writing::translated_texts::{day, day_and_time, number, text, text_with},
 };

@@ -11,7 +11,7 @@ use base::{
     common::{web::response::Failure, writing::format::iso_date},
     discord::people::present_members::{Known, known_members},
 };
-use entities::{
+use entities_games::{
     rpg_guild::{Column, Entity},
     rpg_guild_building as building, rpg_profile as player,
 };

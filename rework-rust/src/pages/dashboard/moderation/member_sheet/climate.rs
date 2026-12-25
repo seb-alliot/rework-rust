@@ -4,7 +4,7 @@ use chrono_tz::Tz;
 use runique::prelude::*;
 
 use page_aegis::{emotion_label, points};
-use pages_core::dashboard::shared::{
+use tools::{
     figures::charts::spark_within,
     writing::{
         local_dates::{LocalDate, Written},

@@ -6,9 +6,9 @@ use crate::staff_management::{
     grades_and_poles::organisation::{Grade, Pole, PoleLook},
     team::person::DEEDS,
 };
-use pages_core::dashboard::shared::{
+use dashboard_frame::people::shown_members::ShownMember;
+use tools::{
     forms::menu_items::MenuItem,
-    people::shown_members::ShownMember,
     writing::translated_texts::{text, text_with},
 };
 

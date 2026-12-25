@@ -6,7 +6,7 @@ use runique::{
 };
 
 use base::common::scheduling::time_zones;
-use entities::guild;
+use entities_servers::guild;
 use form_shared::{leave_labels_to_page, refuse};
 
 const INVALID: &str = "api.timezone_invalid";

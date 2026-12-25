@@ -3,11 +3,9 @@
 use runique::prelude::*;
 
 use crate::tools::filters::Asked as Chart;
-use pages_core::dashboard::shared::{
-    forms::form_choices::{Identity, ShownTag},
-    people::shown_members::{MemberFiles, ShownMember},
-    writing::{local_dates::LocalDate, translated_texts::text},
-};
+use ::tools::writing::{local_dates::LocalDate, translated_texts::text};
+use dashboard_frame::people::shown_members::{MemberFiles, ShownMember};
+use named_members::{Identity, ShownTag};
 
 /// A line of a list of facts.
 #[derive(Serialize)]

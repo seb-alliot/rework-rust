@@ -3,7 +3,7 @@
 use runique::prelude::*;
 
 use super::answers::{BotEmoji, Hosted, Media, SavedTemplate};
-use pages_core::dashboard::shared::writing::translated_texts::{decimal, number, text, text_with};
+use tools::writing::translated_texts::{decimal, number, text, text_with};
 
 const KILOBYTE: i64 = 1024;
 const MEGABYTE: i64 = KILOBYTE * 1024;

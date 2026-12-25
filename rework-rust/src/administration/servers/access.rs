@@ -22,7 +22,7 @@ use base::common::{
     },
     writing::format::iso_date,
 };
-use entities::guild;
+use entities_servers::guild;
 use guild_core::save;
 
 const MINUTES_PER_HOUR: i32 = 60;

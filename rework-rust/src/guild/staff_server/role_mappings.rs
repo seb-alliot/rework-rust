@@ -15,7 +15,7 @@ use base::{
     },
     discord::server_content::server::server,
 };
-use entities::{staff_server_link as link, staff_server_role_mapping as mapping};
+use entities_team::{staff_server_link as link, staff_server_role_mapping as mapping};
 use guild_core::access::Own;
 
 #[derive(Deserialize)]

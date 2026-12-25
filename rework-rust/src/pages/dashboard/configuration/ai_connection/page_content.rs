@@ -9,15 +9,15 @@ use super::{
     texts::TEXTS,
 };
 use base::{common::web::response::Failure, settings::SETTINGS};
-use guild_mcp_keys::{self as mcp_keys, formulaires::NewKey};
-use pages_core::dashboard::{
+use dashboard_frame::{
     layout::page_frame,
-    shared::{
-        answers::route_answers::read_answer,
-        forms::htmx_forms::is_from_htmx,
-        page::member_visit::{Visit, render_page},
-        writing::translated_texts::{Texts, texts},
-    },
+    visit::member_visit::{Visit, render_page},
+};
+use guild_mcp_keys::{self as mcp_keys, formulaires::NewKey};
+use tools::{
+    answers::route_answers::read_answer,
+    forms::htmx_forms::is_from_htmx,
+    writing::translated_texts::{Texts, texts},
 };
 
 /// What `pages/dashboard/configuration/ai_connection.html` shows.

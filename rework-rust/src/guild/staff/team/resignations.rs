@@ -7,7 +7,7 @@ use sea_orm::QueryTrait;
 
 use crate::enter;
 use base::common::{web::response::Failure, writing::format::iso_date};
-use entities::{
+use entities_team::{
     staff_member,
     staff_resignation::{Column, Entity},
 };

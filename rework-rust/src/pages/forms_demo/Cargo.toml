@@ -10,9 +10,19 @@ path = "lib.rs"
 doctest = false
 
 [dependencies]
-pages_core.workspace = true
+dashboard_frame.workspace = true
 form_shared.workspace = true
-formulaires.workspace = true
+forms_administration.workspace = true
+forms_channels_management.workspace = true
+forms_file_filters.workspace = true
+forms_linked_channels.workspace = true
+forms_network.workspace = true
+forms_nicknames.workspace = true
+forms_notification_preference.workspace = true
+forms_server_settings.workspace = true
+forms_shield_panel.workspace = true
+forms_updates.workspace = true
+forms_user.workspace = true
 guild_absences.workspace = true
 guild_analytics.workspace = true
 guild_automod.workspace = true

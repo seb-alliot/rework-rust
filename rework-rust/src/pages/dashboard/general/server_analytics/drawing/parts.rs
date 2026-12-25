@@ -3,7 +3,7 @@
 use runique::prelude::*;
 
 use super::chart_card::written_number;
-use pages_core::dashboard::shared::writing::translated_texts::percent;
+use ::tools::writing::translated_texts::percent;
 
 /// `part` in percent of `whole`; 0 out of nothing.
 pub fn share_of(part: f64, whole: f64) -> f64 {

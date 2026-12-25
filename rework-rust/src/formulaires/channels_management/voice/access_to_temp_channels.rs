@@ -6,7 +6,7 @@ use runique::prelude::{
     *,
 };
 
-use crate::channels_management::refuse_unknown_channel;
+use crate::refuse_unknown_channel;
 use base::common::writing::format::is_discord_id;
 use form_shared::once_each;
 

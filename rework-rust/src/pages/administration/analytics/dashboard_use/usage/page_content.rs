@@ -17,7 +17,7 @@ use crate::{
     layout::{figures::NOTHING, searched_list::ListTools},
     servers::server_sheet::overview::Card,
 };
-use pages_core::dashboard::shared::{
+use tools::{
     figures::measures::MetricTab,
     writing::translated_texts::{number, percent, text_with},
 };

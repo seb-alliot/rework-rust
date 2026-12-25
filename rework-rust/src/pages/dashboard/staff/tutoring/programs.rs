@@ -7,17 +7,12 @@ use super::{
     Asked, Choice, PATH, Targets,
     answer::{Candidates, ConfigAnswer, Item, Items},
 };
+use dashboard_frame::visit::{member_visit::Visit, server_choices};
 use guild_tutoring as tutoring;
-use pages_core::dashboard::shared::{
+use tools::{
     answers::route_answers::read_answer,
-    forms::{
-        form_choices::{self, Choice as Role},
-        menu_items::MenuItem,
-    },
-    page::{
-        member_visit::Visit,
-        page_links::{link_to, query_of},
-    },
+    forms::{form_choices::Choice as Role, menu_items::MenuItem},
+    page::page_links::{link_to, query_of},
     writing::translated_texts::{text, text_with},
 };
 
@@ -104,7 +99,7 @@ pub async fn load(visit: &Visit, asked: &Asked) -> Option<Programs> {
             visit.engine(),
             visit.member.clone()
         )),
-        form_choices::roles(visit),
+        server_choices::roles(visit),
     );
     let mut items = items?.items;
     items.sort_by_key(|item| item.sort_order);

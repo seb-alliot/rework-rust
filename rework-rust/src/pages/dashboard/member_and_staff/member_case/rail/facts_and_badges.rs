@@ -2,13 +2,11 @@
 use runique::prelude::*;
 
 use crate::member_case::{Case, said::time_since};
+use dashboard_frame::people::identity_card::{Badge, CardFact};
 use page_member_sheet::case_file::ChannelMessages;
-use pages_core::dashboard::shared::{
+use tools::{
     page::page_links::{channel_sheet, server_sheet},
-    people::{
-        identity_card::{Badge, CardFact},
-        initial_avatars::{DISCORD_IMAGES, own_avatar},
-    },
+    people::initial_avatars::{DISCORD_IMAGES, own_avatar},
     writing::{local_dates::relative, translated_texts::text},
 };
 

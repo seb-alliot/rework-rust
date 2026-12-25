@@ -4,7 +4,7 @@
 use runique::{prelude::*, translation::t};
 
 use base::common::{web::sent_values::cut_text, writing::format::is_discord_id};
-use entities::ticket_blacklist;
+use entities_support::ticket_blacklist;
 use form_shared::{
     leave_labels_to_page, refuse,
     sent_columns::as_typed,

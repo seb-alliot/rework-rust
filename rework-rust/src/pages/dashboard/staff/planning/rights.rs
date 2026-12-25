@@ -1,7 +1,7 @@
 //! What the member may do on the planning.
 use super::{MEETINGS, MODULE};
 use crate::answer::Absence;
-use pages_core::dashboard::{layout::page_frame::Overview, shared::page::member_visit::Visit};
+use dashboard_frame::{layout::page_frame::Overview, visit::member_visit::Visit};
 
 /// What the member may do here.
 pub(super) struct Rights {

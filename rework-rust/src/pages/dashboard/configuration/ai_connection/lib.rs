@@ -18,16 +18,14 @@ use runique::{
 
 use assistants::{DirectLink, direct_link};
 use base::common::web::{request::JsonBody, response::Failure};
+use dashboard_frame::visit::member_visit::{OwnVisit, Visit, render_page};
 use guild_core::access::Own;
 use guild_mcp_keys::{self as mcp_keys, formulaires::NewKey};
 use page_content::show;
-use pages_core::dashboard::shared::{
+use tools::{
     answers::route_answers::{path_with, read_long_answer_or_say},
     forms::htmx_forms::{check_action, is_from_htmx, refused, saved_form},
-    page::{
-        member_visit::{OwnVisit, Visit, render_page},
-        page_links::link_to,
-    },
+    page::page_links::link_to,
     writing::translated_texts::{text, texts},
 };
 

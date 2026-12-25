@@ -11,7 +11,7 @@ use runique::{
 };
 
 use base::common::web::sent_values::cut_text;
-use entities::doing_list;
+use entities_team::doing_list;
 use form_shared::{
     leave_labels_to_page, refuse,
     settings_parts::{field_text, id_sent, ids_sent, several_ids},

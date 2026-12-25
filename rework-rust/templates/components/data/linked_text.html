@@ -1,0 +1,14 @@
+{# What somebody wrote, its links to be opened. `parts`: those of `cut_at_links`
+   (`pages/tools/writing/linked_text.rs`). Without any space around: it is shown
+   where line breaks count. #}
+{% component linked_text(parts) %}
+{%- for part in parts -%}
+    {%- if part.is_link -%}
+        <a href="{{ part.text }}"
+           target="_blank"
+           rel="noopener noreferrer nofollow">{{ part.text }}</a>
+    {%- else -%}
+        {{ part.text }}
+    {%- endif -%}
+{%- endfor -%}
+{% endcomponent linked_text %}

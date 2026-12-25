@@ -11,9 +11,9 @@ doctest = false
 
 [dependencies]
 base.workspace = true
-entities.workspace = true
-formulaires.workspace = true
+entities_settings.workspace = true
 guild_core.workspace = true
+notification_categories.workspace = true
 
 runique.workspace = true
 serde.workspace = true

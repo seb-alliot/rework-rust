@@ -24,7 +24,7 @@ use base::{
         server_content::server::{self, Server},
     },
 };
-use entities::{
+use entities_progression::{
     starboard_config as config,
     starboard_entry::{Column, Entity, Model},
 };

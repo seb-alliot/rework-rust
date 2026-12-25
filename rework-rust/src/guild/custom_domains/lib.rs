@@ -14,10 +14,8 @@ use base::{
     common::{security::crypto::sha256_hex, web::response::Failure},
     settings::text,
 };
-use entities::{
-    custom_bot_config::{Column, Entity},
-    guild, white_label_instance as instance,
-};
+use entities_servers::{guild, white_label_instance as instance};
+use entities_settings::custom_bot_config::{Column, Entity};
 use guild_core::modules::plan::{FREE, plan_named};
 
 const API: &str = "kotbo-cd-api";

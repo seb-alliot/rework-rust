@@ -5,7 +5,7 @@ use runique::{prelude::*, translation::t};
 
 use crate::enter;
 use base::{cache::shared_with_bot::forget_server_at_once, common::web::response::Failure};
-use entities::transcript::{Column, Entity};
+use entities_support::transcript::{Column, Entity};
 use guild_core::access::InGuild;
 
 #[derive(Deserialize)]

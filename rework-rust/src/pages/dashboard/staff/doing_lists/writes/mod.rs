@@ -15,12 +15,10 @@ use runique::{
 
 use super::{Asked, PATH, show, show_card};
 use base::common::web::response::Failure;
-use pages_core::dashboard::shared::{
+use dashboard_frame::visit::member_visit::Visit;
+use tools::{
     forms::htmx_forms::{is_from_htmx, moved_to, refused, saved_form},
-    page::{
-        member_visit::Visit,
-        page_links::{link_to, query_of},
-    },
+    page::page_links::{link_to, query_of},
 };
 
 pub use cards::{add_card, add_link, change_card, move_card, remove_card, remove_link};

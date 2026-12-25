@@ -9,7 +9,7 @@ use base::common::{
     scheduling::background::run_in_background,
     writing::format::{iso_date, strings_in},
 };
-use entities::{acquisition_event, guild_lifecycle};
+use entities_measures::{acquisition_event, guild_lifecycle};
 
 pub enum Step {
     DashboardOpened,

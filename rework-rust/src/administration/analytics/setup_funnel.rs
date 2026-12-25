@@ -7,7 +7,7 @@ use sea_query::{Expr, extension::postgres::PgExpr};
 
 use super::{Admin, Asked, Period, median, percent, text_asked};
 use base::common::web::response::Failure;
-use entities::{acquisition_event as event, guild_lifecycle as lifecycle};
+use entities_measures::{acquisition_event as event, guild_lifecycle as lifecycle};
 
 /// The screens a server goes through today, in order, with what it must have
 /// come for to see it (`ONBOARDING_FUNNEL_STEPS`).

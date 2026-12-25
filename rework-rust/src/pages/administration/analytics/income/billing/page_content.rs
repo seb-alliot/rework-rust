@@ -10,7 +10,7 @@ use crate::layout::{
     figures::{Bars, Fact, StillFigure},
     searched_list::ListTools,
 };
-use pages_core::dashboard::shared::{
+use tools::{
     page::page_links::query_of,
     writing::{
         local_dates::DatedText,

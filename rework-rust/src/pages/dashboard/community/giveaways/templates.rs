@@ -8,7 +8,7 @@ use super::{
     saved::{Preset, Template},
 };
 use guild_giveaways::formulaires::LOOK;
-use pages_core::dashboard::shared::{
+use tools::{
     forms::form_choices::Choice,
     writing::translated_texts::{date_and_time, text_with},
 };

@@ -10,7 +10,7 @@ use base::{
     common::{web::response::Failure, writing::format::iso_date},
     discord::requests::api,
 };
-use entities::staff_list_panel::{Column, Entity};
+use entities_team::staff_list_panel::{Column, Entity};
 use guild_core::access::InGuild;
 
 #[derive(Serialize)]

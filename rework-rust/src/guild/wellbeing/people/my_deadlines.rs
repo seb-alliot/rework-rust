@@ -8,7 +8,7 @@ use sea_orm::{Condition, JoinType, RelationDef};
 
 use crate::{CLOSED, Cell};
 use base::common::{database::db::now, web::response::Failure, writing::format::iso_date};
-use entities::{wellbeing_case as case, wellbeing_case_task as task};
+use entities_support::{wellbeing_case as case, wellbeing_case_task as task};
 use guild_core::access::InGuild;
 
 const DAYS: i64 = 7;

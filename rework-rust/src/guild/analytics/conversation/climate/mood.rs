@@ -9,7 +9,7 @@ use sea_orm::IdenStatic;
 
 use crate::{rounded, share};
 use base::common::writing::format::merged;
-use entities::aegis_hourly_stat as stat;
+use entities_protection::aegis_hourly_stat as stat;
 
 const EMOTIONS: [&str; 6] = ["joy", "sad", "anger", "fear", "surprise", "neutral"];
 

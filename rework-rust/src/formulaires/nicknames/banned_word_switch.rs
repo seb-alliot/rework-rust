@@ -2,7 +2,7 @@
 //! turns a refused word on or off.
 use runique::prelude::*;
 
-use entities::banned_word;
+use entities_protection::banned_word;
 use form_shared::leave_labels_to_page;
 
 #[form(schema = banned_word, fields = [enabled])]

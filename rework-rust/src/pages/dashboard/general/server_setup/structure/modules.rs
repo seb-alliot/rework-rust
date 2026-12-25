@@ -5,7 +5,7 @@ use super::{
     CHANNEL_HEALTH,
     bot_answers::{Answer, Planned},
 };
-use pages_core::dashboard::shared::writing::translated_texts::{text, text_with};
+use tools::writing::translated_texts::{text, text_with};
 
 /// What each element is plugged in: `st_wiring_…`.
 pub(super) const WIRINGS: [&str; 14] = [

@@ -29,7 +29,7 @@ use base::common::{
     web::{request::JsonBody, response::Failure},
     writing::format::iso_date,
 };
-use entities::feature_page::{ActiveModel, Column, Entity, Model};
+use entities_settings::feature_page::{ActiveModel, Column, Entity, Model};
 use guild_core::modules;
 use sent_page::{check_complete, conflict, key_in, modules_in, position_in, slug_in};
 

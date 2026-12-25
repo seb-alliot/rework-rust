@@ -20,12 +20,12 @@ use crate::{
     answers::{Annotation, Anomaly, Breakdown, Hourly},
     tools::filters::{ChartView, Settings},
 };
-use day_labels::{bucket_label, hour_label};
-use facts::{Fact, Marker, anomaly_text, facts};
-use pages_core::dashboard::shared::{
+use ::tools::{
     figures::charts::{Chart, Kind, Plot, Series},
     writing::translated_texts::{short_day, text, text_with},
 };
+use day_labels::{bucket_label, hour_label};
+use facts::{Fact, Marker, anomaly_text, facts};
 use stack::Stack;
 use toolbar::{Hero, Tile, Toggle, ViewButton};
 

@@ -17,19 +17,19 @@ use base::common::{
     web::{request::JsonBody, response::Failure},
     writing::format::iso_date,
 };
+use dashboard_frame::{
+    economy::page_writes::{Said, answer_of_write, instant_in, sent_form_values},
+    visit::member_visit::{OwnVisit, Visit},
+};
 use guild_core::access::Own;
 use guild_economy::{
     formulaires::{OfferOrder, OrderRefusal, PromoCode, ShopOffer, ShopSettings},
     shop::{offer_changes, offers, promo_codes, settings},
 };
-use pages_core::dashboard::{
-    economy::page_writes::{Said, answer_of_write, instant_in, sent_form_values},
-    shared::{
-        answers::{refusal_texts, route_answers::path_with},
-        forms::htmx_forms::{check_action, saying_for_information},
-        page::member_visit::{OwnVisit, Visit},
-        writing::translated_texts::text,
-    },
+use tools::{
+    answers::{refusal_texts, route_answers::path_with},
+    forms::htmx_forms::{check_action, saying_for_information},
+    writing::translated_texts::text,
 };
 
 /// `POST /economy/boutique/settings`

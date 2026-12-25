@@ -6,9 +6,10 @@ use super::{
     bot_answers::{Message, Report},
 };
 use crate::layout::figures::ZONE;
-use pages_core::dashboard::shared::{
+use tools::{
     figures::measures::PageTab,
     writing::{
+        linked_text::{TextPart, cut_at_links},
         local_dates::{LocalDate, Written},
         translated_texts::{Texts, counted, text, text_with},
     },
@@ -50,12 +51,20 @@ pub(super) struct Panel {
     id: String,
     title: String,
     pub(super) kind: String,
-    message: String,
+    message: Vec<TextPart>,
+    attachments: Vec<Joined>,
     /// The page it was sent from, and the server.
     place: String,
     date: LocalDate,
     statuses: Vec<StatusPick>,
     messages: Vec<Said>,
+}
+
+/// A file joined to the report.
+#[derive(Serialize)]
+struct Joined {
+    name: String,
+    href: String,
 }
 
 #[derive(Serialize)]
@@ -71,7 +80,7 @@ struct StatusPick {
 struct Said {
     author: String,
     is_staff: bool,
-    content: String,
+    content: Vec<TextPart>,
     date: LocalDate,
 }
 
@@ -123,7 +132,15 @@ impl Panel {
         Self {
             title: text_with("cns_fb_of", &[("name", &report.username)]),
             kind: type_name(&report.kind),
-            message: report.message,
+            message: cut_at_links(&report.message),
+            attachments: report
+                .attachments
+                .into_iter()
+                .map(|file| Joined {
+                    href: format!("/api/feedback/{}/attachments/{}", report.id, file.id),
+                    name: file.file_name,
+                })
+                .collect(),
             place: place.join(" · "),
             date: moment(&report.created_at),
             statuses: STATUSES
@@ -153,7 +170,7 @@ impl Said {
                 message.author_name
             },
             is_staff: message.from_staff,
-            content: message.content,
+            content: cut_at_links(&message.content),
             date: moment(&message.created_at),
         }
     }

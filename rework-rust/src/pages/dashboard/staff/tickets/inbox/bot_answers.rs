@@ -2,11 +2,11 @@
 //! take it, the member who wrote it.
 use runique::prelude::*;
 
+use dashboard_frame::visit::member_visit::Visit;
 use guild_tickets as tickets;
-use pages_core::dashboard::shared::{
+use tools::{
     answers::route_answers::{query_in, read_answer},
     discord::discord_conversation::Conversation,
-    page::member_visit::Visit,
 };
 
 /// `GET /tickets`.
@@ -100,6 +100,9 @@ pub(super) struct Detail {
     pub(super) mode: Option<String>,
     #[serde(default)]
     pub(super) channel_id: Option<String>,
+    /// `DISCORD`, `WEB` or `EMAIL`.
+    #[serde(default)]
+    pub(super) source: String,
     #[serde(default)]
     pub(super) channel_name: Option<String>,
     #[serde(default)]

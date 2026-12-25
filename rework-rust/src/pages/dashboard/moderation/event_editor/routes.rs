@@ -5,7 +5,7 @@ use super::{
     delete_challenge, delete_question, event_editor, import_questions, new_challenge, new_option,
     new_question, publish_event, save_challenge, save_event, save_question,
 };
-use pages_core::not_found::page;
+use dashboard_frame::not_found::page;
 
 pub fn routes() -> Routes {
     urlpatterns! {

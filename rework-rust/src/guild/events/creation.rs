@@ -23,10 +23,8 @@ use base::{
     },
     discord::server_content::channels,
 };
-use entities::{
-    custom_form as form,
-    event::{ActiveModel, EventType, Model},
-};
+use entities_community_life::event::{ActiveModel, EventType, Model};
+use entities_questionnaires::custom_form as form;
 use guild_core::{access::InGuild, features::sections::Sections, network::data_server};
 
 /// What the publication reads again, kept as it is sent.

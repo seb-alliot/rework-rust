@@ -10,7 +10,7 @@ use bot_answers::{Reports, Sites, Templates};
 use kotbo_administration::moderation::community_sites as reported;
 use page_content::{ReportRow, SiteRow, SitesPage, TemplateRow, or_none, status_named};
 use page_site::reasons::reasons;
-use pages_core::dashboard::shared::{
+use tools::{
     answers::route_answers::{query_in, read_long_answer_or_say},
     figures::measures::PageTab,
     page::page_links::query_of,

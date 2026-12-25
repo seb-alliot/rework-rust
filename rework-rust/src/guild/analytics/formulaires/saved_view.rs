@@ -6,7 +6,7 @@ use runique::{
 };
 
 use base::common::web::sent_values::{cut_text, length};
-use entities::analytics_saved_view;
+use entities_measures::analytics_saved_view;
 use form_shared::{leave_labels_to_page, refuse};
 
 const LONGEST_NAME: usize = 60;

@@ -10,16 +10,15 @@ mod statuses;
 use runique::prelude::*;
 
 use crate::overview::Ask;
+use ::tools::{
+    answers::route_answers::{query_in, read_answer},
+    writing::translated_texts::{text, text_with},
+};
 use bot_answers::{MembersAnswer, OverviewAnswer, RunsAnswer};
+use dashboard_frame::{people::shown_members::MemberFiles, visit::server_choices};
 use guild_core::access::Own;
 use guild_members::directory::ghost_members;
 use page_parts::SearchForm;
-use pages_core::dashboard::shared::{
-    answers::route_answers::{query_in, read_answer},
-    forms::form_choices,
-    people::shown_members::MemberFiles,
-    writing::translated_texts::{text, text_with},
-};
 use shown_parts::{day_or_never, filters, rows, runs, settings_form, targets, tiles};
 use statuses::STATUSES;
 
@@ -73,7 +72,7 @@ pub async fn load(ask: &Ask<'_>, asked: &Asked, members: &MemberFiles<'_>) -> Op
         }),
         async {
             if may_manage {
-                form_choices::roles(ask.visit).await
+                server_choices::roles(ask.visit).await
             } else {
                 None
             }

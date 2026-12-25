@@ -15,7 +15,8 @@ use base::{
     discord::{DiscordError, server_content::server},
 };
 use changes::Changes;
-use entities::{dashboard_settings, guild};
+use entities_servers::guild;
+use entities_settings::dashboard_settings;
 use guild_core::{access::InGuild, features, journal, not_found, save};
 use guild_moderation::regulation::lock;
 use guild_state as state;

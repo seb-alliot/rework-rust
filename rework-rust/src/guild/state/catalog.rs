@@ -2,7 +2,7 @@
 use runique::prelude::serde_json::{Value, json};
 
 use base::common::writing::format::iso_date;
-use entities::guild;
+use entities_servers::guild;
 use guild_core::modules::{self, MODULES, plan::PLAN_ON_SALE, states::States};
 
 pub fn modules_of(

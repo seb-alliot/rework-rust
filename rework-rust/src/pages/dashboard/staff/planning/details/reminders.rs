@@ -3,7 +3,7 @@ use runique::prelude::*;
 
 use super::Reader;
 use crate::{answer::Reminder, clock::long_day};
-use pages_core::dashboard::shared::writing::translated_texts::{text, text_with};
+use tools::writing::translated_texts::{text, text_with};
 
 #[derive(Serialize)]
 pub(super) struct Reminders {

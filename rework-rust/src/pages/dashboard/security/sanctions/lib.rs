@@ -39,24 +39,22 @@ use crate::tab_pages::{
     trash::Trash,
 };
 use base::{common::web::response::Failure, discord::server_content::server};
+use dashboard_frame::{
+    layout::page_frame,
+    people::{role_rights::RoleRights, shown_members::MemberFiles},
+    security::answers::blank,
+    visit::member_visit::{Visit, render_page},
+};
 use form_shared::page_form::PageForm;
-use formulaires::security::CardSettings;
+use forms_settings_cards::CardSettings;
 use guild_moderation::formulaires::AppealSettings;
 use page_discord_logs::automod_triggers::{self, AutomodTriggers};
-use pages_core::dashboard::{
-    layout::page_frame,
-    security::answers::blank,
-    shared::{
-        answers::route_answers::read_state,
-        figures::measures::CountedTab,
-        forms::htmx_forms::is_from_htmx,
-        page::{
-            member_visit::{Visit, render_page},
-            page_links::link_to,
-        },
-        people::{role_rights::RoleRights, shown_members::MemberFiles},
-        writing::translated_texts::{Texts, text, texts},
-    },
+use state_answer::read_state;
+use tools::{
+    figures::measures::CountedTab,
+    forms::htmx_forms::is_from_htmx,
+    page::page_links::link_to,
+    writing::translated_texts::{Texts, text, texts},
 };
 
 const TEMPLATE: &str = "pages/dashboard/security/sanctions.html";

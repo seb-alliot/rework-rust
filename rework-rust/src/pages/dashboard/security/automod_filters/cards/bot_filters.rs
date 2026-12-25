@@ -4,7 +4,7 @@ use page_settings_cards::{
     Card, Config, Field, Label, Labels, Row, choice, fields, lowercase_lines, note, number,
     shown_when, whole_number_in,
 };
-use pages_core::dashboard::shared::writing::translated_texts::text;
+use tools::writing::translated_texts::text;
 
 const LINK_ACTIONS: Labels = &[
     ("DELETE_AND_WARN", "am_action_delete_warn"),

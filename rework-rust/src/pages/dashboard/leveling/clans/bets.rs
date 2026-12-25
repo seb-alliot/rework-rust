@@ -7,15 +7,15 @@ use super::{
     answer::{Bet, BetSettings, Debt, Overview, Side, Wagers},
     version_of,
 };
+use dashboard_frame::visit::member_visit::Visit;
 use guild_clans::{
     bets,
     formulaires::{ClansSettings, DebtClearing},
 };
 use guild_core::access::Own;
-use pages_core::dashboard::shared::{
+use tools::{
     answers::route_answers::read_answer,
     forms::form_choices::{Choice, with_missing_choices},
-    page::member_visit::Visit,
     writing::translated_texts::{number, text, text_with},
 };
 

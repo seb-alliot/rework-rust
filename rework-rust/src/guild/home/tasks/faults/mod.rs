@@ -17,7 +17,7 @@ use base::discord::{
     server_content::server::{self, Member, Server},
 };
 use chosen_by_modules::chosen_by_modules;
-use entities::guild;
+use entities_servers::guild;
 use guild_core::{features::sections::Sections, modules};
 use references::{Target, references};
 

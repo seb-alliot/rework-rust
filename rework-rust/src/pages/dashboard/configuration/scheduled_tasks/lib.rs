@@ -13,23 +13,21 @@ use runique::{
 };
 
 use base::common::web::response::Failure;
-use guild_scheduled_tasks::formulaires::{KINDS, TaskDetails};
-use pages_core::dashboard::{
+use dashboard_frame::{
     layout::page_frame,
-    shared::{
-        answers::refusal_texts,
-        forms::{
-            form_choices,
-            htmx_forms::{check_action, is_from_htmx, moved_to, refused},
-        },
-        page::{
-            member_visit::{Visit, render_page},
-            page_links::link_to,
-        },
-        writing::translated_texts::{Texts, text, texts},
+    visit::{
+        member_visit::{Visit, render_page},
+        server_choices,
     },
 };
+use guild_scheduled_tasks::formulaires::{KINDS, TaskDetails};
 use tasks::{DAILY, Editor, Row, Task, channels_for, tasks_of, with_channel_of_task};
+use tools::{
+    answers::refusal_texts,
+    forms::htmx_forms::{check_action, is_from_htmx, moved_to, refused},
+    page::page_links::link_to,
+    writing::translated_texts::{Texts, text, texts},
+};
 
 pub use routes::routes;
 
@@ -188,7 +186,7 @@ async fn show(
     let (shell, tasks, channels, zone) = tokio::join!(
         page_frame::load(engine, &visit.member, PATH),
         tasks_of(visit),
-        form_choices::writable_channels(visit),
+        server_choices::writable_channels(visit),
         visit.timezone(engine),
     );
     let Some((shell, _)) = shell? else {

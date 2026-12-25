@@ -6,7 +6,7 @@ use base::{
     cache::shared_with_bot::forget_server_at_once,
     common::{database::db::now, web::response::Failure},
 };
-use entities::guild_invite::{ActiveModel, Column, Entity};
+use entities_measures::guild_invite::{ActiveModel, Column, Entity};
 use guild_core::{
     access::InGuild,
     features::sections::{self, Sections},

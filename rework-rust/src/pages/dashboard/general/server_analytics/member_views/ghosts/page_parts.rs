@@ -1,9 +1,8 @@
 //! The parts of the view, as its template reads them.
 use runique::prelude::*;
 
-use pages_core::dashboard::shared::{
-    forms::form_choices::Choice, people::shown_members::ShownMember,
-};
+use ::tools::forms::form_choices::Choice;
+use dashboard_frame::people::shown_members::ShownMember;
 
 /// What `components/analytics/ghosts.html` shows.
 #[derive(Serialize)]

@@ -7,11 +7,10 @@ use crate::{
     saved::{Customization, Review, Status},
 };
 use base::common::web::response::Failure;
+use dashboard_frame::visit::member_visit::Visit;
 use guild_wellbeing as wellbeing;
-use pages_core::dashboard::shared::{
+use tools::{
     answers::route_answers::read_answer,
-    forms::form_choices,
-    page::member_visit::Visit,
     writing::translated_texts::{Texts, texts},
 };
 
@@ -43,7 +42,7 @@ pub(super) async fn review(visit: Visit) -> Result<Response, Failure> {
                 .iter()
                 .map(|entry| entry.user_id.as_str())
                 .collect();
-            let named = form_choices::members(&visit, &carrying).await;
+            let named = named_members::members(&visit, &carrying).await;
             let no_custom = Customization::default();
             let custom = status
                 .as_ref()

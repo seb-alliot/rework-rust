@@ -6,10 +6,8 @@ use super::{
     arrivals::{Arrival, Day, Newcomer, days},
 };
 use crate::reading::periods::Range;
-use entities::{
-    guild_daily_stat as day, guild_invite as link, member_invite as arrival,
-    member_profile as profile,
-};
+use entities_measures::{guild_daily_stat as day, guild_invite as link, member_invite as arrival};
+use entities_servers::member_profile as profile;
 
 pub(super) struct Rows {
     pub(super) now: HashMap<String, Day>,

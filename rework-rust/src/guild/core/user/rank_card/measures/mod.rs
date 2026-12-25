@@ -5,11 +5,12 @@ use runique::{prelude::*, utils::aliases::ADb};
 
 use crate::user::access::is_bot_admin;
 use base::common::database::db::now;
-use entities::{
-    billing_consent as consent, billing_gift as gift, billing_invoice as invoice,
-    billing_trial as trial, guild, rank_card_supporter as supporter, referral_code,
-    reputation_vote, starboard_entry,
+use entities_kotbo_admin::{
+    billing_consent as consent, billing_gift as gift, billing_trial as trial, referral_code,
 };
+use entities_measures::billing_invoice as invoice;
+use entities_progression::{rank_card_supporter as supporter, reputation_vote, starboard_entry};
+use entities_servers::guild;
 use progress::{first_places, highest_level, quests_done};
 
 /// Every measure read from the database, by the name the catalogue gives it.

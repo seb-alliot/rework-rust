@@ -5,7 +5,7 @@ use runique::{http::request::Request as Page, prelude::*};
 
 use crate::{account_in, enter, formulaires::MemberClearances, record_write, refused};
 use base::common::web::{request::JsonBody, response::Failure};
-use entities::{staff_clearance_level as level, staff_hierarchy as pole, staff_member};
+use entities_team::{staff_clearance_level as level, staff_hierarchy as pole, staff_member};
 use form_shared::sent_columns::checked;
 use guild_core::{access::InGuild, network::data_server};
 

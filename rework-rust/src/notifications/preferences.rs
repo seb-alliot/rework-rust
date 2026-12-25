@@ -15,7 +15,7 @@ use base::{
         },
     },
 };
-use entities::notification_preference::{ActiveModel, Column, Entity};
+use entities_settings::notification_preference::{ActiveModel, Column, Entity};
 
 #[derive(Serialize, Deserialize)]
 struct Preference {

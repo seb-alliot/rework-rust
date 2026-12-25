@@ -7,7 +7,7 @@ use super::{
     color_or_usual,
 };
 use crate::server::Face;
-use pages_core::dashboard::shared::writing::translated_texts::{number, text, text_with};
+use tools::writing::translated_texts::{number, text, text_with};
 
 #[derive(Serialize)]
 pub struct DebtsTab {

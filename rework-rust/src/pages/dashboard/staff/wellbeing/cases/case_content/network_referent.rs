@@ -3,7 +3,7 @@ use runique::prelude::*;
 
 use super::Held;
 use crate::saved::CaseItem;
-use pages_core::dashboard::shared::writing::translated_texts::text_with;
+use tools::writing::translated_texts::text_with;
 
 #[derive(Serialize)]
 pub(super) struct Referent {

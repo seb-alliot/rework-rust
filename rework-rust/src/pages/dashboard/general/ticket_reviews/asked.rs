@@ -7,10 +7,10 @@ use super::{
     figures::{Measure, Rated},
 };
 use base::common::writing::format::is_discord_id;
-use pages_core::dashboard::shared::{
+use dashboard_frame::people::shown_members::MemberFiles;
+use tools::{
     figures::measures::PageTab,
     page::page_links::link_to,
-    people::shown_members::MemberFiles,
     writing::translated_texts::{number, text, text_with, texts},
 };
 

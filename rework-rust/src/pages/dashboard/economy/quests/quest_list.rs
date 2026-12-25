@@ -3,7 +3,7 @@ use runique::prelude::*;
 
 use super::bot_answers::{Answer, Quest};
 use crate::objectives::{TEMPLATES, name_of};
-use pages_core::dashboard::shared::writing::translated_texts::{number, text, text_with};
+use tools::writing::translated_texts::{number, text, text_with};
 
 pub(super) const HOURS_PER_DAY: i64 = 24;
 

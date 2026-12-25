@@ -7,7 +7,7 @@ use runique::prelude::serde_json::Value;
 use runique::prelude::*;
 
 use base::common::{web::response::Failure, writing::format::iso_date};
-use entities::sanction_deletion::{Column, Entity, Model};
+use entities_sanctions::sanction_deletion::{Column, Entity, Model};
 use guild_core::{
     access::InGuild,
     features::sections::{self, Sections},

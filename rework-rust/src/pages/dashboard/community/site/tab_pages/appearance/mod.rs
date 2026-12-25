@@ -12,7 +12,7 @@ use runique::prelude::Serialize;
 use crate::saved::{Asset, Site, SiteState};
 use look::{Image, Look, current_look, image};
 use menu::{Menu, menu};
-use pages_core::dashboard::shared::writing::translated_texts::{date_and_time, text, text_with};
+use tools::writing::translated_texts::{date_and_time, text, text_with};
 
 pub use menu::new_entry;
 

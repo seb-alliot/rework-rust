@@ -10,7 +10,7 @@ use runique::{
 };
 
 use base::common::web::sent_values::{cut_text, length};
-use entities::rpg_quest::{self, RpgQuestObjective as Objective, RpgQuestScope as Scope};
+use entities_games::rpg_quest::{self, RpgQuestObjective as Objective, RpgQuestScope as Scope};
 use form_shared::{leave_labels_to_page, refuse_saying, sent_in_camel_case};
 
 const LONGEST_NAME: usize = 60;

@@ -5,7 +5,7 @@ use super::{
     single_field_row, timeout,
 };
 use page_settings_cards::{Card, Config, Row, Tick, choice, is_on, lines, lowercase_lines};
-use pages_core::dashboard::shared::writing::translated_texts::text;
+use tools::writing::translated_texts::text;
 
 /// The rules Kotbo writes in Discord's own AutoMod.
 pub fn discord(config: &Config, offered: &Offered) -> Tab {

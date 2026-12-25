@@ -14,9 +14,9 @@ use runique::{
 
 use announcement::ExtraMessage;
 use base::common::web::response::Failure;
+use dashboard_frame::visit::member_visit::Visit;
 use overview::{Mark, member_marks};
 use page_content::show;
-use pages_core::dashboard::shared::page::member_visit::Visit;
 
 pub use routes::routes;
 pub use writes::{create_role, new_message, post_panel, save, try_announcement};

@@ -8,7 +8,7 @@ use super::{
     signed,
 };
 use crate::server::{Face, safe_color};
-use pages_core::dashboard::shared::writing::translated_texts::{text, text_with};
+use tools::writing::translated_texts::{text, text_with};
 
 const NAMES_SHOWN: usize = 3;
 

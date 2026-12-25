@@ -4,7 +4,7 @@ use page_settings_cards::{
     Card, Config, Field, Label, Labels, Row, choice, fields, number, shown_when,
     single_choice_field, switch,
 };
-use pages_core::dashboard::shared::writing::translated_texts::text;
+use tools::writing::translated_texts::text;
 
 const CAPTCHA_MODES: Labels = &[("IMAGE", "cap_mode_image"), ("VOICE", "cap_mode_voice")];
 

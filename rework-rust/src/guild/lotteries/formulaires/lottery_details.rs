@@ -13,7 +13,7 @@ use base::common::{
     database::db::now,
     web::sent_values::{date_in, length},
 };
-use entities::lottery::{self, ActiveModel};
+use entities_games::lottery::{self, ActiveModel};
 use form_shared::page_form::{
     Field, List, PageForm,
     Sent::{Number, NumberIfAny, SeveralIfShown, Toggle, Words, WordsIfAny, WordsOrNull},

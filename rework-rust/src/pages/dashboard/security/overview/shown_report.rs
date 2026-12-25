@@ -6,7 +6,7 @@ use super::{
     Asked, address,
     report::{CategoryScore, Finding, Report},
 };
-use pages_core::dashboard::shared::{
+use tools::{
     page::page_links::link_to,
     writing::translated_texts::{number, text, text_with},
 };

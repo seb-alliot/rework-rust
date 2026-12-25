@@ -9,7 +9,7 @@ use runique::prelude::{
 };
 
 use base::common::web::sent_values::{cut_text, number};
-use entities::ranked_config;
+use entities_progression::ranked_config;
 use usual_tiers::ROMAN;
 
 use base::common::writing::format::is_hex_color;

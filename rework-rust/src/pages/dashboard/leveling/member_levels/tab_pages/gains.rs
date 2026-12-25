@@ -8,14 +8,14 @@ use crate::{
     step_of,
     steps::names,
 };
+use dashboard_frame::visit::{member_visit::Visit, server_choices};
 use form_shared::settings_parts::{ON, field_text};
 use guild_leveling::formulaires::{RoleMultiplier, XpGains};
-use pages_core::dashboard::shared::{
+use tools::{
     forms::{
-        form_choices::{self, Choice, with_missing_choices},
+        form_choices::{Choice, with_missing_choices},
         shown_choices::Slider,
     },
-    page::member_visit::Visit,
     writing::translated_texts::text_with,
 };
 
@@ -73,10 +73,10 @@ pub async fn load(
     let config = &answer.config;
     let form = sent.unwrap_or_else(|| config.form(request, XpGains::NAME));
     let (channels, voices, places, roles) = tokio::join!(
-        form_choices::writable_channels(visit),
-        form_choices::voice_channels(visit),
-        form_choices::places(visit),
-        form_choices::roles(visit),
+        server_choices::writable_channels(visit),
+        server_choices::voice_channels(visit),
+        server_choices::places(visit),
+        server_choices::roles(visit),
     );
     let channels = channels.unwrap_or_default();
     let mut everywhere = channels.clone();

@@ -6,7 +6,7 @@ use runique::prelude::*;
 
 use super::enter;
 use base::common::web::response::Failure;
-use entities::{
+use entities_servers::{
     welcome_menu_page as page, welcome_thread_config as thread, welcome_thread_step as step,
 };
 use guild_core::access::InGuild;

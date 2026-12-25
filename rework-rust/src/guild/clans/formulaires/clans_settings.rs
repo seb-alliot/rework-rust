@@ -8,7 +8,7 @@ use runique::{
 };
 
 use base::common::writing::format::is_discord_id;
-use entities::guild;
+use entities_servers::guild;
 use form_shared::{
     leave_labels_to_page, once_each, refuse, sent_in_camel_case,
     settings_parts::{field_text, ids_sent, is_saved, save_only, several_ids, toggle},

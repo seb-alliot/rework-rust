@@ -2,7 +2,7 @@
 use runique::prelude::*;
 
 use super::{campaigns, change_campaign, count_audience, create_campaign, new_step};
-use pages_core::not_found::page;
+use dashboard_frame::not_found::page;
 
 pub fn routes() -> Routes {
     urlpatterns! {

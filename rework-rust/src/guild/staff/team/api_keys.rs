@@ -13,7 +13,7 @@ use base::common::{
     web::{request::JsonBody, response::Failure},
     writing::format::iso_date,
 };
-use entities::api_key;
+use entities_team::api_key;
 use form_shared::sent_columns::checked;
 use guild_core::{access::InGuild, network::data_server};
 

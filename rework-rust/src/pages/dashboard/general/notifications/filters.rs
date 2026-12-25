@@ -2,16 +2,13 @@
 use runique::prelude::*;
 
 use super::{ARCHIVED, PATH, UNREAD};
-use entities::notification::Model;
+use dashboard_frame::layout::page_frame::Shell;
+use entities_settings::notification::Model;
 use guild_core::user::guilds::{self, Guild};
 use member_notifications::{CATEGORIES, InboxQuery, is_category};
-use pages_core::dashboard::shared::page::filter_links::CountedFilter;
-use pages_core::dashboard::{
-    layout::page_frame::Shell,
-    shared::{
-        page::page_links::link_to,
-        writing::translated_texts::{number, text},
-    },
+use tools::{
+    page::{filter_links::CountedFilter, page_links::link_to},
+    writing::translated_texts::{number, text},
 };
 
 #[derive(Serialize)]

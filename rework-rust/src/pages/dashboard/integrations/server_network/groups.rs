@@ -1,12 +1,10 @@
 //! The servers under their main one.
 use runique::prelude::*;
 
-use pages_core::dashboard::{
-    layout::page_frame::Shell,
-    shared::{
-        forms::form_choices::Choice,
-        writing::translated_texts::{text, text_with},
-    },
+use dashboard_frame::layout::page_frame::Shell;
+use tools::{
+    forms::form_choices::Choice,
+    writing::translated_texts::{text, text_with},
 };
 
 /// What a network holds, before the bot says it.

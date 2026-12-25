@@ -12,7 +12,7 @@ use runique::{
 };
 
 use base::common::writing::format::discord_id_in;
-use entities::guild;
+use entities_servers::guild;
 use form_shared::refuse_saying;
 
 /// The settings an export may fill: the bot's name, its column there and here,

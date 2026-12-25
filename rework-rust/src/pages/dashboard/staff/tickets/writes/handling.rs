@@ -9,20 +9,18 @@ use runique::{
 
 use super::{Done, answer, to_bot};
 use base::common::web::response::Failure;
+use dashboard_frame::{
+    staff::answers::{answer_of_write, by_bot, from_bot, named, sent_fields, sent_form_and_values},
+    visit::member_visit::{OwnVisit, Visit},
+};
 use guild_tickets::{
     self as tickets,
     formulaires::{StaffAnswer, TicketAssignee, TicketClosing, TicketRejection},
 };
-use pages_core::dashboard::{
-    shared::{
-        answers::route_answers::path_with,
-        forms::htmx_forms::{check_action, leaving_for, why_refused},
-        page::{
-            member_visit::{OwnVisit, Visit},
-            page_links::{link_to, query_of},
-        },
-    },
-    staff::answers::{answer_of_write, by_bot, from_bot, named, sent_fields, sent_form_and_values},
+use tools::{
+    answers::route_answers::path_with,
+    forms::htmx_forms::{check_action, leaving_for, why_refused},
+    page::page_links::{link_to, query_of},
 };
 
 /// `POST /tickets/inbox/{ticket_id}/{deed}`: what needs no field.

@@ -15,7 +15,7 @@ use base::{
         writing::format::iso_date,
     },
 };
-use entities::site_template as template;
+use entities_websites::site_template as template;
 
 const MOST_TEMPLATES: u64 = 100;
 

@@ -19,10 +19,11 @@ use base::common::{
     web::response::Failure,
     writing::format::{iso_date, merged},
 };
-use entities::{
-    custom_bot_config as custom, guild,
+use entities_servers::{
+    guild,
     white_label_instance::{Column, Entity, Model},
 };
+use entities_settings::custom_bot_config as custom;
 
 pub use instance_changes::{add, edit, remove};
 

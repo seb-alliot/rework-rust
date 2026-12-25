@@ -15,19 +15,17 @@ use runique::{
 };
 
 use base::{auth::signed_in::SignedIn, bot::relay::read_from_bot};
-use page_profile::{rank_card::RankCard, saved::RankCardAnswer};
-use page_site::reasons::reasons;
-use pages_core::{
-    dashboard::{
-        layout::page_frame::Shell,
-        shared::{
-            people::initial_avatars::{color_of, initial_of},
-            writing::translated_texts::{Texts, texts},
-        },
-        turned_away,
-    },
+use dashboard_frame::{
+    entrance::turned_away,
+    layout::page_frame::Shell,
     member_servers::{Servers, servers_of},
     rendered,
+};
+use page_profile::{rank_card::RankCard, saved::RankCardAnswer};
+use page_site::reasons::reasons;
+use tools::{
+    people::initial_avatars::{color_of, initial_of},
+    writing::translated_texts::{Texts, texts},
 };
 
 const TEMPLATE: &str = "pages/member_space.html";

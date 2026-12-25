@@ -15,19 +15,19 @@ use crate::{
     sheet::{copy_of, has_no_draw},
 };
 use base::common::web::{request::JsonBody, response::Failure};
+use dashboard_frame::{
+    community::bot_deeds::{ask_bot, refused_by},
+    visit::member_visit::{OwnVisit, Visit},
+};
 use form_shared::sent_columns::checked;
 use guild_core::access::Own;
 use guild_tournaments::{
     drafts,
     formulaires::{StartChoice, TournamentDetails},
 };
-use pages_core::dashboard::{
-    community::bot_deeds::{ask_bot, refused_by},
-    shared::{
-        answers::route_answers::{path_with, read_answer_or_why},
-        forms::htmx_forms::{check_action, check_token, why_refused},
-        page::member_visit::{OwnVisit, Visit},
-    },
+use tools::{
+    answers::route_answers::{path_with, read_answer_or_why},
+    forms::htmx_forms::{check_action, check_token, why_refused},
 };
 
 /// `POST /tournaments/add`

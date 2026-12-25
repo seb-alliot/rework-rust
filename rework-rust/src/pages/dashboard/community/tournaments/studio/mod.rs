@@ -22,15 +22,15 @@ use runique::{
 use super::{answer::Detail, detail_of};
 use advice::{plays, short_range};
 use base::common::web::response::Failure;
+use dashboard_frame::visit::member_visit::Visit;
 use details::Details;
 use drawing::{FormatPicture, USUAL_SAMPLES, preview_players};
-use pages_core::dashboard::shared::{
-    forms::form_choices::Choice,
-    page::member_visit::Visit,
-    writing::translated_texts::{Texts, text, texts},
-};
 use phases::{MOST_PHASES, MOST_SAMPLES};
 use state::State;
+use tools::{
+    forms::form_choices::Choice,
+    writing::translated_texts::{Texts, text, texts},
+};
 
 pub use format_texts::FORMAT_TEXTS;
 pub use phases::next_power_of_two;

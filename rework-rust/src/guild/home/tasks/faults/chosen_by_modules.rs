@@ -1,7 +1,7 @@
 //! What the modules chose in their own settings.
 use runique::{prelude::*, utils::aliases::ADb};
 
-use entities::dashboard_feature_config as feature;
+use entities_settings::dashboard_feature_config as feature;
 
 /// The key of a module, its two channels, the role it asks for and the one it
 /// tells.

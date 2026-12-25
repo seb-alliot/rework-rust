@@ -1,4 +1,26 @@
-//! What the forms of several themes do beyond a single call to Runique.
+//! The forms of Kotbo's pages, as Runique forms. Those of a module of `src/guild/` are with
+//! it, in its folder `formulaires`; the others are in `src/formulaires/`, one crate for each
+//! theme (`forms_<theme>`). Here is what several of them use.
+//!
+//! A form whose fields are columns of an entity comes from it, with
+//! `#[form(schema = …, fields = […])]`. Its rules are said with Runique:
+//! `customize` for what the entity says too strongly or not at all,
+//! `clean_field` for the rule of a field, `clean` for what goes across several.
+//! `sent_as` keeps the names the page and the route know. A form without
+//! columns is written by hand.
+//!
+//! A form holds the rules of the route it is sent to, with its texts. The
+//! handler keeps the rights, the database, Discord, the journal, what it tells
+//! the bot, its answer, and the rules Runique can't express:
+//!
+//! 1. `request.form::<F>(F::NAME)`, then `add_value` for the columns the page
+//!    doesn't send;
+//! 2. `ValidationForm::try_form`, which refuses what the form alone can judge;
+//! 3. `save`.
+//!
+//! The page keeps its own markup (`data-writes`, labels, hints, buttons) and
+//! puts `{% form.x.field %}` in place of the control, in a parent of the class
+//! `bare-fields`, or in the `field` component that has its label.
 mod action_form;
 mod lists;
 pub mod page_form;

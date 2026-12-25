@@ -30,22 +30,20 @@ use self::{
     settings::Settings,
 };
 use base::common::web::response::Failure;
+use dashboard_frame::{
+    layout::page_frame::{self, Shell},
+    visit::member_visit::{Visit, render_page},
+};
 use guild_custom_forms as custom_forms;
 use guild_recruitment::{candidatures, eligible_tutors};
 use guild_recruitment_forms as recruitment_forms;
 use guild_staff::organisation::poles;
-use pages_core::dashboard::{
-    layout::page_frame::{self, Shell},
-    shared::{
-        answers::route_answers::{query_in, read_answer},
-        figures::measures::PageTab,
-        forms::htmx_forms::is_from_htmx,
-        page::{
-            member_visit::{Visit, render_page},
-            page_links::{link_to, query_of},
-        },
-        writing::translated_texts::{Texts, text, text_with, texts},
-    },
+use tools::{
+    answers::route_answers::{query_in, read_answer},
+    figures::measures::PageTab,
+    forms::htmx_forms::is_from_htmx,
+    page::page_links::{link_to, query_of},
+    writing::translated_texts::{Texts, text, text_with, texts},
 };
 
 const TEMPLATE: &str = "pages/dashboard/staff/recruitment.html";

@@ -4,7 +4,7 @@ use page_settings_cards::{
     Card, Config, Field, Labels, Pick, Row, choice, fields, label_of, setting_text, shown_when,
     single_choice_field, switch,
 };
-use pages_core::dashboard::shared::writing::translated_texts::text;
+use tools::writing::translated_texts::text;
 
 pub const VISION_SANCTIONS: Labels = &[
     ("DELETE", "arx_sanction_delete_only"),

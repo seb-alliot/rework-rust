@@ -7,7 +7,9 @@ use sea_orm::QueryTrait;
 use super::items;
 use crate::enter;
 use base::common::web::response::Failure;
-use entities::{rpg_inventory_item as owned, rpg_item, rpg_item_instance as copy, rpg_profile};
+use entities_games::{
+    rpg_inventory_item as owned, rpg_item, rpg_item_instance as copy, rpg_profile,
+};
 use guild_core::{access::InGuild, network::data_server};
 
 #[derive(Deserialize)]

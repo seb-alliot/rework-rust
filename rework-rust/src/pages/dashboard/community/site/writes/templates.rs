@@ -6,10 +6,10 @@ use runique::{
 
 use super::{Then, accepted, answer, answer_alone, ask_site, remove, segment};
 use base::common::web::response::Failure;
+use dashboard_frame::visit::member_visit::OwnVisit;
 use guild_community_site::formulaires::SharedTemplate;
-use pages_core::dashboard::shared::{
+use tools::{
     forms::htmx_forms::check_action,
-    page::member_visit::OwnVisit,
     writing::translated_texts::{text, text_with},
 };
 

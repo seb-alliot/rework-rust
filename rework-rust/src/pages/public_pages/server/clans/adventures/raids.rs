@@ -10,7 +10,7 @@ use crate::server::{
     },
     moment,
 };
-use pages_core::dashboard::shared::{
+use tools::{
     discord::discord_text::{Piece, pieces},
     writing::{
         local_dates::{DatedText, LocalDate},

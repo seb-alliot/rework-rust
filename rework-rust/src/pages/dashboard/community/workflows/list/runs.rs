@@ -6,8 +6,10 @@ use chrono_tz::Tz;
 use runique::prelude::*;
 
 use super::catalog::{CATALOG, catalog_text};
-use pages_core::dashboard::shared::forms::form_choices::SelectOption;
-use pages_core::dashboard::shared::writing::translated_texts::{day_and_time, text, text_with};
+use tools::{
+    forms::form_choices::SelectOption,
+    writing::translated_texts::{day_and_time, text, text_with},
+};
 
 /// How many runs a page of the journal holds, as `EXECUTIONS_PAGE`.
 pub const RUNS_PAGE: usize = 25;

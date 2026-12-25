@@ -4,7 +4,7 @@ use sea_orm::DerivePartialModel;
 
 use super::DAY_MILLISECONDS;
 use crate::share;
-use entities::guild_daily_stat as day;
+use entities_measures::guild_daily_stat as day;
 
 #[derive(DerivePartialModel)]
 #[sea_orm(entity = "day::Entity")]

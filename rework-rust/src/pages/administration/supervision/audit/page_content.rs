@@ -9,8 +9,8 @@ use super::{
     wording,
 };
 use crate::layout::figures::{Fact, ZONE};
-use page_planning::clock::long_day;
-use pages_core::dashboard::shared::{
+use tools::writing::clock::long_day;
+use tools::{
     figures::measures::PageTab,
     forms::form_choices::SelectOption,
     writing::{

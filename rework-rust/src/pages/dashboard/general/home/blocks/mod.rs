@@ -19,6 +19,7 @@ use crate::home_blocks::{
     server_team::{self, Absences, Meetings, StaffServer},
 };
 use base::common::web::response::Failure;
+use dashboard_frame::{layout::page_frame::Overview, visit::member_visit::Visit};
 use guild_absences as absences;
 use guild_analytics::period_summary;
 use guild_core::access::Own;
@@ -31,15 +32,12 @@ use page_management_center::{
     saved_settings,
 };
 use page_server_analytics::activity::home_rankings::{self, Ranked, TopList};
-use pages_core::dashboard::{
-    layout::page_frame::Overview,
-    shared::{
-        answers::route_answers::{query_in, read_answer},
-        page::{member_visit::Visit, page_links::link_to},
-        writing::translated_texts::text,
-    },
-};
 use shortcuts::{SHORTCUTS, Shortcut, running_modules};
+use tools::{
+    answers::route_answers::{query_in, read_answer},
+    page::page_links::link_to,
+    writing::translated_texts::text,
+};
 
 /// The commits read from the changelog.
 const CHANGELOG: &str = "/api/public/changelog?limit=10";

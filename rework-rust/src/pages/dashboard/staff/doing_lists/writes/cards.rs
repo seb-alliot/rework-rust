@@ -6,19 +6,16 @@ use runique::{
 
 use super::{answer, card_answer, card_in, file_of, named, page_of};
 use base::common::web::{request::JsonBody, response::Failure};
+use dashboard_frame::{staff::answers::answer_of_write, visit::member_visit::OwnVisit};
 use guild_core::access::Own;
 use guild_doing_lists::{
     card_thread, cards,
     formulaires::{CardDetails, CardLink, NewCard},
 };
-use page_planning::clock::Clock;
-use pages_core::dashboard::{
-    shared::{
-        answers::route_answers::{path_of, path_with},
-        forms::htmx_forms::{check_action, is_from_htmx, refused, why_refused},
-        page::member_visit::OwnVisit,
-    },
-    staff::answers::answer_of_write,
+use tools::writing::clock::Clock;
+use tools::{
+    answers::route_answers::{path_of, path_with},
+    forms::htmx_forms::{check_action, is_from_htmx, refused, why_refused},
 };
 
 /// `POST /doing-lists/{list_id}/cards`: a card, under the step it is added to; or a

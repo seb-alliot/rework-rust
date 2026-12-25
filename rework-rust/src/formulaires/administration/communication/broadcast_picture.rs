@@ -7,7 +7,7 @@ use runique::{
 };
 
 use base::common::web::sent_values::cut_text;
-use entities::broadcast_media;
+use entities_kotbo_admin::broadcast_media;
 use form_shared::{leave_labels_to_page, refuse_saying, sent_in_camel_case};
 
 /// The pictures Discord shows, with their extension.

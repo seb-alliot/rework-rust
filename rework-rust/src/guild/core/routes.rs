@@ -16,6 +16,7 @@ pub fn routes() -> Routes {
         // Reporting and answering write to someone on Discord: the bot keeps them.
         "/api/feedback/mine" => get(user::feedback::read_mine), name = "my_feedback",
         "/api/feedback/{id}" => get(user::feedback::read_one), name = "feedback_report",
+        "/api/feedback/{id}/attachments/{attachment_id}" => get(user::feedback::download_attachment), name = "feedback_attachment",
         // `rank-card/preview`, a drawing, is the bot's.
         "/api/user/rank-card" => get(user::rank_card::read).put(user::rank_card::save_rank_card), name = "rank_card",
         // A new language writes the panels left on Discord again: the bot's.

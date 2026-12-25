@@ -18,9 +18,8 @@ use crate::{
     rounded,
 };
 use base::common::{database::db::read_column, web::response::Failure};
-use entities::{
-    guild, guild_daily_stat as daily, guild_hourly_stat as hourly, member_profile as profile,
-};
+use entities_measures::{guild_daily_stat as daily, guild_hourly_stat as hourly};
+use entities_servers::{guild, member_profile as profile};
 use guild_core::{access::InGuild, network::data_server};
 
 const USUAL_DAYS: i64 = 30;

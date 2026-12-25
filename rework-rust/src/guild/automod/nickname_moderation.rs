@@ -7,7 +7,7 @@ use runique::prelude::serde_json::json;
 use runique::{prelude::*, translation::t, utils::aliases::ADb};
 
 use base::common::web::response::Failure;
-use entities::guild;
+use entities_servers::guild;
 use guild_core::{
     access::InGuild,
     features::sections::{self, Sections},

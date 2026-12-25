@@ -18,7 +18,7 @@ use base::{
     common::{web::response::Failure, writing::format::iso_date},
     discord::people::identities::Identity,
 };
-use entities::{
+use entities_sanctions::{
     sanction::{self, SanctionType},
     sanction_report as report,
 };

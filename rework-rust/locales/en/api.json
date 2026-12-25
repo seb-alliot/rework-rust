@@ -381,6 +381,7 @@
   "season_not_deletable": "Only an upcoming season can be deleted",
   "campaign_not_found": "Campaign not found",
   "feedback_report_not_found": "Report not found",
+  "feedback_attachment_not_found": "File not found",
   "bot_admins_only": "Administrator access required",
   "guild_id_invalid": "Invalid server ID",
   "tutoring_not_found": "Tutoring not found.",

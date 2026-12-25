@@ -11,7 +11,7 @@ doctest = false
 
 [dependencies]
 base.workspace = true
-pages_core.workspace = true
+tools.workspace = true
 
 runique.workspace = true
 serde.workspace = true

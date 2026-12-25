@@ -12,7 +12,7 @@ use base::discord::{
     },
     server_content::server::{Channel, Server, kind},
 };
-use entities::{
+use entities_channels::{
     channel_link_group as group, channel_link_group_member as linked,
     channel_link_group_member::ChannelLinkRelayMode,
 };

@@ -10,15 +10,13 @@ use runique::{
 
 use super::{FOUND_PART, PATH, plan::Inspected, show_page_again, texts::FOUND_TEXTS};
 use base::{cache::shared_with_bot::forget_server_at_once, common::web::response::Failure};
-use formulaires::bot_migration::{Assignments, BotExport, SETTINGS, each_once};
+use dashboard_frame::visit::member_visit::{Visit, render_page};
+use forms_bot_migration::{Assignments, BotExport, SETTINGS, each_once};
 use guild_core::journal;
-use pages_core::dashboard::shared::{
+use tools::{
     answers::refusal_texts,
     forms::htmx_forms::{refused, saying_for_information, why_refused, with_failure_message},
-    page::{
-        member_visit::{Visit, render_page},
-        page_links::link_to,
-    },
+    page::page_links::link_to,
     writing::translated_texts::{Texts, text, text_with, texts},
 };
 

@@ -12,28 +12,29 @@ use runique::{
 
 use super::{PATH, Step, StepFields, WINDOW_TEXTS, show};
 use base::common::web::{request::JsonBody, response::Failure};
+use dashboard_frame::{
+    communication::answers::{ask_bot, written_by},
+    visit::{
+        member_visit::{Visit, render_page},
+        server_choices,
+    },
+};
 use guild_campaigns::{
     changes,
     formulaires::{CampaignAudience, CampaignDetails, free_step},
 };
 use page_seasons::instant;
-use pages_core::dashboard::{
-    communication::answers::{ask_bot, written_by},
-    shared::{
-        answers::route_answers::path_with,
-        forms::{
-            form_choices::{self, Choice},
-            htmx_forms::{
-                check_action, is_from_htmx, leaving_for, moved_to, refused, saved_form,
-                why_refused, with_failure_message,
-            },
+use tools::{
+    answers::route_answers::path_with,
+    forms::{
+        form_choices::Choice,
+        htmx_forms::{
+            check_action, is_from_htmx, leaving_for, moved_to, refused, saved_form, why_refused,
+            with_failure_message,
         },
-        page::{
-            member_visit::{Visit, render_page},
-            page_links::link_to,
-        },
-        writing::translated_texts::{Texts, text, text_with, texts},
     },
+    page::page_links::link_to,
+    writing::translated_texts::{Texts, text, text_with, texts},
 };
 
 const STEP: &str = "pages/dashboard/communication/_campaign_step.html";
@@ -108,7 +109,7 @@ pub async fn change_campaign(
 /// `GET /campaigns/steps/new`: one more message, after those in the form.
 pub async fn new_step(RawQuery(query): RawQuery, visit: Visit, request: Page) -> Response {
     let at = free_step(&query.unwrap_or_default());
-    let channels = form_choices::writable_channels(&visit).await;
+    let channels = server_choices::writable_channels(&visit).await;
     let row = NewStep {
         step: Step::default().fields(at),
         form: StepChoices {

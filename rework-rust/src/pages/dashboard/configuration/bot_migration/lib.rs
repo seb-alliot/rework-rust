@@ -16,21 +16,17 @@ use runique::{
 };
 
 use base::common::web::response::Failure;
-use formulaires::bot_migration::{BotExport, TickedProposals};
-use found_ids::{assign_ids, show_found_ids};
-use pages_core::dashboard::{
+use dashboard_frame::{
     layout::page_frame,
-    shared::{
-        answers::refusal_texts,
-        forms::htmx_forms::{
-            is_from_htmx, refused, saying_partly, why_refused, with_failure_message,
-        },
-        page::{
-            member_visit::{Visit, render_page},
-            page_links::link_to,
-        },
-        writing::translated_texts::{Texts, text_with, texts},
-    },
+    visit::member_visit::{Visit, render_page},
+};
+use forms_bot_migration::{BotExport, TickedProposals};
+use found_ids::{assign_ids, show_found_ids};
+use tools::{
+    answers::refusal_texts,
+    forms::htmx_forms::{is_from_htmx, refused, saying_partly, why_refused, with_failure_message},
+    page::page_links::link_to,
+    writing::translated_texts::{Texts, text_with, texts},
 };
 
 pub use plan::Plan;

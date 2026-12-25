@@ -5,7 +5,7 @@ use crate::staff_management::{
     grades_and_poles::{organisation::Pole, roles::Known},
     team::clearances::Level,
 };
-use pages_core::dashboard::shared::{
+use tools::{
     discord::emojis::Emojis,
     forms::form_choices::{Choice, Color},
     writing::translated_texts::{text, text_with},

@@ -7,7 +7,7 @@ use super::{
 };
 use crate::server::events::{Header, Notice, notice_of, state_of};
 use base::{bot::relay::Refusal, settings::SETTINGS};
-use pages_core::dashboard::shared::writing::translated_texts::{Texts, text, text_with, texts};
+use tools::writing::translated_texts::{Texts, text, text_with, texts};
 
 /// What `pages/public_server/event_quiz.html` shows.
 #[derive(Serialize)]

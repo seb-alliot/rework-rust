@@ -5,10 +5,8 @@ use runique::prelude::*;
 
 use super::Opened;
 use crate::saved::{Details, Join};
-use pages_core::dashboard::shared::{
-    people::shown_members::ShownMember,
-    writing::translated_texts::{date_and_time, day, number, text, text_with},
-};
+use dashboard_frame::people::shown_members::ShownMember;
+use tools::writing::translated_texts::{date_and_time, day, number, text, text_with};
 
 pub(super) const LATEST_JOINS: usize = 5;
 

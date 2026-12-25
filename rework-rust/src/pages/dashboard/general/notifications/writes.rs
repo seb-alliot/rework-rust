@@ -11,18 +11,18 @@ use base::{
     auth::signed_in::SignedIn,
     common::web::{request::JsonBody, response::Failure},
 };
-use entities::notification::{Column, Entity};
-use member_notifications as notifications;
-use pages_core::dashboard::{
+use dashboard_frame::{
     communication::answers::{from_bot, written_by},
-    shared::{
-        forms::htmx_forms::{check_action, is_from_htmx, refused, with_failure_message},
-        page::{
-            member_visit::{OwnVisit, Visit},
-            opened_page::OpenedPage,
-        },
-        writing::translated_texts::text,
+    visit::{
+        member_visit::{OwnVisit, Visit},
+        opened_page::OpenedPage,
     },
+};
+use entities_settings::notification::{Column, Entity};
+use member_notifications as notifications;
+use tools::{
+    forms::htmx_forms::{check_action, is_from_htmx, refused, with_failure_message},
+    writing::translated_texts::text,
 };
 
 /// `POST /notifications/read-all?guild=`: of one server, or of all.

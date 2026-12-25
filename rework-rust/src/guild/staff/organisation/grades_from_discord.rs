@@ -14,10 +14,11 @@ use base::{
         server_content::server::{self, Member},
     },
 };
-use entities::{
-    guild, staff_grade_change as change, staff_member, staff_member_hierarchy_grade as pole_grade,
-    staff_role as grade,
+use entities_servers::guild;
+use entities_team::{
+    staff_member, staff_member_hierarchy_grade as pole_grade, staff_role as grade,
 };
+use entities_wrapped_recaps::staff_grade_change as change;
 
 const EVERY_SECONDS: u64 = 60;
 const EVERY: Duration = Duration::from_secs(EVERY_SECONDS);

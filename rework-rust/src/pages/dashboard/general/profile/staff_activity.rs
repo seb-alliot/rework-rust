@@ -4,7 +4,7 @@ use chrono_tz::Tz;
 use runique::prelude::*;
 
 use super::saved::{Activity, Scorecard};
-use pages_core::dashboard::shared::{
+use tools::{
     figures::charts::{Chart, Kind, Plot, Series},
     writing::translated_texts::{decimal, short_day, text, text_with},
 };

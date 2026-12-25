@@ -12,16 +12,16 @@ use crate::{
     drawing::chart_card::written_number,
     overview::{Ask, read_legacy_as},
 };
-use audit::{Audit, audit};
-use bot_answers::{Legacy, TrendsAnswer};
-use guild_analytics::team::moderation_trends;
-use page_discord_logs::automod_triggers::{self, AutomodTriggers};
-use pages_core::dashboard::shared::{
+use ::tools::{
     answers::route_answers::{query_in, read_answer},
     figures::measures::Figure,
-    people::shown_members::MemberFiles,
     writing::translated_texts::{decimal, text},
 };
+use audit::{Audit, audit};
+use bot_answers::{Legacy, TrendsAnswer};
+use dashboard_frame::people::shown_members::MemberFiles;
+use guild_analytics::team::moderation_trends;
+use page_discord_logs::automod_triggers::{self, AutomodTriggers};
 use trends::{Trends, trends_shown};
 
 /// The kinds of sanction, from the lightest: their place gives their colour.

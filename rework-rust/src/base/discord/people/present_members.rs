@@ -4,10 +4,8 @@
 use runique::{prelude::*, utils::aliases::ADb};
 
 use super::identities::{avatar_of, most_asked, resized};
-use crate::{
-    common::database::data_server::data_server, discord::server_content::server,
-    entities::member_profile as profile,
-};
+use crate::{common::database::data_server::data_server, discord::server_content::server};
+use entities_servers::member_profile as profile;
 
 /// What is known of someone, on the server or gone.
 pub struct Known {

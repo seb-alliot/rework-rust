@@ -2,7 +2,7 @@
 //! waits for the staff: reports, invitations, known scam images.
 //!
 //! The settings are the server's own, even inside a network. A page writes them
-//! with a form of the table (`formulaires::security::ServerFilters`), between
+//! with a form of the table (`forms_file_filters::ServerFilters`), between
 //! `check_write` and `written`, or with `change`.
 mod settings_changes;
 mod shown_settings;
@@ -15,7 +15,7 @@ use sea_orm::Condition;
 
 use super::{Doing, enter};
 use base::common::{database::db::now, web::response::Failure};
-use entities::{
+use entities_protection::{
     invite_approval_request as invite_request, raid_protection_config as settings,
     scam_image_hash as scam_image,
 };

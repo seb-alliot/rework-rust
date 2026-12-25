@@ -9,7 +9,7 @@ use crate::{
     saved::{Asset, Site, SiteState},
     themes::{self, MODES, Palette, THEMES},
 };
-use pages_core::dashboard::shared::writing::translated_texts::text;
+use tools::writing::translated_texts::text;
 
 /// The label of each theme.
 const THEME_LABELS: [(&str, &str); 8] = [

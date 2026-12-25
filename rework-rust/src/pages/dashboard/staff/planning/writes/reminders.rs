@@ -4,17 +4,14 @@ use runique::{http::request::Request as Page, prelude::*};
 use super::{Then, answer, clock_of, named, planning_of, sent};
 use crate::{TASKS, clock::read_field, read_browser_address};
 use base::common::web::{request::JsonBody, response::Failure};
-use guild_planning_reminders::{self as planning_reminders, formulaires::NewReminder};
-use pages_core::dashboard::{
-    shared::{
-        answers::route_answers::path_with,
-        forms::htmx_forms::{check_action, refused, why_refused},
-        page::{
-            list_pins,
-            member_visit::{OwnVisit, Visit},
-        },
-    },
+use dashboard_frame::{
     staff::answers::answer_of_write,
+    visit::member_visit::{OwnVisit, Visit},
+};
+use guild_planning_reminders::{self as planning_reminders, formulaires::NewReminder};
+use tools::{
+    answers::route_answers::path_with,
+    forms::htmx_forms::{check_action, refused, why_refused},
 };
 
 /// `POST /planning/new/reminder`.

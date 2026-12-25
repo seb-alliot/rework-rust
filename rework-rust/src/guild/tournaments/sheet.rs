@@ -19,7 +19,7 @@ use base::{
     },
     discord::people::present_members::{Known, known_members, usual_picture},
 };
-use entities::{
+use entities_community_life::{
     tournament::{Column, Entity},
     tournament_match_slot as slot, tournament_team as team, tournament_team_member as player,
     tournament_waiter as waiter,

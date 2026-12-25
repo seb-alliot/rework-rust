@@ -8,7 +8,7 @@ use base::common::{
     database::db::create_or_change,
     web::{request::JsonBody, response::Failure, sent_values::text},
 };
-use entities::ticket_staff_signature::{ActiveModel, Column, Entity};
+use entities_support::ticket_staff_signature::{ActiveModel, Column, Entity};
 use form_shared::sent_columns::checked;
 use guild_core::access::InGuild;
 

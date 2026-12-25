@@ -11,7 +11,7 @@ doctest = false
 
 [dependencies]
 base.workspace = true
-entities.workspace = true
+entities_kotbo_admin.workspace = true
 
 runique.workspace = true
 serde.workspace = true

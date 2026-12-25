@@ -12,7 +12,7 @@ use crate::{
 use bot_answers::{Fleet, Module, Usage};
 use kotbo_administration::analytics::{dashboard_usage, module_fleet};
 use page_content::{ModulesShown, Read, Row};
-use pages_core::dashboard::shared::{
+use tools::{
     answers::route_answers::{read_long_answer, read_long_answer_or_say},
     writing::translated_texts::{number, text_with},
 };

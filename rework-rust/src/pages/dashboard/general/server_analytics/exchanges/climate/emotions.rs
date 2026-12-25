@@ -3,7 +3,7 @@ use runique::prelude::*;
 
 use super::{EMOTIONS, bot_answers::Day, page_parts::Mood, written_rate};
 use crate::drawing::chart_card::{day_and_month, written_number};
-use pages_core::dashboard::shared::{
+use ::tools::{
     figures::charts::{Chart, Layer, stacked},
     writing::translated_texts::text,
 };

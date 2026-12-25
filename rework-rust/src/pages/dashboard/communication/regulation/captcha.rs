@@ -2,12 +2,12 @@
 use runique::prelude::*;
 
 use super::arrival::Lists;
+use dashboard_frame::visit::member_visit::Visit;
 use guild_core::access::Own;
 use guild_raid_protection as raid_protection;
-use pages_core::dashboard::shared::{
+use tools::{
     answers::route_answers::read_answer,
     forms::form_choices::{Choice, SelectOption, with_missing_choices},
-    page::member_visit::Visit,
 };
 
 /// `/raid-protection`, of which this page reads the captcha.

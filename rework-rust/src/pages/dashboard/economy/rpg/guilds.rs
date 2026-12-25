@@ -3,7 +3,7 @@ use runique::prelude::*;
 
 use super::Known;
 use guild_economy::people::guilds;
-use pages_core::dashboard::shared::{
+use tools::{
     answers::route_answers::read_answer,
     discord::{
         discord_text::{Piece, pieces},

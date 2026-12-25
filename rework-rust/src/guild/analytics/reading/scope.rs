@@ -10,7 +10,7 @@ use base::{
     common::web::response::Failure,
     discord::server_content::server::{Server, kind},
 };
-use entities::staff_member as staff;
+use entities_team::staff_member as staff;
 use guild_core::network::data_server;
 
 /// The channels each type asked stands for.

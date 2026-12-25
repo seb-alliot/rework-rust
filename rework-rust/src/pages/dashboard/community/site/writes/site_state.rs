@@ -10,15 +10,16 @@ use runique::{
 use super::{Then, accepted, answer, answer_alone, ask_site};
 use crate::{Asked, Making, PATH, reasons, show};
 use base::common::web::{request::JsonBody, response::Failure};
+use dashboard_frame::visit::member_visit::OwnVisit;
 use guild_community_site::{
     SiteMember,
     formulaires::{AutomaticSite, NewSite, SiteSettings, StaffCard},
     staff_profile,
 };
-use pages_core::dashboard::shared::{
+use tools::{
     answers::route_answers::read_answer_or_why,
     forms::htmx_forms::{check_action, is_from_htmx},
-    page::{member_visit::OwnVisit, page_links::link_to},
+    page::page_links::link_to,
     writing::translated_texts::{text, text_with},
 };
 

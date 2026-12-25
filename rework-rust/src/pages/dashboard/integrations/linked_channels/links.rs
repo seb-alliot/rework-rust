@@ -6,10 +6,11 @@ use super::{
     bot_answers::{Counts, Link, Linked, Server, TOLD_RELAYS, Traffic},
     servers_managed,
 };
-use pages_core::dashboard::shared::{
+use dashboard_frame::visit::member_visit::Visit;
+use tools::{
     figures::charts::spark,
     forms::form_choices::SelectOption,
-    page::{member_visit::Visit, page_links::link_to},
+    page::page_links::link_to,
     writing::translated_texts::{number, text, text_with},
 };
 

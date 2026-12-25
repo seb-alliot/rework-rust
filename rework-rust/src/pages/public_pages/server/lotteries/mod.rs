@@ -15,7 +15,7 @@ use base::common::web::request::VisitorIp;
 use bot_answers::Answer;
 use guild_lotteries::public_page;
 use page_content::LotteriesPage;
-use pages_core::dashboard::shared::{
+use tools::{
     answers::route_answers::{path_of, read_answer_or_why},
     writing::translated_texts::text,
 };

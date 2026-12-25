@@ -21,7 +21,7 @@ use counted_reads::{
     Counted, EVERYWHERE, by_day, counted, servers, servers_by, tabs, totals, visitors,
 };
 use counters::{Day, Feature, Health, Page, Scope, Totals, Usage};
-use entities::dashboard_telemetry_daily_stat as stat;
+use entities_settings::dashboard_telemetry_daily_stat as stat;
 
 const MOST_TABS: u64 = 200;
 

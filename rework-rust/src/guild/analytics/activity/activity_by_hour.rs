@@ -13,7 +13,7 @@ use crate::{
     },
 };
 use base::common::web::response::Failure;
-use entities::guild_hourly_stat::{Column, Entity};
+use entities_measures::guild_hourly_stat::{Column, Entity};
 use guild_core::access::InGuild;
 
 /// Beyond, a curve hour by hour can't be read.

@@ -10,12 +10,12 @@ use runique::{
 
 use super::{Asked, PATH, catalog::name_of, show_page_again};
 use base::{bot::relay::Refusal, common::web::response::Failure};
-use formulaires::server_modules::{AppliedModules, MODULE_PRESETS, ModuleSwitch};
+use dashboard_frame::visit::member_visit::{OwnVisit, Visit};
+use forms_server_modules::{AppliedModules, MODULE_PRESETS, ModuleSwitch};
 use guild_core::modules::{presets as sets, switch};
-use pages_core::dashboard::shared::{
+use tools::{
     answers::refusal_texts,
     forms::htmx_forms::{refused, why_refused},
-    page::member_visit::{OwnVisit, Visit},
     writing::translated_texts::{date_and_time, text, text_with},
 };
 

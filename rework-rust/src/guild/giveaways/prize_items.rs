@@ -7,7 +7,7 @@ use sea_orm::Condition;
 
 use super::{Doing, enter};
 use base::common::web::response::Failure;
-use entities::rpg_item::{Column, Entity};
+use entities_games::rpg_item::{Column, Entity};
 use guild_core::access::InGuild;
 
 #[derive(Serialize)]

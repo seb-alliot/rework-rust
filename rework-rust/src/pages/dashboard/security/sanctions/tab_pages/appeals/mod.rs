@@ -10,18 +10,20 @@ use runique::prelude::*;
 
 use super::history::Asked;
 use bot_answers::{Blacklist, ConfigAnswer, Detail, Forms, List, StaffServer, Stats};
+use dashboard_frame::{
+    people::shown_members::MemberFiles,
+    visit::{member_visit::Visit, server_choices},
+};
 use guild_custom_forms as custom_forms;
 use guild_moderation::ban_appeals;
 use guild_staff_server as staff_server;
-use pages_core::dashboard::shared::{
-    answers::route_answers::{path_with, query_in, read_answer},
-    forms::form_choices,
-    page::{filter_links::FilterLink, member_visit::Visit},
-    people::shown_members::MemberFiles,
-    writing::translated_texts::{date_and_time, text, text_with},
-};
 use settings::{ShownConfig, show_config};
 use shown_appeal::{ShownAppeal, show_appeal, show_detail};
+use tools::{
+    answers::route_answers::{path_with, query_in, read_answer},
+    page::filter_links::FilterLink,
+    writing::translated_texts::{date_and_time, text, text_with},
+};
 
 /// The sub-tabs: the first is at the tab's address.
 const VIEWS: [&str; 4] = ["queue", "history", "config", "blacklist"];
@@ -162,7 +164,7 @@ impl Appeals {
                     )
                     .await
                 }),
-                form_choices::text_channels(visit),
+                server_choices::text_channels(visit),
                 read_answer::<StaffServer>(staff_server::channels::read(
                     visit.engine(),
                     visit.member.clone()

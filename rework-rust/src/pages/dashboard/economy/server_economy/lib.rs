@@ -23,9 +23,10 @@ use runique::{
 };
 
 use base::common::web::response::Failure;
+use dashboard_frame::visit::member_visit::Visit;
 use guild_economy as economy;
 use page_content::{Known, emojis, show};
-use pages_core::dashboard::shared::page::{member_visit::Visit, page_links::link_to};
+use tools::page::page_links::link_to;
 
 pub use routes::routes;
 

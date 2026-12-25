@@ -6,7 +6,7 @@ use crate::{
     Known,
     prizes::{Fact, Prize},
 };
-use pages_core::dashboard::shared::{
+use tools::{
     discord::discord_text::{Piece, pieces},
     forms::form_choices::Choice,
     writing::translated_texts::{number, text, text_with},

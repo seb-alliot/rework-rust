@@ -24,7 +24,7 @@ use base::{
     cache::shared_with_bot::forget_server_at_once,
     common::{database::db::now, web::response::Failure, writing::format::iso_date},
 };
-use entities::{
+use entities_channels::{
     outgoing_webhook::{Entity, Model},
     outgoing_webhook_delivery as delivery,
 };

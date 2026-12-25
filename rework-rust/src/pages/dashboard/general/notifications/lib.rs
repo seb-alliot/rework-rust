@@ -10,20 +10,17 @@ use runique::{
 };
 
 use base::common::web::response::Failure;
+use dashboard_frame::{
+    layout::page_frame,
+    visit::member_visit::{Visit, render_page},
+};
 use filters::{Choice, Filters, GuildNames, category_choices};
 use member_notifications::{InboxQuery, read_inbox};
 use notification::{Decision, Notification};
-use pages_core::dashboard::shared::page::filter_links::CountedFilter;
-use pages_core::dashboard::{
-    layout::page_frame,
-    shared::{
-        forms::htmx_forms::is_from_htmx,
-        page::{
-            member_visit::{Visit, render_page},
-            page_links::link_to,
-        },
-        writing::translated_texts::{Texts, texts},
-    },
+use tools::{
+    forms::htmx_forms::is_from_htmx,
+    page::{filter_links::CountedFilter, page_links::link_to},
+    writing::translated_texts::{Texts, texts},
 };
 
 pub use routes::routes;

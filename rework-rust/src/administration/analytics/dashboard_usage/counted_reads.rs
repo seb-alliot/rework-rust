@@ -6,7 +6,9 @@ use super::{
     MOST_TABS,
     counters::{Scope, Totals},
 };
-use entities::{dashboard_telemetry_daily_stat as stat, dashboard_telemetry_visitor as visitor};
+use entities_settings::{
+    dashboard_telemetry_daily_stat as stat, dashboard_telemetry_visitor as visitor,
+};
 use sea_query::{Expr, Func, Order};
 
 /// The visitors of the whole dashboard, whatever the page.

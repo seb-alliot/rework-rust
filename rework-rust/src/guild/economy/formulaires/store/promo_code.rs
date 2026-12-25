@@ -5,7 +5,7 @@ use runique::prelude::{serde_json::Value, *};
 
 use crate::formulaires::MOST_OFFERS;
 use base::common::web::sent_values::{date, number};
-use entities::shop_promo_code::{self, ActiveModel, Model};
+use entities_games::shop_promo_code::{self, ActiveModel, Model};
 use form_shared::page_form::{
     Field, PageForm,
     Sent::{Number, SeveralIfShown, Words, WordsOrNull},

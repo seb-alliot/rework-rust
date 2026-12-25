@@ -2,13 +2,13 @@
 use runique::prelude::serde_json::{self, json};
 use runique::prelude::*;
 
-use formulaires::channels_management::{PINNED_LIMITS, PinnedLimits};
+use dashboard_frame::visit::{member_visit::Visit, server_choices};
+use forms_channels_management::{PINNED_LIMITS, PinnedLimits};
 use guild_channels::management::sticky_messages;
 use guild_core::access::Own;
-use pages_core::dashboard::shared::{
+use tools::{
     answers::route_answers::read_answer,
-    forms::form_choices::{self, Choice, with_missing_choices},
-    page::member_visit::Visit,
+    forms::form_choices::{Choice, with_missing_choices},
     writing::translated_texts::{text, text_with},
 };
 
@@ -80,7 +80,7 @@ pub async fn load(visit: &Visit) -> Option<PinnedMessages> {
             visit.engine(),
             Own(visit.member.clone())
         )),
-        form_choices::text_channels(visit),
+        server_choices::text_channels(visit),
     );
     let messages = answer?.stickies;
     let saved: Vec<_> = messages.iter().map(|message| &message.channel_id).collect();

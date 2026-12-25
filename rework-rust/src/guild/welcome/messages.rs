@@ -5,7 +5,7 @@ use runique::prelude::*;
 
 use super::enter;
 use base::common::{database::db::read_column, web::response::Failure};
-use entities::{guild, welcome_config as settings};
+use entities_servers::{guild, welcome_config as settings};
 use guild_core::{access::InGuild, language};
 
 /// `GET /announcement`. A server that never opened the page gets its line

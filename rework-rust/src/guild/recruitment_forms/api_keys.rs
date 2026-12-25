@@ -12,7 +12,8 @@ use base::{
         web::response::Failure,
     },
 };
-use entities::{api_key, recruitment_form as form, staff_member};
+use entities_questionnaires::recruitment_form as form;
+use entities_team::{api_key, staff_member};
 use guild_core::access::Own;
 
 /// What a key may do: receive the answers of a form.

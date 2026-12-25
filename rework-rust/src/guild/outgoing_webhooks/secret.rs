@@ -14,7 +14,7 @@ use base::{
         web::response::Failure,
     },
 };
-use entities::outgoing_webhook::ActiveModel;
+use entities_channels::outgoing_webhook::ActiveModel;
 use guild_core::access::InGuild;
 
 /// `GET /outgoing-webhooks/{webhook_id}/secret`

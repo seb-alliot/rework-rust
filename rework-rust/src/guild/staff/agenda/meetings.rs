@@ -7,7 +7,7 @@ use runique::prelude::serde_json::{Value, json};
 use runique::prelude::*;
 
 use base::common::web::response::Failure;
-use entities::{staff_meeting as meeting, staff_meeting_presence as presence, staff_member};
+use entities_team::{staff_meeting as meeting, staff_meeting_presence as presence, staff_member};
 use guild_core::{
     access::InGuild,
     features::sections::{self, Sections},

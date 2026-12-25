@@ -7,7 +7,7 @@ use crate::{
     dates::day_or_dash,
     saved::{Note, filled},
 };
-use pages_core::dashboard::shared::writing::translated_texts::{text, text_with};
+use tools::writing::translated_texts::{text, text_with};
 
 /// The kinds of a manager's note, the first being the usual one.
 pub(super) const NOTE_KINDS: [(&str, &str); 4] = [

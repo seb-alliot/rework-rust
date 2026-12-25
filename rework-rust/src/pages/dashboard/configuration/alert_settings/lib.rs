@@ -7,9 +7,9 @@ mod settings_form;
 use runique::{http::request::Request as Page, prelude::*};
 
 use base::common::web::response::Failure;
-use pages_core::dashboard::{
+use dashboard_frame::{
     layout::page_frame,
-    shared::page::member_visit::{Visit, render_page},
+    visit::member_visit::{Visit, render_page},
 };
 use saving::{reset_settings, save_settings};
 use settings_form::{AlertsPage, SettingsForm};

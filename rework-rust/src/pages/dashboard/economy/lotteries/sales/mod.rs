@@ -9,15 +9,15 @@ use runique::prelude::*;
 
 use super::{answer::Lottery, labels::Labels};
 use bot_answers::{Slot, Stats};
+use dashboard_frame::visit::member_visit::Visit;
 use guild_lotteries::sales;
 use member_sheet::Lookup;
-use pages_core::dashboard::shared::{
+use tools::{
     answers::route_answers::{path_with, read_answer},
     figures::{
         charts::{Chart, Kind, Plot, Series},
         tiles::BarShare,
     },
-    page::member_visit::Visit,
     writing::translated_texts::{day_and_time, decimal, number, short_day, text, text_with},
 };
 

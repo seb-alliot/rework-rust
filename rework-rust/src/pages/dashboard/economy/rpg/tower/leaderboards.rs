@@ -3,7 +3,7 @@ use runique::prelude::*;
 
 use super::{Tower, navigation::Section};
 use crate::Known;
-use pages_core::dashboard::shared::{
+use tools::{
     figures::measures::PageTab,
     page::page_links::link_to,
     writing::translated_texts::{day, number, text, text_with},

@@ -7,7 +7,7 @@ use super::{
     tournament_board::Board,
 };
 use guild_events::formulaires::SeedSwap;
-use pages_core::dashboard::shared::writing::translated_texts::{Texts, text, text_with, texts};
+use tools::writing::translated_texts::{Texts, text, text_with, texts};
 
 /// What `event_control.js` says.
 const SAID: &[&str] = &[

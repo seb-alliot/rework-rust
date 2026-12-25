@@ -19,22 +19,23 @@ pub use writes::{
 
 use base::common::web::response::Failure;
 use cards::{Card, Forms, Hierarchies};
+use dashboard_frame::{
+    layout::page_frame,
+    visit::{
+        member_visit::{Visit, render_page},
+        server_choices,
+    },
+};
 use guild_custom_forms as custom_forms;
 use guild_recruitment::status_panels;
 use guild_staff::organisation::poles;
-use pages_core::dashboard::{
-    layout::page_frame,
-    shared::{
-        answers::route_answers::{query_in, read_answer},
-        forms::{form_choices, htmx_forms::is_from_htmx},
-        page::{
-            member_visit::{Visit, render_page},
-            page_links::{home_of, link_to},
-        },
-        writing::translated_texts::{Texts, texts},
-    },
-};
 use panels::{PanelList, Panels};
+use tools::{
+    answers::route_answers::{query_in, read_answer},
+    forms::htmx_forms::is_from_htmx,
+    page::page_links::{home_of, link_to},
+    writing::translated_texts::{Texts, texts},
+};
 
 const TEMPLATE: &str = "pages/dashboard/moderation/custom_forms.html";
 /// What its forms and its buttons change, for htmx.
@@ -95,7 +96,7 @@ async fn show(engine: &AEngine, visit: &Visit, request: Page) -> Result<Response
             }),
             read_answer::<Hierarchies>(poles::read(visit.engine(), visit.member.clone())),
             read_answer::<Panels>(status_panels::read(visit.engine(), visit.member.clone())),
-            form_choices::writable_channels(visit),
+            server_choices::writable_channels(visit),
         );
         let forms = forms?.forms;
         let hierarchies = hierarchies.unwrap_or_default().hierarchies;

@@ -6,7 +6,7 @@ use runique::prelude::Serialize;
 use runique::{prelude::*, utils::aliases::ADb};
 
 use base::common::writing::format::iso_date;
-use entities::guild_regulation_article;
+use entities_servers::guild_regulation_article;
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]

@@ -9,7 +9,7 @@ use crate::{Cell, UNREADABLE, check_session, listed};
 use base::common::{
     security::secret_box::open_wellbeing, web::response::Failure, writing::format::iso_date,
 };
-use entities::{wellbeing_profile as profile, wellbeing_profile_note as note};
+use entities_support::{wellbeing_profile as profile, wellbeing_profile_note as note};
 use guild_core::access::InGuild;
 
 #[derive(Serialize)]

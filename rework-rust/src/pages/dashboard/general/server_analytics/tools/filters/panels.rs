@@ -8,7 +8,7 @@ use super::{
     asked::Period,
     settings::{Settings, period_text},
 };
-use pages_core::dashboard::shared::{
+use ::tools::{
     page::{filter_links::FilterLink, page_links::link_to},
     writing::translated_texts::{text, text_with},
 };

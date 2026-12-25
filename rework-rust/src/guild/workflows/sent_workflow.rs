@@ -10,7 +10,7 @@ use base::common::{
     web::{response::Failure, sent_values::cut_text},
     writing::format::iso_date,
 };
-use entities::workflow;
+use entities_automations::workflow;
 
 pub(super) const LONGEST_NAME: usize = 100;
 

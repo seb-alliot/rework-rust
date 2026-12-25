@@ -3,10 +3,8 @@ use runique::prelude::*;
 
 use super::bot_answers::{AccountAge, Link, Newcomers, SourceKind};
 use crate::drawing::chart_card::{SERIES, SERIES_NEUTRAL, written_number};
-use pages_core::dashboard::shared::{
-    people::shown_members::ShownMember,
-    writing::translated_texts::{percent, text, text_with},
-};
+use ::tools::writing::translated_texts::{percent, text, text_with};
+use dashboard_frame::people::shown_members::ShownMember;
 
 /// As `bar_list` takes it.
 #[derive(Serialize)]

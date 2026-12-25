@@ -22,7 +22,7 @@ use base::{
         server_content::{channels, emojis::Emojis},
     },
 };
-use entities::guild;
+use entities_servers::guild;
 use guild_core::access::InGuild;
 
 /// How the member is named when their session has no name.

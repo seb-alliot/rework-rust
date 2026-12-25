@@ -14,28 +14,26 @@ use runique::{
 };
 
 use base::common::{web::response::Failure, writing::format::is_discord_id};
-use guild_message_logs::{self as message_logs, Search, formulaires::RecordingSettings};
-use page_texts::TEXTS;
-use pages_core::dashboard::{
+use dashboard_frame::{
     layout::page_frame,
-    shared::{
-        figures::measures::PageTab,
-        forms::{
-            form_choices,
-            htmx_forms::{check_action, is_from_htmx, refused, with_failure_message},
-        },
-        page::{
-            member_visit::{OwnVisit, Visit, render_page},
-            page_links::link_to,
-        },
-        writing::translated_texts::{Texts, text, text_with, texts},
+    visit::{
+        member_visit::{OwnVisit, Visit, render_page},
+        server_choices,
     },
 };
+use guild_message_logs::{self as message_logs, Search, formulaires::RecordingSettings};
+use page_texts::TEXTS;
 use recording::{
     Progress, SETTINGS, Settings, recording, save_settings, settings_address, settings_form,
     switch_recording,
 };
 use search_form::{FEW_MESSAGES, Form, PAGE_SIZE, address_of, search};
+use tools::{
+    figures::measures::PageTab,
+    forms::htmx_forms::{check_action, is_from_htmx, refused, with_failure_message},
+    page::page_links::link_to,
+    writing::translated_texts::{Texts, text, text_with, texts},
+};
 use urlencoding::encode;
 
 pub use routes::routes;
@@ -162,7 +160,7 @@ async fn show(
         recording(engine, visit),
         visit.timezone(engine),
         async {
-            form_choices::writable_channels(visit)
+            server_choices::writable_channels(visit)
                 .await
                 .unwrap_or_default()
         },

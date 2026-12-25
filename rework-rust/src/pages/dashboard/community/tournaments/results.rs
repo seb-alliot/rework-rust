@@ -9,7 +9,7 @@ use super::{
     phase_board::{Label, Painter},
     sheet::Write,
 };
-use pages_core::dashboard::shared::writing::translated_texts::{day_and_time, text, text_with};
+use tools::writing::translated_texts::{day_and_time, text, text_with};
 
 #[derive(Serialize)]
 pub struct PlayTab {

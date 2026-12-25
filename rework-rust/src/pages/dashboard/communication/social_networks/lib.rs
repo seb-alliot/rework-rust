@@ -10,19 +10,17 @@ mod writes;
 use runique::{http::request::Request as Page, prelude::*};
 
 use base::common::web::response::Failure;
+use dashboard_frame::{
+    layout::page_frame::{self, Overview},
+    visit::member_visit::{Visit, render_page},
+};
 use follows::{Known, List, follows_address, follows_of};
 use networks::{GITHUB, HUGGING_FACE, NETWORKS, Network, network_in};
-use pages_core::dashboard::{
-    layout::page_frame::{self, Overview},
-    shared::{
-        figures::measures::PageTab,
-        forms::htmx_forms::is_from_htmx,
-        page::{
-            member_visit::{Visit, render_page},
-            page_links::link_to,
-        },
-        writing::translated_texts::{Texts, text, text_with, texts},
-    },
+use tools::{
+    figures::measures::PageTab,
+    forms::htmx_forms::is_from_htmx,
+    page::page_links::link_to,
+    writing::translated_texts::{Texts, text, text_with, texts},
 };
 use window::show_window;
 

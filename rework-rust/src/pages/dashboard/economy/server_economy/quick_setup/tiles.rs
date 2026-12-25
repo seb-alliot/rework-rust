@@ -3,7 +3,7 @@ use runique::{prelude::*, translation::current_lang};
 
 use super::paces::{PRESETS, Pace};
 use crate::answer::Config;
-use pages_core::dashboard::shared::writing::translated_texts::{number, text, text_with};
+use tools::writing::translated_texts::{number, text, text_with};
 
 #[derive(Serialize)]
 pub(super) struct Setup {

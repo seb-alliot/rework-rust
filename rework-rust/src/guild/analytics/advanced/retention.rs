@@ -11,7 +11,8 @@ use sea_query::{
 use super::{Reading, days_ago, key_days_ago, percent};
 use crate::reading::periods::days_long;
 use base::common::database::db::now;
-use entities::{member_daily_stat as stat, member_invite as invite, member_profile as profile};
+use entities_measures::{member_daily_stat as stat, member_invite as invite};
+use entities_servers::member_profile as profile;
 
 const COHORT_DAYS: i64 = 84;
 const SOURCE_DAYS: i64 = 90;

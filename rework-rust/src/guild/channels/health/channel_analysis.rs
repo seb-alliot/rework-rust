@@ -8,9 +8,8 @@ use base::{
     common::{database::db::now, web::response::Failure},
     discord::server_content::server::{self, kind},
 };
-use entities::{
-    channel_daily_stat as stat, channel_health_config as settings, guild_hourly_stat as hourly,
-};
+use entities_channels::channel_health_config as settings;
+use entities_measures::{channel_daily_stat as stat, guild_hourly_stat as hourly};
 use guild_analytics::activity::activity_heatmap::{reading_zone, slot_of};
 use guild_core::access::Own;
 

@@ -17,18 +17,19 @@ use base::settings::SETTINGS;
 use choices::{
     Lists, Offered, StaffAnswer, StaffServer, is_gone, options, picked_choices, string, strings,
 };
+use dashboard_frame::visit::{member_visit::Visit, server_choices};
 use fields::{NAMED, NUMBERS, SPACES, SWITCHES, TEXTS, TYPES};
 use guild_staff_server as staff_server;
 use guild_tickets as tickets;
 use navigation::{NavItem, Space, script_texts};
-use pages_core::dashboard::shared::{
+use ticket_kinds::kinds_of;
+use tools::{
     answers::route_answers::read_answer,
     discord::emojis::Emojis,
-    forms::form_choices::{self, Choice},
-    page::{member_visit::Visit, page_links::link_to},
+    forms::form_choices::Choice,
+    page::page_links::link_to,
     writing::translated_texts::{text, text_with},
 };
-use ticket_kinds::kinds_of;
 
 pub use questions::Question;
 pub use ticket_kinds::{Kind, Profile};
@@ -142,8 +143,8 @@ pub async fn load(visit: &Visit, rights: &Rights, asked: Asked) -> Option<Settin
             visit.engine(),
             visit.member.clone()
         )),
-        form_choices::places(visit),
-        form_choices::roles(visit),
+        server_choices::places(visit),
+        server_choices::roles(visit),
     );
     let config = config?;
     let staff = staff.unwrap_or_default();

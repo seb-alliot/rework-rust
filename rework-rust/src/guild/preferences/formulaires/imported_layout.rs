@@ -5,7 +5,7 @@
 use runique::{prelude::*, translation::t};
 
 use super::layout_content;
-use entities::dashboard_layout_preset;
+use entities_settings::dashboard_layout_preset;
 
 #[form(schema = dashboard_layout_preset, fields = [name, description, layout])]
 pub struct ImportedLayout;

@@ -7,7 +7,7 @@ use runique::{
 };
 
 use base::common::writing::format::is_discord_id;
-use entities::aegis_config;
+use entities_protection::aegis_config;
 use form_shared::{
     leave_labels_to_page, once_each, refuse_saying, sent_in_camel_case,
     settings_parts::{field_text, ids_sent, is_saved, save_only, toggle},

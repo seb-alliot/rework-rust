@@ -21,14 +21,14 @@ use crate::{
     },
     overview::Ask,
 };
-use bot_answers::{Answer, BanList};
-use guild_automod::emoji_bans;
-use guild_core::access::Own;
-use pages_core::dashboard::shared::{
+use ::tools::{
     answers::route_answers::read_answer,
     figures::measures::{Figure, PageTab},
     writing::translated_texts::text_with,
 };
+use bot_answers::{Answer, BanList};
+use guild_automod::emoji_bans;
+use guild_core::access::Own;
 use reading::Reading;
 
 /// What the bot puts back in the messages of old, while it does.

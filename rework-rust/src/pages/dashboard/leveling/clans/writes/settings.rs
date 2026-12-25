@@ -15,16 +15,16 @@ use base::{
     bot::relay::Refusal,
     common::{web::response::Failure, writing::format::iso_date},
 };
+use dashboard_frame::visit::member_visit::Visit;
 use guild_clans::{
     formulaires::{ClansPart, ClansSettings, SeasonPlan},
     settings,
 };
 use guild_core::{access::Own, modules::switch};
 use page_seasons::instant;
-use pages_core::dashboard::shared::{
+use tools::{
     answers::route_answers::read_answer_or_why,
     forms::htmx_forms::{check_action, refused, why_refused},
-    page::member_visit::Visit,
     writing::translated_texts::text,
 };
 

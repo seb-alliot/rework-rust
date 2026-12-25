@@ -16,11 +16,12 @@ use super::{
     show_page_again,
 };
 use base::{bot::relay::Refusal, common::web::response::Failure};
-use formulaires::custom_bot::{BotProfile, BotToken};
-use pages_core::dashboard::shared::{
+use dashboard_frame::visit::member_visit::Visit;
+use forms_custom_bot::{BotProfile, BotToken};
+use tools::{
     answers::refusal_texts,
     forms::htmx_forms::{check_action, leaving_for, refused, why_refused},
-    page::{member_visit::Visit, page_links::link_to},
+    page::page_links::link_to,
     writing::translated_texts::{text, text_with},
 };
 

@@ -11,7 +11,7 @@ use super::{
 };
 use filters::{ALL, PENDING, STATUSES};
 use page_member_and_staff::staff_management::dates::from_now;
-use pages_core::dashboard::shared::{
+use tools::{
     forms::{form_choices::Choice, menu_items::MenuItem},
     page::{filter_links::CountedFilter, page_links::query_of},
     writing::translated_texts::{number, text, text_with},

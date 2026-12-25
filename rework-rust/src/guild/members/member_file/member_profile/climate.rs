@@ -9,7 +9,7 @@ use runique::{prelude::*, utils::aliases::ADb};
 
 use super::{day_key, rounded, to_tenth};
 use base::common::{database::db::now, writing::format::iso_date};
-use entities::{aegis_detection as detection, aegis_member_daily_stat as daily};
+use entities_protection::{aegis_detection as detection, aegis_member_daily_stat as daily};
 
 /// The latest detections shown.
 const DETECTIONS_SHOWN: u64 = 10;

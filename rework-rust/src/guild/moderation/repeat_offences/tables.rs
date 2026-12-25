@@ -5,7 +5,7 @@ use runique::{prelude::*, utils::aliases::ADb};
 use sea_orm::{TransactionTrait, TryInsertResult};
 
 use base::common::database::db::now;
-use entities::{
+use entities_sanctions::{
     sanction_table,
     sanction_tier::{self, SanctionType as Action},
 };

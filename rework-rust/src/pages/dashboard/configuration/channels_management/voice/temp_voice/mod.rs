@@ -7,14 +7,12 @@ mod permissions_and_panel;
 use runique::prelude::*;
 
 use crate::answer;
+use dashboard_frame::visit::{member_visit::Visit, server_choices};
 use generators::{Generators, generators};
-use pages_core::dashboard::shared::{
-    figures::measures::PageTab, forms::form_choices, page::member_visit::Visit,
-    writing::translated_texts::text,
-};
 use permissions_and_panel::{
     OpenChannels, Panel, Permissions, TempChannel, open_channels, panel, permissions,
 };
+use tools::{figures::measures::PageTab, writing::translated_texts::text};
 
 pub use choices::FALLBACKS;
 pub use generators::{MOST_GENERATORS, generators_address, one_generator};
@@ -59,9 +57,9 @@ pub async fn load(visit: &Visit, here: &str, asked: Option<&str>) -> Option<Temp
     let (answer, open, places, voices, roles) = tokio::join!(
         answer::ask(visit),
         visit.ask_bot::<Vec<TempChannel>>("/channels-management/temp-voice/channels"),
-        form_choices::places(visit),
-        form_choices::voice_channels(visit),
-        form_choices::roles(visit),
+        server_choices::places(visit),
+        server_choices::voice_channels(visit),
+        server_choices::roles(visit),
     );
     let answer = answer?;
     let is_on = answer.temp_voice_enabled;

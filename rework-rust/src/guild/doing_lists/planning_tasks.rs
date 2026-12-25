@@ -8,8 +8,9 @@ use runique::prelude::serde_json::json;
 use runique::{prelude::*, utils::aliases::ADb};
 use sea_orm::ActiveValue::Unchanged;
 
-use entities::{
-    doing_list_column as step, doing_list_item as card, guild, staff_member, staff_task as task,
+use entities_servers::guild;
+use entities_team::{
+    doing_list_column as step, doing_list_item as card, staff_member, staff_task as task,
     staff_task::{TaskPriority, TaskStatus},
 };
 use guild_core::{access::InGuild, language};

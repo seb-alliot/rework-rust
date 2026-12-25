@@ -2,8 +2,8 @@
 use runique::prelude::*;
 
 use super::{bot_answers::Settings, channels::Tiles};
-use formulaires::channels_management::{AppliedPreset, BALANCED, PRESETS};
-use pages_core::dashboard::shared::writing::translated_texts::text;
+use forms_channels_management::{AppliedPreset, BALANCED, PRESETS};
+use tools::writing::translated_texts::text;
 
 /// How the presets are shown, in their order: icon, name and description.
 const SHOWN_PRESETS: [(&str, &str, &str); 3] = [

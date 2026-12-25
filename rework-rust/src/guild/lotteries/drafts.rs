@@ -23,7 +23,7 @@ use base::{
     },
     discord::{rights::bot_rights, server_content::server},
 };
-use entities::{
+use entities_games::{
     lottery::{ActiveModel, Column, Entity, Model},
     rpg_item as item,
 };

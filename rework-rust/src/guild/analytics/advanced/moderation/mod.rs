@@ -13,8 +13,9 @@ use sea_orm::{Condition, ExprTrait, QueryTrait};
 
 use super::{Reading, days_ago, key_days_ago, percent};
 use crate::{reading::periods::day_of_key, rounded};
-use entities::{
-    ban_hygiene_record as ban, guild_daily_stat as day,
+use entities_measures::guild_daily_stat as day;
+use entities_sanctions::{
+    ban_hygiene_record as ban,
     sanction::{self, SanctionType},
 };
 use sea_query::{Asterisk, Func, FunctionCall, JoinType, Query as Statement};

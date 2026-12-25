@@ -2,7 +2,7 @@
 use runique::{prelude::*, utils::aliases::ADb};
 
 use base::discord::people::identities::{self, Identity};
-use entities::member_profile as profile;
+use entities_servers::member_profile as profile;
 use guild_core::network::data_server;
 
 /// The width of the pictures beside the names.

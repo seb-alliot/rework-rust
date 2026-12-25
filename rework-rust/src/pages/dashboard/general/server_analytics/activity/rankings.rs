@@ -3,14 +3,14 @@
 use runique::prelude::*;
 
 use crate::overview::Ask;
-use guild_analytics::activity::activity_rankings;
-use pages_core::dashboard::shared::{
+use ::tools::{
     answers::route_answers::{query_in, read_answer},
     figures::charts::spark,
     page::page_links::channel_sheet,
-    people::shown_members::{MemberFiles, ShownMember},
     writing::translated_texts::{text, text_with},
 };
+use dashboard_frame::people::shown_members::{MemberFiles, ShownMember};
+use guild_analytics::activity::activity_rankings;
 
 /// The rows shown in the card, on the pages of Analytics.
 pub const FIRST: usize = 8;

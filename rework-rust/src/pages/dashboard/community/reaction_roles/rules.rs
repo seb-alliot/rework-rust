@@ -4,7 +4,7 @@ use std::collections::HashMap;
 
 use super::saved::{BotRoleAccess, MenuOption};
 use guild_reaction_roles::formulaires::LONGEST_LABEL;
-use pages_core::dashboard::shared::{
+use tools::{
     forms::form_choices::Choice,
     writing::translated_texts::{text, text_with},
 };

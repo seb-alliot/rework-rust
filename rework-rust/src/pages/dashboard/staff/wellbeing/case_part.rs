@@ -10,15 +10,13 @@ use crate::{
     saved::{Customization, OpenedCase, Resources, Status},
 };
 use base::common::web::response::Failure;
+use dashboard_frame::{
+    layout::page_frame, people::shown_members::MemberFiles, visit::member_visit::Visit,
+};
 use guild_wellbeing as wellbeing;
-use pages_core::dashboard::{
-    layout::page_frame,
-    shared::{
-        answers::route_answers::read_answer,
-        page::member_visit::Visit,
-        people::shown_members::MemberFiles,
-        writing::translated_texts::{Texts, texts},
-    },
+use tools::{
+    answers::route_answers::read_answer,
+    writing::translated_texts::{Texts, texts},
 };
 
 /// What `pages/dashboard/staff/wellbeing_case.html` shows: the case the script

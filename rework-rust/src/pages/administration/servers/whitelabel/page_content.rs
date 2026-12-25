@@ -6,7 +6,7 @@ use super::{
     bot_answers::{CustomBot, Detailed, Instance},
 };
 use crate::layout::figures::Fact;
-use pages_core::dashboard::shared::{
+use tools::{
     forms::form_choices::Choice,
     page::page_links::query_of,
     writing::translated_texts::{Texts, text, text_with},

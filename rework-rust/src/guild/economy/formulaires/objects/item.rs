@@ -13,7 +13,7 @@ use base::common::web::{
     response::Failure,
     sent_values::{clamped, number, text},
 };
-use entities::rpg_item::{self, ActiveModel};
+use entities_games::rpg_item::{self, ActiveModel};
 use form_shared::page_form::{
     Field, PageForm,
     Sent::{Number, Toggle, Words},

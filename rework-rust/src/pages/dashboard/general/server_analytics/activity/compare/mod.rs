@@ -14,11 +14,11 @@ use crate::{
     overview::Ask,
     tools::filters::{Options, Settings},
 };
-use form::Form;
-use pages_core::dashboard::shared::{
+use ::tools::{
     figures::{charts::Chart, measures::PageTab},
     writing::translated_texts::text,
 };
+use form::Form;
 use results::{chart, rows};
 use segments::{Kind, read_segments};
 

@@ -5,10 +5,13 @@ use runique::{prelude::*, utils::aliases::ADb};
 use sea_orm::ActiveEnum;
 
 use super::{super::rounded, UNKNOWN, period::Period, sanctions::Given};
-use entities::{
+use entities_questionnaires::{
     recruitment_candidature as candidate, recruitment_candidature::CandidatureStatus,
-    sanction_report as report, staff_absence as absence, staff_absence::AbsenceStatus,
-    staff_activity as activity, staff_meeting as meeting, staff_meeting_presence as presence,
+};
+use entities_sanctions::sanction_report as report;
+use entities_team::{
+    staff_absence as absence, staff_absence::AbsenceStatus, staff_activity as activity,
+    staff_meeting as meeting, staff_meeting_presence as presence,
     staff_meeting_presence::PresenceStatus, staff_member as staff,
 };
 

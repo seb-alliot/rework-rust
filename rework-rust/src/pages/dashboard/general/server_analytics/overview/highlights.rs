@@ -7,9 +7,7 @@ use crate::{
     drawing::chart_card::written_number,
     tools::filters::Settings,
 };
-use pages_core::dashboard::shared::writing::translated_texts::{
-    decimal, percent, short_day, text, text_with,
-};
+use ::tools::writing::translated_texts::{decimal, percent, short_day, text, text_with};
 
 /// The kinds of message, apart from text, and their names.
 const TYPES: [(&str, &str); 7] = [

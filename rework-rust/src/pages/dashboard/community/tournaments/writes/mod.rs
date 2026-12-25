@@ -11,9 +11,10 @@ use runique::{
 
 use super::{Asked, PATH, Tab, is_id, show};
 use base::common::web::response::Failure;
-use pages_core::dashboard::shared::{
+use dashboard_frame::visit::{member_visit::Visit, opened_page::OpenedPage};
+use tools::{
     forms::htmx_forms::{is_from_htmx, moved_to, refused, with_failure_message},
-    page::{member_visit::Visit, opened_page::OpenedPage, page_links::link_to},
+    page::page_links::link_to,
     writing::translated_texts::text,
 };
 

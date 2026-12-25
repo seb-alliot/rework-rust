@@ -7,20 +7,18 @@ use runique::{
 
 use super::{Answer, LOOK, PATH, server_name, show, wrapped::wrapped_for};
 use base::common::web::{request::JsonBody, response::Failure};
+use dashboard_frame::visit::member_visit::{Visit, render_page};
 use guild_public_pages::{
     self as public_pages,
     formulaires::{BACKGROUNDS, DENSITIES, PublicLook},
 };
-use pages_core::dashboard::shared::{
+use tools::{
     answers::route_answers::read_long_answer_or_say,
     forms::{
         form_choices::{Color, SelectOption},
         htmx_forms::{is_from_htmx, saved_form},
     },
-    page::{
-        member_visit::{Visit, render_page},
-        page_links::link_to,
-    },
+    page::page_links::link_to,
     writing::translated_texts::{Texts, text, text_with, texts},
 };
 

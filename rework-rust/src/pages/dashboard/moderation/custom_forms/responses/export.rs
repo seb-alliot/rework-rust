@@ -9,11 +9,11 @@ use super::{
     saved::{Answer, Submission, answer_text, answerable_questions, every},
 };
 use base::common::web::response::Failure;
+use dashboard_frame::visit::member_visit::Visit;
 use guild_custom_forms as custom_forms;
-use pages_core::dashboard::shared::{
+use tools::{
     answers::route_answers::{path_with, read_answer},
     figures::csv_file::CsvFile,
-    page::member_visit::Visit,
     writing::translated_texts::text,
 };
 

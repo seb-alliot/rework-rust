@@ -13,7 +13,7 @@ use super::{
     page_texts::TEXTS,
 };
 use crate::layout::{figures::day, searched_list::ListTools};
-use pages_core::dashboard::shared::writing::{
+use tools::writing::{
     local_dates::LocalDate,
     translated_texts::{Texts, counted, text, text_with, texts},
 };

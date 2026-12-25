@@ -9,7 +9,7 @@ use sea_orm::{ExprTrait, QueryTrait};
 use sea_query::{Asterisk, Func, Query as Statement};
 
 use super::floors::{Floor, Place};
-use entities::rpg_tower_run::{Column, Entity};
+use entities_games::rpg_tower_run::{Column, Entity};
 
 const CLASSIC: &str = "CLASSIC";
 const DEAD: &str = "DEAD";

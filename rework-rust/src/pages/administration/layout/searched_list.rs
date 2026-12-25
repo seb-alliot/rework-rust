@@ -2,7 +2,7 @@
 //! `searched_list.js` does without asking the server (`AdminToolbar.svelte`).
 use runique::prelude::Serialize;
 
-use pages_core::dashboard::shared::writing::translated_texts::{number, text};
+use tools::writing::translated_texts::{number, text};
 
 /// `components/admin/list_tools.html`.
 #[derive(Serialize)]

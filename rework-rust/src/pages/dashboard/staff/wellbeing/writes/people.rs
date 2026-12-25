@@ -8,18 +8,16 @@ use runique::{
 };
 
 use super::{Told, told};
+use dashboard_frame::{
+    staff::answers::{answer_of_write, named},
+    visit::member_visit::OwnVisit,
+};
 use guild_core::access::Own;
 use guild_wellbeing::{
     self as wellbeing,
     formulaires::{NoteExtension, ProfileNote, ProfileTags},
 };
-use pages_core::dashboard::{
-    shared::{
-        answers::route_answers::path_of, forms::htmx_forms::check_action,
-        page::member_visit::OwnVisit,
-    },
-    staff::answers::{answer_of_write, named},
-};
+use tools::{answers::route_answers::path_of, forms::htmx_forms::check_action};
 
 /// `POST /wellbeing/profiles/{user_id}/tags`.
 pub async fn tag_person(OwnVisit(visit): OwnVisit, request: Page) -> Response {

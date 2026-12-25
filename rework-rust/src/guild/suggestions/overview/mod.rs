@@ -15,11 +15,11 @@ use base::{
     cache::server_language,
     common::{database::db::now, web::response::Failure, writing::format::iso_date},
 };
-use entities::{
-    dashboard_feature_config as feature,
+use entities_community_life::{
     suggestion::{Column, Entity, Model},
     suggestion_config as config,
 };
+use entities_settings::dashboard_feature_config as feature;
 use guild_core::{access::InGuild, features::sections::Sections, language, network::data_server};
 
 const LONGEST_QUEUE: u64 = 200;

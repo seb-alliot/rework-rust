@@ -9,7 +9,7 @@ use crate::{
     answer::{Absence, Task},
     views::Face,
 };
-use pages_core::dashboard::shared::writing::translated_texts::text;
+use tools::writing::translated_texts::text;
 
 /// A button that moves it forward.
 #[derive(Serialize)]

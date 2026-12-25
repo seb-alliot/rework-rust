@@ -10,7 +10,7 @@ use crate::{
     answer::{Alert, Point},
     reasons::alert_text,
 };
-use pages_core::dashboard::shared::{
+use tools::{
     figures::{
         charts::{Chart, Kind, Plot, Series, moving_average},
         measures::{Change, Figure, MetricTab},

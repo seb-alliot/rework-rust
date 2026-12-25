@@ -15,7 +15,7 @@ use base::{
     },
     discord::server_content::emojis::Emojis,
 };
-use entities::broadcast_template::{ActiveModel, Column, Entity};
+use entities_kotbo_admin::broadcast_template::{ActiveModel, Column, Entity};
 
 const MOST_LISTED: u64 = 100;
 const LONGEST_NAME: usize = 120;

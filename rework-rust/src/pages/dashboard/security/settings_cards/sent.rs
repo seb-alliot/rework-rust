@@ -4,8 +4,8 @@ use runique::{http::request::Request as Page, prelude::*};
 
 use super::{Card, Config, Field, Row, When};
 use base::common::web::response::Failure;
-use formulaires::security::{CardSettings, Kind, Setting, Written};
-use pages_core::dashboard::shared::forms::htmx_forms::{check_token, why_refused};
+use forms_settings_cards::{CardSettings, Kind, Setting, Written};
+use tools::forms::htmx_forms::{check_token, why_refused};
 
 /// The settings of `cards`, and those of `others`, that the page draws by itself,
 /// as they were sent. Whoever calls it has checked the rights of the member.

@@ -3,10 +3,8 @@ use runique::{axum::http::Uri, http::request::Request as Page, prelude::*};
 
 use crate::member_case::{Asked, PATH, Tab, show};
 use base::common::{web::response::Failure, writing::format::is_discord_id};
-use pages_core::dashboard::shared::{
-    answers::route_answers::query_in,
-    page::{member_visit::Visit, page_links::link_to},
-};
+use dashboard_frame::visit::member_visit::Visit;
+use tools::{answers::route_answers::query_in, page::page_links::link_to};
 
 /// The id of what is drawn again: `_member_case_content.html`.
 pub(super) const ROOT: &str = "member-case";

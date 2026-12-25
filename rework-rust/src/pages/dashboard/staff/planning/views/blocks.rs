@@ -10,7 +10,7 @@ use crate::{
     clock::MINUTES_PER_DAY,
     items::{Item, Layer, Source},
 };
-use pages_core::dashboard::shared::writing::translated_texts::{text, text_with};
+use tools::writing::translated_texts::{text, text_with};
 
 /// Something on the planning, whichever the view.
 #[derive(Serialize)]

@@ -2,7 +2,7 @@
 //! another name for a channel. The bot's route (`channels-management.ts`).
 use runique::{prelude::*, translation::t};
 
-use crate::channels_management::LONGEST_NAME;
+use crate::LONGEST_NAME;
 use base::common::web::sent_values::cut_text;
 
 #[derive(Serialize, Debug, Clone)]

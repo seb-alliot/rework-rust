@@ -13,7 +13,7 @@ use crate::{
     formulaires::{LONGEST_CHOICE, LONGEST_EVENT, LONGEST_EVENT_TITLE, MOST_CHOICES},
 };
 use base::common::web::{response::Failure, sent_values::number};
-use entities::rpg_adventure_event::{Column, Entity, Model};
+use entities_games::rpg_adventure_event::{Column, Entity, Model};
 use guild_core::{access::InGuild, network::data_server};
 
 pub(crate) fn same_title(one: &str, other: &str) -> bool {

@@ -7,7 +7,7 @@ use runique::{axum::extract::Request, prelude::serde_json::json, prelude::*};
 use super::{GuildInPath, moment, open_public_page, rendered};
 use base::{common::web::request, settings::SETTINGS};
 use guild_news::read_public;
-use pages_core::dashboard::shared::{
+use tools::{
     answers::{
         refusal_texts,
         route_answers::{path_of, read_answer_or_why},

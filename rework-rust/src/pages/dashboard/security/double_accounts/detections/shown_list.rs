@@ -3,10 +3,8 @@ use chrono::{DateTime, Utc};
 use runique::prelude::*;
 
 use super::detection::Detection;
-use pages_core::dashboard::shared::{
-    people::shown_members::{MemberFiles, ShownMember},
-    writing::translated_texts::{text, text_with},
-};
+use dashboard_frame::people::shown_members::{MemberFiles, ShownMember};
+use tools::writing::translated_texts::{text, text_with};
 
 #[derive(Serialize)]
 pub(super) struct Shown {

@@ -17,10 +17,12 @@ use base::{
     common::{database::db::read_column, web::response::Failure, writing::format::iso_date},
     discord::people::present_members::{Known, known_members},
 };
-use entities::{
-    clan, guild, rpg_clan_tower_config as tower, rpg_clan_tower_conquest as conquest,
+use entities_community_life::clan;
+use entities_games::{
+    rpg_clan_tower_config as tower, rpg_clan_tower_conquest as conquest,
     rpg_clan_tower_event as climb, rpg_tower_run as run,
 };
+use entities_servers::guild;
 use guild_core::{access::InGuild, network::data_server};
 use guild_members::member_file::member_profile::reading_zone;
 

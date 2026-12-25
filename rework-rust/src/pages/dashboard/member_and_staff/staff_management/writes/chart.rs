@@ -14,20 +14,20 @@ use crate::staff_management::{
     grades_and_poles::{moves, organisation::Organisation},
 };
 use base::common::web::{request::JsonBody, response::Failure};
+use dashboard_frame::{
+    staff::answers::{answer_of_write, by_bot, named, sent_form_and_values},
+    visit::{
+        member_visit::{OwnVisit, Visit},
+        opened_page::OpenedPage,
+    },
+};
 use guild_staff::{
     formulaires::{ChartDrawing, DrawnPole, StaffMove},
     organisation::{organisation_chart, organisation_schema},
 };
-use pages_core::dashboard::{
-    shared::{
-        answers::route_answers::read_answer,
-        page::{
-            member_visit::{OwnVisit, Visit},
-            opened_page::OpenedPage,
-        },
-        writing::translated_texts::{text, text_with},
-    },
-    staff::answers::{answer_of_write, by_bot, named, sent_form_and_values},
+use tools::{
+    answers::route_answers::read_answer,
+    writing::translated_texts::{text, text_with},
 };
 
 /// The color of a pole made from the drawing.

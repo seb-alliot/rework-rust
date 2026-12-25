@@ -7,7 +7,7 @@ use page_tournaments::{
     answer::{Board, Match, MatchKind, MatchStatus, PhaseView, Stage, StageKind},
     labels::{schedule_text, text_of},
 };
-use pages_core::dashboard::shared::writing::translated_texts::{text, text_with};
+use tools::writing::translated_texts::{text, text_with};
 
 /// As `js/pages/public_server/bracket.js` reads it.
 #[derive(Serialize)]

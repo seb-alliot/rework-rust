@@ -13,7 +13,7 @@ use crate::communication::broadcast::{
     history::{History, Report},
     library::{Emoji, Library, Templates},
 };
-use pages_core::dashboard::shared::{
+use tools::{
     page::{filter_links::CountedFilter, page_links::query_of},
     writing::translated_texts::{Texts, number, text, text_with, texts},
 };

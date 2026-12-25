@@ -14,7 +14,7 @@ use base::{
     },
     discord::people::identities::{self, Identity},
 };
-use entities::discord_auto_mod_event::{Column, Entity};
+use entities_protection::discord_auto_mod_event::{Column, Entity};
 use guild_core::access::InGuild;
 
 const USUAL_DAYS: i64 = 7;

@@ -10,9 +10,7 @@ use bot_answers::Answer;
 use kotbo_administration::servers::self_hosted;
 use page_channels_management::choice_cards::Described;
 use page_content::InstancesPage;
-use pages_core::dashboard::shared::{
-    answers::route_answers::read_long_answer_or_say, writing::translated_texts::text,
-};
+use tools::{answers::route_answers::read_long_answer_or_say, writing::translated_texts::text};
 
 const TEMPLATE: &str = "pages/administration/instances.html";
 

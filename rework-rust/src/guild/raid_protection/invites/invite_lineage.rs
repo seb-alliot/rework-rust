@@ -9,10 +9,8 @@ use runique::{prelude::*, utils::aliases::ADb};
 
 use crate::{Doing, enter};
 use base::common::web::response::Failure;
-use entities::{
-    member_invite as invite,
-    sanction::{self, SanctionType},
-};
+use entities_measures::member_invite as invite;
+use entities_sanctions::sanction::{self, SanctionType};
 use guild_core::{access::Own, network::data_server};
 
 /// How far up and down the tree is walked: beyond it a link means nothing.

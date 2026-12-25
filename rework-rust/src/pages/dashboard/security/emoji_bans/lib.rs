@@ -13,19 +13,19 @@ use runique::{
 };
 
 use base::common::{web::response::Failure, writing::format::is_discord_id};
-use guild_automod::{emoji_bans, formulaires::EmojiBan};
-use guild_core::access::Own;
-use page_content::show;
-use pages_core::dashboard::{
+use dashboard_frame::{
     security::{
         answers::{check_action, show_page_again},
         filter_tabs::filter_page,
     },
-    shared::{
-        answers::route_answers::path_with,
-        forms::htmx_forms::{is_from_htmx, refused, saved_form, why_refused},
-        page::member_visit::{OwnVisit, Visit},
-    },
+    visit::member_visit::{OwnVisit, Visit},
+};
+use guild_automod::{emoji_bans, formulaires::EmojiBan};
+use guild_core::access::Own;
+use page_content::show;
+use tools::{
+    answers::route_answers::path_with,
+    forms::htmx_forms::{is_from_htmx, refused, saved_form, why_refused},
 };
 
 pub use routes::routes;

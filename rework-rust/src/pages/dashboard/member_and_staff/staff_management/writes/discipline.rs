@@ -6,20 +6,19 @@ use runique::{
 
 use super::{Done, answer, answer_nothing, clock_of, instant, words};
 use base::common::web::response::Failure;
+use dashboard_frame::{
+    staff::answers::{answer_of_write, by_bot, named, sent_form_and_values},
+    visit::member_visit::{OwnVisit, Visit},
+};
 use guild_staff::{
     discipline::{blacklist, warnings},
     formulaires::{DisciplineSettings, NewBlacklisted, NewWarning, StaffPlaces},
     settings,
 };
-use page_planning::clock::{read_day, read_field};
-use pages_core::dashboard::{
-    shared::{
-        answers::route_answers::path_with,
-        forms::htmx_forms::check_action,
-        page::member_visit::{OwnVisit, Visit},
-        writing::translated_texts::text,
-    },
-    staff::answers::{answer_of_write, by_bot, named, sent_form_and_values},
+use tools::writing::clock::{read_day, read_field};
+use tools::{
+    answers::route_answers::path_with, forms::htmx_forms::check_action,
+    writing::translated_texts::text,
 };
 
 /// `POST /staff-management/new/warning`.

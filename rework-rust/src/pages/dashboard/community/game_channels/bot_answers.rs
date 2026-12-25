@@ -3,7 +3,7 @@ use chrono_tz::Tz;
 use runique::prelude::*;
 
 use super::forms::Told;
-use pages_core::dashboard::shared::writing::translated_texts::day_and_time;
+use tools::writing::translated_texts::day_and_time;
 
 /// `/fun`, as the bot answers it.
 #[derive(Deserialize)]

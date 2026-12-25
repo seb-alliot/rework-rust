@@ -5,7 +5,7 @@ use runique::prelude::*;
 
 use crate::{Doing, MOST_LISTED, enter};
 use base::common::{web::response::Failure, writing::format::iso_date};
-use entities::invite_approval_request::{Column, Entity, Model};
+use entities_protection::invite_approval_request::{Column, Entity, Model};
 use guild_core::access::Own;
 
 #[derive(Serialize)]

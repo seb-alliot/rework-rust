@@ -15,16 +15,16 @@ use super::{
 };
 use crate::saved::Templates;
 use base::common::web::{request::JsonBody, response::Failure};
+use dashboard_frame::{
+    community::bot_deeds::refused_by,
+    visit::member_visit::{OwnVisit, Visit},
+};
 use guild_core::access::Own;
 use guild_giveaways::{formulaires::LOOK, templates};
-use pages_core::dashboard::{
-    community::bot_deeds::refused_by,
-    shared::{
-        answers::route_answers::{path_with, read_answer, read_answer_or_why},
-        forms::htmx_forms::check_action,
-        page::member_visit::{OwnVisit, Visit},
-        writing::translated_texts::text,
-    },
+use tools::{
+    answers::route_answers::{path_with, read_answer, read_answer_or_why},
+    forms::htmx_forms::check_action,
+    writing::translated_texts::text,
 };
 
 pub(super) const TEMPLATE_CHANGED: &str = "api_ok_update_giveaway_template";

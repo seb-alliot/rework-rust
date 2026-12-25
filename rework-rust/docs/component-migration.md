@@ -201,7 +201,7 @@ precomputed SVG/graph coordinates by design.
 ## Pages of the dashboard
 
 Written in Tera under `/dashboard/{guild_id}`, 47 with the home. `IN_TERA`
-(`src/pages/dashboard/shared/page_links.rs`) lists their addresses; every other
+(`src/pages/tools/page/page_links/mod.rs`) lists their addresses; every other
 link opens the Svelte page.
 
 The files are grouped as in the menu, with the same folder and the same name in
@@ -271,8 +271,10 @@ Rust, in the templates, in the styles and in the scripts:
 A page is made of `src/pages/dashboard/<group>/<page>.rs` (the data, already
 written in the member's language), `templates/pages/dashboard/<group>/<page>.html`,
 `static/css/pages/dashboard/<group>/<page>.css` and, if it needs one, a script in
-`static/js/pages/dashboard/<group>/`. What several pages use is in
-`src/pages/dashboard/shared/`; the bar at the top and the menu are in `layout/`.
+`static/js/pages/dashboard/<group>/`. What the pages share is
+in `src/pages/tools/` (texts, dates, figures, forms: nothing of a module), the bar at the
+top, the menu and the visit of the member in `src/pages/dashboard_frame/`, and what only
+a few pages read of another module in `src/pages/module_answers/`.
 `birthdays` is the example of a page of settings: one form for each tab,
 `data-guards`, and a `save_bar`.
 

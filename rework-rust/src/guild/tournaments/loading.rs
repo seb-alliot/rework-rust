@@ -8,7 +8,9 @@ use super::board::{
     phases,
 };
 use base::common::database::db::now;
-use entities::{tournament, tournament_entrant as entrant, tournament_result as result};
+use entities_community_life::{
+    tournament, tournament_entrant as entrant, tournament_result as result,
+};
 
 pub const RUNNING: &str = "RUNNING";
 pub const FINISHED: &str = "FINISHED";

@@ -12,7 +12,7 @@ use base::{
         present_members::{Known, known_members},
     },
 };
-use entities::giveaway::{Column, Entity};
+use entities_community_life::giveaway::{Column, Entity};
 use guild_core::access::InGuild;
 
 /// The size of the pictures, in pixels.

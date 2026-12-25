@@ -5,9 +5,10 @@ use sea_orm::Condition;
 
 use super::PENDING;
 use base::common::database::db::now;
-use entities::{
+use entities_measures::member_invite as arrival;
+use entities_protection::member_report as report;
+use entities_sanctions::{
     linked_account::{self, LinkedAccountStatus},
-    member_invite as arrival, member_report as report,
     sanction::{self, SanctionStatus, SanctionType},
 };
 

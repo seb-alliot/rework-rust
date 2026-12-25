@@ -2,7 +2,7 @@
 use runique::translation::current_lang;
 
 use crate::drawing::time_series::Step;
-use pages_core::dashboard::shared::writing::translated_texts::{short_day, text_with};
+use ::tools::writing::translated_texts::{short_day, text_with};
 
 /// `14 h`, or `21/12 14 h` over several days.
 pub(super) fn hour_label(key: &str, days: u32) -> String {

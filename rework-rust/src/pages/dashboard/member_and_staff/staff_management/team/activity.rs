@@ -8,10 +8,12 @@ use crate::staff_management::{
     answer::{Member, Metric},
     grades_and_poles::organisation::Organisation,
 };
-use pages_core::dashboard::shared::{
-    figures::measures::PageTab,
-    page::member_visit::Visit,
+use dashboard_frame::{
     people::shown_members::{MemberFiles, ShownMember},
+    visit::member_visit::Visit,
+};
+use tools::{
+    figures::measures::PageTab,
     writing::translated_texts::{decimal, number, percent, text, text_with},
 };
 

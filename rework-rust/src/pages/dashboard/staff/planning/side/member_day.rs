@@ -8,7 +8,7 @@ use crate::{
     items::Item,
     views::Face,
 };
-use pages_core::dashboard::shared::writing::translated_texts::{text, text_with};
+use tools::writing::translated_texts::{text, text_with};
 
 pub(super) const COMPLETED: &str = "COMPLETED";
 

@@ -2,9 +2,10 @@
 use runique::prelude::*;
 
 use super::bot_answers::{Progress, Settings};
-use pages_core::dashboard::shared::{
+use named_members::Identity;
+use tools::{
     discord::discord_text::{Piece, pieces},
-    forms::form_choices::{Choice, Identity},
+    forms::form_choices::Choice,
     writing::translated_texts::{number, text},
 };
 

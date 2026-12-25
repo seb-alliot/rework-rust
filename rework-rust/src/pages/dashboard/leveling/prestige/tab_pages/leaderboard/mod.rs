@@ -12,15 +12,13 @@ use crate::{
 };
 use base::settings::SETTINGS;
 use bot_answers::{File, Global, Ranking};
+use dashboard_frame::visit::member_visit::Visit;
 use guild_core::access::Own;
 use guild_prestige::{formulaires::MemberPoints, global_ranking, leaderboard, member_sheet};
 use member_file::{MemberFile, ShownFile};
-use pages_core::dashboard::shared::{
+use tools::{
     answers::route_answers::{path_with, query_in, read_answer},
-    page::{
-        member_visit::Visit,
-        page_links::{link_to, query_of},
-    },
+    page::page_links::{link_to, query_of},
     writing::translated_texts::{number, text_with},
 };
 

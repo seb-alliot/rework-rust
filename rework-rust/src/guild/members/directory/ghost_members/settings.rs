@@ -18,7 +18,7 @@ use base::{
         writing::format::iso_date,
     },
 };
-use entities::ghost_analyzer_config as settings;
+use entities_measures::ghost_analyzer_config as settings;
 use guild_core::{access::Own, journal, network::data_server};
 
 /// How the members are told apart, and what protects them from being kicked.

@@ -2,7 +2,7 @@
 use runique::prelude::*;
 
 use super::{bot_answers::Stats, in_minutes};
-use pages_core::dashboard::shared::{
+use tools::{
     figures::measures::Figure,
     writing::translated_texts::{number, percent, text, text_with},
 };

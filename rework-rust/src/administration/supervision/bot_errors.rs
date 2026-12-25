@@ -12,7 +12,7 @@ use crate::{Admin, Decision, rows_after};
 use base::common::{
     database::whole_row::whole_row, web::response::Failure, writing::format::iso_date,
 };
-use entities::bot_error_log::{Column, Entity};
+use entities_kotbo_admin::bot_error_log::{Column, Entity};
 
 const MOST_GROUPS: u64 = 100;
 const USUAL_PAGE: usize = 50;

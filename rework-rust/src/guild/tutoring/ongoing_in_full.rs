@@ -12,10 +12,11 @@ use super::{
     trial_periods::{shown_period, shown_report},
 };
 use base::common::{web::response::Failure, writing::format::iso_date};
-use entities::{
-    member_profile as profile, mentor_report as report, staff_absence as absence,
-    testing_period as period, testing_period::TestingPeriodStatus,
-    tutoring_checklist_progress as progress, tutoring_item as objective, tutoring_log as log,
+use entities_servers::member_profile as profile;
+use entities_team::{
+    mentor_report as report, staff_absence as absence, testing_period as period,
+    testing_period::TestingPeriodStatus, tutoring_checklist_progress as progress,
+    tutoring_item as objective, tutoring_log as log,
 };
 use guild_core::{access::InGuild, staff_rows as rows, staff_rows::staff_by_id};
 

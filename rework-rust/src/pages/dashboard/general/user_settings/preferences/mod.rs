@@ -5,10 +5,10 @@ mod families;
 
 use runique::{prelude::*, utils::aliases::ADb};
 
-use entities::notification_preference::{Column, Entity};
+use entities_settings::notification_preference::{Column, Entity};
 use families::Family;
 use member_notifications::CATEGORIES;
-use pages_core::dashboard::shared::writing::translated_texts::{Texts, text, texts};
+use tools::writing::translated_texts::{Texts, text, texts};
 
 pub use families::FamilyRow;
 

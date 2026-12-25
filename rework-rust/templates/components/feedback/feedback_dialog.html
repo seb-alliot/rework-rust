@@ -42,6 +42,24 @@
             <span class="field__label feedback__label">{{ text.d1_fb_field_message }}<output data-length>0 / 2000</output></span>
             <textarea class="input" name="message" rows="5" maxlength="2000" placeholder="{{ text.d1_fb_ph_message }}"></textarea>
         </label>
+        <div class="field">
+            <label class="field__label" for="feedback-files">{{ text.d1_fb_field_files }}</label>
+            <input class="feedback__pick"
+                   id="feedback-files"
+                   type="file"
+                   multiple
+                   accept=".png,.jpg,.jpeg,.gif,.webp,.mp4,.webm,.txt,.log,.json,.csv,.pdf,.html,.htm"
+                   aria-describedby="feedback-files-hint"
+                   data-limit="{{ text.d1_fb_files_limit }}">
+            <p class="field__hint" id="feedback-files-hint">{{ text.d1_fb_files_hint }}</p>
+            <ul class="feedback__files" data-files hidden></ul>
+            <template data-file-line>
+                <li>
+                    <span></span>
+                    <button class="btn btn-ghost btn-sm" type="button" data-removes-file>{{ text.d1_fb_file_remove }}</button>
+                </li>
+            </template>
+        </div>
         <p class="feedback__answers">
             <button class="btn btn-ghost" type="button" data-closes>{{ text.d1_fb_cancel }}</button>
             <button class="btn btn-primary"
@@ -82,9 +100,15 @@
         <div class="feedback__report">
             <b data-status></b>
             <p></p>
+            <div class="feedback-files"
+                 data-download-failed="{{ text.d1_fb_download_failed }}"
+                 hidden></div>
+            <template data-attachment-line>
+                <a class="btn btn-secondary btn-sm" href="">{{ <icon name="download" size={14} /> }}<span></span></a>
+            </template>
         </div>
         <ul class="feedback__messages"></ul>
-        <template>
+        <template data-message-line>
             <li>
                 <small></small>
                 <p></p>

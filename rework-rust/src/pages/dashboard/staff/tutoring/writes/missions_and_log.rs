@@ -7,20 +7,20 @@ use runique::{
 use super::{address_of, answer, at_bot, tutoring_in};
 use crate::{answer::PeriodAnswer, period};
 use base::common::web::{request::JsonBody, response::Failure};
+use dashboard_frame::{
+    staff::answers::{answer_of_write, from_bot},
+    visit::member_visit::OwnVisit,
+};
 use guild_core::access::Own;
 use guild_doing_lists::cards;
 use guild_tutoring::{
     formulaires::{LogbookEntry, NewMission, TutorReport},
     tutoring_changes,
 };
-use pages_core::dashboard::{
-    shared::{
-        answers::route_answers::{path_of, path_with},
-        forms::htmx_forms::{check_action, refused, why_refused},
-        page::member_visit::OwnVisit,
-        writing::translated_texts::text,
-    },
-    staff::answers::{answer_of_write, from_bot},
+use tools::{
+    answers::route_answers::{path_of, path_with},
+    forms::htmx_forms::{check_action, refused, why_refused},
+    writing::translated_texts::text,
 };
 
 /// `POST /tutoring/{view}/missions-list`: opens the list of the missions.

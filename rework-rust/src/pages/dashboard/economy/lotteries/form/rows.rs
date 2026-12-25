@@ -7,7 +7,7 @@ use crate::{
 };
 use form_shared::page_form::line_start;
 use guild_lotteries::formulaires::{OFFERS, PRIZES};
-use pages_core::dashboard::shared::{
+use tools::{
     forms::form_choices::Choice,
     writing::translated_texts::{text, text_with},
 };

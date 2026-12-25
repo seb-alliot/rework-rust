@@ -12,7 +12,7 @@ use base::common::{
     database::db::set_if_present,
     web::{response::Failure, sent_values::clamped},
 };
-use entities::economy_config::{ActiveModel, Model};
+use entities_games::economy_config::{ActiveModel, Model};
 
 const RAID_HEALTH: RangeInclusive<i32> = 500..=2_000_000_000;
 

@@ -13,7 +13,7 @@ use sea_orm::{Condition, ExprTrait, QueryTrait};
 
 use super::kept_conversation::{HTML_FORMAT, JSON_FORMAT, conversation};
 use base::common::writing::format::iso_date;
-use entities::transcript::{Column, Entity};
+use entities_support::transcript::{Column, Entity};
 use sea_query::{Alias, extension::postgres::PgExpr};
 
 /// Under that many letters, only the name of the channel is searched.

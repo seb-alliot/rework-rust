@@ -5,7 +5,7 @@ use runique::prelude::*;
 
 use crate::enter;
 use base::common::{web::response::Failure, writing::format::iso_date};
-use entities::staff_role::{Column, Entity, Model};
+use entities_team::staff_role::{Column, Entity, Model};
 use guild_core::{access::InGuild, network::data_server};
 
 pub fn role_as_json(role: &Model) -> Value {

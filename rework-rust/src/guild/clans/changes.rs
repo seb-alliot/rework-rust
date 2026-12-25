@@ -14,7 +14,7 @@ use base::{
     },
     discord::server_content::server::{Server, ask_server, server},
 };
-use entities::clan;
+use entities_community_life::clan;
 use guild_core::access::Own;
 
 #[derive(Deserialize)]

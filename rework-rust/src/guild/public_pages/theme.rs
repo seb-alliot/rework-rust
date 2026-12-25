@@ -11,7 +11,7 @@ use base::{
         web::{request::JsonBody, response::Failure, sent_values::cut_text},
     },
 };
-use entities::guild;
+use entities_servers::guild;
 use guild_core::{
     access::InGuild,
     journal::{self, Entry},

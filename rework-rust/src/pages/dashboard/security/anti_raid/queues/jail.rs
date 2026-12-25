@@ -1,7 +1,7 @@
 //! The members in jail.
 use runique::prelude::*;
 
-use pages_core::dashboard::shared::writing::translated_texts::{date_and_time, text, text_with};
+use tools::writing::translated_texts::{date_and_time, text, text_with};
 
 /// `/raid-protection/jail/members`.
 #[derive(Deserialize)]

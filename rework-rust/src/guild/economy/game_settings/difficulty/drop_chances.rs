@@ -13,7 +13,7 @@ use crate::{
     game_settings::difficulty_scale::{COINS, DROP_CHANCE, Move, rounded},
     rewards::reward_checks::items_of,
 };
-use entities::{rpg_item as item, rpg_monster::Model};
+use entities_games::{rpg_item as item, rpg_monster::Model};
 
 /// A drop never disappears, and never hides those after it: a victory draws a
 /// single one, in their order.

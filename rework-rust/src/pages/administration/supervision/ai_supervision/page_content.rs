@@ -15,7 +15,7 @@ use crate::{
         training::TrainingCard,
     },
 };
-use pages_core::dashboard::shared::{
+use tools::{
     figures::{charts::Layer, measures::PageTab},
     writing::translated_texts::{Texts, short_day, text, text_with, texts},
 };

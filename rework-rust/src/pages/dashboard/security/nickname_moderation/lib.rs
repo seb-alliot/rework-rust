@@ -11,27 +11,25 @@ use runique::{
 };
 
 use base::common::web::response::Failure;
-use formulaires::nicknames::{AllowedNickname, BannedWord, BannedWordSwitch, ExemptMember};
-use guild_automod::{banned_words, nickname_moderation};
-use guild_core::{access::Own, language};
-use page_content::{Config, Content, exempt};
-use pages_core::dashboard::{
+use dashboard_frame::{
     layout::page_frame,
+    people::shown_members::MemberFiles,
     security::{
         answers::blank,
         filter_tabs::{FILTERS, filter_page, filter_tabs},
     },
-    shared::{
-        answers::route_answers::read_answer,
-        figures::measures::PageTab,
-        forms::htmx_forms::is_from_htmx,
-        page::{
-            member_visit::{Visit, render_page},
-            page_links::link_to,
-        },
-        people::shown_members::MemberFiles,
-        writing::translated_texts::{Texts, texts},
-    },
+    visit::member_visit::{Visit, render_page},
+};
+use forms_nicknames::{AllowedNickname, BannedWord, BannedWordSwitch, ExemptMember};
+use guild_automod::{banned_words, nickname_moderation};
+use guild_core::{access::Own, language};
+use page_content::{Config, Content, exempt};
+use tools::{
+    answers::route_answers::read_answer,
+    figures::measures::PageTab,
+    forms::htmx_forms::is_from_htmx,
+    page::page_links::link_to,
+    writing::translated_texts::{Texts, texts},
 };
 use word_lists::{Language, Words};
 

@@ -8,7 +8,7 @@ use crate::{
     clock::{MINUTES_PER_DAY, is_weekend, long_day, short_weekday},
     items::Item,
 };
-use pages_core::dashboard::shared::writing::translated_texts::text_with;
+use tools::writing::translated_texts::text_with;
 
 /// The least room a block takes: its title has to fit.
 pub(super) const SHORTEST_BLOCK: i64 = 20;

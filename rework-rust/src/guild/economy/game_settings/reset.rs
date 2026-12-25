@@ -16,12 +16,13 @@ use base::common::{
     database::db::now,
     web::{request::JsonBody, response::Failure},
 };
-use entities::{
-    economy_config as config, member_level, rpg_adventure_event as adventure, rpg_fish as fish,
+use entities_games::{
+    economy_config as config, rpg_adventure_event as adventure, rpg_fish as fish,
     rpg_fish_book_reward as book, rpg_guild as team, rpg_inventory_item as owned, rpg_item as item,
     rpg_monster as monster, rpg_profile as player, rpg_quest as quest, rpg_raid as raid,
     rpg_raid_boss as raid_boss, rpg_title as title,
 };
+use entities_progression::member_level;
 use guild_core::{access::InGuild, network::data_server};
 
 /// A database takes so many values in a statement and no more.

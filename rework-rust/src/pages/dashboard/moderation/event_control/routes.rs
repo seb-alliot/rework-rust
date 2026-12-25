@@ -5,7 +5,7 @@ use super::{
     change_event, clear_match, event_control, new_set, open_match, remove_registration, save_match,
     swap_seeds,
 };
-use pages_core::not_found::page;
+use dashboard_frame::not_found::page;
 
 pub fn routes() -> Routes {
     urlpatterns! {

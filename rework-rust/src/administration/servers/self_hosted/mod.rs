@@ -15,7 +15,7 @@ use base::common::{
     web::{request::JsonBody, response::Failure},
     writing::format::{iso_date, merged},
 };
-use entities::{
+use entities_kotbo_admin::{
     authorized_instance as allowed, banned_instance as ban, bot_instance_stats as instance,
 };
 

@@ -22,7 +22,7 @@ use base::common::{
     security::{crypto::hex, secret_box},
     web::sent_values::cut_text,
 };
-use entities::{outgoing_webhook as webhook, outgoing_webhook_delivery as delivery};
+use entities_channels::{outgoing_webhook as webhook, outgoing_webhook_delivery as delivery};
 use reqwest::{Client, header::CONTENT_TYPE, redirect::Policy};
 
 const PATIENCE: Duration = Duration::from_secs(10);

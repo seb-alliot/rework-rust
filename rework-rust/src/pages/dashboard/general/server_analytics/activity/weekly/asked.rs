@@ -3,7 +3,7 @@ use runique::prelude::*;
 
 use super::TAB;
 use crate::tools::filters::Settings;
-use pages_core::dashboard::shared::writing::translated_texts::{text, text_with};
+use ::tools::writing::translated_texts::{text, text_with};
 
 /// How far back the reference may be.
 pub(super) const FURTHEST: u32 = 5;

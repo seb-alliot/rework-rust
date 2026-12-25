@@ -17,22 +17,20 @@ use crate::{
     saved::{Answer, Economy},
 };
 use base::common::web::response::Failure;
+use dashboard_frame::{
+    layout::page_frame::{self, Shell},
+    visit::{
+        member_visit::{Visit, render_page},
+        server_choices::{roles, text_channels},
+    },
+};
 use guild_drops::{self as drops, formulaires::SHARED_PART};
 use guild_economy as economy;
-use pages_core::dashboard::{
-    layout::page_frame::{self, Shell},
-    shared::{
-        answers::route_answers::read_answer,
-        forms::{
-            form_choices::{roles, text_channels},
-            htmx_forms::is_from_htmx,
-        },
-        page::{
-            member_visit::{Visit, render_page},
-            page_links::link_to,
-        },
-        writing::translated_texts::{Texts, text, text_with, texts},
-    },
+use tools::{
+    answers::route_answers::read_answer,
+    forms::htmx_forms::is_from_htmx,
+    page::page_links::link_to,
+    writing::translated_texts::{Texts, text, text_with, texts},
 };
 
 /// As `components/actions/tabs.html` takes it.

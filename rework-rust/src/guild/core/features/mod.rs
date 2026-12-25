@@ -11,7 +11,8 @@ use super::modules::{
     states::{self, States},
 };
 use base::common::database::db::now;
-use entities::{dashboard_feature_config as feature, dashboard_role_access as level_rule, guild};
+use entities_servers::guild;
+use entities_settings::{dashboard_feature_config as feature, dashboard_role_access as level_rule};
 
 /// Sections that aren't modules.
 const OTHERS: [(&str, &str); 2] = [

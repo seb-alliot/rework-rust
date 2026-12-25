@@ -11,20 +11,18 @@ use runique::{
 
 use base::common::web::response::Failure;
 use catalog::{Catalog, Counted, Group};
-use formulaires::server_modules::{AppliedModules, ModuleSwitch};
-use opened_module::Opened;
-use pages_core::dashboard::{
+use dashboard_frame::{
     layout::page_frame::{self, ModuleState},
-    shared::{
-        forms::htmx_forms::{is_from_htmx, with_failure_message},
-        page::{
-            member_visit::{Visit, render_page},
-            page_links::{home_of, link_to},
-        },
-        writing::translated_texts::{Texts, texts},
-    },
+    visit::member_visit::{Visit, render_page},
 };
+use forms_server_modules::{AppliedModules, ModuleSwitch};
+use opened_module::Opened;
 use switching::{apply_modules, switch_module};
+use tools::{
+    forms::htmx_forms::{is_from_htmx, with_failure_message},
+    page::page_links::{home_of, link_to},
+    writing::translated_texts::{Texts, texts},
+};
 
 pub use catalog::name_of;
 pub use routes::routes;

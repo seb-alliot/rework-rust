@@ -6,7 +6,7 @@ use sea_orm::{Condition, QueryTrait};
 use sea_query::{Asterisk, Func};
 
 use base::{common::web::sent_values::number, discord::people::identities::Identity};
-use entities::member_profile::{Column as Profile, Entity as Profiles};
+use entities_servers::member_profile::{Column as Profile, Entity as Profiles};
 
 pub const PAGE_SIZE: u64 = 25;
 /// The members a search keeps at most.

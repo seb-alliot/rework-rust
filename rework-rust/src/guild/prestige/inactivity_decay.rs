@@ -7,7 +7,7 @@ use sea_orm::Condition;
 
 use super::{Doing, enter, ladder};
 use base::{cache, common::web::response::Failure};
-use entities::ranked_member::{Column, Entity, Model};
+use entities_progression::ranked_member::{Column, Entity, Model};
 use guild_core::{access::Own, network::data_server};
 
 /// The members read at most, those with the most points first.

@@ -10,6 +10,10 @@ use runique::{
 use super::Done;
 use crate::tower as tower_tab;
 use base::common::web::{request::JsonBody, response::Failure};
+use dashboard_frame::{
+    economy::page_writes::{Said, answer_of_write, sent_form_values},
+    visit::member_visit::Visit,
+};
 use form_shared::page_form::PageForm;
 use guild_economy::{
     adventure::{adventure_changes, dungeon_changes},
@@ -27,10 +31,7 @@ use guild_economy::{
     rewards::quests,
     tower,
 };
-use pages_core::dashboard::{
-    economy::page_writes::{Said, answer_of_write, sent_form_values},
-    shared::{page::member_visit::Visit, writing::translated_texts::text},
-};
+use tools::writing::translated_texts::text;
 
 /// `None` for what the game doesn't have.
 pub(super) async fn save_one(visit: &Visit, request: &Page, what: &str) -> Option<Done> {

@@ -4,7 +4,7 @@ use sea_orm::Condition;
 
 use super::listed_ticket::{member_wrote_last, tagged};
 use crate::quality::statistics::Objectives;
-use entities::ticket::{Column, TicketStatus};
+use entities_support::ticket::{Column, TicketStatus};
 
 #[derive(Clone, Copy)]
 pub(super) enum View {

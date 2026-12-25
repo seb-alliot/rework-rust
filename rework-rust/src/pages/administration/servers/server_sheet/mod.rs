@@ -19,7 +19,7 @@ use self::{
 use crate::layout::{console::Console, visit::Visit};
 use base::common::writing::format::is_discord_id;
 use page_content::{ServerSheet, headed};
-use pages_core::dashboard::shared::{page::page_links::query_of, writing::translated_texts::text};
+use tools::{page::page_links::query_of, writing::translated_texts::text};
 
 const TEMPLATE: &str = "pages/administration/server_sheet.html";
 

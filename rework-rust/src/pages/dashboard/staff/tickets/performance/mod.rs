@@ -11,19 +11,19 @@ use runique::prelude::*;
 use super::PATH;
 use bot_answers::{Delay, Stats};
 use curve::Measure;
+use dashboard_frame::{people::shown_members::MemberFiles, visit::member_visit::Visit};
 use guild_tickets as tickets;
-use pages_core::dashboard::shared::{
+use queue_and_subjects::{Bar, Todo, bars, live};
+use staff_table::{AgentRow, Sort};
+use tools::{
     answers::route_answers::{query_in, read_answer},
     figures::{
         charts::Chart,
         measures::{Figure, MetricTab, PageTab},
     },
-    page::{filter_links::FilterLink, member_visit::Visit, page_links::link_to},
-    people::shown_members::MemberFiles,
+    page::{filter_links::FilterLink, page_links::link_to},
     writing::translated_texts::{duration, short_day, text, text_with},
 };
-use queue_and_subjects::{Bar, Todo, bars, live};
-use staff_table::{AgentRow, Sort};
 
 const PERIODS: [(&str, &str); 3] = [
     ("7", "an_period_7d"),

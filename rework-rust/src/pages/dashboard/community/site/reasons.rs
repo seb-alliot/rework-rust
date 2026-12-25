@@ -3,7 +3,7 @@
 use runique::prelude::serde_json::{Map, Value};
 
 use base::bot::relay::Refusal;
-use pages_core::dashboard::shared::{
+use tools::{
     answers::refusal_texts,
     writing::translated_texts::{text, text_with},
 };

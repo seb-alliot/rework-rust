@@ -10,22 +10,23 @@ use runique::{
 
 use super::{Asked, PATH, Tab, show};
 use base::common::web::response::Failure;
+use dashboard_frame::{
+    community::bot_deeds::refused_by,
+    visit::{member_visit::Visit, opened_page::OpenedPage},
+};
 use guild_fun::{
     emoji_riddles,
     formulaires::{EmojiRiddle, FunSettings},
     restarts, settings_changes,
 };
-use pages_core::dashboard::{
-    community::bot_deeds::refused_by,
-    shared::{
-        answers::route_answers::{path_with, read_answer_or_why},
-        forms::htmx_forms::{
-            check_action, is_from_htmx, moved_to, refused, telling_in_page, why_refused,
-            with_failure_message,
-        },
-        page::{member_visit::Visit, opened_page::OpenedPage, page_links::link_to},
-        writing::translated_texts::text,
+use tools::{
+    answers::route_answers::{path_with, read_answer_or_why},
+    forms::htmx_forms::{
+        check_action, is_from_htmx, moved_to, refused, telling_in_page, why_refused,
+        with_failure_message,
     },
+    page::page_links::link_to,
+    writing::translated_texts::text,
 };
 
 /// What the page says once saved, then what a notification says.

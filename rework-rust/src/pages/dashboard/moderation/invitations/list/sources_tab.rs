@@ -6,8 +6,10 @@ use super::{
     invites_tab::{Where, named_source},
 };
 use crate::saved::Tag;
-use pages_core::dashboard::shared::figures::tiles::TagJoins;
-use pages_core::dashboard::shared::writing::translated_texts::{number, percent, text, text_with};
+use tools::{
+    figures::tiles::TagJoins,
+    writing::translated_texts::{number, percent, text, text_with},
+};
 
 pub struct Source<'a> {
     pub(super) name: String,

@@ -14,21 +14,19 @@ use base::{
     bot::relay::Refusal,
     common::web::{request::JsonBody, response::Failure},
 };
+use dashboard_frame::{moderation::answers::from_bot, visit::member_visit::Visit};
 use guild_events::{
     formulaires::{MatchScore, SeedSwap},
     registrations, tournament,
 };
-use pages_core::dashboard::{
-    moderation::answers::from_bot,
-    shared::{
-        answers::route_answers::{path_of, path_with, read_answer_or_why},
-        forms::htmx_forms::{
-            check_action, check_token, is_from_htmx, leaving_for, moved_to, refused, why_refused,
-            with_failure_message,
-        },
-        page::{member_visit::Visit, page_links::link_to},
-        writing::translated_texts::text,
+use tools::{
+    answers::route_answers::{path_of, path_with, read_answer_or_why},
+    forms::htmx_forms::{
+        check_action, check_token, is_from_htmx, leaving_for, moved_to, refused, why_refused,
+        with_failure_message,
     },
+    page::page_links::link_to,
+    writing::translated_texts::text,
 };
 
 type AskedTab = Result<Query<Asked>, QueryRejection>;

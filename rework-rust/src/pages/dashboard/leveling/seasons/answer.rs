@@ -9,10 +9,8 @@ use super::{
     prizes::{Outcome, Prize, Rank, Tier},
     standings::{RankedStanding, XpStanding},
 };
-use pages_core::dashboard::shared::{
-    people::assignable_roles::BotRights,
-    writing::translated_texts::{day, text, text_with},
-};
+use dashboard_frame::people::assignable_roles::BotRights;
+use tools::writing::translated_texts::{day, text, text_with};
 
 /// `/seasons`, as the bot answers it.
 #[derive(Deserialize)]

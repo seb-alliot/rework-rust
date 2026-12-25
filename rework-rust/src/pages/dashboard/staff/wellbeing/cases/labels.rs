@@ -4,7 +4,7 @@ use chrono_tz::Tz;
 use runique::prelude::*;
 
 use crate::saved::{Category, Customization, Event};
-use pages_core::dashboard::shared::writing::translated_texts::{day, text, text_with};
+use tools::writing::translated_texts::{day, text, text_with};
 
 pub const STATUSES: [&str; 3] = ["OPEN", "MONITORING", "CLOSED"];
 pub const SEVERITIES: [&str; 4] = ["LOW", "NORMAL", "HIGH", "CRITICAL"];

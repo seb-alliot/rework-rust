@@ -11,7 +11,7 @@ use crate::{
     prizes::{Offered, Prizes},
     titles::Title,
 };
-use pages_core::dashboard::shared::{
+use tools::{
     forms::form_choices::{Choice, SelectOption},
     writing::translated_texts::{text, text_with},
 };

@@ -3,7 +3,7 @@
 //! takes the setting away.
 use runique::prelude::*;
 
-use entities::wrapped_guild_setting;
+use entities_wrapped_recaps::wrapped_guild_setting;
 use form_shared::{leave_labels_to_page, name_field_as, refuse};
 
 const OPEN: &str = "lock_override";

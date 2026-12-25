@@ -16,20 +16,15 @@ use runique::prelude::*;
 
 use super::PATH;
 use bot_answers::{DetailAnswer, ListAnswer, Row, list_at};
+use dashboard_frame::{layout::page_frame::Overview, visit::member_visit::Visit};
 use guild_tickets as tickets;
 use opened_ticket::{Opened, open};
-use pages_core::dashboard::{
-    layout::page_frame::Overview,
-    shared::{
-        answers::route_answers::{path_with, read_answer},
-        page::{
-            member_visit::Visit,
-            page_links::{link_to, query_of},
-        },
-        writing::translated_texts::{date_and_time, text, text_with},
-    },
-};
 use ticket_list::{ShownRow, VIEWS, ViewEntry, ViewGroup, WORK_VIEWS, is_breached};
+use tools::{
+    answers::route_answers::{path_with, read_answer},
+    page::page_links::{link_to, query_of},
+    writing::translated_texts::{date_and_time, text, text_with},
+};
 use view_menu::{chosen_view, view_groups};
 use wording::{age, counted_tickets, initial, tone_of};
 

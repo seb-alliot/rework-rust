@@ -23,23 +23,24 @@ use runique::{
 
 use answer::{Answer, Detail, Status};
 use base::{common::web::response::Failure, settings::SETTINGS};
+use dashboard_frame::{
+    layout::page_frame,
+    visit::{
+        member_visit::{Visit, render_page},
+        server_choices,
+    },
+};
 use guild_tournaments::{listing, sheet as guild_sheet};
 use list::List;
 use page_texts::TEXTS;
-use pages_core::dashboard::{
-    layout::page_frame,
-    shared::{
-        answers::route_answers::{path_with, read_answer},
-        forms::{form_choices, htmx_forms::is_from_htmx},
-        page::{
-            member_visit::{Visit, render_page},
-            page_links::link_to,
-        },
-        writing::translated_texts::{Texts, texts},
-    },
-};
 use sheet::{Known, Sheet};
 use studio::{FORMAT_TEXTS, Start, Studio};
+use tools::{
+    answers::route_answers::{path_with, read_answer},
+    forms::htmx_forms::is_from_htmx,
+    page::page_links::link_to,
+    writing::translated_texts::{Texts, texts},
+};
 
 pub use routes::routes;
 pub use studio::studio_format;
@@ -165,7 +166,7 @@ async fn show(
         page_frame::load(engine, &visit.member, PATH),
         read_answer::<Answer>(listing::read(visit.engine(), visit.member.clone())),
         detail,
-        form_choices::writable_channels(visit),
+        server_choices::writable_channels(visit),
         visit.timezone(engine),
     );
     let Some((shell, state)) = shell? else {
@@ -182,7 +183,7 @@ async fn show(
         Content::Studio(Box::new(Studio::of(Start {
             saved: edited_detail,
             channels,
-            roles: form_choices::roles(visit).await.unwrap_or_default(),
+            roles: server_choices::roles(visit).await.unwrap_or_default(),
             address: &address,
             zone,
         })))

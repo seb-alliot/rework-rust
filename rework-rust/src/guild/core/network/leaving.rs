@@ -10,7 +10,7 @@ use base::{
     bot::told::after_write::{self, tell_bot},
     common::web::response::Failure,
 };
-use entities::guild_network_member::{Column, Entity};
+use entities_support::guild_network_member::{Column, Entity};
 
 const PRIMARY: &str = "PRIMARY";
 

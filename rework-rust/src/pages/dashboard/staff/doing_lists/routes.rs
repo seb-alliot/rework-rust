@@ -6,7 +6,7 @@ use super::{
     change_step, create_list, doing_lists, linkable, move_card, move_step, remove_card,
     remove_comment, remove_link, remove_list, remove_step,
 };
-use pages_core::not_found::page;
+use dashboard_frame::not_found::page;
 
 pub fn routes() -> Routes {
     urlpatterns! {

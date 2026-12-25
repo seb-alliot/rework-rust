@@ -16,7 +16,7 @@ use balance::{FULL_WEIGHT_AT, LEAST_WEIGHT, ScaleOf, scales};
 use bot_answers::{Answer, Loot, Monster};
 use guild_economy::creatures::bestiary;
 use page_difficulties::Preview;
-use pages_core::dashboard::shared::{
+use tools::{
     answers::route_answers::read_answer,
     page::filter_links::FilterLink,
     writing::translated_texts::{text, text_with},

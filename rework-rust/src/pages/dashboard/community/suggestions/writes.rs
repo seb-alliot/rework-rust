@@ -9,19 +9,17 @@ use runique::{
 
 use super::{Asked, PATH, show};
 use base::common::web::response::Failure;
-use guild_suggestions::formulaires::{SuggestionDecision, SuggestionSettings};
-use pages_core::dashboard::{
+use dashboard_frame::{
     community::bot_deeds::ask_bot,
-    shared::{
-        forms::htmx_forms::{
-            check_action, is_from_htmx, refused, why_refused, with_failure_message,
-        },
-        page::{
-            member_visit::{OwnVisit, Visit},
-            opened_page::OpenedPage,
-        },
-        writing::translated_texts::{text, text_with},
+    visit::{
+        member_visit::{OwnVisit, Visit},
+        opened_page::OpenedPage,
     },
+};
+use guild_suggestions::formulaires::{SuggestionDecision, SuggestionSettings};
+use tools::{
+    forms::htmx_forms::{check_action, is_from_htmx, refused, why_refused, with_failure_message},
+    writing::translated_texts::{text, text_with},
 };
 
 /// `POST /suggestions/settings`

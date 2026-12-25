@@ -17,7 +17,7 @@ use base::{
         writing::format::iso_date,
     },
 };
-use entities::{
+use entities_sanctions::{
     sanction::{self, SanctionStatus, SanctionType},
     sanction_deletion as deletion, sanction_evidence_file as evidence, sanction_report as report,
     sanction_table,

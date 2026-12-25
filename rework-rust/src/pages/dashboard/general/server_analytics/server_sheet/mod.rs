@@ -15,21 +15,22 @@ use runique::{axum::extract::rejection::PathRejection, prelude::*};
 use self::answer::{Answer, Holder};
 use super::PATH;
 use crate::drawing::chart_card::{SERIES, day_and_month, written_number};
-use assets::{discord_image, emoji_name, sticker_name};
-use base::common::{web::response::Failure, writing::format::is_discord_id};
-use opened_server::{Opened, Sheet, Tag};
-use pages_core::dashboard::{
-    layout::page_frame,
-    shared::{
-        figures::charts::{Chart, Kind, Plot, Series},
-        page::{member_visit::Visit, page_links::link_to},
-        people::shown_members::{MemberFiles, ShownMember},
-        writing::{
-            local_dates::{LocalDate, Written},
-            translated_texts::{Texts, text, text_with, texts},
-        },
+use ::tools::{
+    figures::charts::{Chart, Kind, Plot, Series},
+    page::page_links::link_to,
+    writing::{
+        local_dates::{LocalDate, Written},
+        translated_texts::{Texts, text, text_with, texts},
     },
 };
+use assets::{discord_image, emoji_name, sticker_name};
+use base::common::{web::response::Failure, writing::format::is_discord_id};
+use dashboard_frame::{
+    layout::page_frame,
+    people::shown_members::{MemberFiles, ShownMember},
+    visit::member_visit::Visit,
+};
+use opened_server::{Opened, Sheet, Tag};
 
 const TEMPLATE: &str = "pages/dashboard/general/server_sheet.html";
 

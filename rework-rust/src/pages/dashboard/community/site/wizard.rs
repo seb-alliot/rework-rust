@@ -2,7 +2,7 @@
 use runique::prelude::*;
 
 use crate::saved::SiteState;
-use pages_core::dashboard::shared::writing::translated_texts::text;
+use tools::writing::translated_texts::text;
 
 /// A kind of community and the theme its site starts with, as the bot's
 /// `siteTemplates.ts`: key, label, description, icon, accent of the theme.

@@ -5,7 +5,7 @@ use runique::{prelude::*, utils::aliases::ADb};
 
 use super::{EventInPath, kind_of};
 use base::common::{web::response::Failure, writing::format::iso_date};
-use entities::{
+use entities_community_life::{
     event::EventType, event_ctf_challenge as challenge, event_ctf_solve as solve,
     event_participant as participant, event_quiz_question as question,
     event_quiz_question::EventStatus, event_quiz_response as response,

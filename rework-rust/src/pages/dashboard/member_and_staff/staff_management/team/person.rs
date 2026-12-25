@@ -11,9 +11,9 @@ use crate::staff_management::{
     discipline::meter::Meter,
     grades_and_poles::organisation::{Organisation, PoleLook, Scope},
 };
-use pages_core::dashboard::shared::{
+use dashboard_frame::people::shown_members::MemberFiles;
+use tools::{
     forms::menu_items::MenuItem,
-    people::shown_members::MemberFiles,
     writing::translated_texts::{day, number, text, text_with},
 };
 

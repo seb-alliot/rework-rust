@@ -8,7 +8,7 @@ use runique::{
     translation::t,
 };
 
-use entities::mcp_api_key::McpKeyPermission;
+use entities_settings::mcp_api_key::McpKeyPermission;
 use form_shared::refuse;
 
 #[derive(Serialize, Debug, Clone)]

@@ -8,7 +8,7 @@ use super::{
     figures::Figure,
     saved::{CommunityProfile, filled},
 };
-use pages_core::dashboard::shared::writing::translated_texts::{number, text};
+use tools::writing::translated_texts::{number, text};
 
 const SECONDS_PER_MINUTE: f64 = 60.0;
 

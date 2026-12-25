@@ -7,12 +7,15 @@ use super::{
     answer::{Answer, Page, Vote},
 };
 use base::common::{web::response::Failure, writing::format::is_discord_id};
+use dashboard_frame::{
+    people::shown_members::{MemberFiles, ShownMember},
+    visit::member_visit::Visit,
+};
 use guild_reputation::votes;
-use pages_core::dashboard::shared::{
+use tools::{
     answers::route_answers::{query_in, read_answer},
     figures::measures::PageTab,
-    page::{member_visit::Visit, page_links::query_of},
-    people::shown_members::{MemberFiles, ShownMember},
+    page::page_links::query_of,
     writing::translated_texts::{date_and_time, signed, text, text_with},
 };
 

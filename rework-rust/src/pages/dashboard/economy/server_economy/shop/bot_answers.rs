@@ -1,9 +1,7 @@
 //! What the bot answers about the shop.
 use runique::prelude::*;
 
-use pages_core::dashboard::shared::{
-    forms::form_choices::Choice, writing::translated_texts::without_custom_emoji,
-};
+use tools::{forms::form_choices::Choice, writing::translated_texts::without_custom_emoji};
 
 /// `/api/shop-admin/{guild_id}`, as the bot answers it.
 #[derive(Deserialize)]

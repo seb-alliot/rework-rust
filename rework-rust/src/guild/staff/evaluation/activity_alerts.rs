@@ -7,7 +7,7 @@ use runique::{prelude::*, utils::aliases::ADb};
 
 use crate::{DIRECTORY, section_closed};
 use base::common::{database::db::now, web::response::Failure};
-use entities::{
+use entities_team::{
     mentor_report as report, mentor_report::MentorReportType, staff_activity as activity,
     staff_member, staff_warning as warning,
 };

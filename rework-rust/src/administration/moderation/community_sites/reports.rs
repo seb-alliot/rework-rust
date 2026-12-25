@@ -18,7 +18,9 @@ use base::{
         writing::format::iso_date,
     },
 };
-use entities::{community_site as site, site_report as report, site_report::SiteReportStatus};
+use entities_websites::{
+    community_site as site, site_report as report, site_report::SiteReportStatus,
+};
 
 const MOST_REPORTS: u64 = 200;
 

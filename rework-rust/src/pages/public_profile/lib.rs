@@ -20,7 +20,7 @@ use bot_answers::Profile;
 use frontend::{is_preview_crawler, serve_browser_request, serve_link_preview};
 use guild_core::user::views::Reachable;
 use page_content::{Line, ProfilePage, Shown, last_seen, long_day, months_since};
-use pages_core::dashboard::shared::writing::translated_texts::{text, text_with, texts};
+use tools::writing::translated_texts::{text, text_with, texts};
 
 pub use routes::routes;
 

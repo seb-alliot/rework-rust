@@ -5,7 +5,7 @@ use runique::prelude::*;
 
 use crate::Cell;
 use base::common::{web::response::Failure, writing::format::iso_date};
-use entities::wellbeing_break_glass_log::{Column, Entity, Model};
+use entities_support::wellbeing_break_glass_log::{Column, Entity, Model};
 use guild_core::access::InGuild;
 
 const MOST_LISTED: u64 = 100;

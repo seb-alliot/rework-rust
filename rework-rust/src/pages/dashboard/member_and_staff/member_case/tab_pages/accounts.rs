@@ -6,10 +6,11 @@ use crate::member_case::{
     Case,
     said::{counting, day},
 };
+use dashboard_frame::people::shown_members::ShownMember;
 use page_member_sheet::case_file::Graph;
-use pages_core::dashboard::shared::{
+use tools::{
     page::page_links::link_to,
-    people::{initial_avatars::DISCORD_IMAGES, shown_members::ShownMember},
+    people::initial_avatars::DISCORD_IMAGES,
     writing::{local_dates::LocalDate, translated_texts::text_with},
 };
 

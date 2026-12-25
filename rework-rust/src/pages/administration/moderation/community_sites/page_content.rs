@@ -6,7 +6,7 @@ use super::{
     bot_answers::{Report, Shared, Site},
 };
 use crate::layout::figures::{StillFigure, ZONE};
-use pages_core::dashboard::shared::{
+use tools::{
     figures::measures::PageTab,
     writing::{
         local_dates::{LocalDate, Written},

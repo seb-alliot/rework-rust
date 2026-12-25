@@ -8,7 +8,7 @@ use base::{
     cache::shared_with_bot::forget_server_at_once,
     common::{database::db::now, web::response::Failure},
 };
-use entities::{
+use entities_sanctions::{
     sanction, sanction_deletion as deletion, sanction_evidence_file as evidence,
     sanction_report as report,
 };

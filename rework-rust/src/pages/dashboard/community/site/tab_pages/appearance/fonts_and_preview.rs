@@ -2,7 +2,7 @@
 use runique::prelude::Serialize;
 
 use crate::themes::{self, FONTS, Palette};
-use pages_core::dashboard::shared::writing::translated_texts::text;
+use tools::writing::translated_texts::text;
 
 /// The fonts by family: a font no family holds goes with the others.
 const FONT_FAMILIES: [(&str, &[&str]); 5] = [

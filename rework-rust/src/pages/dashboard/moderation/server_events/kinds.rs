@@ -2,7 +2,7 @@
 use runique::prelude::*;
 
 use super::event_list::Counts;
-use pages_core::dashboard::shared::writing::translated_texts::text;
+use tools::writing::translated_texts::text;
 
 /// A kind of event the member may create.
 pub(super) struct Kind {

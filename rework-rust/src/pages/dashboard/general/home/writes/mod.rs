@@ -8,14 +8,14 @@ use runique::{http::request::Request as Page, prelude::*};
 
 use super::{Asked, BLOCKS, BlocksPart, Opened, Saved, here, layout, texts::TEXTS};
 use base::common::web::response::Failure;
+use dashboard_frame::visit::{
+    member_visit::{Visit, render_page},
+    opened_page::OpenedPage,
+};
 use guild_core::access::Own;
 use layouts::Panels;
-use pages_core::dashboard::shared::{
+use tools::{
     forms::htmx_forms::{accepted, is_from_htmx, refused, saying_failed, with_failure_message},
-    page::{
-        member_visit::{Visit, render_page},
-        opened_page::OpenedPage,
-    },
     writing::translated_texts::{text, texts},
 };
 

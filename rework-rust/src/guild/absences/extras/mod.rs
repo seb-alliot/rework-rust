@@ -20,7 +20,9 @@ use runique::{
 use super::ABSENCES;
 use base::common::web::{response::Failure, sent_values::date_in};
 use community_dates::{events, giveaways, lotteries, tournaments};
-use entities::{lottery, staff_meeting as meeting, staff_member, tournament};
+use entities_community_life::tournament;
+use entities_games::lottery;
+use entities_team::{staff_meeting as meeting, staff_member};
 use guild_core::{access::Own, features::sections::Sections, network::data_server};
 use staff_dates::{absences, reminders, sanctions, tasks, tutorings};
 

@@ -17,7 +17,7 @@ use base::{
         web::response::{Failure, refused_by_rule},
     },
 };
-use entities::{
+use entities_community_life::{
     event::{self, EventStatus, EventType},
     event_ctf_challenge as challenge, event_quiz_question as question,
 };

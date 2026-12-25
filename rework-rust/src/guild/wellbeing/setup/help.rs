@@ -17,7 +17,7 @@ use base::{
     },
     discord::people::identities,
 };
-use entities::{wellbeing_config as config, wellbeing_distress_signal as signal};
+use entities_support::{wellbeing_config as config, wellbeing_distress_signal as signal};
 use guild_core::{
     access::{InGuild, Own},
     language,

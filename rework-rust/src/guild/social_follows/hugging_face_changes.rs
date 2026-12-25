@@ -14,7 +14,7 @@ use base::{
         web::{request::json_and_request, response::Failure},
     },
 };
-use entities::hugging_face_follow::{ActiveModel, Column, Entity};
+use entities_channels::hugging_face_follow::{ActiveModel, Column, Entity};
 use guild_core::access::{InGuild, Own};
 
 const MOST_FOLLOWS: u64 = 25;

@@ -6,20 +6,23 @@ use runique::{
 use super::{Answer, Asked, page_content::show, settings, tab_of};
 use crate::settings::Places;
 use base::common::web::response::Failure;
+use dashboard_frame::{
+    security::answers::show_page_again,
+    visit::{
+        member_visit::{OwnVisit, Visit},
+        server_choices,
+    },
+};
 use guild_core::access::Own;
 use guild_raid_protection as raid_protection;
 use page_settings_cards::{self as settings_cards, Card, read_sent, setting_text};
-use pages_core::dashboard::{
-    security::answers::show_page_again,
-    shared::{
-        answers::route_answers::read_answer,
-        forms::{
-            form_choices::{self, Choice, with_missing_choices},
-            htmx_forms::{is_from_htmx, refused, saved_form},
-        },
-        page::member_visit::{OwnVisit, Visit},
-        writing::translated_texts::text,
+use tools::{
+    answers::route_answers::read_answer,
+    forms::{
+        form_choices::{Choice, with_missing_choices},
+        htmx_forms::{is_from_htmx, refused, saved_form},
     },
+    writing::translated_texts::text,
 };
 
 /// The settings, and the places their cards offer.
@@ -41,9 +44,9 @@ impl Saved {
                 visit.engine(),
                 Own(visit.member.clone())
             )),
-            form_choices::text_channels(visit),
-            form_choices::voice_channels(visit),
-            form_choices::roles(visit),
+            server_choices::text_channels(visit),
+            server_choices::voice_channels(visit),
+            server_choices::roles(visit),
         );
         let answer = answer?;
         let with_saved = |choices: Vec<Choice>, names: &[&str]| {

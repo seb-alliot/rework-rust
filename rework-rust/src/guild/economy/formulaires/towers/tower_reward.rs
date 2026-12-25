@@ -14,7 +14,7 @@ use base::common::web::{
     response::Failure,
     sent_values::{clamped, length, text},
 };
-use entities::rpg_tower_reward::{self, ActiveModel};
+use entities_games::rpg_tower_reward::{self, ActiveModel};
 use form_shared::page_form::{
     Field, PageForm,
     Sent::{Json, Number, Toggle, ToggleIfShown, Words, WordsOrNull},

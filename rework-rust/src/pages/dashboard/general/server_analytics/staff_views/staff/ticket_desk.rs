@@ -6,13 +6,13 @@ use crate::{
     drawing::chart_card::{relative_delta, written_number},
     overview::Ask,
 };
-use guild_analytics::team::staff_response;
-use pages_core::dashboard::shared::{
+use ::tools::{
     answers::route_answers::{query_in, read_answer},
     figures::measures::{Change, Figure},
-    people::shown_members::{MemberFiles, ShownMember},
     writing::translated_texts::{duration, percent, text, text_with},
 };
+use dashboard_frame::people::shown_members::{MemberFiles, ShownMember};
+use guild_analytics::team::staff_response;
 
 const DAYS: [&str; 7] = [
     "anx_day_mon",

@@ -11,15 +11,13 @@ use super::{
     saved::{GameItem, Kind, Mode, Outcomes},
     steps::{self, Slider},
 };
+use dashboard_frame::layout::page_frame::Overview;
 use page_modules::name_of;
-use pages_core::dashboard::{
-    layout::page_frame::Overview,
-    shared::{
-        forms::form_choices::{Choice, with_missing_choices},
-        writing::translated_texts::{text, text_with},
-    },
-};
 use pool::Pool;
+use tools::{
+    forms::form_choices::{Choice, with_missing_choices},
+    writing::translated_texts::{text, text_with},
+};
 
 pub use pool::Picked;
 

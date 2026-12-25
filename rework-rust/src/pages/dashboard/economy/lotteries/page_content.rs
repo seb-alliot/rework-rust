@@ -11,21 +11,22 @@ use crate::{
     sales::{SalesPage, SalesReader},
 };
 use base::{common::web::response::Failure, settings::SETTINGS};
-use guild_lotteries::{self as lottery_routes, listing};
-use pages_core::dashboard::{
+use dashboard_frame::{
     layout::page_frame,
-    shared::{
-        answers::route_answers::read_answer,
-        discord::emojis::Emojis,
-        figures::measures::PageTab,
-        forms::{form_choices, htmx_forms::is_from_htmx},
-        page::{
-            member_visit::{Visit, render_page},
-            page_links::link_to,
-        },
-        people::assignable_roles::AssignableRoles,
-        writing::translated_texts::{Texts, number, text, text_with, texts},
+    people::assignable_roles::AssignableRoles,
+    visit::{
+        member_visit::{Visit, render_page},
+        server_choices,
     },
+};
+use guild_lotteries::{self as lottery_routes, listing};
+use tools::{
+    answers::route_answers::read_answer,
+    discord::emojis::Emojis,
+    figures::measures::PageTab,
+    forms::htmx_forms::is_from_htmx,
+    page::page_links::link_to,
+    writing::translated_texts::{Texts, number, text, text_with, texts},
 };
 
 /// What `pages/dashboard/economy/lotteries.html` shows.
@@ -94,7 +95,7 @@ pub(super) async fn show(
     let (shell, answer, channels, roles, zone) = tokio::join!(
         page_frame::load(engine, &visit.member, PATH),
         read_answer::<Answer>(listing::read(visit.engine(), visit.member.clone())),
-        form_choices::writable_channels(visit),
+        server_choices::writable_channels(visit),
         AssignableRoles::ask(visit),
         visit.timezone(engine),
     );
@@ -128,7 +129,7 @@ pub(super) async fn show(
                             answer: &answer,
                             labels: &reader.labels,
                             channels: channels.clone(),
-                            roles: form_choices::roles(visit).await.unwrap_or_default(),
+                            roles: server_choices::roles(visit).await.unwrap_or_default(),
                             address: &address,
                             guild_id: visit.guild_id(),
                             zone,

@@ -1,7 +1,7 @@
 //! What may be done to the member.
 use runique::prelude::*;
 
-use pages_core::dashboard::shared::writing::translated_texts::{text, text_with};
+use tools::writing::translated_texts::{text, text_with};
 
 /// The dialog of the four sanctions, as `member_case.js` fills it.
 #[derive(Serialize)]

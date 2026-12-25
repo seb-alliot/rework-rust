@@ -25,7 +25,7 @@ use base::{
     },
     settings::SETTINGS,
 };
-use entities::{mcp_api_key as key, mcp_api_key::McpKeyPermission};
+use entities_settings::{mcp_api_key as key, mcp_api_key::McpKeyPermission};
 use guild_core::{
     access::{Doing, InGuild, Own},
     features::sections::{self, Sections},

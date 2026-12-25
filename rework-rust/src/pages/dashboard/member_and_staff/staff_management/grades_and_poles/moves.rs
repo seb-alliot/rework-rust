@@ -11,11 +11,12 @@ use runique::prelude::{
 use super::organisation::{Grade, Organisation};
 use crate::staff_management::chart_views::chart::{Schema, SchemaPole, can_attach, in_order};
 use base::common::web::{request::JsonBody, response::Failure};
-use guild_staff::organisation::grade_changes;
-use pages_core::dashboard::{
-    shared::{answers::route_answers::path_with, page::member_visit::Visit},
+use dashboard_frame::{
     staff::answers::{answer_of_write, from_bot},
+    visit::member_visit::Visit,
 };
+use guild_staff::organisation::grade_changes;
+use tools::answers::route_answers::path_with;
 
 /// How far apart the weights are written again, when there is no room left.
 const WEIGHT_STEP: i64 = 10;

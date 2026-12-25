@@ -8,17 +8,17 @@ use crate::{
     event_in, named,
 };
 use base::common::web::response::Failure;
-use entities::event::EventType;
+use dashboard_frame::visit::{member_visit::Visit, server_choices};
+use entities_community_life::event::EventType;
 use guild_events::{
     contents::Contents,
     formulaires::{CtfChallenge, WrittenChallenge},
 };
-use pages_core::dashboard::shared::{
+use tools::{
     forms::{
-        form_choices::{self, Choice, with_missing_choices},
+        form_choices::{Choice, with_missing_choices},
         htmx_forms::{check_token, is_from_htmx, refused, saved_form, why_refused},
     },
-    page::member_visit::Visit,
     writing::translated_texts::text,
 };
 
@@ -59,7 +59,7 @@ impl ChallengeRow {
     /// The challenges of `event`, as they are saved.
     pub async fn of_event(request: &Page, event: &Event, visit: &Visit) -> Vec<Self> {
         let editor = address_of(visit.guild_id(), &event.id);
-        let roles = form_choices::roles(visit).await.unwrap_or_default();
+        let roles = server_choices::roles(visit).await.unwrap_or_default();
         let rows = event.ctf_challenges.iter().map(|challenge| {
             let roles = with_missing_choices(roles.clone(), &[&challenge.role_id_reward], "@");
             let mut form = request.form::<CtfChallenge>(CtfChallenge::NAME);
@@ -98,7 +98,7 @@ pub async fn new_challenge(
     };
     let ctf = Contents::of(&engine, &visit.member, &event_id, EventType::Ctf).await?;
     ctf.check_not_live()?;
-    let roles = form_choices::roles(&visit).await.unwrap_or_default();
+    let roles = server_choices::roles(&visit).await.unwrap_or_default();
     let mut form = request.form::<CtfChallenge>(CtfChallenge::NAME);
     form.offer(named(roles.clone()));
     form.show(&WrittenChallenge {
@@ -130,7 +130,7 @@ pub async fn save_challenge(
     let ctf = Contents::of(&engine, &visit.member, &event_id, EventType::Ctf).await?;
     let is_live = ctf.check_not_live().is_err();
     let place = |id: Option<&str>| Place::of(&editor, "challenges", id, is_live);
-    let roles = form_choices::roles(&visit).await.unwrap_or_default();
+    let roles = server_choices::roles(&visit).await.unwrap_or_default();
     let mut form = request.form::<CtfChallenge>(CtfChallenge::NAME);
     // The one it has stays, gone from the server or not.
     let picked = form.written().role_id;

@@ -8,7 +8,7 @@ use base::common::{
     web::{request::AskedPage, response::Failure},
     writing::format::iso_date,
 };
-use entities::recruitment_candidature as candidature;
+use entities_questionnaires::recruitment_candidature as candidature;
 use guild_core::access::InGuild;
 
 #[derive(Serialize)]

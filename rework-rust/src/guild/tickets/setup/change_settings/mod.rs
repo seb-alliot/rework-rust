@@ -24,7 +24,7 @@ use base::{
         web::{request::JsonBody, response::Failure, sent_values::text},
     },
 };
-use entities::guild::{ActiveModel, Column, Entity};
+use entities_servers::guild::{ActiveModel, Column, Entity};
 use form_shared::sent_columns::checked;
 use guild_core::{
     access::{InGuild, Own},

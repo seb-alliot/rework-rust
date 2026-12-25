@@ -549,6 +549,8 @@ mod m20261224_004349_alter_welcome_configs_table;
 mod m20261224_004349_alter_welcome_thread_steps_table;
 mod m20261224_113323_alter_date_poll_votes_table;
 mod m20261224_113323_alter_date_polls_table;
+mod m20261224_231906_create_feedback_attachments_table;
+mod m20261224_231906_alter_staff_poll_votes_table;
 
 pub struct Migrator;
 
@@ -1112,6 +1114,8 @@ impl MigratorTrait for Migrator {
             Box::new(m20261224_004349_alter_welcome_thread_steps_table::Migration),
             Box::new(m20261224_113323_alter_date_poll_votes_table::Migration),
             Box::new(m20261224_113323_alter_date_polls_table::Migration),
+            Box::new(m20261224_231906_create_feedback_attachments_table::Migration),
+            Box::new(m20261224_231906_alter_staff_poll_votes_table::Migration),
         ]
     }
 }

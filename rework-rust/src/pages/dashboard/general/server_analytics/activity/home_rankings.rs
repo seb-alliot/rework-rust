@@ -8,12 +8,9 @@ use crate::{
     overview::Ask,
     tools::filters::{Asked, Settings},
 };
-use pages_core::dashboard::{
-    layout::page_frame::Overview,
-    shared::{
-        page::{member_visit::Visit, page_links::home_of},
-        people::shown_members::MemberFiles,
-    },
+use ::tools::page::page_links::home_of;
+use dashboard_frame::{
+    layout::page_frame::Overview, people::shown_members::MemberFiles, visit::member_visit::Visit,
 };
 
 pub use super::rankings::TopList;

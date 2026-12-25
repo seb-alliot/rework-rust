@@ -16,7 +16,7 @@ use base::{
     common::{web::response::Failure, writing::format::merged},
     discord::people::identities::{self, Identity},
 };
-use entities::{
+use entities_community_life::{
     custom_event_registration as registration,
     event::{self, EventType},
     event_tournament_match as played,

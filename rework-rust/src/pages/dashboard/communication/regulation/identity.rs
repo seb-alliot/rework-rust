@@ -2,11 +2,11 @@
 use runique::prelude::*;
 
 use super::arrival::Lists;
+use dashboard_frame::visit::member_visit::Visit;
 use guild_members::verification::security_verification;
-use pages_core::dashboard::shared::{
+use tools::{
     answers::route_answers::read_answer,
     forms::form_choices::{Choice, SelectOption, with_missing_choices},
-    page::member_visit::Visit,
     writing::translated_texts::{text, text_with},
 };
 

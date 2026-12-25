@@ -10,7 +10,7 @@ use base::{
     common::{database::whole_row::whole_row, web::response::Failure},
     discord::server_content::server,
 };
-use entities::auto_mod_config::{ActiveModel, Column, Entity, Model};
+use entities_protection::auto_mod_config::{ActiveModel, Column, Entity, Model};
 use guild_core::access::InGuild;
 
 pub async fn read(

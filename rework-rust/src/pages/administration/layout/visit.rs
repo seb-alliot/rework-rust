@@ -20,8 +20,9 @@ use base::{
     auth::{session::Session, signed_in::SignedIn},
     bot::relay::{read_from_bot, read_from_bot_or_why},
 };
+use dashboard_frame::entrance::turned_away;
 use kotbo_administration::Admin;
-use pages_core::dashboard::{shared::answers::refusal_texts, turned_away};
+use tools::answers::refusal_texts;
 
 /// A page holds what only an administrator may read, and their CSRF token.
 const CACHE: &str = "private, no-store";

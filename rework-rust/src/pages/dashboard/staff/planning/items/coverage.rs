@@ -6,7 +6,7 @@ use crate::{
     answer::Extras,
     clock::{Clock, MINUTES_PER_DAY},
 };
-use pages_core::dashboard::shared::writing::translated_texts::text_with;
+use tools::writing::translated_texts::text_with;
 
 /// The absents worth a warning: this share of the staff, and this many at least.
 const FEWEST_ABSENTS: usize = 2;

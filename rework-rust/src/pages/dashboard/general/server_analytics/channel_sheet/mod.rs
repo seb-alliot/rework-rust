@@ -18,16 +18,15 @@ use runique::{
 use self::answer::Answer;
 use super::PATH;
 use crate::drawing::sheet_parts::Asked;
-use base::common::{web::response::Failure, writing::format::is_discord_id};
-use opened_channel::{Opened, Sheet};
-use pages_core::dashboard::{
-    layout::page_frame,
-    shared::{
-        page::{member_visit::Visit, page_links::link_to},
-        people::shown_members::MemberFiles,
-        writing::translated_texts::{Texts, texts},
-    },
+use ::tools::{
+    page::page_links::link_to,
+    writing::translated_texts::{Texts, texts},
 };
+use base::common::{web::response::Failure, writing::format::is_discord_id};
+use dashboard_frame::{
+    layout::page_frame, people::shown_members::MemberFiles, visit::member_visit::Visit,
+};
+use opened_channel::{Opened, Sheet};
 
 const TEMPLATE: &str = "pages/dashboard/general/channel_sheet.html";
 

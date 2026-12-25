@@ -4,7 +4,8 @@ use runique::prelude::*;
 use sea_orm::TransactionTrait;
 
 use base::common::database::db::now;
-use entities::{banned_word, developer_excuse};
+use entities_community_life::developer_excuse;
+use entities_protection::banned_word;
 
 #[derive(Deserialize)]
 struct Excuse {

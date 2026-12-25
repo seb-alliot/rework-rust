@@ -12,7 +12,7 @@ use base::{
     common::{database::db::read_column, web::response::Failure, writing::format::iso_date},
     discord::server_content::server,
 };
-use entities::{member_jail as jail, raid_protection_config as settings};
+use entities_protection::{member_jail as jail, raid_protection_config as settings};
 use guild_core::{access::Own, network::data_server};
 
 /// The page shows the latest only.

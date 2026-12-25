@@ -8,10 +8,10 @@ use super::{
     answer::{Season, Status},
     prizes::Prize,
 };
+use dashboard_frame::people::assignable_roles::Refusal;
 use guild_leveling::formulaires::{PrizeLine, PrizeList, REWARDS, SeasonDetails, TIERS};
-use pages_core::dashboard::shared::{
+use tools::{
     forms::form_choices::{Choice, with_missing_choices},
-    people::assignable_roles::Refusal,
     writing::translated_texts::{text, text_with},
 };
 

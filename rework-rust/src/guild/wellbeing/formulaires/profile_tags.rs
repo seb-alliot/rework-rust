@@ -2,7 +2,7 @@
 //! `guild::wellbeing::profile_changes` only keeps those of the cell, and saves them.
 use runique::prelude::*;
 
-use entities::wellbeing_profile;
+use entities_support::wellbeing_profile;
 use form_shared::{
     leave_labels_to_page, name_field_as,
     sent_columns::{as_list, as_typed, listed},

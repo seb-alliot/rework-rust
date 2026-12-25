@@ -11,7 +11,7 @@ use base::{
     },
     discord::people::identities,
 };
-use entities::custom_form_submission::{Column, Entity};
+use entities_questionnaires::custom_form_submission::{Column, Entity};
 use guild_core::access::InGuild;
 
 /// The size of the pictures, in pixels.

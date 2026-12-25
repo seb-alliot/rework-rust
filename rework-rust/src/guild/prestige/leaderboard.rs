@@ -16,7 +16,7 @@ use base::{
     },
     discord::people::identities,
 };
-use entities::{
+use entities_progression::{
     ranked_member::{Column, Entity},
     ranked_season_entry as archived,
 };

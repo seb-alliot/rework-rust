@@ -7,7 +7,7 @@ use runique::{
 };
 
 use base::common::web::sent_values::{cut_text, length};
-use entities::broadcast_template;
+use entities_kotbo_admin::broadcast_template;
 use form_shared::{leave_labels_to_page, refuse, sent_in_camel_case, texts_in};
 
 const LONGEST_NAME: usize = 120;

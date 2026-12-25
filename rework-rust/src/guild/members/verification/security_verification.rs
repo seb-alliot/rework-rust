@@ -15,7 +15,7 @@ use base::{
         web::{response::Failure, sent_values::cut_text},
     },
 };
-use entities::guild;
+use entities_servers::guild;
 use guild_core::{
     access::InGuild,
     features::sections::{self, Sections},

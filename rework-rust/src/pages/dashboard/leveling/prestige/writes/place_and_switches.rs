@@ -18,13 +18,11 @@ use crate::{
     tab_pages::announcements::{self, Place},
 };
 use base::common::web::response::Failure;
+use dashboard_frame::visit::{member_visit::Visit, server_choices};
 use guild_prestige::formulaires::RankingSettings;
-use pages_core::dashboard::shared::{
-    forms::{
-        form_choices,
-        htmx_forms::{check_action, refused},
-    },
-    page::{member_visit::Visit, page_links::link_to},
+use tools::{
+    forms::htmx_forms::{check_action, refused},
+    page::page_links::link_to,
     writing::translated_texts::{text, texts},
 };
 
@@ -87,7 +85,7 @@ async fn show_place(
         Ok(loaded) => loaded,
         Err(answer) => return Ok(answer),
     };
-    let channels = form_choices::text_channels(visit).await;
+    let channels = server_choices::text_channels(visit).await;
     let place = loaded
         .overview
         .as_ref()

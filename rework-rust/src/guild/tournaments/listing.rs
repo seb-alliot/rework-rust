@@ -13,7 +13,7 @@ use base::{
     common::{database::whole_row::whole_row, web::response::Failure},
     discord::{rights::bot_rights, server_content::scheduled_events},
 };
-use entities::{
+use entities_community_life::{
     tournament::{Column, Entity, Model},
     tournament_entrant as entrant,
 };

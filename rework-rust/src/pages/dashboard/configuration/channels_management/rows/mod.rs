@@ -31,15 +31,15 @@ use super::{
 };
 use base::common::web::response::Failure;
 pub use counters::{change_counter, new_counter, save_counter};
+use dashboard_frame::visit::member_visit::render_page;
 pub use generators::{change_generator, new_generator, save_generator};
 pub use naming_rules::{change_naming_rule, config, put_all_rules, rule_keys, save_naming_rule};
-use pages_core::dashboard::shared::{
-    forms::htmx_forms::{is_from_htmx, refused},
-    page::member_visit::render_page,
-    writing::translated_texts::{Texts, text, texts},
-};
 pub use panel_buttons::{change_button, save_button, saved_panel, with_draft_buttons};
 pub use panel_questions::{change_question, new_question, save_question};
+use tools::{
+    forms::htmx_forms::{is_from_htmx, refused},
+    writing::translated_texts::{Texts, text, texts},
+};
 
 /// How the key of a row that isn't saved starts. The ids of the bot hold no dash.
 const NEW: &str = "new-";

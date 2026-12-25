@@ -10,13 +10,13 @@ use std::collections::BTreeMap;
 use runique::prelude::*;
 
 use super::Asked;
+use dashboard_frame::people::shown_members::MemberFiles;
 use detection::FAMILIES;
-use pages_core::dashboard::shared::{
+use shown_list::{Shown, shown_detection, sort_by};
+use tools::{
     forms::shown_choices::Segment,
-    people::shown_members::MemberFiles,
     writing::translated_texts::{text, text_with},
 };
-use shown_list::{Shown, shown_detection, sort_by};
 
 pub use detection::Detection;
 pub use report::Report;

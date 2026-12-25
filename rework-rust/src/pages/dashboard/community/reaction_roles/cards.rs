@@ -5,7 +5,7 @@ use super::{
     rules::{self, Known},
     saved::{Menu, MenuOption},
 };
-use pages_core::dashboard::shared::{
+use tools::{
     page::page_links::query_of,
     writing::translated_texts::{number, text, text_with},
 };

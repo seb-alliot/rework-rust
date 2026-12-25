@@ -5,9 +5,9 @@ use runique::{prelude::*, translation::current_lang};
 
 use super::saved::{Counted, Customization, Review};
 use crate::cases::labels;
-use pages_core::dashboard::shared::{
+use named_members::Identity;
+use tools::{
     figures::tiles::Stat,
-    forms::form_choices::Identity,
     writing::translated_texts::{number, text, text_with},
 };
 

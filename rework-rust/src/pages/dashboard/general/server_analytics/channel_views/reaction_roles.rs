@@ -12,7 +12,7 @@ use crate::{
     },
     overview::{Ask, read_annotations},
 };
-use pages_core::dashboard::shared::{
+use ::tools::{
     figures::{charts::spark, measures::Figure},
     writing::translated_texts::{change_in, text},
 };

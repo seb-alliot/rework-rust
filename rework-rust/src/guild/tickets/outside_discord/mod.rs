@@ -13,7 +13,7 @@ use runique::{
 };
 
 use base::common::{database::db::now, web::response::Failure};
-use entities::{
+use entities_support::{
     ticket::{self, TicketStatus},
     ticket_web_message as message,
 };

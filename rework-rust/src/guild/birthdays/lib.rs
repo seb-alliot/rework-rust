@@ -21,7 +21,8 @@ use base::{
         server_content::server::{self, Server},
     },
 };
-use entities::{birthday_config as config, member_birthday as birthday, rpg_item as item};
+use entities_community_life::{birthday_config as config, member_birthday as birthday};
+use entities_games::rpg_item as item;
 use guild_core::{access::InGuild, features::sections::Sections, network::data_server};
 use guild_members::member_file::member_profile::reading_zone;
 

@@ -3,11 +3,8 @@
 use runique::prelude::*;
 
 use crate::{drawing::chart_card::written_number, overview::Ask, tools::advanced};
-use pages_core::dashboard::shared::{
-    page::page_links::link_to,
-    people::shown_members::{MemberFiles, ShownMember},
-    writing::translated_texts::text_with,
-};
+use ::tools::{page::page_links::link_to, writing::translated_texts::text_with};
+use dashboard_frame::people::shown_members::{MemberFiles, ShownMember};
 
 /// What `/analytics/advanced?section=social` answers.
 #[derive(Deserialize, Default)]

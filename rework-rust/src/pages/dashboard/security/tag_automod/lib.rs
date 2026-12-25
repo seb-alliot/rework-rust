@@ -23,9 +23,9 @@ use runique::{
 
 use base::common::web::response::Failure;
 use bot_answers::Rule;
+use dashboard_frame::visit::member_visit::Visit;
 use guild_automod::tag_automod;
 use page_content::show;
-use pages_core::dashboard::shared::page::member_visit::Visit;
 
 pub use self::{
     scan::{apply_to_server, preview_rule, scan_server, search_servers},

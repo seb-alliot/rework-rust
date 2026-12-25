@@ -8,18 +8,18 @@ use runique::{
 use super::{answer, settings::look_of_the_bot};
 use crate::{Bonus, PATH};
 use base::common::web::response::Failure;
-use guild_giveaways::formulaires::{Ending, GiveawayTemplate};
-use page_planning::clock::Clock;
-use pages_core::dashboard::{
+use dashboard_frame::{
     community::bot_deeds::ask_bot,
-    shared::{
-        forms::{
-            form_choices,
-            htmx_forms::{check_action, why_refused},
-        },
-        page::member_visit::{OwnVisit, Visit, render_page},
-        writing::translated_texts::{Texts, text, texts},
+    visit::{
+        member_visit::{OwnVisit, Visit, render_page},
+        server_choices,
     },
+};
+use guild_giveaways::formulaires::{Ending, GiveawayTemplate};
+use tools::writing::clock::Clock;
+use tools::{
+    forms::htmx_forms::{check_action, why_refused},
+    writing::translated_texts::{Texts, text, texts},
 };
 
 const BONUS_LINE: &str = "pages/dashboard/community/_giveaway_bonus_line.html";
@@ -89,7 +89,7 @@ pub async fn new_bonus(
         text: Texts,
     }
     let picked = written.get("bonusRoleToAdd").map(String::as_str);
-    let roles = form_choices::roles(&visit).await.unwrap_or_default();
+    let roles = server_choices::roles(&visit).await.unwrap_or_default();
     let role = roles
         .into_iter()
         .find(|role| Some(role.id.as_str()) == picked);

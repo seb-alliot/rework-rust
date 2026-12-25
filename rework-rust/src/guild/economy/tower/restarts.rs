@@ -10,7 +10,7 @@ use base::common::{
     database::db::{create_or_change, now},
     web::{request::JsonBody, response::Failure},
 };
-use entities::{
+use entities_games::{
     rpg_tower_config as tower, rpg_tower_profile as climber, rpg_tower_reward as reward,
     rpg_tower_run as run,
 };

@@ -25,19 +25,20 @@ use case_part::opened_case;
 use cases::case_board::Board;
 use cell_home::{Cell, cell_figures};
 use confidential_lists::{list, read_bin, show_bin, signals_of};
-use guild_wellbeing as wellbeing;
-use pages_core::dashboard::{
+use dashboard_frame::{
     layout::page_frame::{self, Shell},
-    shared::{
-        answers::route_answers::{read_answer, read_answer_or_why},
-        page::{member_visit::Visit, page_links::link_to},
-        people::shown_members::MemberFiles,
-        writing::translated_texts::{Texts, texts},
-    },
+    people::shown_members::MemberFiles,
+    visit::member_visit::Visit,
 };
+use guild_wellbeing as wellbeing;
 use person_part::person_file;
 use review_part::review;
 use saved::{DistressSignals, EntrustedCases, Status, Team};
+use tools::{
+    answers::route_answers::{read_answer, read_answer_or_why},
+    page::page_links::link_to,
+    writing::translated_texts::{Texts, texts},
+};
 use writes::*;
 
 pub use routes::routes;

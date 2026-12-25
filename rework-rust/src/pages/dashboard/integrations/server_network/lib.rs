@@ -8,18 +8,16 @@ mod routes;
 use runique::{http::request::Request as Page, prelude::*, translation::t};
 
 use base::common::web::response::Failure;
+use dashboard_frame::{
+    layout::page_frame::{self, Shell},
+    visit::member_visit::{Visit, render_page},
+};
 use deeds::{attach, create_network, remove};
 use groups::{Answer, Content, Group, USUAL_SIZE};
-use pages_core::dashboard::{
-    layout::page_frame::{self, Shell},
-    shared::{
-        forms::htmx_forms::{is_from_htmx, saying_also_for_information, with_failure_message},
-        page::{
-            member_visit::{Visit, render_page},
-            page_links::link_to,
-        },
-        writing::translated_texts::{Texts, text, text_with, texts},
-    },
+use tools::{
+    forms::htmx_forms::{is_from_htmx, saying_also_for_information, with_failure_message},
+    page::page_links::link_to,
+    writing::translated_texts::{Texts, text, text_with, texts},
 };
 
 pub use routes::routes;

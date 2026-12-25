@@ -5,7 +5,7 @@ use runique::prelude::*;
 use crate::layout::{console::Console, figures::discord_image, visit::Visit};
 use base::settings::SETTINGS;
 use kotbo_administration::moderation::accounts;
-use pages_core::dashboard::shared::{
+use tools::{
     answers::route_answers::read_long_answer_or_say,
     people::initial_avatars::initial_of,
     writing::translated_texts::{Texts, number, text, text_with, texts},

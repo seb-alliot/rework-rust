@@ -5,7 +5,7 @@ use super::{
     bot_answers::{Answer, Inventory, Planned},
     modules::WIRINGS,
 };
-use pages_core::dashboard::shared::writing::translated_texts::{text, text_with};
+use tools::writing::translated_texts::{text, text_with};
 
 #[derive(Clone, Serialize)]
 pub(super) struct Category {

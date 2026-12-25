@@ -3,7 +3,10 @@
 use runique::{prelude::*, utils::aliases::ADb};
 
 use base::{cache::shared_with_bot::forget_server_at_once, common::database::db::create_or_change};
-use entities::{economy_config, guild, level_config, staff_server_link as link};
+use entities_games::economy_config;
+use entities_progression::level_config;
+use entities_servers::guild;
+use entities_team::staff_server_link as link;
 use guild_core::{modules::plan::FREE, network::data_server, save};
 
 /// What tells whose plan a server has: when the bot joined it, whether its

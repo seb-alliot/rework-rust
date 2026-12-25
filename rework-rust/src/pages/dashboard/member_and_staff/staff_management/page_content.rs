@@ -31,17 +31,18 @@ use crate::staff_management::{
     },
 };
 use base::common::web::response::Failure;
-use guild_staff_server as staff_server;
-use pages_core::dashboard::{
+use dashboard_frame::{
     layout::page_frame::{self, Shell},
-    shared::{
-        answers::route_answers::read_answer,
-        figures::measures::CountedTab,
-        forms::form_choices::{self, Choice},
-        page::{member_visit::Visit, page_links::link_to},
-        people::{role_rights::RoleRights, shown_members::MemberFiles},
-        writing::translated_texts::{Texts, number, text, texts},
-    },
+    people::{role_rights::RoleRights, shown_members::MemberFiles},
+    visit::{member_visit::Visit, server_choices},
+};
+use guild_staff_server as staff_server;
+use tools::{
+    answers::route_answers::read_answer,
+    figures::measures::CountedTab,
+    forms::form_choices::Choice,
+    page::page_links::link_to,
+    writing::translated_texts::{Texts, number, text, texts},
 };
 
 /// What `pages/dashboard/staff/staff_management.html` shows.
@@ -271,9 +272,9 @@ pub(super) async fn load(
                 Organisation::ask(visit),
                 clearances::Level::ask_all(visit),
                 Panels::ask(visit),
-                form_choices::roles(visit),
-                form_choices::text_channels(visit),
-                form_choices::voice_channels(visit),
+                server_choices::roles(visit),
+                server_choices::text_channels(visit),
+                server_choices::voice_channels(visit),
                 read_answer::<roles::StaffServer>(staff_server::channels::read(
                     visit.engine(),
                     visit.member.clone()

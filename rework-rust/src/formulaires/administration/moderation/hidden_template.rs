@@ -3,7 +3,7 @@
 //! (`administration::moderation::community_sites::hide_template`).
 use runique::prelude::*;
 
-use entities::site_template;
+use entities_websites::site_template;
 use form_shared::leave_labels_to_page;
 
 #[form(schema = site_template, fields = [hidden])]

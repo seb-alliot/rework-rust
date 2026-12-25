@@ -7,7 +7,7 @@ use crate::layout::{
     figures::{ZONE, discord_image},
     visit::Visit,
 };
-use pages_core::dashboard::shared::{
+use tools::{
     page::page_links::query_of,
     writing::{
         local_dates::{DatedText, LocalDate, Written},

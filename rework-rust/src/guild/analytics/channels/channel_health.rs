@@ -15,7 +15,7 @@ use base::{
     common::{web::response::Failure, writing::format::merged},
     discord::server_content::server::Server,
 };
-use entities::channel_daily_stat::{Column, Entity};
+use entities_measures::channel_daily_stat::{Column, Entity};
 use guild_core::access::InGuild;
 
 const KEPT_SECONDS: u64 = 600;

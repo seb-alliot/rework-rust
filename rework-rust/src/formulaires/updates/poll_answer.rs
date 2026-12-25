@@ -3,7 +3,7 @@
 //! answers there are and which server the member is really on).
 use runique::{prelude::*, translation::t};
 
-use entities::broadcast_poll_vote;
+use entities_kotbo_admin::broadcast_poll_vote;
 use form_shared::{leave_labels_to_page, sent_in_camel_case};
 
 #[form(schema = broadcast_poll_vote, fields = [option_index, guild_id])]

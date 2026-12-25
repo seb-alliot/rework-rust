@@ -10,7 +10,7 @@ use runique::{
 };
 
 use super::panel_question::LONGEST_ANSWER;
-use crate::channels_management::refuse_unknown_channel;
+use crate::refuse_unknown_channel;
 use base::common::writing::format::is_discord_id;
 use form_shared::{once_each, refuse};
 

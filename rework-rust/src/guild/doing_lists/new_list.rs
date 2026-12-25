@@ -21,7 +21,8 @@ use base::{
     bot::told::live_updates,
     common::web::{request::JsonBody, response::Failure},
 };
-use entities::{doing_list as list, doing_list_column as step, guild};
+use entities_servers::guild;
+use entities_team::{doing_list as list, doing_list_column as step};
 use guild_core::{
     access::{InGuild, Own},
     network::data_server,

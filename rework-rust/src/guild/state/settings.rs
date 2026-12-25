@@ -6,7 +6,11 @@ use base::common::{
     database::db::{now, read_column},
     writing::format::strings_in,
 };
-use entities::{auto_mod_config, dashboard_settings, guild, level_config, staff_server_link};
+use entities_progression::level_config;
+use entities_protection::auto_mod_config;
+use entities_servers::guild;
+use entities_settings::dashboard_settings;
+use entities_team::staff_server_link;
 use guild_core::modules::states::States;
 
 /// Where the bot writes, and the roles it knows.

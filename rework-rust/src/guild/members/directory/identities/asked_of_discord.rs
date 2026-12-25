@@ -13,7 +13,7 @@ use base::{
         server_content::server::{self, User},
     },
 };
-use entities::member_profile::{ActiveModel, Column, Entity};
+use entities_servers::member_profile::{ActiveModel, Column, Entity};
 
 /// A slow answer of Discord doesn't hold the page back.
 const LONGEST_WAIT: Duration = Duration::from_secs(5);

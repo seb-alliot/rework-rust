@@ -8,7 +8,7 @@ use base::{
     cache::shared_with_bot::forget_server_at_once,
     common::web::{request::JsonBody, response::Failure},
 };
-use entities::level_role_reward::{ActiveModel, Column, Entity};
+use entities_progression::level_role_reward::{ActiveModel, Column, Entity};
 use guild_core::{
     access::{InGuild, Own},
     features::sections::{self, Sections},

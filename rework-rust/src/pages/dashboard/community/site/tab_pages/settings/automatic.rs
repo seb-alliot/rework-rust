@@ -5,7 +5,7 @@ use crate::saved::{CatalogChannel, CatalogRole};
 use guild_community_site::formulaires::{
     MOST_ANNOUNCED_CHANNELS, USUAL_HOUR, USUAL_SHORTEST, USUAL_TAG, USUAL_WEEKDAY, tag_of,
 };
-use pages_core::dashboard::shared::writing::translated_texts::text;
+use tools::writing::translated_texts::text;
 
 /// The days of the weekly summary, Sunday first as the bot counts them.
 const WEEKDAYS: [&str; 7] = [

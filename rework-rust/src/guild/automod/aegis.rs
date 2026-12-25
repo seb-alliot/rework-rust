@@ -20,7 +20,7 @@ use base::{
         web::response::Failure,
     },
 };
-use entities::aegis_config::{ActiveModel, Column, Model};
+use entities_protection::aegis_config::{ActiveModel, Column, Model};
 use form_shared::{
     save_in_row,
     settings_parts::{is_saved, names_saved},

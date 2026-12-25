@@ -8,7 +8,7 @@ use crate::{
     answers::{Activity, HourPoint},
     drawing::time_series::Aggregate,
 };
-use pages_core::dashboard::shared::writing::translated_texts::text;
+use ::tools::writing::translated_texts::text;
 
 /// The colors of the series, a measure keeping its own everywhere.
 pub const SERIES: [&str; 8] = [

@@ -9,7 +9,7 @@ use super::{
     labels::{Action, ESCALATIONS, actions},
 };
 use guild_automod::formulaires::tag_sanctions::lasts;
-use pages_core::dashboard::shared::{forms::form_choices::Choice, writing::translated_texts::text};
+use tools::{forms::form_choices::Choice, writing::translated_texts::text};
 
 #[derive(Serialize)]
 pub struct Wizard {

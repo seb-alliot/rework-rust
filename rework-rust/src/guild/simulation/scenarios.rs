@@ -11,7 +11,7 @@ use base::{
         writing::format::iso_date,
     },
 };
-use entities::simulation_scenario as scenario;
+use entities_team::simulation_scenario as scenario;
 use guild_core::{access::InGuild, network::data_server};
 
 const DIFFICULTIES: [&str; 3] = ["EASY", "MEDIUM", "HARD"];

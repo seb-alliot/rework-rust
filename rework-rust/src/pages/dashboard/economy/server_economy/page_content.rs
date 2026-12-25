@@ -7,21 +7,22 @@ use crate::{
     settings::Settings, shop::ShopTab,
 };
 use base::common::web::response::Failure;
-use guild_economy as economy;
-use pages_core::dashboard::{
+use dashboard_frame::{
     economy::{currency::Currency, game_items::Items},
     layout::page_frame,
-    shared::{
-        answers::route_answers::read_answer,
-        discord::emojis::Emojis,
-        figures::measures::PageTab,
-        forms::{form_choices, htmx_forms::is_from_htmx},
-        page::{
-            member_visit::{Visit, render_page},
-            page_links::link_to,
-        },
-        writing::translated_texts::{Texts, text, texts},
+    visit::{
+        member_visit::{Visit, render_page},
+        server_choices,
     },
+};
+use guild_economy as economy;
+use tools::{
+    answers::route_answers::read_answer,
+    discord::emojis::Emojis,
+    figures::measures::PageTab,
+    forms::htmx_forms::is_from_htmx,
+    page::page_links::link_to,
+    writing::translated_texts::{Texts, text, texts},
 };
 
 /// What `pages/dashboard/economy/server_economy.html` shows.
@@ -138,8 +139,8 @@ pub(super) async fn show(
                 }
                 Tab::BlackMarket => {
                     let (channels, roles) = tokio::join!(
-                        form_choices::writable_channels(visit),
-                        form_choices::roles(visit),
+                        server_choices::writable_channels(visit),
+                        server_choices::roles(visit),
                     );
                     Shown::BlackMarket(Box::new(BlackMarket::of(
                         &config,

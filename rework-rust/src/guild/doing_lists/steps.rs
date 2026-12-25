@@ -20,7 +20,7 @@ use base::{
         },
     },
 };
-use entities::{doing_list as list, doing_list_column as step, doing_list_item as card};
+use entities_team::{doing_list as list, doing_list_column as step, doing_list_item as card};
 use guild_core::access::Own;
 
 #[derive(Deserialize)]

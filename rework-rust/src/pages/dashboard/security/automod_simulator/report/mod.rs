@@ -8,12 +8,14 @@ use chrono_tz::Tz;
 use runique::prelude::*;
 
 use bot_answers::{Answer, Day, Diff, Sample};
-use pages_core::dashboard::shared::figures::tiles::KpiTile;
-use pages_core::dashboard::shared::writing::{
-    local_dates::{LocalDate, Written},
-    translated_texts::{decimal, number, text, text_with},
-};
 use samples::ShownSample;
+use tools::{
+    figures::tiles::KpiTile,
+    writing::{
+        local_dates::{LocalDate, Written},
+        translated_texts::{decimal, number, text, text_with},
+    },
+};
 
 const MILLISECONDS_IN_DAY: i64 = 86_400_000;
 

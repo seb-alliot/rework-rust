@@ -12,7 +12,7 @@ use base::common::{
     },
     writing::format::strings_in,
 };
-use entities::{
+use entities_team::{
     staff_member_hierarchy_grade as pole_grade,
     staff_role::{ActiveModel, Column, Entity, Model},
 };

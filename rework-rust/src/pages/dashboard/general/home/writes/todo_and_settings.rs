@@ -13,20 +13,20 @@ use base::{
     auth::signed_in::SignedIn,
     common::web::{request::JsonBody, response::Failure},
 };
-use formulaires::server_settings::{BotLanguage, TimeZone};
+use dashboard_frame::{
+    communication::answers::{ask_bot, written_by},
+    visit::{
+        member_visit::{OwnVisit, Visit, render_page},
+        opened_page::OpenedPage,
+    },
+};
+use forms_server_settings::{BotLanguage, TimeZone};
 use guild_core::timezone;
 use guild_preferences as preferences;
 use member_notifications as notifications;
-use pages_core::dashboard::{
-    communication::answers::{ask_bot, written_by},
-    shared::{
-        forms::htmx_forms::{check_action, is_from_htmx, leaving_for, refused},
-        page::{
-            member_visit::{OwnVisit, Visit, render_page},
-            opened_page::OpenedPage,
-        },
-        writing::translated_texts::texts,
-    },
+use tools::{
+    forms::htmx_forms::{check_action, is_from_htmx, leaving_for, refused},
+    writing::translated_texts::texts,
 };
 
 const TODO: &str = "pages/dashboard/general/_home_todo.html";

@@ -11,7 +11,7 @@ use crate::server::{
     },
 };
 use page_quests::objectives;
-use pages_core::dashboard::shared::writing::translated_texts::{text, text_with};
+use tools::writing::translated_texts::{text, text_with};
 
 #[derive(Clone, Serialize)]
 pub struct QuestShown {

@@ -7,19 +7,19 @@ use runique::{
 use super::{Then, accepted, answer, ask_site, order, remove, segment};
 use crate::{PATH, saved::SiteState, tab_pages::appearance};
 use base::common::web::response::Failure;
+use dashboard_frame::visit::{
+    member_visit::{OwnVisit, render_page},
+    opened_page::OpenedPage,
+};
 use guild_community_site::{
     SiteMember,
     formulaires::{NewSitePage, SiteLook, SiteMenu},
     state as site_state,
 };
-use pages_core::dashboard::shared::{
+use tools::{
     answers::route_answers::read_answer,
     forms::htmx_forms::{check_action, leaving_for, refused},
-    page::{
-        member_visit::{OwnVisit, render_page},
-        opened_page::OpenedPage,
-        page_links::link_to,
-    },
+    page::page_links::link_to,
     writing::translated_texts::text,
 };
 

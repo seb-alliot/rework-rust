@@ -15,14 +15,14 @@ use crate::{
     },
     overview::{Ask, read_annotations},
 };
-use bot_answers::{Answer, Command};
-use guild_analytics as analytics;
-use pages_core::dashboard::shared::{
+use ::tools::{
     answers::route_answers::{query_in, read_answer},
     figures::{charts::spark, measures::Figure},
-    people::shown_members::{MemberFiles, ShownMember},
     writing::translated_texts::{change_in, decimal, percent, text, text_with},
 };
+use bot_answers::{Answer, Command};
+use dashboard_frame::people::shown_members::{MemberFiles, ShownMember};
+use guild_analytics as analytics;
 
 /// Above it, in percent, a command fails too often.
 const FAILING: f64 = 5.0;

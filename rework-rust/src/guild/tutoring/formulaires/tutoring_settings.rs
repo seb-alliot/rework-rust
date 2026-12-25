@@ -4,7 +4,7 @@
 use runique::prelude::serde_json::{Map, Value, json};
 use runique::{prelude::*, translation::t};
 
-use entities::tutoring_config;
+use entities_team::tutoring_config;
 use form_shared::{leave_labels_to_page, sent_in_camel_case, settings_parts::field_text};
 
 /// The lengths, in days: as the route reads them, their column, and the least.

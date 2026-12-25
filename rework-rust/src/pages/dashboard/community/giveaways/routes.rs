@@ -5,7 +5,7 @@ use super::{
     add_template, apply_saved, change_contest, change_template, giveaways, launch, new_bonus,
     remove_saved, remove_template, rename_saved, save_settings,
 };
-use pages_core::not_found::page;
+use dashboard_frame::not_found::page;
 
 pub fn routes() -> Routes {
     urlpatterns! {

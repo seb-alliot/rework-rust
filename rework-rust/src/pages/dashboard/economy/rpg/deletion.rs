@@ -1,7 +1,7 @@
 //! The button that deletes an adventure or a fish, or gives back the usual one.
 use runique::prelude::Serialize;
 
-use pages_core::dashboard::shared::writing::translated_texts::text;
+use tools::writing::translated_texts::text;
 
 #[derive(Serialize)]
 pub struct Deletion {

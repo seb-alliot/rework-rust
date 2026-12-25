@@ -7,11 +7,11 @@ use crate::{
     drawing::parts::{Ban, share_of},
     overview::Ask,
 };
-use guild_automod::formulaires::Picked;
-use pages_core::dashboard::shared::{
+use ::tools::{
     figures::measures::{Change, Figure},
     writing::translated_texts::{percent, text},
 };
+use guild_automod::formulaires::Picked;
 
 pub(super) struct Reading<'a> {
     pub(super) ask: &'a Ask<'a>,

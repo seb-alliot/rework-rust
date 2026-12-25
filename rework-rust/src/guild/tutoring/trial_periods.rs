@@ -7,7 +7,7 @@ use runique::{prelude::*, translation::t};
 
 use super::{TUTORING, staff_line};
 use base::common::{web::response::Failure, writing::format::iso_date};
-use entities::{mentor_report as report, testing_period as period};
+use entities_team::{mentor_report as report, testing_period as period};
 use guild_core::{
     access::InGuild,
     features::sections::{self, Sections},

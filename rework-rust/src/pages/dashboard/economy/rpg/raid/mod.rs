@@ -12,7 +12,7 @@ use self::{
 };
 use super::Known;
 use guild_economy::raids::raid;
-use pages_core::dashboard::shared::{
+use tools::{
     answers::route_answers::read_answer,
     writing::translated_texts::{day_and_time, text_with},
 };

@@ -10,7 +10,8 @@ use base::{
     cache::shared_with_bot::forget_server_at_once,
     common::{database::db::now, web::response::Failure},
 };
-use entities::{ghost_analyzer_config as settings, member_profile as profile};
+use entities_measures::ghost_analyzer_config as settings;
+use entities_servers::member_profile as profile;
 use guild_core::{access::Own, journal, network::data_server};
 
 /// Profiles updated by one query: a larger list of identifiers slows it down.

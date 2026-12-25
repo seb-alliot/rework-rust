@@ -15,7 +15,7 @@ use base::{
     },
     discord::server_content::emojis,
 };
-use entities::{broadcast_delivery as delivery, broadcast_log as announcement};
+use entities_kotbo_admin::{broadcast_delivery as delivery, broadcast_log as announcement};
 
 const MOST_DELIVERIES: u64 = 1000;
 const SCHEDULED: &str = "SCHEDULED";

@@ -6,11 +6,11 @@ use crate::drawing::{
     chart_card::{SERIES, SERIES_NEUTRAL, written_number},
     parts::{Bar, Shares, bars, share_of},
 };
-use pages_core::dashboard::shared::{
+use ::tools::{
     figures::measures::PageTab,
-    page::member_visit::Visit,
     writing::translated_texts::{percent, text},
 };
+use dashboard_frame::visit::member_visit::Visit;
 
 const PERIODS: [(&str, &str); 3] = [
     ("30", "an_period_30d"),

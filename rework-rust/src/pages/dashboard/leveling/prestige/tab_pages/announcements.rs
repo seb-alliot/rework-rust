@@ -4,7 +4,7 @@ use runique::{http::request::Request as Page, prelude::*};
 
 use crate::answer::Overview;
 use guild_prestige::formulaires::RankingSettings;
-use pages_core::dashboard::shared::{
+use tools::{
     forms::form_choices::{Choice, with_missing_choices},
     writing::translated_texts::{text, text_with},
 };

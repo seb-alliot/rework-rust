@@ -21,10 +21,8 @@ use base::{
     },
     discord::people::{identities::once_each, present_members::written_accounts},
 };
-use entities::{
-    guild,
-    ticket::{Column, Entity, TicketStatus},
-};
+use entities_servers::guild;
+use entities_support::ticket::{Column, Entity, TicketStatus};
 use guild_core::access::InGuild;
 use listed_ticket::{Listed, PICTURE, status_named};
 use sea_query::{Asterisk, Func, Order};

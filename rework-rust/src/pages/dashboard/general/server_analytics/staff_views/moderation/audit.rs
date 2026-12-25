@@ -8,11 +8,11 @@ use super::{
     trends::TREND_COLOR,
 };
 use crate::drawing::{chart_card::written_number, dates::instant};
-use pages_core::dashboard::shared::{
+use ::tools::{
     figures::charts::{Chart, Kind, Plot, Series},
-    people::shown_members::{MemberFiles, ShownMember},
     writing::translated_texts::{date_and_time, text, text_with},
 };
+use dashboard_frame::people::shown_members::{MemberFiles, ShownMember};
 
 #[derive(Serialize)]
 pub(super) struct Audit {

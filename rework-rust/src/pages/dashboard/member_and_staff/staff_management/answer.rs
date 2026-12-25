@@ -4,7 +4,7 @@ use std::collections::HashMap;
 use runique::prelude::*;
 
 use super::{discipline::meter::Meter, grades_and_poles::organisation::Pole};
-use pages_core::dashboard::shared::writing::translated_texts::text;
+use tools::writing::translated_texts::text;
 
 /// Warnings before losing a grade, when the server chose none.
 const USUAL_THRESHOLD: i64 = 3;

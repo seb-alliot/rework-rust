@@ -2,10 +2,10 @@
 use runique::prelude::*;
 
 use crate::answer;
-use formulaires::channels_management::{DURATIONS, GRACES, MONTH, SANCTIONS};
-use pages_core::dashboard::shared::{
-    forms::form_choices::{self, Choice, SelectOption, with_missing_choices},
-    page::member_visit::Visit,
+use dashboard_frame::visit::{member_visit::Visit, server_choices};
+use forms_channels_management::{DURATIONS, GRACES, MONTH, SANCTIONS};
+use tools::{
+    forms::form_choices::{Choice, SelectOption, with_missing_choices},
     writing::translated_texts::{number, text, text_with},
 };
 
@@ -27,7 +27,7 @@ pub struct Honeypot {
 
 pub async fn load(visit: &Visit) -> Option<Honeypot> {
     let (answer, channels) =
-        tokio::join!(answer::ask(visit), form_choices::writable_channels(visit));
+        tokio::join!(answer::ask(visit), server_choices::writable_channels(visit));
     let answer = answer?;
     let saved = answer.honeypot_duration_min;
     let durations = |without: &str, longest: Option<(i64, &'static str)>| {

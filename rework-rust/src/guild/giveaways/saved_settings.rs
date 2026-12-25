@@ -15,7 +15,7 @@ use base::{
         writing::format::iso_date,
     },
 };
-use entities::giveaway_config_preset::{ActiveModel, Column, Entity, Model};
+use entities_community_life::giveaway_config_preset::{ActiveModel, Column, Entity, Model};
 use guild_core::access::{InGuild, Own};
 
 #[derive(Deserialize)]

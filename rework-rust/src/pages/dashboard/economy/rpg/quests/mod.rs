@@ -8,7 +8,7 @@ use super::Known;
 use form::{Form, mode_name};
 use guild_economy::rewards::quests;
 use page_quests::objectives;
-use pages_core::dashboard::shared::{
+use tools::{
     answers::route_answers::read_answer,
     discord::discord_text::{Piece, pieces},
     writing::translated_texts::{day_and_time, number, text, text_with},

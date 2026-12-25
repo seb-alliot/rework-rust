@@ -15,7 +15,7 @@ use base::{
         server_content::server::{Member, ask_member},
     },
 };
-use entities::member_profile::{ActiveModel, Column, Entity};
+use entities_servers::member_profile::{ActiveModel, Column, Entity};
 use guild_core::{access::Own, features::sections::Sections, journal, network::data_server};
 
 /// The section of the members, which has no module of its own.

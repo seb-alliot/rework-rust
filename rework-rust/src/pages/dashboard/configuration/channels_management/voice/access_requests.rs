@@ -7,13 +7,13 @@ use crate::{
     answer::{self, AccessRequest, ModPermissions},
     choice_cards::{Described, cards},
 };
-use formulaires::channels_management::{MOST_ROLES, OVERFLOWS, RESPONDERS};
-use pages_core::dashboard::shared::{
+use dashboard_frame::visit::{member_visit::Visit, server_choices};
+use forms_channels_management::{MOST_ROLES, OVERFLOWS, RESPONDERS};
+use tools::{
     forms::{
-        form_choices::{self, Choice, SelectOption, with_missing_choices},
+        form_choices::{Choice, SelectOption, with_missing_choices},
         shown_choices::ChoiceCard,
     },
-    page::member_visit::Visit,
     writing::translated_texts::{text, text_with},
 };
 
@@ -61,9 +61,9 @@ struct Permission {
 pub async fn load(visit: &Visit) -> Option<AccessRequests> {
     let (answer, channels, voices, roles) = tokio::join!(
         answer::ask(visit),
-        form_choices::writable_channels(visit),
-        form_choices::voice_channels(visit),
-        form_choices::roles(visit),
+        server_choices::writable_channels(visit),
+        server_choices::voice_channels(visit),
+        server_choices::roles(visit),
     );
     let answer = answer?;
     let request = answer.temp_voice_access_request;

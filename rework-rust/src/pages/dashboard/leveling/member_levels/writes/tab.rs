@@ -16,18 +16,16 @@ use crate::{
     tab_pages::{import, presets},
 };
 use base::{bot::relay::Refusal, common::web::response::Failure};
+use dashboard_frame::visit::member_visit::{Visit, render_page};
 use guild_core::modules::switch;
 use guild_leveling::formulaires::{LevelPreset, LevelSteps, LevelUpMessage, XpGains};
 use page_clans::change_settings;
-use pages_core::dashboard::shared::{
+use tools::{
     forms::htmx_forms::{
         check_action, is_from_htmx, refused, saved_form, saying_failed, why_refused,
         with_failure_message,
     },
-    page::{
-        member_visit::{Visit, render_page},
-        page_links::link_to,
-    },
+    page::page_links::link_to,
     writing::translated_texts::{Texts, number, text, text_with, texts},
 };
 

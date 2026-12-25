@@ -6,10 +6,8 @@ use crate::{
     cases::labels,
     saved::{CaseItem, Event, Note},
 };
-use pages_core::dashboard::shared::{
-    people::shown_members::ShownMember,
-    writing::translated_texts::{date_and_time, day, text_with},
-};
+use dashboard_frame::people::shown_members::ShownMember;
+use tools::writing::translated_texts::{date_and_time, day, text_with};
 
 /// The author of a note corrects it for this long, as the bot allows it.
 const NOTE_CORRECTED_FOR: chrono::Duration = chrono::Duration::hours(48);

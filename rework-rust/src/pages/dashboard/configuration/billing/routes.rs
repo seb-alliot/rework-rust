@@ -2,7 +2,7 @@
 use runique::prelude::*;
 
 use super::{billing, buy_plan, open_owned_portal, open_portal, transfer};
-use pages_core::not_found::page;
+use dashboard_frame::not_found::page;
 
 pub fn routes() -> Routes {
     urlpatterns! {

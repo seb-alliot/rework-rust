@@ -8,23 +8,20 @@ use runique::{
 
 use super::{Asked, CHANNELS_TAB, PATH, show};
 use base::common::web::response::Failure;
+use dashboard_frame::{
+    communication::answers::ask_bot,
+    visit::member_visit::{OwnVisit, Visit},
+};
 use guild_news::{
     changes,
     formulaires::{ArticleContent, CategoryLink},
 };
-use pages_core::dashboard::{
-    communication::answers::ask_bot,
-    shared::{
-        forms::htmx_forms::{
-            check_action, is_from_htmx, leaving_for, moved_to, refused, telling_in_page,
-            why_refused,
-        },
-        page::{
-            member_visit::{OwnVisit, Visit},
-            page_links::link_to,
-        },
-        writing::translated_texts::text,
+use tools::{
+    forms::htmx_forms::{
+        check_action, is_from_htmx, leaving_for, moved_to, refused, telling_in_page, why_refused,
     },
+    page::page_links::link_to,
+    writing::translated_texts::text,
 };
 
 /// `POST /news/articles/new`

@@ -13,22 +13,22 @@ use base::{
     auth::signed_in::SignedIn,
     common::web::{request::JsonBody, response::Failure},
 };
+use dashboard_frame::{
+    communication::answers::written_by,
+    visit::{
+        member_visit::{OwnVisit, Visit, render_page},
+        opened_page::OpenedPage,
+    },
+};
 use guild_preferences::{
     self as preferences,
     formulaires::{HomeLayout, ImportedLayout, LayoutPreset},
     layout_presets,
 };
-use pages_core::dashboard::{
-    communication::answers::written_by,
-    shared::{
-        answers::route_answers::path_with,
-        forms::htmx_forms::{check_action, is_from_htmx, refused, with_failure_message},
-        page::{
-            member_visit::{OwnVisit, Visit, render_page},
-            opened_page::OpenedPage,
-        },
-        writing::translated_texts::{counted, text, text_with},
-    },
+use tools::{
+    answers::route_answers::path_with,
+    forms::htmx_forms::{check_action, is_from_htmx, refused, with_failure_message},
+    writing::translated_texts::{counted, text, text_with},
 };
 
 /// `POST /home/layout/save`: the script of the page shows it already.

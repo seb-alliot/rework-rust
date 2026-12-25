@@ -3,11 +3,11 @@ use runique::prelude::serde_json::json;
 use runique::prelude::*;
 
 use super::Known;
+use dashboard_frame::visit::member_visit::Visit;
 use guild_economy::people::{players, titles};
-use pages_core::dashboard::shared::{
+use tools::{
     answers::route_answers::read_answer,
     forms::form_choices::Choice,
-    page::member_visit::Visit,
     writing::translated_texts::{number, text, text_with},
 };
 

@@ -17,7 +17,7 @@ use base::{
         writing::format::{is_discord_id, iso_date},
     },
 };
-use entities::linked_account::{
+use entities_sanctions::linked_account::{
     ActiveModel, Column, Entity, LinkedAccountStatus, LinkedAccountType,
 };
 use guild_core::{access::InGuild, language, network::data_server};

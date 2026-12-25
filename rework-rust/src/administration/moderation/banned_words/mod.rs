@@ -17,8 +17,8 @@ use base::common::{
     database::whole_row::whole_row,
     web::{request::JsonBody, response::Failure, sent_values::cut_text},
 };
-use entities::banned_word::{ActiveModel, Column, Entity, Model};
-use formulaires::nicknames::{CATEGORIES, LONGEST_WORD, is_reserved};
+use entities_protection::banned_word::{ActiveModel, Column, Entity, Model};
+use forms_nicknames::{CATEGORIES, LONGEST_WORD, is_reserved};
 
 pub use added_words::{clean_up, save};
 

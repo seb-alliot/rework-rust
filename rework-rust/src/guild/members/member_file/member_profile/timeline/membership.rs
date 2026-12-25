@@ -7,7 +7,8 @@ use runique::{
 
 use super::{Actor, Event, MEMBERSHIP, Page};
 use crate::member_file::member_profile::rounded;
-use entities::{member_invite as arrival, member_profile as profile};
+use entities_measures::member_invite as arrival;
+use entities_servers::member_profile as profile;
 
 const SECONDS_IN_DAY: f64 = 86_400.0;
 

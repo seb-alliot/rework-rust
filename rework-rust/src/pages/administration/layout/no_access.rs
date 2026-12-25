@@ -8,14 +8,12 @@ use runique::{
 };
 
 use base::auth::session::Session;
-use pages_core::{
-    dashboard::{
-        layout::page_frame::Shell,
-        shared::writing::translated_texts::{Texts, text, texts},
-    },
+use dashboard_frame::{
+    layout::page_frame::Shell,
     member_servers::{Servers, servers_of},
     rendered,
 };
+use tools::writing::translated_texts::{Texts, text, texts};
 
 const TEMPLATE: &str = "pages/administration/no_access.html";
 

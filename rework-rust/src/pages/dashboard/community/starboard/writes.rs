@@ -10,22 +10,20 @@ use runique::{
 
 use super::{Asked, PATH, answer::Answer, settings, show};
 use base::common::web::response::Failure;
-use guild_starboard::{formulaires::BoardSettings, overview as guild_overview};
-use pages_core::dashboard::{
+use dashboard_frame::{
     community::bot_deeds::ask_bot,
-    shared::{
-        answers::route_answers::read_answer,
-        forms::{
-            form_choices,
-            htmx_forms::{check_action, is_from_htmx, refused, why_refused, with_failure_message},
-        },
-        page::{
-            member_visit::{OwnVisit, Visit, render_page},
-            opened_page::OpenedPage,
-        },
-        people::role_tiers::NewLine,
-        writing::translated_texts::text,
+    visit::{
+        member_visit::{OwnVisit, Visit, render_page},
+        opened_page::OpenedPage,
+        server_choices,
     },
+};
+use guild_starboard::{formulaires::BoardSettings, overview as guild_overview};
+use tools::{
+    answers::route_answers::read_answer,
+    forms::htmx_forms::{check_action, is_from_htmx, refused, why_refused, with_failure_message},
+    people::role_tiers::NewLine,
+    writing::translated_texts::text,
 };
 
 const TIER_LINE: &str = "pages/dashboard/community/_role_tier_line.html";
@@ -65,7 +63,7 @@ pub async fn new_threshold(
     request: Page,
 ) -> Response {
     let written = |name: &str| written.get(name).map(|value| value.trim());
-    let channels = form_choices::writable_channels(&visit).await;
+    let channels = server_choices::writable_channels(&visit).await;
     let picked = written("new_threshold_channel").unwrap_or_default();
     let mut known = channels.iter().flatten();
     let Some(channel) = known.find(|channel| channel.id == picked) else {

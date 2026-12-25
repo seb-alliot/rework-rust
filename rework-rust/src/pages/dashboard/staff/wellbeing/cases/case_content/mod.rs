@@ -11,15 +11,13 @@ use runique::prelude::*;
 
 use crate::saved::{CaseItem, Customization, NetworkPool, ReporterMessage, TeamMember};
 use crate::tabs::Tab;
+use dashboard_frame::people::shown_members::{MemberFiles, ShownMember};
 use follow_up::{FollowUp, Member};
+use named_members::Identity;
 use network_referent::{Referent, referent};
-use pages_core::dashboard::shared::{
-    forms::form_choices::Identity,
-    people::shown_members::{MemberFiles, ShownMember},
-    writing::translated_texts::{date_and_time, text, text_with},
-};
 use tasks_and_documents::{Documents, MOST_DOCUMENTS, MOST_TASKS, Tasks, document, planned};
 use timeline::{Timeline, entries};
+use tools::writing::translated_texts::{date_and_time, text, text_with};
 
 pub use follow_up::{Shortcut, review_shortcuts};
 

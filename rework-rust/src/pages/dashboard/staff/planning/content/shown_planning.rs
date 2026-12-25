@@ -17,13 +17,9 @@ use crate::{
     toolbar::{Display, Share, Toolbar},
     views::{List, Month, Scene, StripDay, Team, Week},
 };
-use pages_core::dashboard::{
-    layout::page_frame::Overview,
-    shared::{
-        forms::form_choices::Choice, page::list_pins::PinLists,
-        writing::translated_texts::text_with,
-    },
-};
+use dashboard_frame::layout::page_frame::Overview;
+use list_pins::PinLists;
+use tools::{forms::form_choices::Choice, writing::translated_texts::text_with};
 
 #[derive(Serialize)]
 pub(crate) struct Content {

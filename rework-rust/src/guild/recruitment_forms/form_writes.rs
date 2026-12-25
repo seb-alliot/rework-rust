@@ -19,7 +19,8 @@ use base::{
         web::{request::JsonBody, response::Failure},
     },
 };
-use entities::{custom_form, guild, recruitment_form as form};
+use entities_questionnaires::{custom_form, recruitment_form as form};
+use entities_servers::guild;
 use guild_core::{
     access::Own,
     language,

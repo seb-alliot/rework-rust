@@ -11,7 +11,7 @@ pub use self::{
 };
 use crate::{network::data_server, user::access as member_access};
 use base::{common::web::response::Failure, discord::server_content::server};
-use entities::staff_member;
+use entities_team::staff_member;
 
 /// What a member may do on a server's dashboard.
 #[derive(Clone, Copy, PartialEq)]

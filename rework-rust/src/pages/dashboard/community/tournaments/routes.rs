@@ -6,7 +6,7 @@ use super::{
     order_entrants, paste_entrants, remove_player, reset_layout, save, schedule, settle_entrant,
     start, studio_format, tournaments, undo,
 };
-use pages_core::not_found::page;
+use dashboard_frame::not_found::page;
 
 pub fn routes() -> Routes {
     urlpatterns! {

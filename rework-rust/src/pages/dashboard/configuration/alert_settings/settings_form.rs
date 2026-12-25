@@ -2,16 +2,17 @@
 use runique::{http::request::Request as Page, prelude::*};
 
 use super::{PATH, TEXTS};
-use entities::guild;
-use formulaires::server_settings::AlertSettings;
-use guild_state::runtime;
-use pages_core::dashboard::{
+use dashboard_frame::{
     layout::page_frame::Overview,
-    shared::{
-        forms::form_choices::{self, Choice, with_missing_choices},
-        page::{member_visit::Visit, page_links::link_to},
-        writing::translated_texts::{Texts, text, text_with, texts},
-    },
+    visit::{member_visit::Visit, server_choices},
+};
+use entities_servers::guild;
+use forms_server_settings::AlertSettings;
+use guild_state::runtime;
+use tools::{
+    forms::form_choices::{Choice, with_missing_choices},
+    page::page_links::link_to,
+    writing::translated_texts::{Texts, text, text_with, texts},
 };
 
 const FORM_TEXTS: &[&str] = &[
@@ -124,8 +125,8 @@ impl SettingsForm {
         let row = runtime(request.db(), visit.guild_id()).await?;
         let places = Places::of(&request.engine, visit.guild_id()).await?;
         let (roles, channels) = tokio::join!(
-            form_choices::roles(visit),
-            form_choices::writable_channels(visit),
+            server_choices::roles(visit),
+            server_choices::writable_channels(visit),
         );
         let roles = with_missing_choices(roles.unwrap_or_default(), &[&places.moderators], "@");
         let channels = with_missing_choices(

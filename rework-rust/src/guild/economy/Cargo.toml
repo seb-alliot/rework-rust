@@ -11,9 +11,13 @@ doctest = false
 
 [dependencies]
 base.workspace = true
-entities.workspace = true
+entities_community_life.workspace = true
+entities_games.workspace = true
+entities_progression.workspace = true
+entities_servers.workspace = true
+entities_settings.workspace = true
 form_shared.workspace = true
-formulaires.workspace = true
+forms_command_access.workspace = true
 guild_analytics.workspace = true
 guild_core.workspace = true
 guild_members.workspace = true

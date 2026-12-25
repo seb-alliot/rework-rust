@@ -15,7 +15,7 @@ use base::common::web::{
     response::Failure,
     sent_values::{is_truthy, number},
 };
-use entities::ban_appeal_config::{self, ActiveModel, SanctionType, VerificationLevel};
+use entities_sanctions::ban_appeal_config::{self, ActiveModel, SanctionType, VerificationLevel};
 use form_shared::{
     name_field_as,
     page_form::{

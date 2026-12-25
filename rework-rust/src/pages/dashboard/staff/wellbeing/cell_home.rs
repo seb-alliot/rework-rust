@@ -20,10 +20,9 @@ use crate::{
     },
     tabs::{Tab, Waiting},
 };
-use pages_core::dashboard::shared::{
-    forms::form_choices,
-    page::{member_visit::Visit, page_links::link_to},
-    people::shown_members::MemberFiles,
+use dashboard_frame::{people::shown_members::MemberFiles, visit::member_visit::Visit};
+use tools::{
+    page::page_links::link_to,
     writing::translated_texts::{date_and_time, text_with},
 };
 
@@ -129,7 +128,7 @@ pub(super) async fn cell_figures(
     let accesses = answers.accesses.map_or_else(Vec::new, |answer| answer.logs);
     let now = Utc::now();
     let limited_to = named_members(&accesses, config.as_ref());
-    let named = form_choices::members(visit, &limited_to).await;
+    let named = named_members::members(visit, &limited_to).await;
     let requests = if status.enabled {
         access_requests::waiting(&accesses, viewer, files, &named, &now)
     } else {

@@ -5,7 +5,7 @@ use runique::prelude::*;
 
 use crate::Admin;
 use base::common::{database::db::read_column, web::response::Failure};
-use entities::bot_global_config::{Column, Entity};
+use entities_kotbo_admin::bot_global_config::{Column, Entity};
 
 const MAINTENANCE: &str = "MAINTENANCE_MODE";
 

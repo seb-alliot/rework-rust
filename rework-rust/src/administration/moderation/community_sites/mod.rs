@@ -23,7 +23,9 @@ use base::{
         web::{request::JsonBody, response::Failure, sent_values::cut_text},
     },
 };
-use entities::{community_site as site, site_report as report, site_report::SiteReportStatus};
+use entities_websites::{
+    community_site as site, site_report as report, site_report::SiteReportStatus,
+};
 use guild_community_site::is_row_id;
 
 pub use reports::{decide_report, read_reports};

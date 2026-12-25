@@ -15,7 +15,7 @@ use base::{
     discord::DiscordError,
     settings::SETTINGS,
 };
-use entities::staff_server_link;
+use entities_team::staff_server_link;
 
 /// Administrator, which covers all the bot needs.
 const INVITE_PERMISSIONS: &str = "8";

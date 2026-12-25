@@ -6,14 +6,12 @@ use super::{
     figures::{Figure, REWARD},
     titles::{self, Title},
 };
+use dashboard_frame::economy::game_items::{self, Items, NamedItem};
 use guild_economy as economy;
-use pages_core::dashboard::{
-    economy::game_items::{self, Items, NamedItem},
-    shared::{
-        answers::route_answers::read_answer,
-        forms::form_choices::{Choice, with_missing_choices},
-        writing::translated_texts::{number, text},
-    },
+use tools::{
+    answers::route_answers::read_answer,
+    forms::form_choices::{Choice, with_missing_choices},
+    writing::translated_texts::{number, text},
 };
 
 #[derive(Default)]

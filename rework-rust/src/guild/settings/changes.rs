@@ -9,7 +9,8 @@ use base::{
     },
     discord::server_content::server::Server,
 };
-use entities::{dashboard_settings, guild};
+use entities_servers::guild;
+use entities_settings::dashboard_settings;
 use guild_core::features::Changes as Section;
 
 /// A channel or a role. Not sent, it stays; sent empty, there is none anymore.

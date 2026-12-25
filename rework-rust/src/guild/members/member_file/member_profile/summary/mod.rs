@@ -19,11 +19,15 @@ use runique::{
 };
 
 use super::{Servers, to_tenth};
-use entities::{
-    custom_form_submission as answer, giveaway, member_invite as arrival, member_level as level,
-    member_profile as profile, reputation_vote as vote,
-    reputation_vote::ReputationVoteKind,
-    rpg_profile as wallet, suggestion,
+use entities_community_life::{giveaway, suggestion};
+use entities_games::rpg_profile as wallet;
+use entities_measures::member_invite as arrival;
+use entities_progression::{
+    member_level as level, reputation_vote as vote, reputation_vote::ReputationVoteKind,
+};
+use entities_questionnaires::custom_form_submission as answer;
+use entities_servers::member_profile as profile;
+use entities_support::{
     ticket::{self, TicketStatus},
     ticket_satisfaction as rating,
 };

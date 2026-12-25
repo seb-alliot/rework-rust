@@ -10,7 +10,7 @@ use crate::{
     drawing::time_series::{Step, days_left_in_month, forecast},
     tools::filters::ChartView,
 };
-use pages_core::dashboard::shared::writing::translated_texts::{decimal, text, text_with};
+use ::tools::writing::translated_texts::{decimal, text, text_with};
 
 /// A figure on top, which picks the measure.
 #[derive(Serialize)]

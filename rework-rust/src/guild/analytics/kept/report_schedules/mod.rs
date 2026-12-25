@@ -25,7 +25,7 @@ use base::{
         writing::format::iso_date,
     },
 };
-use entities::analytics_report_schedule::{ActiveModel, Column, Entity, Model};
+use entities_measures::analytics_report_schedule::{ActiveModel, Column, Entity, Model};
 use form_shared::why_refused;
 use guild_core::access::{InGuild, Own};
 use guild_members::member_file::member_profile::reading_zone;

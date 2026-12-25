@@ -11,7 +11,8 @@ doctest = false
 
 [dependencies]
 base.workspace = true
-entities.workspace = true
+entities_measures.workspace = true
+entities_servers.workspace = true
 guild_core.workspace = true
 
 runique.workspace = true

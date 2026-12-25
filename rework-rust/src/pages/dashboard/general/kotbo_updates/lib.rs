@@ -10,21 +10,22 @@ use runique::{
 };
 
 use base::{common::web::response::Failure, discord::server_content::emojis::Emojis};
+use dashboard_frame::{
+    layout::page_frame,
+    visit::{
+        member_visit::{Visit, render_page},
+        server_choices,
+    },
+};
 use guild_update_channel as update_channel;
 use kotbo_updates::{self as announcements, Update as Announcement};
-use pages_core::dashboard::{
-    layout::page_frame,
-    shared::{
-        forms::{
-            form_choices::{self, Choice},
-            htmx_forms::is_from_htmx,
-        },
-        page::{
-            member_visit::{Visit, render_page},
-            page_links::link_to,
-        },
-        writing::translated_texts::{Texts, day, day_and_time, number, text, text_with, texts},
+use tools::{
+    forms::{
+        form_choices::{self, Choice},
+        htmx_forms::is_from_htmx,
     },
+    page::page_links::link_to,
+    writing::translated_texts::{Texts, day, day_and_time, number, text, text_with, texts},
 };
 
 const TEMPLATE: &str = "pages/dashboard/general/kotbo_updates.html";
@@ -172,7 +173,7 @@ impl ChannelChoice {
         }
         let (saved, options) = tokio::join!(
             update_channel::chosen(&engine.db, visit.guild_id()),
-            form_choices::writable_channels(visit),
+            server_choices::writable_channels(visit),
         );
         let saved = saved?;
         Ok(options.map(|options| Self {

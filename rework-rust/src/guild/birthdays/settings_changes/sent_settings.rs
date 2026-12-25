@@ -13,7 +13,8 @@ use base::{
     },
     discord::{rights::bot_rights::BotRights, server_content::server::Server},
 };
-use entities::{birthday_config as config, rpg_item as item};
+use entities_community_life::birthday_config as config;
+use entities_games::rpg_item as item;
 use form_shared::first_refusal;
 
 pub(super) const CALENDAR_CHANNEL: &str = "calendar_channel_id";

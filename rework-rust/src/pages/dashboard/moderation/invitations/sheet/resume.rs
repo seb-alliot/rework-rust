@@ -9,12 +9,12 @@ use crate::{
     list::optional_percent,
     saved::{Details, Join, Ranking},
 };
-use pages_core::dashboard::shared::{
+use dashboard_frame::people::shown_members::ShownMember;
+use tools::{
     figures::{
         charts::{Chart, Kind, Plot, Series},
         measures::{Change, MetricTab},
     },
-    people::shown_members::ShownMember,
     writing::translated_texts::{decimal, number, short_day, text, text_with},
 };
 

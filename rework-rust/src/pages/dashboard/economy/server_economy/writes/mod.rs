@@ -6,13 +6,11 @@ use runique::{http::request::Request as Page, prelude::*};
 
 use super::{Asked, PATH, show};
 use base::common::web::response::Failure;
-use pages_core::dashboard::{
+use dashboard_frame::{
     economy::page_writes::{Said, answer_at_once},
-    shared::{
-        forms::htmx_forms::moved_to,
-        page::{member_visit::Visit, opened_page::OpenedPage},
-    },
+    visit::{member_visit::Visit, opened_page::OpenedPage},
 };
+use tools::forms::htmx_forms::moved_to;
 
 pub use items_and_players::{
     change_prices, delete_item, give_item, save_item, save_player, take_item,

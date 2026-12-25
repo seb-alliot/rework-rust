@@ -10,10 +10,8 @@ use crate::{
     rounded,
 };
 use base::common::{database::db::read_column, web::response::Failure};
-use entities::{
-    guild,
-    guild_word_stat::{Column, Entity},
-};
+use entities_measures::guild_word_stat::{Column, Entity};
+use entities_servers::guild;
 use guild_core::access::InGuild;
 
 /// The words read for a period, the most written first.

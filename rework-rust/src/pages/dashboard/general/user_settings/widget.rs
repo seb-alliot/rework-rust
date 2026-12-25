@@ -3,11 +3,11 @@
 use runique::prelude::{serde_json::Value, *};
 
 use base::common::web::response::Failure;
-use entities::widget_subscription::{Column, Entity};
+use dashboard_frame::visit::member_visit::Visit;
+use entities_settings::widget_subscription::{Column, Entity};
 use guild_preferences as preferences;
-use pages_core::dashboard::shared::{
+use tools::{
     answers::route_answers::read_answer,
-    page::member_visit::Visit,
     writing::translated_texts::{Texts, day, number, text, texts},
 };
 

@@ -12,7 +12,7 @@ use crate::{
     titles,
 };
 use guild_economy::formulaires::MOST_FLOORS;
-use pages_core::dashboard::shared::{
+use tools::{
     discord::emojis::Emojis,
     forms::form_choices::Choice,
     writing::translated_texts::{number, text, text_with, without_custom_emoji},

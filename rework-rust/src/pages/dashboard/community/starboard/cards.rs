@@ -3,9 +3,9 @@ use chrono_tz::Tz;
 use runique::prelude::*;
 
 use super::{address, answer::Entry};
-use pages_core::dashboard::shared::{
+use dashboard_frame::people::shown_members::{MemberFiles, ShownMember};
+use tools::{
     forms::form_choices::Choice,
-    people::shown_members::{MemberFiles, ShownMember},
     writing::translated_texts::{date_and_time, text, text_with},
 };
 

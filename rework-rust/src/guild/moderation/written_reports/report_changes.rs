@@ -10,7 +10,7 @@ use base::{
     cache::shared_with_bot::forget_server_at_once,
     common::{database::db::now, web::response::Failure},
 };
-use entities::{
+use entities_sanctions::{
     linked_account as link,
     linked_account::LinkedAccountStatus,
     sanction,

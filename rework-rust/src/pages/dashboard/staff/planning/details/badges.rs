@@ -1,7 +1,7 @@
 //! The badges of an item: its priority, where it stands, who comes.
 use runique::prelude::*;
 
-use pages_core::dashboard::shared::writing::translated_texts::text;
+use tools::writing::translated_texts::text;
 
 #[derive(Serialize)]
 pub(super) struct Badge {

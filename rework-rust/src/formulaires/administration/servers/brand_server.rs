@@ -3,7 +3,7 @@
 use runique::{prelude::*, translation::t};
 
 use base::common::{database::db::now, web::response::Failure, writing::format::is_discord_id};
-use entities::guild;
+use entities_servers::guild;
 use form_shared::refuse;
 
 const SERVER: &str = "guildId";

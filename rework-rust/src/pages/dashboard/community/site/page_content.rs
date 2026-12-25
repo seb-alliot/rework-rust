@@ -19,19 +19,17 @@ use crate::{
     },
 };
 use base::common::web::response::Failure;
-use guild_community_site::{SiteMember, state as site_state};
-use pages_core::dashboard::{
+use dashboard_frame::{
     layout::page_frame,
-    shared::{
-        answers::route_answers::read_answer,
-        figures::measures::PageTab,
-        forms::htmx_forms::is_from_htmx,
-        page::{
-            member_visit::{Visit, render_page},
-            page_links::link_to,
-        },
-        writing::translated_texts::{Texts, text, text_with, texts},
-    },
+    visit::member_visit::{Visit, render_page},
+};
+use guild_community_site::{SiteMember, state as site_state};
+use tools::{
+    answers::route_answers::read_answer,
+    figures::measures::PageTab,
+    forms::htmx_forms::is_from_htmx,
+    page::page_links::link_to,
+    writing::translated_texts::{Texts, text, text_with, texts},
 };
 
 /// What `pages/dashboard/community/site.html` shows.

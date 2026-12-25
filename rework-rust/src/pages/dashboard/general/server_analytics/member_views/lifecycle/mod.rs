@@ -12,12 +12,12 @@ use crate::{
     drawing::chart_card::{SERIES, SERIES_NEUTRAL, ServerTag, day_and_month, written_number},
     overview::Ask,
 };
-use bot_answers::{Answer, Member};
-use pages_core::dashboard::shared::{
+use ::tools::{
     page::filter_links::CountedFilter,
-    people::shown_members::{MemberFiles, ShownMember},
     writing::translated_texts::{percent, text, text_with},
 };
+use bot_answers::{Answer, Member};
+use dashboard_frame::people::shown_members::{MemberFiles, ShownMember};
 
 /// The segments, in the order of the bar.
 const ORDER: [&str; 7] = [

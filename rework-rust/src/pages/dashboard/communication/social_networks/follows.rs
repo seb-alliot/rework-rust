@@ -3,11 +3,12 @@ use runique::prelude::{serde_json::Value, *};
 
 use super::{PATH, networks::Network};
 use base::common::writing::format::is_discord_id;
+use dashboard_frame::visit::{member_visit::Visit, server_choices};
 use guild_social_follows as social_follows;
-use pages_core::dashboard::shared::{
+use tools::{
     answers::route_answers::read_answer,
-    forms::form_choices::{self, Choice},
-    page::{member_visit::Visit, page_links::link_to},
+    forms::form_choices::Choice,
+    page::page_links::link_to,
     writing::translated_texts::{text, text_with},
 };
 
@@ -120,8 +121,8 @@ pub(super) struct Known<'a> {
 impl<'a> Known<'a> {
     pub(super) async fn of(visit: &Visit, network: &'a Network) -> Self {
         let (channels, roles) = tokio::join!(
-            form_choices::writable_channels(visit),
-            form_choices::roles(visit)
+            server_choices::writable_channels(visit),
+            server_choices::roles(visit)
         );
         Self {
             network,

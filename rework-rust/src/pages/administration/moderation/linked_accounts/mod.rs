@@ -9,7 +9,7 @@ use runique::prelude::*;
 use crate::layout::{console::Console, figures::StillFigure, visit::Visit};
 use bot_answers::Answer;
 use page_content::{GroupLine, LinkedAccounts, More};
-use pages_core::dashboard::shared::{
+use tools::{
     figures::measures::PageTab,
     page::page_links::query_of,
     writing::translated_texts::{number, text, text_with, texts},

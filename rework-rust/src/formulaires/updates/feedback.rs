@@ -6,7 +6,7 @@ use std::ops::RangeInclusive;
 use runique::{prelude::*, translation::t};
 
 use base::common::web::sent_values::length;
-use entities::broadcast_feedback;
+use entities_kotbo_admin::broadcast_feedback;
 use form_shared::{leave_labels_to_page, name_field_as, refuse};
 
 /// In UTF-16 units. Out of them it is refused, never cut.

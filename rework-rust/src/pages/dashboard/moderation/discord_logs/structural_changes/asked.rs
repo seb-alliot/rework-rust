@@ -5,7 +5,7 @@ use runique::prelude::*;
 
 use super::{BY_PAGE, events::Executor};
 use crate::Tab;
-use pages_core::dashboard::shared::{
+use tools::{
     forms::form_choices::SelectOption, page::page_links::link_to, writing::translated_texts::number,
 };
 

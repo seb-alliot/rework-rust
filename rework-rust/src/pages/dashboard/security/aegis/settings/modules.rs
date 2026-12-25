@@ -1,14 +1,11 @@
 //! The modules drawn from the analysis.
 use super::action_cards::channels_keeping;
+use dashboard_frame::visit::{member_visit::Visit, server_choices};
 use page_settings_cards::{
     self as settings_cards, Card, Config, Field, HeaderSwitch, Row, choice, fields, number,
     single_choice_field,
 };
-use pages_core::dashboard::shared::{
-    forms::form_choices::{self, Choice},
-    page::member_visit::Visit,
-    writing::translated_texts::text,
-};
+use tools::{forms::form_choices::Choice, writing::translated_texts::text};
 
 /// A card turned on in its header; its fields stay shown, dimmed while off.
 fn module(
@@ -33,7 +30,7 @@ fn module(
 
 /// The modules drawn from AegisAI, with the channels they offer.
 pub async fn load_modules(visit: &Visit, config: &Config) -> Vec<Card> {
-    let channels = form_choices::text_channels(visit).await;
+    let channels = server_choices::text_channels(visit).await;
     modules(config, &channels.unwrap_or_default())
 }
 

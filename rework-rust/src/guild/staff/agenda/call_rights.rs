@@ -13,7 +13,7 @@ use base::{
     },
     discord::server_content::server,
 };
-use entities::{
+use entities_team::{
     call_permission_config as config,
     call_permission_config::{CallPermissionMode, Column, Entity},
 };

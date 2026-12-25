@@ -9,7 +9,7 @@ use crate::{
         todo::{SLOW_PING, is_memory_full},
     },
 };
-use pages_core::dashboard::shared::{
+use tools::{
     figures::charts,
     writing::translated_texts::{counted, number, text, text_with},
 };

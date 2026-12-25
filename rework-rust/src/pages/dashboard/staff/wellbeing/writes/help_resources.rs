@@ -7,19 +7,19 @@ use runique::{
 use super::here;
 use crate::{PART, saved::Resource, setup::resources::Help, texts};
 use base::common::web::{request::JsonBody, response::Failure};
+use dashboard_frame::{
+    staff::answers::{by_bot, from_bot, sent_form_and_values},
+    visit::member_visit::{OwnVisit, render_page},
+};
 use guild_core::access::Own;
 use guild_wellbeing::{
     self as wellbeing,
     formulaires::{HelpPanel, HelpResources},
 };
-use pages_core::dashboard::{
-    shared::{
-        answers::route_answers::read_answer_or_why,
-        forms::htmx_forms::{is_from_htmx, leaving_for, refused, with_failure_message},
-        page::member_visit::{OwnVisit, render_page},
-        writing::translated_texts::{Texts, text, texts as translated},
-    },
-    staff::answers::{by_bot, from_bot, sent_form_and_values},
+use tools::{
+    answers::route_answers::read_answer_or_why,
+    forms::htmx_forms::{is_from_htmx, leaving_for, refused, with_failure_message},
+    writing::translated_texts::{Texts, text, texts as translated},
 };
 
 const RESOURCES: &str = "pages/dashboard/staff/_wellbeing_resources.html";

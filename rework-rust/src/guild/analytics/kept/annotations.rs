@@ -20,10 +20,8 @@ use base::{
     },
     discord::people::identities,
 };
-use entities::{
-    analytics_annotation::{ActiveModel, Column, Entity},
-    member_profile as profile,
-};
+use entities_measures::analytics_annotation::{ActiveModel, Column, Entity};
+use entities_servers::member_profile as profile;
 use guild_core::{
     access::{InGuild, Own},
     network::data_server,

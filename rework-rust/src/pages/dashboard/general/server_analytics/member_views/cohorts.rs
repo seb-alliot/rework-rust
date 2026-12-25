@@ -9,12 +9,12 @@ use crate::{
     overview::Ask,
     tools::advanced,
 };
-use guild_analytics::headcount::newcomer_cohorts;
-use pages_core::dashboard::shared::{
+use ::tools::{
     answers::route_answers::{query_in, read_answer},
     page::page_links::link_to,
     writing::translated_texts::{percent, text_with},
 };
+use guild_analytics::headcount::newcomer_cohorts;
 
 /// What the advanced reading puts in place of a missing invitation code.
 const UNKNOWN_INVITE: &str = "inconnu";

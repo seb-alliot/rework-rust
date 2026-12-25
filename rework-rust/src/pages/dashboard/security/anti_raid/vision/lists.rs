@@ -4,7 +4,7 @@ use runique::prelude::*;
 use super::bot_answers::{Image, List};
 use crate::settings::{VISION_SANCTIONS, durations};
 use page_settings_cards::{Pick, label_of};
-use pages_core::dashboard::shared::{
+use tools::{
     forms::form_choices::{Choice, channel_name},
     writing::translated_texts::{text, text_with},
 };

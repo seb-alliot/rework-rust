@@ -2,10 +2,8 @@
 use runique::prelude::*;
 
 use super::{LOW_RATING, Links, bot_answers::Agent, in_minutes, queue_and_subjects::SHORTEST_BAR};
-use pages_core::dashboard::shared::{
-    people::shown_members::{MemberFiles, ShownMember},
-    writing::translated_texts::{decimal, number},
-};
+use dashboard_frame::people::shown_members::{MemberFiles, ShownMember};
+use tools::writing::translated_texts::{decimal, number};
 
 #[derive(Serialize)]
 pub(super) struct AgentRow {

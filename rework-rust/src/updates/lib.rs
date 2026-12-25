@@ -15,7 +15,9 @@ use base::{
     auth::signed_in::SignedIn, common::web::response::Failure,
     discord::server_content::emojis::Emojis,
 };
-use entities::{broadcast_feedback as feedback, broadcast_log, broadcast_poll_vote as vote};
+use entities_kotbo_admin::{
+    broadcast_feedback as feedback, broadcast_log, broadcast_poll_vote as vote,
+};
 
 pub use announcement::Update;
 pub use answers_of_members::{leave_feedback, vote};

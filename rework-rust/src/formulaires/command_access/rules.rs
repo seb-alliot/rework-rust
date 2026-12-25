@@ -6,7 +6,7 @@ use runique::prelude::serde_json::Value;
 use runique::{prelude::*, utils::aliases::ADb};
 
 use base::common::{database::db::create_or_change, writing::format::strings_in};
-use entities::dashboard_settings as settings;
+use entities_settings::dashboard_settings as settings;
 
 /// Who may use a command, and where. A command without a rule is open to all.
 #[derive(Clone, Deserialize, Serialize)]

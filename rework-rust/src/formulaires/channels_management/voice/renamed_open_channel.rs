@@ -2,7 +2,7 @@
 //! voice channel a member opened. The bot's route (`channels-management.ts`).
 use runique::{prelude::*, translation::t};
 
-use crate::channels_management::LONGEST_NAME;
+use crate::LONGEST_NAME;
 
 /// Sent blank, the route leaves the name as it is; past `LONGEST_NAME`, Discord
 /// refuses it.

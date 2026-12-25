@@ -7,7 +7,7 @@ use runique::prelude::*;
 use crate::layout::{console::Console, searched_list::ListTools, visit::Visit};
 use codes::{Code, Row, State};
 use kotbo_administration::servers::activation_codes;
-use pages_core::dashboard::shared::{
+use tools::{
     answers::route_answers::read_long_answer_or_say,
     forms::form_choices::SelectOption,
     writing::translated_texts::{Texts, text, texts},

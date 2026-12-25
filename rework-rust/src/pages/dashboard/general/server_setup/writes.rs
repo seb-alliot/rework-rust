@@ -7,11 +7,9 @@ use runique::{
 
 use super::PATH;
 use base::{bot::relay::forward_to_bot, common::web::response::Failure};
-use formulaires::server_settings::{BotLanguage, ServerLayout};
-use pages_core::dashboard::shared::{
-    forms::htmx_forms::{is_from_htmx, refused, why_refused},
-    page::{member_visit::Visit, opened_page::OpenedPage},
-};
+use dashboard_frame::visit::{member_visit::Visit, opened_page::OpenedPage};
+use forms_server_settings::{BotLanguage, ServerLayout};
+use tools::forms::htmx_forms::{is_from_htmx, refused, why_refused};
 
 /// `POST /setup/language`
 pub async fn save_language(visit: Visit, request: Page) -> Result<Response, Failure> {

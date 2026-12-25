@@ -11,7 +11,7 @@ use super::{
     service_clock::{ClockState, Objectives, Ticket, clock},
 };
 use base::common::writing::format::iso_date;
-use entities::ticket::TicketStatus;
+use entities_support::ticket::TicketStatus;
 
 /// The delays of the tickets opened over the period.
 #[derive(Default)]

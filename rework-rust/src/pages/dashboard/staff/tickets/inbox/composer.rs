@@ -7,10 +7,10 @@ use super::{
     bot_answers::{Detail, Macros, PageConfig},
     wording::{default_avatar, initial},
 };
+use dashboard_frame::visit::member_visit::Visit;
 use guild_tickets as tickets;
-use pages_core::dashboard::shared::{
+use tools::{
     answers::route_answers::read_answer,
-    page::member_visit::Visit,
     writing::translated_texts::{text, text_with},
 };
 

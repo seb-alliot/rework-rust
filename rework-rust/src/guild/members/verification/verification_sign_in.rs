@@ -15,7 +15,7 @@ use base::{
     },
     settings::SETTINGS,
 };
-use entities::security_verification::{
+use entities_protection::security_verification::{
     ActiveModel, Column, Entity, VerificationLevel, VerificationStatus,
 };
 

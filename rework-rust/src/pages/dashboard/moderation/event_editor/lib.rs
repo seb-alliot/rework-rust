@@ -14,30 +14,27 @@ use runique::{http::request::Request as Page, prelude::*};
 
 use answer::{Answer, Event};
 use base::common::web::response::Failure;
+use dashboard_frame::{
+    layout::page_frame,
+    visit::member_visit::{Visit, render_page},
+};
 use edition::{Edition, Questions, named, with_choices};
 use guild_events::{
     self as events,
     formulaires::{EventSettings, MESSAGES, QuestionsFile},
 };
-use page_planning::clock::Clock;
-use pages_core::dashboard::{
-    layout::page_frame,
-    shared::{
-        answers::{
-            refusal_texts,
-            route_answers::{path_with, read_answer},
-        },
-        forms::htmx_forms::{is_from_htmx, leaving_for, saved_form},
-        page::{
-            member_visit::{Visit, render_page},
-            page_links::link_to,
-        },
-        writing::translated_texts::{Texts, text, text_with, texts},
-    },
-};
 use rows::{ChallengeRow, QuestionRow};
+use tools::writing::clock::Clock;
+use tools::{
+    answers::{
+        refusal_texts,
+        route_answers::{path_with, read_answer},
+    },
+    forms::htmx_forms::{is_from_htmx, leaving_for, saved_form},
+    page::{event_address::event_in, page_links::link_to},
+    writing::translated_texts::{Texts, text, text_with, texts},
+};
 
-use pages_core::dashboard::shared::page::event_address::event_in;
 pub use questions_import::import_questions;
 pub use routes::routes;
 pub use rows::{

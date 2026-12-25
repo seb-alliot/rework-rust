@@ -5,7 +5,7 @@ use page_settings_cards::{
     self as settings_cards, Card, Config, Field, Row, choice, fields, number,
     several_choices_field, shown_when, single_choice_field, switch,
 };
-use pages_core::dashboard::shared::{
+use tools::{
     forms::form_choices::{Choice, with_missing_choices},
     writing::translated_texts::text,
 };

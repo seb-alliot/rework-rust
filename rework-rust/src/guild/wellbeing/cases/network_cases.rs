@@ -18,7 +18,7 @@ use base::{
     },
     discord::server_content::server,
 };
-use entities::{
+use entities_support::{
     guild_network_member as network, wellbeing_case as case, wellbeing_case_event as event,
     wellbeing_case_note as note, wellbeing_config as config,
 };

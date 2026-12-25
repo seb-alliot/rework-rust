@@ -10,7 +10,7 @@ use runique::{
     translation::t,
 };
 
-use entities::doing_list_item_link;
+use entities_team::doing_list_item_link;
 use form_shared::{leave_labels_to_page, name_field_as, refuse, settings_parts::field_text};
 
 const KINDS: [&str; 3] = ["BLOCKS", "RELATES", "DUPLICATES"];

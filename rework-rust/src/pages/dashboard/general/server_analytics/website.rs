@@ -3,13 +3,11 @@
 use runique::prelude::*;
 
 use super::overview::Ask;
+use ::tools::{answers::route_answers::read_answer, page::page_links::link_to};
 use guild_community_site::{SiteMember, visits};
 use page_site::{
     saved::AnalyticsAnswer,
     tab_pages::traffic::{self, Traffic},
-};
-use pages_core::dashboard::shared::{
-    answers::route_answers::read_answer, page::page_links::link_to,
 };
 
 /// What `components/analytics/website.html` shows.

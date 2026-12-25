@@ -5,7 +5,7 @@ use runique::{
     translation::t,
 };
 
-use entities::channel_health_config;
+use entities_channels::channel_health_config;
 use form_shared::once_each;
 
 // Only the columns the page shows: one sent empty would be emptied.

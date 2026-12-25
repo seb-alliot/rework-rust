@@ -2,10 +2,8 @@
 use runique::prelude::*;
 
 use crate::drawing::{chart_card::ChartCard, parts::Bar};
-use pages_core::dashboard::shared::{
-    figures::{charts::Chart, measures::Figure},
-    people::shown_members::ShownMember,
-};
+use ::tools::figures::{charts::Chart, measures::Figure};
+use dashboard_frame::people::shown_members::ShownMember;
 
 /// What `components/analytics/climate.html` shows.
 #[derive(Serialize)]

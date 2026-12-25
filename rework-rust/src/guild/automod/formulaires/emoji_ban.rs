@@ -9,7 +9,7 @@ use base::common::{
     web::sent_values::{cut_text, length},
     writing::format::is_discord_id,
 };
-use entities::emoji_ban_rule;
+use entities_protection::emoji_ban_rule;
 use form_shared::leave_labels_to_page;
 
 const UNICODE: &str = "UNICODE";

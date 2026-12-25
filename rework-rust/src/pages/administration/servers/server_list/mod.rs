@@ -15,7 +15,7 @@ use crate::layout::{
     figures::{NOTHING, Tile, day, discord_image},
     visit::Visit,
 };
-use pages_core::dashboard::shared::{
+use tools::{
     page::page_links::query_of,
     writing::{
         local_dates::LocalDate,

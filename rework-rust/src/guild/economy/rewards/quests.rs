@@ -9,7 +9,7 @@ use base::common::{
     web::{request::JsonBody, response::Failure},
     writing::format::iso_date,
 };
-use entities::rpg_quest::{Column, Entity};
+use entities_games::rpg_quest::{Column, Entity};
 use guild_core::{access::InGuild, network::data_server};
 use guild_quests::{
     storage::{self, quest_as_json},

@@ -10,8 +10,10 @@ use runique::prelude::Serialize;
 use crate::saved::{Rights, SiteState};
 use comments::Comments;
 use page_list::{PageList, page_list};
-use pages_core::dashboard::shared::page::filter_links::FilterLink;
-use pages_core::dashboard::shared::{page::page_links::link_to, writing::translated_texts::text};
+use tools::{
+    page::{filter_links::FilterLink, page_links::link_to},
+    writing::translated_texts::text,
+};
 
 pub use comments::{COMMENT_STATUSES, comments};
 

@@ -9,7 +9,7 @@ use base::common::{
     database::{db::now, places::numbered},
     web::{request::JsonBody, response::Failure},
 };
-use entities::{
+use entities_games::{
     shop_offer as offer, shop_subscription as subscription,
     shop_subscription::ShopSubscriptionStatus,
 };

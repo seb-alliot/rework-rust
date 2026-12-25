@@ -2,10 +2,11 @@
 use runique::prelude::serde_json::{Value, json};
 
 use base::common::writing::format::{iso_date, merged};
-use entities::{
+use entities_community_life::{
     custom_event_registration as registration, event, event_ctf_challenge as challenge,
-    event_participant as participant, event_quiz_question as question, member_profile as profile,
+    event_participant as participant, event_quiz_question as question,
 };
+use entities_servers::member_profile as profile;
 
 pub(super) fn shown_event(event: &event::Model) -> Value {
     json!({

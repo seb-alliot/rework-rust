@@ -10,7 +10,7 @@ use sea_orm::ActiveValue::Unchanged;
 use super::adventure_events::{choices, of_server, resolved, same_title};
 use crate::{enter, formulaires::AdventureEvent, record_write, refused};
 use base::common::web::{request::JsonBody, response::Failure, sent_values::text};
-use entities::{
+use entities_games::{
     rpg_adventure_event::{ActiveModel, Entity, Model},
     rpg_title,
 };

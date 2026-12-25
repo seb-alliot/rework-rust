@@ -7,11 +7,9 @@ use crate::{
     answer::{Feature, Rule},
     feature_groups::{self, Group},
 };
-use formulaires::management_center::{Holders, RIGHTS};
-use pages_core::dashboard::{
-    layout::page_frame::ModuleState,
-    shared::writing::translated_texts::{text, text_with},
-};
+use dashboard_frame::layout::page_frame::ModuleState;
+use forms_management_center::{Holders, RIGHTS};
+use tools::writing::translated_texts::{text, text_with};
 
 /// The rules of one section, or of one holder.
 #[derive(Serialize)]

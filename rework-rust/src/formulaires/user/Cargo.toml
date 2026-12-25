@@ -1,0 +1,21 @@
+[package]
+name = "forms_user"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish = false
+
+[lib]
+path = "lib.rs"
+doctest = false
+
+[dependencies]
+base.workspace = true
+entities_progression.workspace = true
+form_shared.workspace = true
+rank_card_catalogue.workspace = true
+
+runique.workspace = true
+serde.workspace = true
+chrono.workspace = true
+sea-orm.workspace = true

@@ -5,7 +5,7 @@ use runique::prelude::{
 };
 
 use super::levels::levels;
-use pages_core::dashboard::shared::writing::translated_texts::{text, text_with};
+use tools::writing::translated_texts::{text, text_with};
 
 /// The switches a level counts: `AUTOMOD_FILTER_TOTAL`.
 const SWITCHES: usize = 12;

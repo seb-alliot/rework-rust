@@ -2,7 +2,7 @@
 use chrono::TimeDelta;
 use runique::prelude::*;
 
-use entities::ticket::TicketStatus;
+use entities_support::ticket::TicketStatus;
 
 /// The share of the delay left under which a ticket is at risk.
 const AT_RISK_SHARE: f64 = 0.25;

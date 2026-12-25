@@ -9,13 +9,13 @@ use runique::prelude::{
 
 use super::{Tower, texts::EDITOR_TEXTS};
 use crate::Known;
-use pages_core::dashboard::shared::{
-    forms::form_choices::SelectOption,
-    writing::translated_texts::{text, text_with, texts, without_custom_emoji},
-};
 use rooms::{
     CAPTIVES, CHESTS, EVENTS, FAMILIES, Family, MECHANICS, MODIFIERS, MOST_TRAITS, OFFERS, POWERS,
     Pick, RADII, THEMES, TRAITS, WAVES, named, numbers, options,
+};
+use tools::{
+    forms::form_choices::SelectOption,
+    writing::translated_texts::{text, text_with, texts, without_custom_emoji},
 };
 
 #[derive(Deserialize)]

@@ -5,7 +5,7 @@ use runique::{prelude::*, translation::t};
 
 use super::{ABSENCES, note, told};
 use base::common::web::response::Failure;
-use entities::{staff_absence as absence, staff_member};
+use entities_team::{staff_absence as absence, staff_member};
 use guild_core::{access::Own, features::sections::Sections, network::data_server};
 
 #[derive(Deserialize)]

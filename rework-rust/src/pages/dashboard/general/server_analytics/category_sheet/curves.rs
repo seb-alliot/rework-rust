@@ -11,7 +11,7 @@ use crate::{
     },
     tools::filters::Settings,
 };
-use pages_core::dashboard::shared::{
+use ::tools::{
     figures::charts::{Chart, Layer, stacked},
     writing::translated_texts::text,
 };

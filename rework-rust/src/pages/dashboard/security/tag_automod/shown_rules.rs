@@ -7,11 +7,11 @@ use crate::{
     wizard::Target,
 };
 use base::common::writing::format::is_discord_id;
+use dashboard_frame::visit::member_visit::Visit;
 use guild_automod::tag_automod;
 use guild_core::access::Own;
-use pages_core::dashboard::shared::{
+use tools::{
     answers::route_answers::{query_in, read_answer},
-    page::member_visit::Visit,
     writing::translated_texts::{text, text_with},
 };
 

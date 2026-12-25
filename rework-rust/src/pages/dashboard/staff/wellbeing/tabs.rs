@@ -2,7 +2,7 @@
 use runique::prelude::*;
 
 use super::saved::Status;
-use pages_core::dashboard::shared::writing::translated_texts::{number, text};
+use tools::writing::translated_texts::{number, text};
 
 pub const CASES: &str = "cases";
 pub const PROFILES: &str = "profiles";

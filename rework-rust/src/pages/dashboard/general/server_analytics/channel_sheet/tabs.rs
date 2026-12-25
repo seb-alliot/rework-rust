@@ -6,9 +6,7 @@ use crate::{
     drawing::sheet_parts::{Fact, Person},
     member_views::member_curve::ChartCard,
 };
-use pages_core::dashboard::shared::people::identity_card::Badge;
-use pages_core::dashboard::shared::people::identity_card::CardFact;
-use pages_core::dashboard::shared::people::identity_card::Picture;
+use dashboard_frame::people::identity_card::{Badge, CardFact, Picture};
 
 /// As `components/data/identity_card.html` takes it.
 #[derive(Serialize)]

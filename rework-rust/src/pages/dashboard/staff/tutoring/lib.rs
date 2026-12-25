@@ -16,16 +16,14 @@ use runique::{http::request::Request as Page, prelude::*};
 use self::{home::Home, period::PeriodView, programs::Programs};
 use base::common::web::response::Failure;
 use choices::{Choice, Targets};
-use pages_core::dashboard::{
+use dashboard_frame::{
     layout::page_frame::{self, Shell},
-    shared::{
-        forms::htmx_forms::is_from_htmx,
-        page::{
-            member_visit::{Visit, render_page},
-            page_links::link_to,
-        },
-        writing::translated_texts::{Texts, texts},
-    },
+    visit::member_visit::{Visit, render_page},
+};
+use tools::{
+    forms::htmx_forms::is_from_htmx,
+    page::page_links::link_to,
+    writing::translated_texts::{Texts, texts},
 };
 use tutoring_card::{Badge, Card, day_of, mentor_text, status_badge};
 

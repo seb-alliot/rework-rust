@@ -13,7 +13,7 @@ use base::{
     },
     discord::people::identities,
 };
-use entities::reputation_vote::{Column, Entity, ReputationVoteKind};
+use entities_progression::reputation_vote::{Column, Entity, ReputationVoteKind};
 use guild_core::{access::InGuild, features::sections::Sections, network::data_server};
 
 const PAGE: usize = 25;

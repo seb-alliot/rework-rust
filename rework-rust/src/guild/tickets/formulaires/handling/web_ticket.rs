@@ -4,7 +4,7 @@
 use runique::{prelude::*, translation::t};
 
 use base::common::web::sent_values::cut_text;
-use entities::ticket;
+use entities_support::ticket;
 use form_shared::{leave_labels_to_page, name_field_as, refuse};
 
 pub const LONGEST_MESSAGE: usize = 4000;

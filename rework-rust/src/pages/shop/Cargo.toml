@@ -10,8 +10,8 @@ path = "lib.rs"
 doctest = false
 
 [dependencies]
-pages_core.workspace = true
 base.workspace = true
+dashboard_frame.workspace = true
 frontend.workspace = true
 
 runique.workspace = true

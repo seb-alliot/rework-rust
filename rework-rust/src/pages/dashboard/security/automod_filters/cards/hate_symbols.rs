@@ -1,7 +1,7 @@
 //! The filter of the hate symbols.
 use super::single_field_row;
 use page_settings_cards::{Card, Config, Labels, Row, Tick, choice, listed};
-use pages_core::dashboard::shared::writing::translated_texts::text;
+use tools::writing::translated_texts::text;
 
 const HATE_ACTIONS: Labels = &[
     ("DELETE_AND_WARN", "am_action_delete_warn"),

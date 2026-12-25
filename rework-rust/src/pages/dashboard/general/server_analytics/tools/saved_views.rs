@@ -5,11 +5,11 @@ use runique::prelude::*;
 
 use super::filters::SavedPayload;
 use crate::overview::Ask;
-use guild_analytics::kept::saved_views;
-use pages_core::dashboard::shared::{
+use ::tools::{
     answers::route_answers::read_answer,
     writing::translated_texts::{text, text_with},
 };
+use guild_analytics::kept::saved_views;
 
 /// One of `/analytics/views`.
 #[derive(Deserialize)]

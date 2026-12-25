@@ -10,20 +10,17 @@ use runique::{
 use super::{Done, answer};
 use crate::MODULE;
 use base::common::web::{request::JsonBody, response::Failure};
+use dashboard_frame::{
+    staff::answers::{answer_of_write, named, sent_form_and_values},
+    visit::member_visit::{OwnVisit, Visit},
+};
 use guild_tickets::{
     self as tickets,
     formulaires::{ChannelName, DeletionLock, Priority, TicketTags},
 };
-use pages_core::dashboard::{
-    shared::{
-        answers::route_answers::path_with,
-        forms::htmx_forms::{check_action, why_refused},
-        page::{
-            list_pins,
-            member_visit::{OwnVisit, Visit},
-        },
-    },
-    staff::answers::{answer_of_write, named, sent_form_and_values},
+use tools::{
+    answers::route_answers::path_with,
+    forms::htmx_forms::{check_action, why_refused},
 };
 
 /// `POST /tickets/inbox/{ticket_id}/priority`.

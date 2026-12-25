@@ -5,7 +5,7 @@ use runique::{prelude::*, translation::t};
 
 use super::web_ticket::LONGEST_MESSAGE;
 use base::common::web::sent_values::cut_text;
-use entities::ticket_web_message;
+use entities_support::ticket_web_message;
 use form_shared::leave_labels_to_page;
 
 #[form(schema = ticket_web_message, fields = [content])]

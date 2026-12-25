@@ -4,10 +4,8 @@ use runique::prelude::serde_json::{Value, json};
 use runique::prelude::*;
 
 use super::{Reading, key_days_ago};
-use entities::{
-    guild,
-    guild_word_stat::{Column, Entity},
-};
+use entities_measures::guild_word_stat::{Column, Entity};
+use entities_servers::guild;
 
 const READ_DAYS: i64 = 30;
 const SHOWN: u64 = 60;

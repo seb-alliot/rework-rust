@@ -2,7 +2,7 @@
 use runique::prelude::*;
 
 use super::{change_season, new_line, save_season, seasons};
-use pages_core::not_found::page;
+use dashboard_frame::not_found::page;
 
 pub fn routes() -> Routes {
     urlpatterns! {

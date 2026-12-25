@@ -5,7 +5,7 @@ use super::{
     announcement::placeholder_mark,
     bot_answers::{Signups, Upcoming},
 };
-use pages_core::dashboard::shared::{
+use tools::{
     figures::charts::{Chart, Kind, Plot, Series},
     forms::form_choices::Choice,
     writing::translated_texts::{decimal, short_day, text, text_with},

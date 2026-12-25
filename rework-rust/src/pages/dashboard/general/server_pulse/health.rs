@@ -6,7 +6,7 @@ use crate::{
     answer::Pulse,
     reasons::{DIMENSIONS, Reason},
 };
-use pages_core::dashboard::shared::{
+use tools::{
     figures::measures::{Figure, Score},
     page::page_links::link_to,
     writing::translated_texts::{text, text_with},

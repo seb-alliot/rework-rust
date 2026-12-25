@@ -20,16 +20,16 @@ use crate::{
     },
 };
 use base::common::web::{request::JsonBody, response::Failure};
+use dashboard_frame::visit::member_visit::{OwnVisit, Visit};
 use guild_channels::threads::{
     auto_threads::{self, Doing, enter},
     thread_drafts::{self, Making, is_draft},
     thread_panels, thread_rows,
 };
 use guild_core::access::Own;
-use pages_core::dashboard::shared::{
+use tools::{
     answers::route_answers::{path_with, read_long_answer_or_say},
     forms::htmx_forms::{check_action, saved_form, saying_failed, with_failure_message},
-    page::member_visit::{OwnVisit, Visit},
     writing::translated_texts::text,
 };
 

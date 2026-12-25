@@ -3,7 +3,7 @@
 use runique::{prelude::*, translation::current_lang};
 
 use guild_automod::formulaires::tag_sanctions::lasts;
-use pages_core::dashboard::shared::writing::translated_texts::text;
+use tools::writing::translated_texts::text;
 
 /// The actions, the softest first, with their label, hint and icon.
 pub const ACTIONS: [(&str, &str, &str); 10] = [

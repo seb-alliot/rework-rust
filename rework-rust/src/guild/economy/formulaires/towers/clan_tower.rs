@@ -7,7 +7,7 @@ use runique::prelude::{serde_json::Value, *};
 
 use super::tower_settings::behavior_after_last_floor;
 use base::common::web::sent_values::{clamped, cut_text};
-use entities::rpg_clan_tower_config::ActiveModel;
+use entities_games::rpg_clan_tower_config::ActiveModel;
 
 pub const USUAL_NAME: &str = "Tour de clan";
 pub const LONGEST_NAME: usize = 40;

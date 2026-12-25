@@ -4,7 +4,7 @@ use runique::prelude::*;
 
 use super::{HomeTasks, Task};
 use crate::writes::TODO_FORM;
-use pages_core::dashboard::shared::{forms::menu_items::MenuItem, writing::translated_texts::text};
+use tools::{forms::menu_items::MenuItem, writing::translated_texts::text};
 
 /// A snoozed subject comes back after three days.
 const LONGEST_SNOOZE_DAYS: i64 = 3;

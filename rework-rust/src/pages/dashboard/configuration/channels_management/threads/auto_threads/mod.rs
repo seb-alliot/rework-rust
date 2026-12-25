@@ -7,6 +7,7 @@ mod saved;
 use runique::prelude::*;
 
 use crate::Asked;
+use dashboard_frame::visit::{member_visit::Visit, server_choices};
 use edited::Edited;
 use guild_channels::threads::{
     auto_threads,
@@ -14,13 +15,12 @@ use guild_channels::threads::{
     thread_rows,
 };
 use guild_core::access::Own;
-use pages_core::dashboard::shared::{
+use saved::{Answer, Config};
+use tools::{
     answers::route_answers::read_answer,
-    forms::form_choices::{self, Choice, SelectOption, channel_name, with_missing_choices},
-    page::member_visit::Visit,
+    forms::form_choices::{Choice, SelectOption, channel_name, with_missing_choices},
     writing::translated_texts::text,
 };
-use saved::{Answer, Config};
 
 pub use edited::{archives, options_with_picked};
 pub use naming::{moved, naming_address, one_rule, usual_rule};
@@ -55,8 +55,8 @@ pub async fn load(visit: &Visit, here: &str, asked: &Asked) -> Option<AutoThread
             visit.engine(),
             Own(visit.member.clone())
         )),
-        form_choices::text_channels(visit),
-        form_choices::roles(visit),
+        server_choices::text_channels(visit),
+        server_choices::roles(visit),
         thread_drafts::all_drafts(&engine, &visit.member, Making::Rules),
     );
     let configs = answer?.configs;

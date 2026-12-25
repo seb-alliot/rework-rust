@@ -13,7 +13,7 @@ use base::{
         server_content::scheduled_events,
     },
 };
-use entities::{
+use entities_games::{
     economy_config as economy, lottery, lottery_entry as entry, lottery_purchase as purchase,
     lottery_winner as winner, rpg_item as item,
 };

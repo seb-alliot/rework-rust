@@ -3,11 +3,13 @@ use chrono_tz::Tz;
 use runique::prelude::*;
 
 use super::Rights;
-use guild_tickets::setup::blacklist;
-use pages_core::dashboard::shared::{
-    answers::route_answers::read_answer,
-    page::member_visit::Visit,
+use dashboard_frame::{
     people::shown_members::{MemberFiles, ShownMember},
+    visit::member_visit::Visit,
+};
+use guild_tickets::setup::blacklist;
+use tools::{
+    answers::route_answers::read_answer,
     writing::translated_texts::{date_and_time, day, number, text, text_with},
 };
 

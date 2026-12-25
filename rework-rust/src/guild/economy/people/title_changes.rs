@@ -10,7 +10,7 @@ use base::common::{
     web::{request::JsonBody, response::Failure, sent_values::text},
     writing::format::is_discord_id,
 };
-use entities::{
+use entities_games::{
     rpg_adventure_event as adventure, rpg_profile as player, rpg_profile_title as owned,
     rpg_title::{ActiveModel, Column, Entity, Model},
 };

@@ -10,22 +10,22 @@ use runique::{
 
 use super::{Asked, address_of, is_invite_code, show, tab_named};
 use base::{bot::relay::Refusal, common::web::response::Failure};
+use dashboard_frame::{
+    moderation::answers::from_bot,
+    visit::member_visit::{OwnVisit, Visit},
+};
 use guild_core::access::Own;
 use guild_members::{
     formulaires::{InviteSource, SuspendedInviter},
     invites::{invitation_links, invitations},
 };
-use pages_core::dashboard::{
-    moderation::answers::from_bot,
-    shared::{
-        answers::route_answers::{path_with, read_answer_or_why},
-        forms::htmx_forms::{
-            check_action, is_from_htmx, moved_to, refused, saying_for_information, why_refused,
-            with_failure_message,
-        },
-        page::member_visit::{OwnVisit, Visit},
-        writing::translated_texts::{text, text_with},
+use tools::{
+    answers::route_answers::{path_with, read_answer_or_why},
+    forms::htmx_forms::{
+        check_action, is_from_htmx, moved_to, refused, saying_for_information, why_refused,
+        with_failure_message,
     },
+    writing::translated_texts::{text, text_with},
 };
 
 type AskedPage = Query<Vec<(String, String)>>;

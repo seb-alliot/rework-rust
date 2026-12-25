@@ -11,7 +11,8 @@ use runique::{prelude::*, translation::t, utils::aliases::ADb};
 use sea_orm::DerivePartialModel;
 
 use base::common::web::response::{Failure, json_error};
-use entities::{dashboard_feature_config as feature, guild, welcome_config};
+use entities_servers::{guild, welcome_config};
+use entities_settings::dashboard_feature_config as feature;
 use guild_core::{access::InGuild, not_found};
 
 /// The modules the steps depend on.

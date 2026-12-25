@@ -7,7 +7,7 @@ use runique::{
 
 use crate::reading::periods;
 use base::common::{database::db::read_column, web::response::Failure};
-use entities::guild;
+use entities_servers::guild;
 use guild_core::{
     access::InGuild,
     features::{rights::Rights, sections::Sections},

@@ -11,11 +11,22 @@ doctest = false
 
 [dependencies]
 base.workspace = true
-entities.workspace = true
-formulaires.workspace = true
+entities_community_life.workspace = true
+entities_games.workspace = true
+entities_kotbo_admin.workspace = true
+entities_measures.workspace = true
+entities_progression.workspace = true
+entities_sanctions.workspace = true
+entities_servers.workspace = true
+entities_settings.workspace = true
+entities_support.workspace = true
+entities_team.workspace = true
+entities_wrapped_recaps.workspace = true
+rank_card_catalogue.workspace = true
 
 runique.workspace = true
 serde.workspace = true
 chrono.workspace = true
 sea-orm.workspace = true
 reqwest.workspace = true
+urlencoding.workspace = true

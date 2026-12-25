@@ -14,8 +14,8 @@ use runique::prelude::*;
 use crate::layout::visit::Visit;
 use dashboard_use::{module_fleet, usage};
 use income::{acquisition, revenue};
-use pages_core::dashboard::shared::writing::translated_texts::Texts;
 use server_groups::{retention, segments};
+use tools::writing::translated_texts::Texts;
 use views::{Head, Picked, View};
 
 /// The periods, and what each is called.

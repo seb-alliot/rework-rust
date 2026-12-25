@@ -17,7 +17,7 @@ use base::common::web::{
     request::JsonBody,
     response::{Failure, refused_by_rule},
 };
-use entities::staff_role::{ActiveModel, Column, Entity};
+use entities_team::staff_role::{ActiveModel, Column, Entity};
 use form_shared::sent_columns::checked;
 use guild_core::{access::InGuild, network::data_server};
 use order_and_members::update;

@@ -6,16 +6,14 @@ use crate::{
     queues::{InviteRequests, Jails, LineageAnswer, Reports},
     vision::{Blocks, Images},
 };
+use dashboard_frame::visit::member_visit::Visit;
 use guild_core::access::Own;
 use guild_raid_protection::{
     self as raid_protection,
     invites::{invite_lineage, invite_requests},
     jail,
 };
-use pages_core::dashboard::shared::{
-    answers::route_answers::{path_with, query_in, read_answer},
-    page::member_visit::Visit,
-};
+use tools::answers::route_answers::{path_with, query_in, read_answer};
 
 /// What waits for the staff, counted on the tabs whichever is opened.
 pub(super) struct WaitingAnswers {

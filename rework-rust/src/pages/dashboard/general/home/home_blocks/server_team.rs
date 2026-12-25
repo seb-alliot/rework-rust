@@ -11,16 +11,14 @@ use crate::{
     },
     layout::Item,
 };
-use entities::notification;
-use page_planning::clock::{Clock, long_day};
-use pages_core::dashboard::{
-    layout::page_frame::AuditEntry,
-    shared::{
-        page::page_links::link_to,
-        writing::{
-            local_dates::{DatedText, LocalDate},
-            translated_texts::{counted, text, text_with},
-        },
+use dashboard_frame::layout::page_frame::AuditEntry;
+use entities_settings::notification;
+use tools::writing::clock::{Clock, long_day};
+use tools::{
+    page::page_links::link_to,
+    writing::{
+        local_dates::{DatedText, LocalDate},
+        translated_texts::{counted, text, text_with},
     },
 };
 

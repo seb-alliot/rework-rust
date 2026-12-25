@@ -6,7 +6,9 @@ use runique::{prelude::*, utils::aliases::ADb};
 
 use super::{SiteMember, forbidden, is_row_id, refused};
 use base::common::{web::response::Failure, writing::format::iso_date};
-use entities::{community_site as site, site_page as page, site_page_revision as revision};
+use entities_websites::{
+    community_site as site, site_page as page, site_page_revision as revision,
+};
 use guild_core::network::data_server;
 
 /// The versions the history of a page shows.

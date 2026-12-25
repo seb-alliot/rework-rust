@@ -8,7 +8,7 @@ mod visibility;
 
 use runique::prelude::*;
 
-use pages_core::dashboard::shared::{forms::form_choices::Choice, writing::translated_texts::text};
+use tools::{forms::form_choices::Choice, writing::translated_texts::text};
 use visibility::When;
 
 pub use builders::{

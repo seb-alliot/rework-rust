@@ -8,9 +8,11 @@ use base::{
     cache::shared_with_bot::forget_server_at_once,
     common::{database::db::now, web::response::Failure},
 };
-use entities::{
-    sanction, staff_absence as absence, staff_activity as activity, staff_evaluation as evaluation,
-    staff_meeting as meeting, staff_meeting_presence as presence, staff_member, ticket,
+use entities_sanctions::sanction;
+use entities_support::ticket;
+use entities_team::{
+    staff_absence as absence, staff_activity as activity, staff_evaluation as evaluation,
+    staff_meeting as meeting, staff_meeting_presence as presence, staff_member,
 };
 use guild_core::{
     access::Own,

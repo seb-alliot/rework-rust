@@ -5,7 +5,7 @@ use chrono_tz::Tz;
 use runique::prelude::*;
 
 use crate::saved::DistressSignal;
-use pages_core::dashboard::shared::writing::translated_texts::{date_and_time, text_with};
+use tools::writing::translated_texts::{date_and_time, text_with};
 
 /// As `wb_signals` of `components/wellbeing/distress_signals.html` takes it.
 #[derive(Serialize)]

@@ -6,7 +6,7 @@ use sea_orm::ActiveEnum;
 
 use super::{UNKNOWN, members::Faces, period::Period};
 use base::common::writing::format::iso_date;
-use entities::sanction::{self, SanctionStatus, SanctionType};
+use entities_sanctions::sanction::{self, SanctionStatus, SanctionType};
 
 /// The members of each ranking.
 const MOST_RANKED: usize = 10;

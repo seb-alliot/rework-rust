@@ -10,7 +10,7 @@ use base::common::{
     web::sent_values::{cut_text, number, text},
     writing::format::is_discord_id,
 };
-use entities::shop_offer::{self, ActiveModel, ShopOfferKind};
+use entities_games::shop_offer::{self, ActiveModel, ShopOfferKind};
 use form_shared::page_form::{
     Field, PageForm,
     Sent::{Number, Several, ToggleIfShown, Words},

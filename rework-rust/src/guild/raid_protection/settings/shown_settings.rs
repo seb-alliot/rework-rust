@@ -9,7 +9,7 @@ use runique::{
 };
 
 use base::common::writing::format::iso_date;
-use entities::{member_report as report, raid_protection_config as settings};
+use entities_protection::{member_report as report, raid_protection_config as settings};
 
 /// How many reports wait, were handled or were dismissed.
 pub(super) async fn report_stats(db: &ADb, data_id: &str) -> Result<Value, DbErr> {

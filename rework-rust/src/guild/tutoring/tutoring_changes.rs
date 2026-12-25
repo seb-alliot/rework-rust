@@ -17,9 +17,10 @@ use base::{
     cache::shared_with_bot::forget_server_at_once,
     common::web::{request::JsonBody, response::Failure, sent_values::cut_text},
 };
-use entities::{
-    dashboard_feature_user_access as granted, guild, staff_hierarchy as pole, staff_member,
-    testing_period as period, tutoring_log as log,
+use entities_servers::guild;
+use entities_settings::dashboard_feature_user_access as granted;
+use entities_team::{
+    staff_hierarchy as pole, staff_member, testing_period as period, tutoring_log as log,
 };
 use guild_core::{access::Own, features, modules};
 use guild_doing_lists as doing_lists;

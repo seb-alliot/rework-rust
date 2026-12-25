@@ -15,7 +15,7 @@ use crate::{
     tools::{advanced, automation, export, filters::Options, questions, saved_views},
     website,
 };
-use pages_core::dashboard::shared::people::shown_members::MemberFiles;
+use dashboard_frame::people::shown_members::MemberFiles;
 
 /// The view opened, the others left empty, and what stands beside it.
 #[derive(Default, Serialize)]

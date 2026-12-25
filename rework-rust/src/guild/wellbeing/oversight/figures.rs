@@ -21,7 +21,7 @@ use base::{
     bot::relay::forward_to_bot,
     common::{database::db::now, web::response::Failure},
 };
-use entities::{
+use entities_support::{
     wellbeing_case as case, wellbeing_case_event as event, wellbeing_profile as profile,
     wellbeing_profile_note as note,
 };

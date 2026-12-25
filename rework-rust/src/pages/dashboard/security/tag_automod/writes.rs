@@ -7,6 +7,10 @@ use super::{
     show,
 };
 use base::common::web::response::Failure;
+use dashboard_frame::{
+    security::{answers::show_page_again, filter_tabs::filter_page},
+    visit::member_visit::{OwnVisit, Visit},
+};
 use guild_automod::{
     formulaires::{
         TagAutomodSettings, TagRule,
@@ -14,18 +18,14 @@ use guild_automod::{
     },
     tag_automod::{check_removal, check_write, rules, settings},
 };
-use pages_core::dashboard::{
-    security::{answers::show_page_again, filter_tabs::filter_page},
-    shared::{
-        forms::htmx_forms::{
-            check_action, is_from_htmx, moved_to, refused, saying_failed, with_failure_message,
-        },
-        page::member_visit::{OwnVisit, Visit},
-        writing::translated_texts::{text, text_with},
+use tools::{
+    forms::htmx_forms::{
+        check_action, is_from_htmx, moved_to, refused, saying_failed, with_failure_message,
     },
+    writing::translated_texts::{text, text_with},
 };
 
-pub use pages_core::dashboard::shared::forms::htmx_forms::sent_field;
+pub use tools::forms::htmx_forms::sent_field;
 
 /// The tags written at once, at most.
 const MOST_AT_ONCE: usize = 20;

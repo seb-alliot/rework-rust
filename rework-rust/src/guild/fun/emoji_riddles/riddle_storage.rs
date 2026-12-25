@@ -16,7 +16,7 @@ use base::{
     cache::shared_with_bot::forget_server_at_once,
     common::web::{response::Failure, sent_values::text},
 };
-use entities::{
+use entities_community_life::{
     fun_emoji_riddle::{Column, Entity},
     fun_game_state as games,
 };

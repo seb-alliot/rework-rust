@@ -8,7 +8,7 @@ use crate::drawing::{
     chart_card::{SERIES, SERIES_NEUTRAL, written_number},
     parts::{Bar, Shares, bars, share_of},
 };
-use pages_core::dashboard::shared::{
+use ::tools::{
     figures::measures::Figure,
     writing::translated_texts::{percent, text},
 };

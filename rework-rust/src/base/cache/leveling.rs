@@ -1,7 +1,7 @@
 //! The settings of a server's levels.
 use runique::{prelude::*, utils::aliases::ADb};
 
-use crate::entities::level_config::{Column, Entity};
+use entities_progression::level_config::{Column, Entity};
 
 /// Whether a member keeps the roles of the levels below theirs; `false` for a
 /// server that never opened its levels.

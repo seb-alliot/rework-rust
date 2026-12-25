@@ -14,11 +14,9 @@ use crate::{
     saved::{Report, Sanction},
 };
 use asked::{FILTERED, SORTED};
-use pages_core::dashboard::shared::{
-    people::shown_members::MemberFiles,
-    writing::translated_texts::{date_and_time, text, text_with},
-};
+use dashboard_frame::people::shown_members::MemberFiles;
 use rows::{Column, Row, compare, options_of, report_action, value_of};
+use tools::writing::translated_texts::{date_and_time, text, text_with};
 
 pub use asked::Asked;
 

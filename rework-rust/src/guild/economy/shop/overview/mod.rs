@@ -27,7 +27,7 @@ use base::{
         server_content::server::{self, Channel, Role, Server, kind},
     },
 };
-use entities::{
+use entities_games::{
     economy_config, rpg_item as item, shop_offer as offer, shop_order as order,
     shop_order::ShopOrderStatus, shop_promo_code as code, shop_settings,
 };

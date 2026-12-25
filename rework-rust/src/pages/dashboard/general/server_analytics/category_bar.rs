@@ -5,7 +5,7 @@ use crate::{
     sections::{Place, SECTIONS, Section},
     tools::filters::Settings,
 };
-use pages_core::dashboard::shared::{page::page_links::link_to, writing::translated_texts::text};
+use ::tools::{page::page_links::link_to, writing::translated_texts::text};
 
 #[derive(Serialize)]
 pub(super) struct Bar {

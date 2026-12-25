@@ -11,7 +11,7 @@ use crate::layout::{
 };
 use guild_core::user::rank_card::catalogue::{ACHIEVEMENTS, Achievement, MANUAL};
 use page_profile::rank_card::{Drawing, Tier, drawing, label_text, tiers};
-use pages_core::dashboard::shared::writing::{
+use tools::writing::{
     local_dates::{LocalDate, Written},
     translated_texts::{Texts, number, text, text_with, texts},
 };

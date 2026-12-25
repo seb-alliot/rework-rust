@@ -8,11 +8,11 @@ use runique::prelude::*;
 
 use super::filters::Period;
 use crate::{overview::Ask, sections::SECTIONS};
-use pages_core::dashboard::shared::{
+use ::tools::{
     page::page_links::link_to,
-    people::shown_members::MemberFiles,
     writing::translated_texts::{text, texts},
 };
+use dashboard_frame::people::shown_members::MemberFiles;
 
 /// What a member's file is written in place of, in its address.
 const MEMBER: &str = "MEMBER";

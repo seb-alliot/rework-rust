@@ -11,7 +11,7 @@ use base::{
     bot::told::live_updates,
     common::{database::places::numbered, web::response::Failure},
 };
-use entities::doing_list_item as card;
+use entities_team::doing_list_item as card;
 use guild_core::access::Own;
 
 pub use card_changes::change;

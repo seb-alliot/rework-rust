@@ -3,7 +3,7 @@ use crate::{
     Asked,
     saved::{Candidate, Forms},
 };
-use pages_core::dashboard::shared::page::page_links::query_of;
+use tools::page::page_links::query_of;
 
 pub(super) const ALL: &str = "ALL";
 

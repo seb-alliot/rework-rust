@@ -12,9 +12,7 @@ use crate::{
     },
     overview::uptime,
 };
-use pages_core::dashboard::shared::writing::translated_texts::{
-    Texts, decimal, number, text, text_with, texts,
-};
+use tools::writing::translated_texts::{Texts, decimal, number, text, text_with, texts};
 
 const TEMPLATE: &str = "pages/administration/performance.html";
 const PATH: &str = "/admin/performance";

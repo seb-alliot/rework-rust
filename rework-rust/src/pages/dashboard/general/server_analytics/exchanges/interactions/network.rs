@@ -3,11 +3,11 @@ use runique::prelude::*;
 
 use super::bot_answers::{Named, NetworkAnswer};
 use crate::drawing::chart_card::written_number;
-use pages_core::dashboard::shared::{
+use ::tools::{
     figures::tiles::KpiTile,
-    people::shown_members::{MemberFiles, ShownMember},
     writing::translated_texts::{percent, text, text_with},
 };
+use dashboard_frame::people::shown_members::{MemberFiles, ShownMember};
 
 #[derive(Serialize)]
 pub(super) struct Network {

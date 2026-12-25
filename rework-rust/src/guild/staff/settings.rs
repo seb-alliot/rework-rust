@@ -13,7 +13,7 @@ use base::common::web::{
     response::Failure,
     sent_values::{is_truthy, number},
 };
-use entities::guild;
+use entities_servers::guild;
 use form_shared::{
     sent_columns::{checked, keep_unsent},
     why_refused,

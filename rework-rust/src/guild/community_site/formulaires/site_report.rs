@@ -4,7 +4,7 @@
 use runique::prelude::*;
 
 use base::common::{web::sent_values::cut_text, writing::format::is_row_id};
-use entities::site_report;
+use entities_websites::site_report;
 use form_shared::{leave_labels_to_page, sent_in_camel_case};
 
 const LONGEST_PAGE_ID: usize = 40;

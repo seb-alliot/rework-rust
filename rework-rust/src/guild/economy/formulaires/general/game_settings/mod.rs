@@ -10,7 +10,7 @@ use std::ops::RangeInclusive;
 use runique::prelude::{serde_json::Value, *};
 
 use base::common::{database::db::set_if_present, web::response::Failure};
-use entities::economy_config::{self, ActiveModel, Model};
+use entities_games::economy_config::{self, ActiveModel, Model};
 use form_shared::page_form::{
     Field, PageForm,
     Sent::{Number, Picture, SeveralIfShown, ToggleIfShown, Words},

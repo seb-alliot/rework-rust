@@ -3,7 +3,7 @@ use chrono_tz::Tz;
 use runique::prelude::Serialize;
 
 use crate::saved::Comment;
-use pages_core::dashboard::shared::{
+use tools::{
     page::{filter_links::FilterLink, page_links::query_of},
     writing::translated_texts::{date_and_time, text, text_with},
 };

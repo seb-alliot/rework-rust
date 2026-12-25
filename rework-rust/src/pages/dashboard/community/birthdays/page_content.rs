@@ -9,24 +9,24 @@ use super::{
     page_texts::TEXTS,
 };
 use base::common::web::response::Failure;
-use guild_birthdays::{self, formulaires::BirthdaySettings};
-use pages_core::dashboard::{
+use dashboard_frame::{
     layout::page_frame::{self, Shell},
-    shared::{
-        answers::route_answers::read_answer,
-        figures::measures::PageTab,
-        forms::{
-            form_choices::{self, Choice, with_missing_choices},
-            htmx_forms::is_from_htmx,
-        },
-        page::{
-            member_visit::{Visit, render_page},
-            page_links::link_to,
-            side_status::StatusRow,
-        },
-        writing::translated_texts::{
-            Texts, number, percent, text, text_with, texts, without_custom_emoji,
-        },
+    visit::{
+        member_visit::{Visit, render_page},
+        server_choices,
+    },
+};
+use guild_birthdays::{self, formulaires::BirthdaySettings};
+use tools::{
+    answers::route_answers::read_answer,
+    figures::measures::PageTab,
+    forms::{
+        form_choices::{Choice, with_missing_choices},
+        htmx_forms::is_from_htmx,
+    },
+    page::{page_links::link_to, side_status::StatusRow},
+    writing::translated_texts::{
+        Texts, number, percent, text, text_with, texts, without_custom_emoji,
     },
 };
 
@@ -75,8 +75,8 @@ pub(super) async fn show(
     let (shell, answer, channels, roles) = tokio::join!(
         page_frame::load(engine, &visit.member, PATH),
         read_answer::<Answer>(guild_birthdays::read(visit.engine(), visit.member.clone())),
-        form_choices::writable_channels(visit),
-        form_choices::roles(visit),
+        server_choices::writable_channels(visit),
+        server_choices::roles(visit),
     );
     let Some((shell, state)) = shell? else {
         return Ok(StatusCode::NOT_FOUND.into_response());

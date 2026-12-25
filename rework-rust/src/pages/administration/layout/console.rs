@@ -3,7 +3,7 @@
 use runique::prelude::*;
 
 use base::auth::session::Session;
-use pages_core::dashboard::shared::{
+use tools::{
     people::initial_avatars::{DISCORD_IMAGES, initial_of},
     writing::translated_texts::{Texts, text, texts},
 };

@@ -8,14 +8,11 @@ use crate::{
     step_of,
     steps::names,
 };
+use dashboard_frame::visit::{member_visit::Visit, server_choices};
 use form_shared::settings_parts::{ON, field_text};
 use guild_leveling::formulaires::{LevelSteps, RoleReward};
-use pages_core::dashboard::shared::{
-    forms::{
-        form_choices::{self, Choice},
-        shown_choices::Slider,
-    },
-    page::member_visit::Visit,
+use tools::{
+    forms::{form_choices::Choice, shown_choices::Slider},
     writing::translated_texts::{Texts, number, text, text_with, texts},
 };
 
@@ -155,7 +152,7 @@ pub async fn load(
 ) -> Progression {
     let config = &answer.config;
     let (roles, clans, resync) = tokio::join!(
-        form_choices::roles(visit),
+        server_choices::roles(visit),
         visit.ask_bot::<Clans>("/clans"),
         visit.ask_bot::<RoleResync>("/leveling/role-resync"),
     );

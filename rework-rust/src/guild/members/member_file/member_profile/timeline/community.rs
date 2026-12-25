@@ -4,10 +4,9 @@ use sea_orm::Condition;
 
 use super::{Actor, COMMUNITY, Event, Page, shortened};
 use crate::member_file::member_profile::summary::won_by;
-use entities::{
-    custom_form as form, custom_form_submission as answer, giveaway, reputation_vote as vote,
-    reputation_vote::ReputationVoteKind, suggestion,
-};
+use entities_community_life::{giveaway, suggestion};
+use entities_progression::{reputation_vote as vote, reputation_vote::ReputationVoteKind};
+use entities_questionnaires::{custom_form as form, custom_form_submission as answer};
 
 /// The statuses of a suggestion the staff said yes to.
 const ACCEPTED: [&str; 3] = ["APPROVED", "IN_PROGRESS", "IMPLEMENTED"];

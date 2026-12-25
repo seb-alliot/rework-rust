@@ -6,7 +6,7 @@ use crate::{
     layout::figures::ZONE,
     overview::answers::{Health, Sample, Stats},
 };
-use pages_core::dashboard::shared::{
+use tools::{
     figures::{
         charts::{self, Chart, Layer},
         measures::PageTab,

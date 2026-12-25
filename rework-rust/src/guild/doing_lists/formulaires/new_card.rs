@@ -9,7 +9,7 @@ use runique::{
 };
 
 use base::common::web::sent_values::cut_text;
-use entities::doing_list_item;
+use entities_team::doing_list_item;
 use form_shared::{
     leave_labels_to_page, name_field_as, sent_in_camel_case,
     settings_parts::{field_text, id_sent},

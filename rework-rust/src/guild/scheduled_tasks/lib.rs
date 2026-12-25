@@ -15,7 +15,7 @@ use base::{
     common::{web::response::Failure, writing::format::iso_date},
     discord::server_content::server,
 };
-use entities::scheduled_task as task;
+use entities_automations::scheduled_task as task;
 use guild_core::{access::InGuild, features::sections};
 
 /// `GET /schedules`: the tasks of the server, the latest first, for its

@@ -28,3 +28,11 @@
 .feedback__messages li { margin-left: 1.5rem; padding: 0.75rem; border: 1px solid var(--outline-variant); border-radius: 0.75rem; }
 .feedback__messages li.is-team { margin: 0 1.5rem 0 0; border-color: color-mix(in srgb, var(--primary-color) 25%, transparent); background: color-mix(in srgb, var(--primary-color) 6%, transparent); }
 .feedback__messages small { color: var(--on-surface-variant); font-size: 0.6875rem; font-weight: 600; }
+.feedback__report p a, .feedback__messages p a { color: var(--primary-color); text-decoration: underline; word-break: break-all; }
+.feedback__pick { width: 100%; color: var(--on-surface-variant); font-size: 0.875rem; }
+.feedback__files { display: grid; gap: 0.25rem; margin: 0.5rem 0 0; padding: 0; list-style: none; }
+.feedback__files li { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; font-size: 0.875rem; }
+.feedback__files span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Also in the panel of `/admin/feedback`. */
+.feedback-files { display: flex; flex-wrap: wrap; gap: 0.375rem; }
+.feedback-files[hidden], .feedback__files[hidden] { display: none; }

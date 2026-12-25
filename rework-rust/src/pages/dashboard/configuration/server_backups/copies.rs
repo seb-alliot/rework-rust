@@ -1,8 +1,8 @@
 //! The copies in the list, and the form of a new one.
 use runique::prelude::*;
 
-use formulaires::server_backups::{MESSAGES, NewBackup, PARTS};
-use pages_core::dashboard::shared::writing::translated_texts::{decimal, number, text, text_with};
+use forms_server_backups::{MESSAGES, NewBackup, PARTS};
+use tools::writing::translated_texts::{decimal, number, text, text_with};
 
 /// A backup, as the bot answers it. Its content, which can be heavy, isn't read.
 #[derive(Deserialize)]

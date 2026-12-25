@@ -15,13 +15,14 @@ use crate::{
     rows::{RowState, Which},
     threads::auto_threads::{archives, options_with_picked},
 };
-use formulaires::channels_management::{BUTTON_LIMITS, ButtonLimits, SLOW_MODES};
-use pages_core::dashboard::shared::{
+use dashboard_frame::visit::member_visit::Visit;
+use forms_channels_management::{BUTTON_LIMITS, ButtonLimits, SLOW_MODES};
+use tools::{
     forms::{
         form_choices::{Choice, SelectOption, with_missing_choices},
         shown_choices::ChoiceCard,
     },
-    page::{member_visit::Visit, page_links::link_to},
+    page::page_links::link_to,
     writing::translated_texts::text,
 };
 

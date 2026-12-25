@@ -29,6 +29,15 @@ pub(super) struct Report {
     /// Of the open one only.
     #[serde(default)]
     pub(super) messages: Vec<Message>,
+    #[serde(default)]
+    pub(super) attachments: Vec<Attachment>,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub(super) struct Attachment {
+    pub(super) id: String,
+    pub(super) file_name: String,
 }
 
 #[derive(Default, Deserialize)]

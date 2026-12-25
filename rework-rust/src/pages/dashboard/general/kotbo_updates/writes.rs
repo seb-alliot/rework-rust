@@ -10,22 +10,20 @@ use base::{
     auth::signed_in::SignedIn,
     common::web::{request::JsonBody, response::Failure},
 };
-use formulaires::updates::{Feedback, NewsChannel, PollAnswer};
+use dashboard_frame::{
+    communication::answers::written_by,
+    visit::{
+        member_visit::{OwnVisit, Visit},
+        opened_page::OpenedPage,
+    },
+};
+use forms_updates::{Feedback, NewsChannel, PollAnswer};
 use guild_update_channel as update_channel;
 use kotbo_updates as updates;
-use pages_core::dashboard::{
-    communication::answers::written_by,
-    shared::{
-        answers::route_answers::path_with,
-        forms::htmx_forms::{
-            is_from_htmx, refused, saying_failed, why_refused, with_failure_message,
-        },
-        page::{
-            member_visit::{OwnVisit, Visit},
-            opened_page::OpenedPage,
-        },
-        writing::translated_texts::text,
-    },
+use tools::{
+    answers::route_answers::path_with,
+    forms::htmx_forms::{is_from_htmx, refused, saying_failed, why_refused, with_failure_message},
+    writing::translated_texts::text,
 };
 
 /// `POST /updates/channel`

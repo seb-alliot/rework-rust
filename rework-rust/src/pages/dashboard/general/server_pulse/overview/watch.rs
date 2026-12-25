@@ -2,11 +2,14 @@
 use runique::prelude::*;
 
 use crate::answer::Alerting;
+use base::common::writing::format::is_discord_id;
+use dashboard_frame::visit::{member_visit::Visit, server_choices};
 use guild_analytics as analytics;
-use pages_core::dashboard::shared::{
+use guild_staff::team::members;
+use tools::{
     answers::route_answers::read_answer,
-    forms::form_choices::{self, Choice},
-    page::{member_visit::Visit, page_links::link_to},
+    forms::form_choices::Choice,
+    page::page_links::link_to,
     writing::translated_texts::{decimal, text_with},
 };
 
@@ -52,10 +55,8 @@ impl Watch {
             if !visit.member.access.can_manage_settings() {
                 return None;
             }
-            let (channels, staff) = tokio::join!(
-                form_choices::writable_channels(visit),
-                form_choices::staff(visit)
-            );
+            let (channels, staff) =
+                tokio::join!(server_choices::writable_channels(visit), staff(visit));
             Some(WatchForm::with(channels.unwrap_or_default(), staff))
         };
         let (alerting, form) = tokio::join!(
@@ -101,4 +102,35 @@ impl WatchForm {
             staff,
         }
     }
+}
+
+/// `/staff/members`, as the bot answers it.
+#[derive(Deserialize)]
+struct Staff {
+    members: Vec<StaffMember>,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct StaffMember {
+    user_id: String,
+    display_name: Option<String>,
+    username: Option<String>,
+}
+
+/// The staff, empty for who may not see it.
+async fn staff(visit: &Visit) -> Vec<Choice> {
+    let staff = read_answer::<Staff>(members::read(visit.engine(), visit.member.clone())).await;
+    staff
+        .into_iter()
+        .flat_map(|staff| staff.members)
+        .filter(|member| is_discord_id(&member.user_id))
+        .map(|member| Choice {
+            name: member
+                .display_name
+                .or(member.username)
+                .unwrap_or_else(|| member.user_id.clone()),
+            id: member.user_id,
+        })
+        .collect()
 }

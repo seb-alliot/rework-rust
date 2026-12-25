@@ -2,7 +2,7 @@
 use runique::prelude::*;
 
 use crate::{layout::figures::Fact, supervision::ai_supervision::answers::Aegis};
-use pages_core::dashboard::shared::writing::translated_texts::text;
+use tools::writing::translated_texts::text;
 
 /// How many messages wait for each one analysed at once, before it is late.
 pub(super) const LATE_FROM: i64 = 20;

@@ -2,11 +2,12 @@
 use runique::prelude::*;
 
 use super::{Known, answer::Config};
+use dashboard_frame::visit::server_choices;
 use guild_economy::game_settings::{gambling, rpg_channels};
-use pages_core::dashboard::shared::{
+use tools::{
     answers::route_answers::read_answer,
     discord::emojis::Emojis,
-    forms::form_choices::{self, Choice, SelectOption, with_missing_choices},
+    forms::form_choices::{Choice, SelectOption, with_missing_choices},
     writing::translated_texts::{text, text_with},
 };
 
@@ -180,7 +181,7 @@ impl Settings {
         let (game_channels, gambling, channels) = tokio::join!(
             read_answer::<GameChannels>(rpg_channels::read(visit.engine(), visit.member.clone())),
             read_answer::<Gambling>(gambling::read(visit.engine(), visit.member.clone())),
-            form_choices::writable_channels(visit),
+            server_choices::writable_channels(visit),
         );
         let channels = channels.unwrap_or_default();
         let games = gambling.map_or_else(Vec::new, |gambling| {

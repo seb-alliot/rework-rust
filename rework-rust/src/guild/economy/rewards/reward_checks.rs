@@ -11,7 +11,7 @@ use base::{
         server_content::server,
     },
 };
-use entities::{rpg_item as item, rpg_title as title};
+use entities_games::{rpg_item as item, rpg_title as title};
 use guild_core::access::InGuild;
 
 const WRONG: StatusCode = StatusCode::BAD_REQUEST;

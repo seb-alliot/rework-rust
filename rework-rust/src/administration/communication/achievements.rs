@@ -5,7 +5,7 @@ use runique::{prelude::*, translation::t};
 
 use crate::{Admin, Decision};
 use base::common::{web::response::Failure, writing::format::is_discord_id};
-use entities::user_achievement::{Column, Entity};
+use entities_progression::user_achievement::{Column, Entity};
 use guild_core::user::rank_card::{
     self,
     catalogue::{ACHIEVEMENTS, MANUAL},

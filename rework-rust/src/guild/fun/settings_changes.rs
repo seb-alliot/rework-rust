@@ -19,7 +19,8 @@ use base::{
         web::{request::json_and_request, response::Failure, sent_values::is_truthy},
     },
 };
-use entities::{fun_game_state as state, guild as server_row};
+use entities_community_life::fun_game_state as state;
+use entities_servers::guild as server_row;
 use form_shared::why_refused;
 use guild_core::{access::InGuild, network::data_server};
 

@@ -7,7 +7,7 @@ use crate::analytics::{
     names::{feature_name, page_name},
     wording::{Line, count_of, time_spent},
 };
-use pages_core::dashboard::shared::writing::translated_texts::{number, percent, text_with};
+use tools::writing::translated_texts::{number, percent, text_with};
 
 /// What `/api/admin/analytics/dashboard-usage` answers.
 #[derive(Deserialize)]

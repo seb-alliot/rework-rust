@@ -8,19 +8,16 @@ use runique::{
 };
 
 use super::{Said, answer, named, own_address};
+use ::tools::{
+    answers::route_answers::path_with,
+    forms::htmx_forms::{check_action, why_refused},
+};
 use base::common::web::{request::JsonBody, response::Failure};
+use dashboard_frame::{communication::answers::written_by, visit::member_visit::OwnVisit};
 use form_shared::settings_parts::field_text;
 use guild_analytics::{
     formulaires::{ChartNote, SavedView},
     kept::{annotations, saved_views},
-};
-use pages_core::dashboard::{
-    communication::answers::written_by,
-    shared::{
-        answers::route_answers::path_with,
-        forms::htmx_forms::{check_action, why_refused},
-        page::member_visit::OwnVisit,
-    },
 };
 
 /// `POST /analytics/views/save`

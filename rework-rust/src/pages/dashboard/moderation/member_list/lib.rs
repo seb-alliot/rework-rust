@@ -11,20 +11,18 @@ use runique::{
 
 use asked::Search;
 use base::common::web::response::Failure;
+use dashboard_frame::{
+    layout::page_frame,
+    visit::member_visit::{Visit, render_page},
+};
 use found_members::{Answer, Found};
 use guild_members::directory::{progression_export, search};
-use pages_core::dashboard::{
-    layout::page_frame,
-    shared::{
-        answers::route_answers::{query_in, read_answer},
-        figures::csv_file::CsvFile,
-        forms::{form_choices::Select, htmx_forms::is_from_htmx},
-        page::{
-            member_visit::{Visit, render_page},
-            page_links::link_to,
-        },
-        writing::translated_texts::{Texts, text, texts},
-    },
+use tools::{
+    answers::route_answers::{query_in, read_answer},
+    figures::csv_file::CsvFile,
+    forms::{form_choices::Select, htmx_forms::is_from_htmx},
+    page::page_links::link_to,
+    writing::translated_texts::{Texts, text, texts},
 };
 
 pub use routes::routes;

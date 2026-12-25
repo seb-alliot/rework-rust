@@ -1,7 +1,7 @@
 //! The names of servers, those the bot left included.
 use runique::{prelude::*, utils::aliases::ADb};
 
-use entities::{discord_asset_source as asset, discord_external_guild as external};
+use entities_measures::{discord_asset_source as asset, discord_external_guild as external};
 use guild_core::user::guilds;
 
 /// The names of the servers `ids`: from Discord for those the bot is in, else

@@ -6,7 +6,7 @@ use crate::{
     saved::{GameItem, Kind},
 };
 use guild_drops::formulaires::item_field;
-use pages_core::dashboard::shared::{
+use tools::{
     discord::discord_text::{Piece, pieces},
     writing::translated_texts::{text, text_with},
 };

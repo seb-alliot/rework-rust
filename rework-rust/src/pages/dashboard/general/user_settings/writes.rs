@@ -13,24 +13,24 @@ use base::{
     auth::signed_in::SignedIn,
     common::web::{request::JsonBody, response::Failure},
 };
-use formulaires::notifications::NotificationPreference;
+use dashboard_frame::{
+    communication::answers::{ask_bot, written_by},
+    visit::{
+        member_visit::{OwnVisit, render_page},
+        opened_page::OpenedPage,
+    },
+};
+use forms_notification_preference::NotificationPreference;
 use guild_core::access::Own;
 use guild_preferences as preferences;
 use member_notifications as notifications;
-use pages_core::dashboard::{
-    communication::answers::{ask_bot, written_by},
-    shared::{
-        forms::htmx_forms::{
-            check_action, is_from_htmx, refused, saying_failed, saying_partly, why_refused,
-            with_failure_message,
-        },
-        page::{
-            member_visit::{OwnVisit, render_page},
-            opened_page::OpenedPage,
-            page_links::link_to,
-        },
-        writing::translated_texts::{text, text_with},
+use tools::{
+    forms::htmx_forms::{
+        check_action, is_from_htmx, refused, saying_failed, saying_partly, why_refused,
+        with_failure_message,
     },
+    page::page_links::link_to,
+    writing::translated_texts::{text, text_with},
 };
 
 const FAMILY: &str = "pages/dashboard/general/_notification_family.html";

@@ -4,7 +4,7 @@ use runique::prelude::*;
 
 use crate::layout::{console::Console, visit::Visit};
 use kotbo_administration::moderation::banned_words as words;
-use pages_core::dashboard::shared::{
+use tools::{
     answers::route_answers::read_long_answer_or_say,
     figures::measures::CountedTab,
     page::page_links::query_of,

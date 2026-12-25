@@ -7,7 +7,7 @@ use base::common::{
     web::{request::non_empty, response::Failure, sent_values::date_in},
     writing::format::{is_discord_id, iso_date},
 };
-use entities::tag_automod_event::{Column, Entity, Model};
+use entities_protection::tag_automod_event::{Column, Entity, Model};
 use guild_core::{access::Own, network::data_server};
 
 const USUAL_PAGE: f64 = 50.0;

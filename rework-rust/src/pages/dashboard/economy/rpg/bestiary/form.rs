@@ -8,16 +8,17 @@ use crate::{
     figures::{Figure, REWARD},
     titles::{self, Title},
 };
+use dashboard_frame::{
+    economy::game_items::{self, Items, NamedItem},
+    visit::server_choices,
+};
 use guild_economy::{self as economy, formulaires::MOST_LOOT};
 use page_difficulties::level;
-use pages_core::dashboard::{
-    economy::game_items::{self, Items, NamedItem},
-    shared::{
-        answers::route_answers::read_answer,
-        discord::emojis::Emojis,
-        forms::form_choices::{self, Choice, with_missing_choices},
-        writing::translated_texts::{day, text, text_with},
-    },
+use tools::{
+    answers::route_answers::read_answer,
+    discord::emojis::Emojis,
+    forms::form_choices::{Choice, with_missing_choices},
+    writing::translated_texts::{day, text, text_with},
 };
 
 const USUAL_RESPAWN: i64 = 2;
@@ -129,7 +130,7 @@ impl Form {
                 known.visit.engine(),
                 known.visit.member.clone()
             )),
-            form_choices::roles(known.visit),
+            server_choices::roles(known.visit),
         );
         let config = known.config;
         let is_by_guilds = config.is_by_guilds();

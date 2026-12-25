@@ -11,7 +11,7 @@ use base::{
     common::{database::db::read_column, web::response::Failure},
     discord::server_content::server::{self, Server},
 };
-use entities::guild;
+use entities_servers::guild;
 
 const FALLBACK: &str = "en";
 

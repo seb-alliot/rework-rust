@@ -4,7 +4,7 @@
 use runique::{prelude::*, translation::tf};
 
 use super::server_access::{MOST_MINUTES, PERMANENT, kind_in};
-use entities::activation_code;
+use entities_kotbo_admin::activation_code;
 use form_shared::{leave_labels_to_page, refuse, sent_in_camel_case};
 
 const MINUTES: &str = "duration_minutes";

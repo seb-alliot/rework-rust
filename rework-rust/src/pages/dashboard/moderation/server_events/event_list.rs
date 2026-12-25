@@ -3,7 +3,7 @@ use chrono_tz::Tz;
 use runique::prelude::*;
 
 use super::{PATH, kinds::KINDS};
-use pages_core::dashboard::shared::{
+use tools::{
     page::page_links::link_to,
     writing::translated_texts::{day, number, text, text_with},
 };

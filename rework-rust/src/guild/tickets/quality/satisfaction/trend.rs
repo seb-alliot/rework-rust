@@ -8,7 +8,7 @@ use runique::prelude::{
 
 use super::{MOST_COUNTED, mean, number, reader::enter, reviews::Asked};
 use base::common::{database::db::now, web::response::Failure};
-use entities::ticket_satisfaction::{Column, Entity};
+use entities_support::ticket_satisfaction::{Column, Entity};
 use guild_core::access::InGuild;
 
 /// What was received in a day, or in several.

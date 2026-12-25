@@ -27,25 +27,23 @@ use answer::{Calendar, Grades, Staff};
 use base::common::web::response::Failure;
 use clock::Clock;
 use content::{Content, content};
+use dashboard_frame::{
+    layout::page_frame::{self, Shell},
+    visit::member_visit::{Visit, render_page},
+};
 use guild_absences as absences;
 use guild_core::access::Own;
 use guild_staff as staff;
-use pages_core::dashboard::{
-    layout::page_frame::{self, Shell},
-    shared::{
-        answers::route_answers::{query_in, read_answer},
-        forms::htmx_forms::is_from_htmx,
-        page::{
-            member_visit::{Visit, render_page},
-            page_links::link_to,
-        },
-        writing::translated_texts::{Texts, texts},
-    },
-};
 use rights::Rights;
+use tools::{
+    answers::route_answers::{query_in, read_answer},
+    forms::htmx_forms::is_from_htmx,
+    page::page_links::link_to,
+    writing::translated_texts::{Texts, texts},
+};
 
-pub use pages_core::dashboard::shared::writing::clock;
 pub use routes::routes;
+use tools::writing::clock;
 pub use writes::{
     add_absence, add_call, add_meeting, add_pin, add_reminder, add_reminder_about,
     add_server_event, add_task, answer_meeting, change_approval, change_call_rights,

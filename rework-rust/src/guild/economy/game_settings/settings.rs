@@ -5,10 +5,9 @@ use runique::{prelude::*, utils::aliases::ADb};
 
 use crate::enter;
 use base::common::{database::db::read_column, web::response::Failure, writing::format::merged};
-use entities::{
-    economy_config::{ActiveModel, Entity, Model},
-    guild, level_config,
-};
+use entities_games::economy_config::{ActiveModel, Entity, Model};
+use entities_progression::level_config;
+use entities_servers::guild;
 use guild_core::{access::InGuild, network::data_server};
 
 /// The settings of a server, written with the defaults of the database the

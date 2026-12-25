@@ -4,7 +4,9 @@ use runique::{prelude::*, utils::aliases::ADb};
 use super::{MODULES, Module, requirements};
 use crate::network::data_server;
 use base::common::database::db::read_column;
-use entities::{ban_appeal_config, guild, level_config, ranked_config};
+use entities_progression::{level_config, ranked_config};
+use entities_sanctions::ban_appeal_config;
+use entities_servers::guild;
 
 /// Which modules run, by their key.
 pub type States = HashMap<&'static str, bool>;

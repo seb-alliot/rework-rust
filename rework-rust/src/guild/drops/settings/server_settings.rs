@@ -12,7 +12,7 @@ use super::{
     limit,
 };
 use base::common::web::sent_values::{clamped, number};
-use entities::guild;
+use entities_servers::guild;
 
 /// The columns of the server's row the drops follow, in the order they are
 /// read.

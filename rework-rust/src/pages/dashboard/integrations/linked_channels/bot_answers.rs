@@ -2,9 +2,7 @@
 use runique::prelude::*;
 
 use super::links::Config;
-use pages_core::dashboard::shared::{
-    forms::form_choices::Choice, writing::translated_texts::Texts,
-};
+use tools::{forms::form_choices::Choice, writing::translated_texts::Texts};
 
 #[derive(Serialize)]
 pub(super) struct Invite {

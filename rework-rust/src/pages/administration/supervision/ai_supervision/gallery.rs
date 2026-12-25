@@ -2,7 +2,7 @@
 use runique::prelude::*;
 
 use super::answers::{Image, Images};
-use pages_core::dashboard::shared::writing::translated_texts::{number, text, text_with};
+use tools::writing::translated_texts::{number, text, text_with};
 
 const ALL: &str = "ALL";
 /// Those a catalogue is narrowed to.

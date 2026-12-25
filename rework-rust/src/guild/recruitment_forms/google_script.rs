@@ -4,7 +4,7 @@ use runique::prelude::*;
 
 use super::{Doing, FormInPath, enter, form_of};
 use base::{common::web::response::Failure, settings::SETTINGS};
-use entities::api_key;
+use entities_team::api_key;
 use guild_core::access::InGuild;
 
 const SCRIPT: &str = include_str!("send_answers_to_kotbo.gs");

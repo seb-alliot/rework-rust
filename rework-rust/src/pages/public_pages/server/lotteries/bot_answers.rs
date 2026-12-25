@@ -10,7 +10,7 @@ use page_lotteries::{
     answer::{Item, Offer, Prize},
     labels::Labels,
 };
-use pages_core::dashboard::shared::writing::{
+use tools::writing::{
     local_dates::DatedText,
     translated_texts::{number, text, text_with},
 };

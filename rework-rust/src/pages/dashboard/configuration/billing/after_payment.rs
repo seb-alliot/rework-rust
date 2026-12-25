@@ -3,7 +3,7 @@ use runique::prelude::*;
 
 use super::FREE;
 use crate::{saved::Status, wording::rank};
-use pages_core::dashboard::shared::writing::translated_texts::{number, text, text_with};
+use tools::writing::translated_texts::{number, text, text_with};
 
 /// Said on the way back from a payment that went through.
 #[derive(Serialize)]

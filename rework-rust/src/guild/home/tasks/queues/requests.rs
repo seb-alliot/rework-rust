@@ -4,16 +4,16 @@ use sea_orm::Condition;
 
 use super::{LONGEST_REASON, Queue, Waiting, first_of, severity_after};
 use crate::tasks::{LONGEST_TITLE, Preview, Severity, Subject, first_filled, shortened};
-use entities::{
+use entities_community_life::suggestion;
+use entities_kotbo_admin::{
     admin_permission_request as admin_request,
     admin_permission_request::AdminPermissionRequestStatus,
-    ban_appeal as appeal,
-    ban_appeal::BanAppealStatus,
-    recruitment_candidature as candidature,
-    recruitment_candidature::CandidatureStatus,
-    suggestion,
-    ticket::{self, TicketStatus},
 };
+use entities_questionnaires::{
+    recruitment_candidature as candidature, recruitment_candidature::CandidatureStatus,
+};
+use entities_sanctions::{ban_appeal as appeal, ban_appeal::BanAppealStatus};
+use entities_support::ticket::{self, TicketStatus};
 use sea_query::Order;
 
 pub(super) async fn tickets_to_validate(db: &ADb, data_id: &str, now: NaiveDateTime) -> Queue {

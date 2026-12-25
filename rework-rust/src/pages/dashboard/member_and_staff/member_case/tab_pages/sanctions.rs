@@ -14,12 +14,10 @@ use page_sanctions::{
     rules,
     saved::Saved,
 };
-use pages_core::dashboard::shared::{
-    answers::route_answers::read_state,
-    writing::{
-        local_dates::{LocalDate, relative},
-        translated_texts::{text, text_with},
-    },
+use state_answer::read_state;
+use tools::writing::{
+    local_dates::{LocalDate, relative},
+    translated_texts::{text, text_with},
 };
 
 const ACTIVE: &str = "ACTIVE";

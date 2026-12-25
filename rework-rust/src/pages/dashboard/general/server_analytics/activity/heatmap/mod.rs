@@ -6,13 +6,13 @@ mod grid;
 use runique::prelude::*;
 
 use crate::{drawing::chart_card::relative_delta, overview::Ask};
-use grid::{DAYS, Grid, HOURS, ORDER, SHORT_DAYS, Table, rounded_value, table};
-use guild_analytics::activity::activity_heatmap;
-use pages_core::dashboard::shared::{
+use ::tools::{
     answers::route_answers::{query_in, read_answer},
     figures::measures::{Figure, PageTab},
     writing::translated_texts::{change_in, percent, text, text_with},
 };
+use grid::{DAYS, Grid, HOURS, ORDER, SHORT_DAYS, Table, rounded_value, table};
+use guild_analytics::activity::activity_heatmap;
 
 /// The measures, as the bot names them, and their names.
 const METRICS: [(&str, &str); 6] = [

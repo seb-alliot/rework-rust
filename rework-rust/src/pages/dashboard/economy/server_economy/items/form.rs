@@ -10,14 +10,12 @@ use super::{
     kinds_named,
 };
 use crate::Known;
+use dashboard_frame::economy::game_items::Item;
 use page_difficulties::{Difficulties, Effect, Scale};
-use pages_core::dashboard::{
-    economy::game_items::Item,
-    shared::{
-        discord::emojis::Emojis,
-        forms::form_choices::SelectOption,
-        writing::translated_texts::{text, text_with},
-    },
+use tools::{
+    discord::emojis::Emojis,
+    forms::form_choices::SelectOption,
+    writing::translated_texts::{text, text_with},
 };
 
 pub(super) const COMMON: &str = "COMMON";

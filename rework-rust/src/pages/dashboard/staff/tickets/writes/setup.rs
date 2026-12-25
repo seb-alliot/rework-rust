@@ -11,23 +11,21 @@ use runique::{
 use super::{Done, answer};
 use crate::PATH;
 use base::common::web::response::Failure;
+use dashboard_frame::{
+    staff::answers::{answer_of_write, by_bot, named, sent_fields},
+    visit::{
+        member_visit::{OwnVisit, Visit},
+        opened_page::OpenedPage,
+    },
+};
 use guild_tickets::{
     self as tickets,
     formulaires::{BlacklistedMember, TicketSettings},
 };
-use pages_core::dashboard::{
-    shared::{
-        answers::route_answers::path_with,
-        forms::htmx_forms::{
-            check_action, is_from_htmx, leaving_for, refused, with_failure_message,
-        },
-        page::{
-            member_visit::{OwnVisit, Visit},
-            opened_page::OpenedPage,
-        },
-        writing::translated_texts::{text, text_with},
-    },
-    staff::answers::{answer_of_write, by_bot, named, sent_fields},
+use tools::{
+    answers::route_answers::path_with,
+    forms::htmx_forms::{check_action, is_from_htmx, leaving_for, refused, with_failure_message},
+    writing::translated_texts::{text, text_with},
 };
 
 /// `POST /tickets/blacklist/new`.

@@ -4,7 +4,7 @@
 use runique::{axum::http::header, prelude::*, translation::t};
 
 use base::common::web::response::Failure;
-use entities::broadcast_media::{Column, Entity};
+use entities_kotbo_admin::broadcast_media::{Column, Entity};
 
 /// The address may end with the image's extension, for Discord's preview.
 const EXTENSIONS: [&str; 5] = [".png", ".jpg", ".jpeg", ".gif", ".webp"];

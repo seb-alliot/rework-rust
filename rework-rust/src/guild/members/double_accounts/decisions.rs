@@ -6,7 +6,7 @@ use base::{
     bot::told::after_write::{self, tell_bot},
     common::database::db::now,
 };
-use entities::dc_detection_sample::{Column, Entity};
+use entities_protection::dc_detection_sample::{Column, Entity};
 
 #[derive(Clone, Copy)]
 pub enum Decision {

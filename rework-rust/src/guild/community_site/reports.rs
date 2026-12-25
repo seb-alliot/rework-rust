@@ -14,7 +14,7 @@ use base::common::{
     security::crypto::sha256_hex,
     web::{request::VisitorIp, response::Failure, sent_values::cut_text},
 };
-use entities::{
+use entities_websites::{
     community_site as site,
     site_report::{ActiveModel, Column, Entity},
 };

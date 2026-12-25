@@ -18,11 +18,12 @@ use base::{
     },
     discord::people::identities,
 };
-use entities::{
+use entities_community_life::{
     event::{self, EventType},
     event_participant as participant, event_quiz_question as question,
-    event_quiz_response as response, guild,
+    event_quiz_response as response,
 };
+use entities_servers::guild;
 use guild_core::{features, network::data_server};
 
 /// A whole room behind one address reloads every 3 seconds: 1200 a minute.

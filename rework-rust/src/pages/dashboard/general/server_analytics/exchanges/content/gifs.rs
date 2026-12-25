@@ -4,7 +4,7 @@ use crate::drawing::{
     chart_card::{SERIES, SERIES_NEUTRAL, written_number},
     parts::{Bar, bars, share_of},
 };
-use pages_core::dashboard::shared::{
+use ::tools::{
     figures::measures::Figure,
     page::page_links::channel_sheet,
     writing::translated_texts::{percent, text, text_with},

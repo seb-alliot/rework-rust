@@ -8,7 +8,7 @@ use base::{
     common::{database::whole_row::whole_row, web::response::Failure},
     discord::people::identities,
 };
-use entities::member_level::{Column, Entity};
+use entities_progression::member_level::{Column, Entity};
 use guild_core::{
     access::Own,
     leaderboards::{PAGE_SIZE, Page, places, searched, with_identity},

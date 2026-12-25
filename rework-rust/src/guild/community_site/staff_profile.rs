@@ -12,7 +12,7 @@ use base::{
         web::{request::JsonBody, response::Failure},
     },
 };
-use entities::site_staff_profile::{ActiveModel, Column, Entity, Model};
+use entities_websites::site_staff_profile::{ActiveModel, Column, Entity, Model};
 use guild_core::{network::data_server, user::access::staffed};
 
 const LONGEST_BIO: usize = 400;

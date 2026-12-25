@@ -5,7 +5,7 @@
 use runique::prelude::Serialize;
 
 use crate::saved::{Funnel, Report};
-use pages_core::dashboard::shared::{
+use tools::{
     figures::{
         charts::{Chart, Kind, Plot, Series},
         measures::{Change, MetricTab},

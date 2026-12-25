@@ -1,7 +1,7 @@
 //! What the difficulty of a server multiplies in its game, and within which
 //! limits.
 // Bot: rpgDifficultyPolicy.ts.
-use entities::rpg_monster::{Column, Model};
+use entities_games::rpg_monster::{Column, Model};
 
 pub(crate) const DIFFICULTIES: [&str; 3] = ["EASY", "NORMAL", "HARD"];
 /// The shipped game as it is.

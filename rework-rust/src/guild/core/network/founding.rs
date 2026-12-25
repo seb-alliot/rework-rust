@@ -18,7 +18,8 @@ use base::common::{
     },
     writing::format::iso_date,
 };
-use entities::{guild, guild_network as network, guild_network_member as joined};
+use entities_servers::guild;
+use entities_support::{guild_network as network, guild_network_member as joined};
 
 const PRIMARY: &str = "PRIMARY";
 /// The name kept for a network founded without one.

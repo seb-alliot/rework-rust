@@ -18,7 +18,7 @@ use base::{
     },
     settings::origin_of,
 };
-use entities::{
+use entities_servers::{
     guild,
     white_label_instance::{ActiveModel, Column, Entity},
 };

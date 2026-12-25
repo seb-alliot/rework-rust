@@ -16,10 +16,11 @@ use runique::{
 };
 
 use base::common::web::response::Failure;
+use dashboard_frame::visit::member_visit::Visit;
 use page_content::{Loaded, Refused, load, read, show};
-use pages_core::dashboard::shared::{
+use tools::{
     figures::measures::CountedTab,
-    page::{member_visit::Visit, page_links::link_to},
+    page::page_links::link_to,
     writing::translated_texts::{number, text},
 };
 

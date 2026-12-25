@@ -16,7 +16,7 @@ use super::{
 };
 use choices::{Named, due_day, parent_choices, step_choices};
 use links::{ShownLink, links_of};
-use pages_core::dashboard::shared::{
+use tools::{
     page::page_links::{link_to, query_of},
     writing::translated_texts::{text, text_with},
 };

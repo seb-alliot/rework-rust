@@ -16,10 +16,8 @@ use base::common::{
     database::db::now,
     web::{request::non_empty, response::Failure, sent_values::leading_number},
 };
-use entities::{
-    community_site as site, guild_invite, member_invite, site_daily_stat as stat,
-    site_visitor as visitor,
-};
+use entities_measures::{guild_invite, member_invite};
+use entities_websites::{community_site as site, site_daily_stat as stat, site_visitor as visitor};
 
 /// The days asked for without a number, and the most the statistics keep.
 const USUAL_DAYS: i64 = 30;

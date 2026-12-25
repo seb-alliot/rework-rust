@@ -5,7 +5,7 @@ mod channel_and_rewards;
 mod tab;
 
 use base::{bot::relay::Refusal, common::web::response::Failure};
-use pages_core::dashboard::shared::answers::refusal_texts;
+use tools::answers::refusal_texts;
 
 pub use channel_and_rewards::{
     add_reward, change_resync, create_channel, create_channel_at_start, draw_multipliers,

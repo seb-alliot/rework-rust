@@ -14,14 +14,14 @@ use super::{
 };
 use crate::{Asked, Shown, Window, show, show_window};
 use base::common::web::{request::JsonBody, response::Failure};
+use dashboard_frame::visit::member_visit::{Visit, render_page};
 use guild_outgoing_webhooks::{
     self as hooks,
     formulaires::{WebhookDetails, WebhookSwitch},
 };
-use pages_core::dashboard::shared::{
+use tools::{
     answers::route_answers::path_with,
     forms::htmx_forms::{check_action, is_from_htmx, saved_form, why_refused},
-    page::member_visit::{Visit, render_page},
     writing::translated_texts::text,
 };
 

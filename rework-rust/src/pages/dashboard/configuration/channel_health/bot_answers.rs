@@ -3,8 +3,8 @@ use chrono_tz::Tz;
 use runique::prelude::*;
 
 use super::channels::{ALERTS, Channel, Count, OUTCOMES, Raised, STATES, percent_of};
-use formulaires::channels_management::Limits;
-use pages_core::dashboard::shared::{
+use forms_channels_management::Limits;
+use tools::{
     page::page_links::channel_sheet,
     writing::translated_texts::{day, decimal, number, text, text_with},
 };

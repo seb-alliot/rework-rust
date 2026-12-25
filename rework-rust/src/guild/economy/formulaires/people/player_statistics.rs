@@ -6,7 +6,7 @@ use std::ops::RangeInclusive;
 use runique::prelude::{serde_json::Value, *};
 
 use crate::formulaires::BotRefusal;
-use entities::rpg_profile::{self, ActiveModel, Column};
+use entities_games::rpg_profile::{self, ActiveModel, Column};
 use form_shared::page_form::{Field, PageForm, Sent::Number, describe};
 
 /// What the staff may set, and within which limits. A level starts at one:

@@ -8,12 +8,13 @@ use runique::prelude::*;
 use super::{Known, prizes::Fact};
 use crate::deletion::Deletion;
 use bot_answers::{Answer, Fish, Reward};
+use dashboard_frame::visit::server_choices;
 use forms::Form;
 use guild_economy as economy;
-use pages_core::dashboard::shared::{
+use tools::{
     answers::route_answers::read_answer,
     discord::discord_text::{Piece, pieces},
-    forms::form_choices::{self, Choice},
+    forms::form_choices::Choice,
     writing::translated_texts::{decimal, number, text, text_with},
 };
 
@@ -73,7 +74,7 @@ impl FishingTab {
                 known.visit.engine(),
                 known.visit.member.clone()
             )),
-            form_choices::roles(known.visit),
+            server_choices::roles(known.visit),
         );
         let answer = answer?;
         let roles = roles.unwrap_or_default();

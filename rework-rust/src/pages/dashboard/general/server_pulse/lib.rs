@@ -20,21 +20,19 @@ use self::{
     overview::{Overview, Watch},
 };
 use base::common::web::response::Failure;
+use dashboard_frame::{
+    layout::page_frame,
+    visit::member_visit::{Visit, render_page},
+};
 use guild_analytics::{predictions, pulse as scores};
 use guild_core::modules::plan::FREE;
 use health::{Health, Locked};
-use pages_core::dashboard::{
-    layout::page_frame,
-    shared::{
-        answers::route_answers::{query_in, read_answer},
-        figures::measures::PageTab,
-        forms::htmx_forms::is_from_htmx,
-        page::{
-            member_visit::{Visit, render_page},
-            page_links::link_to,
-        },
-        writing::translated_texts::{Texts, text, texts},
-    },
+use tools::{
+    answers::route_answers::{query_in, read_answer},
+    figures::measures::PageTab,
+    forms::htmx_forms::is_from_htmx,
+    page::page_links::link_to,
+    writing::translated_texts::{Texts, text, texts},
 };
 
 pub use routes::routes;

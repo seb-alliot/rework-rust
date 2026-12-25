@@ -8,13 +8,13 @@ use crate::{
     drawing::chart_card::{relative_delta, written_minutes, written_number},
     overview::Ask,
 };
-use guild_analytics::channels::channel_tree;
-use pages_core::dashboard::shared::{
+use ::tools::{
     answers::route_answers::{query_in, read_answer},
     figures::measures::PageTab,
     page::page_links::{category_sheet, channel_sheet},
     writing::translated_texts::{change_in, percent, text, text_with},
 };
+use guild_analytics::channels::channel_tree;
 
 /// What the address says of the views of Salons.
 #[derive(Deserialize, Default)]

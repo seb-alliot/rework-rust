@@ -11,12 +11,12 @@ use super::{
     labels::Labels,
 };
 use facts::{Advice, Fact, Sales};
-use pages_core::dashboard::shared::{
+use prizes::{PrizeChip, RequestRow, WinnerRow};
+use questions::Questions;
+use tools::{
     forms::form_choices::{Choice, channel_name},
     writing::translated_texts::{day_and_time, distance_to, number, text, text_with},
 };
-use prizes::{PrizeChip, RequestRow, WinnerRow};
-use questions::Questions;
 
 /// What the cards are made from.
 pub struct Reader<'a> {

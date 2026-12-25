@@ -13,7 +13,7 @@ use base::{
         sent_values::{date, is_truthy},
     },
 };
-use entities::{staff_member, staff_task as task};
+use entities_team::{staff_member, staff_task as task};
 use guild_core::{
     access::InGuild, network::data_server, staff_rows as rows, staff_rows::staff_by_id,
 };

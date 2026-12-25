@@ -20,7 +20,7 @@ use base::common::{
     },
     writing::format::iso_date,
 };
-use entities::{analytics_alert_event as event, analytics_alert_rule::Model};
+use entities_measures::{analytics_alert_event as event, analytics_alert_rule::Model};
 
 /// A rule as it was sent to the route, checked.
 pub(super) struct Rule {

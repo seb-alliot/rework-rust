@@ -4,7 +4,7 @@
 //! page leaves out is emptied.
 use runique::{prelude::*, translation::t};
 
-use entities::clan;
+use entities_community_life::clan;
 use form_shared::{leave_labels_to_page, sent_in_camel_case};
 
 #[form(schema = clan, fields = [role_id, name, description, general_channel_id, leader_role_id])]

@@ -10,7 +10,7 @@ use super::{
 };
 use base::common::web::response::Failure;
 use guild_outgoing_webhooks as hooks;
-use pages_core::dashboard::shared::{
+use tools::{
     figures::measures::PageTab,
     writing::translated_texts::{day_and_time, number, percent, text, text_with},
 };

@@ -15,7 +15,7 @@ use base::{
     cache,
     common::{database::db::now, web::response::Failure, writing::format::iso_date},
 };
-use entities::{
+use entities_progression::{
     ranked_member::{Column, Entity},
     ranked_rp_log as movement,
 };

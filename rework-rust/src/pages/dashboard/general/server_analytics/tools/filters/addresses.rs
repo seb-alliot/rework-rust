@@ -8,7 +8,7 @@ use super::{
     settings::{Place, Settings},
 };
 use crate::drawing::time_series::Step;
-use pages_core::dashboard::shared::page::page_links::home_of;
+use ::tools::page::page_links::home_of;
 
 /// A saved view: the tab, the period and the filters of a moment, as the bot
 /// keeps them.

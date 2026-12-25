@@ -3,11 +3,10 @@ use runique::prelude::{serde_json::Value, *};
 
 use super::filters::GuildNames;
 use base::common::writing::format::iso_date;
-use entities::notification::Model;
+use entities_settings::notification::Model;
 use member_notifications::is_category;
-use pages_core::dashboard::shared::page::icon_names::category_icon;
-use pages_core::dashboard::shared::{
-    page::page_links::link_to,
+use tools::{
+    page::{icon_names::category_icon, page_links::link_to},
     writing::translated_texts::{ago, number, text, text_with},
 };
 

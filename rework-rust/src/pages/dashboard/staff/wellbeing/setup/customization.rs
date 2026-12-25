@@ -13,7 +13,7 @@ use crate::{
 use guild_wellbeing::formulaires::{
     MOST_CATEGORIES, MOST_CRISIS_TASKS, MOST_NOTE_TEMPLATES, MOST_PLAN_TASKS, MOST_PLANS, MOST_TAGS,
 };
-use pages_core::dashboard::shared::writing::translated_texts::{number, text_with};
+use tools::writing::translated_texts::{number, text_with};
 
 /// The most of each the server keeps.
 const MOST: Most = Most {

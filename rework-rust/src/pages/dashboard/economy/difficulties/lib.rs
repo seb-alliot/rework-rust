@@ -9,13 +9,11 @@ use runique::{
 };
 
 use base::common::web::response::Failure;
+use dashboard_frame::economy::page_writes::{Said, answer_of_write, sent_form_values};
 use guild_economy::formulaires::DifficultyPick;
-use pages_core::dashboard::{
-    economy::page_writes::{Said, answer_of_write, sent_form_values},
-    shared::{
-        forms::htmx_forms::asking,
-        writing::translated_texts::{text, text_with},
-    },
+use tools::{
+    forms::htmx_forms::asking,
+    writing::translated_texts::{text, text_with},
 };
 
 /// How much a level changes each thing, in percent of the usual one: the bot

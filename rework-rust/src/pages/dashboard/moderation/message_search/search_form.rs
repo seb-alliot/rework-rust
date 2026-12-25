@@ -8,11 +8,12 @@ use super::{
     recording::settings_address,
 };
 use base::common::web::response::Failure;
+use dashboard_frame::visit::{member_visit::Visit, server_choices};
 use guild_message_logs as message_logs;
-use pages_core::dashboard::shared::{
+use tools::{
     discord::discord_text::{Piece, mentioned_members},
-    forms::form_choices::{self, Choice, SelectOption},
-    page::{member_visit::Visit, page_links::link_to},
+    forms::form_choices::{Choice, SelectOption},
+    page::page_links::link_to,
     writing::translated_texts::{number, text_with},
 };
 
@@ -83,7 +84,7 @@ pub(super) async fn search(
     let (found, channels, roles) = tokio::join!(
         message_logs::find_messages(db, guild_id, &wanted),
         message_logs::channels(db, guild_id, ""),
-        async { form_choices::roles(visit).await.unwrap_or_default() },
+        async { server_choices::roles(visit).await.unwrap_or_default() },
     );
     let found: Found = serde_json::from_value(found?)?;
     let Channels { channels } = serde_json::from_value(channels?)?;
@@ -92,7 +93,7 @@ pub(super) async fn search(
         .iter()
         .flat_map(|message| mentioned_members(&message.content))
         .collect();
-    let names: HashMap<_, _> = form_choices::members(visit, &mentioned)
+    let names: HashMap<_, _> = named_members::members(visit, &mentioned)
         .await
         .into_iter()
         .map(|(id, member)| (id, format!("@{}", member.display_name)))

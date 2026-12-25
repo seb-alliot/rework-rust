@@ -6,12 +6,11 @@ use sea_orm::Condition;
 use super::{Items, LONGEST_TITLE, MOST_RUNS_A_DAY, Period, name_of, non_empty_text};
 use crate::staff_by_id;
 use base::common::{scheduling::cron, web::sent_values::cut_text, writing::format::iso_date};
-use entities::{
-    sanction::{self, SanctionStatus, SanctionType},
-    scheduled_task as task, staff_absence as absence,
-    staff_absence::AbsenceStatus,
-    staff_reminder as reminder, testing_period as tutoring,
-    testing_period::TestingPeriodStatus,
+use entities_automations::scheduled_task as task;
+use entities_sanctions::sanction::{self, SanctionStatus, SanctionType};
+use entities_team::{
+    staff_absence as absence, staff_absence::AbsenceStatus, staff_reminder as reminder,
+    testing_period as tutoring, testing_period::TestingPeriodStatus,
 };
 
 const MOST_SANCTIONS: u64 = 200;

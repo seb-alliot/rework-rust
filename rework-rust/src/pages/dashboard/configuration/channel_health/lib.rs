@@ -17,25 +17,23 @@ use runique::{
 use base::common::web::response::Failure;
 use bot_answers::{Alert, Analysis, Answer};
 use channels::{Alerts, Overview};
-use formulaires::channels_management::{AppliedPreset, JudgedChannel, ResolvedAlert};
+use dashboard_frame::{
+    layout::page_frame,
+    visit::member_visit::{Visit, render_page},
+};
+use forms_channels_management::{AppliedPreset, JudgedChannel, ResolvedAlert};
 use guild_channels::health::{channel_analysis, channel_health};
 use guild_core::access::Own;
 use page_texts::TEXTS;
-use pages_core::dashboard::{
-    layout::page_frame,
-    shared::{
-        answers::route_answers::{read_answer, read_long_answer},
-        figures::measures::PageTab,
-        forms::htmx_forms::is_from_htmx,
-        page::{
-            member_visit::{Visit, render_page},
-            page_links::link_to,
-        },
-        writing::translated_texts::{Texts, text, text_with, texts},
-    },
-};
 use presets::Presets;
 use settings_form::{SETTINGS_FORM, SettingsForm};
+use tools::{
+    answers::route_answers::{read_answer, read_long_answer},
+    figures::measures::PageTab,
+    forms::htmx_forms::is_from_htmx,
+    page::page_links::link_to,
+    writing::translated_texts::{Texts, text, text_with, texts},
+};
 
 pub use actions::{apply_preset, change_channel, resolve_alert};
 pub use routes::routes;

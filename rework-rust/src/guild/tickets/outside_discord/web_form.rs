@@ -24,7 +24,8 @@ use base::common::{
     },
     writing::format::{iso_date, strings_in},
 };
-use entities::{guild, ticket};
+use entities_servers::guild;
+use entities_support::ticket;
 use guild_core::network::data_server;
 
 const WEB: &str = "WEB";

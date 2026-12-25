@@ -12,7 +12,7 @@ use crate::{
     items::{Item, Layer, coverage_threshold},
     views::{Week, person_color},
 };
-use pages_core::dashboard::shared::{
+use tools::{
     figures::measures::PageTab,
     forms::menu_items::MenuItem,
     writing::translated_texts::{text, text_with},

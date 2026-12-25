@@ -17,7 +17,7 @@ use base::{
         },
     },
 };
-use entities::guild;
+use entities_servers::guild;
 
 pub async fn read(
     Extension(engine): Extension<AEngine>,

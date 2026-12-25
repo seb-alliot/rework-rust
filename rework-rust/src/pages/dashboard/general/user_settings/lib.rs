@@ -14,19 +14,17 @@ use runique::{
 };
 
 use base::common::web::response::Failure;
-use pages_core::dashboard::{
+use dashboard_frame::{
     layout::page_frame,
-    shared::{
-        figures::measures::PageTab,
-        forms::htmx_forms::is_from_htmx,
-        page::{
-            member_visit::{Visit, render_page},
-            page_links::link_to,
-        },
-        writing::translated_texts::{Texts, text, texts},
-    },
+    visit::member_visit::{Visit, render_page},
 };
 use preferences::Preferences;
+use tools::{
+    figures::measures::PageTab,
+    forms::htmx_forms::is_from_htmx,
+    page::page_links::link_to,
+    writing::translated_texts::{Texts, text, texts},
+};
 use widget::Widget;
 
 const TEMPLATE: &str = "pages/dashboard/general/user_settings.html";

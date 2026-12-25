@@ -11,7 +11,7 @@ use base::common::{
     web::{response::Failure, sent_values::cut_text},
     writing::format::iso_date,
 };
-use entities::{acquisition_event as event, guild_lifecycle as lifecycle};
+use entities_measures::{acquisition_event as event, guild_lifecycle as lifecycle};
 
 const VISITED: &str = "site_visit";
 const CLICKED: &str = "invite_clicked";

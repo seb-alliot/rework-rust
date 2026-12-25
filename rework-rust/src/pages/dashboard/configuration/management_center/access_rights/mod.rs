@@ -9,14 +9,12 @@ use super::{
     answer::{Feature, McpKey, Roles, Rule},
     feature_groups::Group,
 };
-use formulaires::management_center::RIGHTS;
+use dashboard_frame::layout::page_frame::ModuleState;
+use forms_management_center::RIGHTS;
 use matrix::{Matrix, RightsForm, rules_of};
-use pages_core::dashboard::{
-    layout::page_frame::ModuleState,
-    shared::{
-        figures::measures::PageTab,
-        writing::translated_texts::{text, text_with},
-    },
+use tools::{
+    figures::measures::PageTab,
+    writing::translated_texts::{text, text_with},
 };
 
 /// The view by role, in the address.

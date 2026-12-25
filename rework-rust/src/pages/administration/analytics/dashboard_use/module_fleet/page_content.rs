@@ -18,7 +18,7 @@ use crate::{
     },
     servers::server_sheet::overview::{BLUE, Card, Drawn, drawings, whole_number_text},
 };
-use pages_core::dashboard::shared::{
+use tools::{
     figures::charts::Layer,
     writing::translated_texts::{number, percent, short_day, text, text_with},
 };

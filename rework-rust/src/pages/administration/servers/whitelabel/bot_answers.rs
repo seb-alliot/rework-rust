@@ -2,7 +2,7 @@
 use runique::prelude::*;
 
 use super::page_content::BotState;
-use pages_core::dashboard::shared::{forms::form_choices::Choice, writing::translated_texts::text};
+use tools::{forms::form_choices::Choice, writing::translated_texts::text};
 
 #[derive(Deserialize)]
 pub(super) struct Instances {

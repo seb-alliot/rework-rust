@@ -5,9 +5,9 @@ use super::{
     Period, address,
     answer::{Answer, Entry},
 };
-use pages_core::dashboard::shared::{
+use dashboard_frame::people::shown_members::{MemberFiles, ShownMember};
+use tools::{
     figures::measures::{Figure, PageTab},
-    people::shown_members::{MemberFiles, ShownMember},
     writing::translated_texts::{number, text, text_with},
 };
 

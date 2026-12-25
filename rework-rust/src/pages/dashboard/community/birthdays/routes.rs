@@ -2,7 +2,7 @@
 use runique::prelude::*;
 
 use super::{birthdays, create_role, new_message, post_panel, save, try_announcement};
-use pages_core::not_found::page;
+use dashboard_frame::not_found::page;
 
 pub fn routes() -> Routes {
     urlpatterns! {

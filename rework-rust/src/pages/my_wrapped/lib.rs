@@ -20,20 +20,14 @@ use base::{
     common::{web::response::Failure, writing::format::is_discord_id},
     discord::server_content::server,
 };
+use dashboard_frame::{entrance::turned_away, layout::page_frame::image_url, rendered};
 use frontend::{is_preview_crawler, serve_link_preview};
 use guild_core::user::{views::Reachable, wrapped::guild_status};
 use page_server_public_pages::wrapped::{SAID, TEXTS};
-use pages_core::{
-    dashboard::{
-        layout::page_frame::image_url,
-        shared::{
-            answers::route_answers::{path_with, read_answer},
-            page::page_links::home_of,
-            writing::translated_texts::{Texts, texts},
-        },
-        turned_away,
-    },
-    rendered,
+use tools::{
+    answers::route_answers::{path_with, read_answer},
+    page::page_links::home_of,
+    writing::translated_texts::{Texts, texts},
 };
 
 const TEMPLATE: &str = "pages/my_wrapped.html";

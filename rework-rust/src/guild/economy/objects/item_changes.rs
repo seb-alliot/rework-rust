@@ -14,7 +14,7 @@ use base::common::{
     database::db::now,
     web::{request::JsonBody, response::Failure, sent_values::text},
 };
-use entities::{
+use entities_games::{
     rpg_item::{ActiveModel, Column, Entity, Model},
     rpg_profile as player,
 };

@@ -12,7 +12,7 @@ use crate::{
     cards::{CardLink, Line, Part, or_dash, short_number},
     layout::Item,
 };
-use pages_core::dashboard::shared::writing::{
+use tools::writing::{
     local_dates::{LocalDate, Written},
     translated_texts::text_with,
 };

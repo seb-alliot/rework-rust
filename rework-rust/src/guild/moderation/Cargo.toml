@@ -11,7 +11,12 @@ doctest = false
 
 [dependencies]
 base.workspace = true
-entities.workspace = true
+entities_kotbo_admin.workspace = true
+entities_measures.workspace = true
+entities_questionnaires.workspace = true
+entities_sanctions.workspace = true
+entities_servers.workspace = true
+entities_settings.workspace = true
 form_shared.workspace = true
 guild_core.workspace = true
 

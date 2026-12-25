@@ -11,7 +11,7 @@ use crate::drawing::{
     parts::{Bar, bars},
     sheet_parts::Fact,
 };
-use pages_core::dashboard::shared::{
+use ::tools::{
     figures::{charts::Chart, measures::Figure},
     writing::{
         local_dates::{LocalDate, Written},

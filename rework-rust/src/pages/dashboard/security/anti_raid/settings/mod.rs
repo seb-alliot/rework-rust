@@ -4,7 +4,7 @@ mod raid_detection;
 mod scams_and_invites;
 mod vision_and_jail;
 
-use pages_core::dashboard::shared::forms::form_choices::Choice;
+use tools::forms::form_choices::Choice;
 
 pub use captcha::captcha;
 pub use raid_detection::detection;

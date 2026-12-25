@@ -15,7 +15,8 @@ use runique::{prelude::*, translation::t, utils::aliases::ADb};
 use sea_orm::{Condition, JoinType};
 
 use base::common::{web::response::Failure, writing::format::iso_date};
-use entities::{campaign, campaign_step as step, member_invite};
+use entities_channels::{campaign, campaign_step as step};
+use entities_measures::member_invite;
 use guild_core::{
     access::InGuild,
     features::sections::{self, Sections},

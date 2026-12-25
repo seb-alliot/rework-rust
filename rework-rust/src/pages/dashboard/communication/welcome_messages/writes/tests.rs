@@ -15,17 +15,17 @@ use crate::{
     texts,
 };
 use base::common::web::{request::JsonBody, response::Failure};
-use formulaires::welcome_messages::free_row;
+use dashboard_frame::{
+    communication::answers::written_by,
+    visit::member_visit::{OwnVisit, Visit, render_page},
+};
+use forms_welcome_messages::free_row;
 use guild_core::access::Own;
 use guild_welcome_experiments::{self as welcome_experiments, formulaires::ExperimentDetails};
-use pages_core::dashboard::{
-    communication::answers::written_by,
-    shared::{
-        answers::route_answers::path_with,
-        forms::htmx_forms::check_action,
-        page::member_visit::{OwnVisit, Visit, render_page},
-        writing::translated_texts::{Texts, texts as texts_of},
-    },
+use tools::{
+    answers::route_answers::path_with,
+    forms::htmx_forms::check_action,
+    writing::translated_texts::{Texts, texts as texts_of},
 };
 
 const VERSION: &str = "pages/dashboard/communication/_welcome_test_version.html";

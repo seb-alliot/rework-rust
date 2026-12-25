@@ -8,7 +8,7 @@ use super::{
     answer::{Poll, name_of},
     dates::{from_now, precisely},
 };
-use pages_core::dashboard::shared::{
+use tools::{
     page::filter_links::CountedFilter,
     writing::translated_texts::{decimal, number, percent, text, text_with},
 };

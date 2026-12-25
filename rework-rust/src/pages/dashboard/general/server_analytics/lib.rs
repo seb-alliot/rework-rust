@@ -35,13 +35,12 @@ use runique::{
 };
 
 use self::sections::MOVED_TO_PAGE;
-use base::common::web::response::Failure;
-use page_content::draw;
-use pages_core::dashboard::shared::{
-    answers::route_answers::query_in,
-    forms::htmx_forms::leaving_for,
-    page::{member_visit::Visit, page_links::link_to},
+use ::tools::{
+    answers::route_answers::query_in, forms::htmx_forms::leaving_for, page::page_links::link_to,
 };
+use base::common::web::response::Failure;
+use dashboard_frame::visit::member_visit::Visit;
+use page_content::draw;
 
 pub use routes::routes;
 

@@ -12,7 +12,7 @@ use base::common::{
     security::signed_links::{Signed, end_of, framed_by_dashboard},
     web::response::Failure,
 };
-use entities::transcript::{Column, Entity};
+use entities_support::transcript::{Column, Entity};
 
 const JSON_FORMAT: &str = "json";
 /// A browser keeps a transcript as long as its link lasts, an hour at most.

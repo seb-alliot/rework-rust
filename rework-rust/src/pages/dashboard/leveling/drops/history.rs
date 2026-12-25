@@ -7,7 +7,7 @@ use super::{
     kind_form::{SHOWN, kind_name, mode_name},
     saved::{Fallen, Winner},
 };
-use pages_core::dashboard::shared::{
+use tools::{
     discord::discord_text::{Piece, pieces},
     page::filter_links::FilterLink,
     writing::translated_texts::{date_and_time, number, text, text_with},

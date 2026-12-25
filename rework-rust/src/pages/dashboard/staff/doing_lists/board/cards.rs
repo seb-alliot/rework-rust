@@ -9,7 +9,7 @@ use crate::{
     kinds::{Kind, Label, priority, source_name},
     saved::{Assignee, Card, Step},
 };
-use pages_core::dashboard::shared::{
+use tools::{
     forms::menu_items::MenuItem,
     writing::translated_texts::{short_day, text_with},
 };

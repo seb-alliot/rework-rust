@@ -7,14 +7,13 @@ use crate::{
     threads::thread_drafts::without_id,
 };
 use base::common::web::response::Failure;
+use dashboard_frame::visit::member_visit::Visit;
 use guild_channels::threads::{
     thread_drafts::{self, Draft, Making},
     thread_panels::{buttons, overview},
 };
 use guild_core::access::Own;
-use pages_core::dashboard::shared::{
-    answers::route_answers::read_long_answer_or_say, page::member_visit::Visit,
-};
+use tools::answers::route_answers::read_long_answer_or_say;
 
 /// Keeps the new button `key` in its draft, and tells its place there, with its id.
 pub(super) async fn keep_new(

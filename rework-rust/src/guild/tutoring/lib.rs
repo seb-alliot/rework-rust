@@ -18,7 +18,7 @@ pub use routes::routes;
 use runique::{prelude::*, translation::t, utils::aliases::ADb};
 
 use base::common::web::response::Failure;
-use entities::staff_member;
+use entities_team::staff_member;
 use guild_core::{
     access::InGuild,
     features::sections::{self, Sections},

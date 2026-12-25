@@ -9,7 +9,7 @@ use runique::{
 };
 
 use base::common::web::sent_values::cut_text;
-use entities::tutoring_item;
+use entities_team::tutoring_item;
 use form_shared::{
     leave_labels_to_page, sent_in_camel_case,
     settings_parts::{field_text, id_sent, ids_sent, several_ids},

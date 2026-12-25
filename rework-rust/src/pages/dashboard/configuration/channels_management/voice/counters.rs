@@ -6,10 +6,11 @@ use crate::{
     PATH, answer,
     rows::{RowState, Which, keys, rows_in},
 };
-use formulaires::channels_management::COUNTED;
-use pages_core::dashboard::shared::{
-    forms::form_choices::{self, Choice, SelectOption, with_missing_choices},
-    page::{member_visit::Visit, page_links::link_to},
+use dashboard_frame::visit::{member_visit::Visit, server_choices};
+use forms_channels_management::COUNTED;
+use tools::{
+    forms::form_choices::{Choice, SelectOption, with_missing_choices},
+    page::page_links::link_to,
     writing::translated_texts::{text, text_with},
 };
 
@@ -146,9 +147,9 @@ impl OwnCounter {
 pub async fn load(visit: &Visit) -> Option<Counters> {
     let (answer, places, voices, roles) = tokio::join!(
         answer::ask(visit),
-        form_choices::places(visit),
-        form_choices::voice_channels(visit),
-        form_choices::roles(visit),
+        server_choices::places(visit),
+        server_choices::voice_channels(visit),
+        server_choices::roles(visit),
     );
     let answer = answer?;
     let mut saved = answer.stats_config.unwrap_or_default();

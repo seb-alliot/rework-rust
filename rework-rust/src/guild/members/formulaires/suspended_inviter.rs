@@ -9,7 +9,7 @@ use runique::{
 };
 
 use base::common::writing::format::is_discord_id;
-use entities::suspended_inviter;
+use entities_measures::suspended_inviter;
 use form_shared::leave_labels_to_page;
 
 const USER: &str = "user_id";

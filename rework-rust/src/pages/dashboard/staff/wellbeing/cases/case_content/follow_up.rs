@@ -2,9 +2,8 @@
 use chrono_tz::Tz;
 use runique::prelude::*;
 
-use pages_core::dashboard::shared::{
-    people::shown_members::ShownMember, writing::translated_texts::text_with,
-};
+use dashboard_frame::people::shown_members::ShownMember;
+use tools::writing::translated_texts::text_with;
 
 /// Days offered in one click for the next look at a case.
 const REVIEW_IN_DAYS: [u64; 3] = [3, 7, 30];

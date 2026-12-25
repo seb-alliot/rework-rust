@@ -4,7 +4,7 @@ use page_settings_cards::{
     Card, Config, Field, Labels, Row, choice, fields, ids, note, number, several_choices_field,
     shown_when, single_choice_field, switch,
 };
-use pages_core::dashboard::shared::writing::translated_texts::text;
+use tools::writing::translated_texts::text;
 
 const BOT_ACTIONS: Labels = &[("KICK", "am_antibot_kick"), ("BAN", "am_antibot_ban")];
 

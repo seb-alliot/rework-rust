@@ -9,8 +9,8 @@ use runique::prelude::*;
 use crate::layout::figures::{Bars, Ranked, discord_image};
 use bot_answers::Neighbour;
 use how_long_they_stay::{Month, filled, retention_text};
-use pages_core::dashboard::shared::writing::translated_texts::{number, text, text_with};
 use ranked_members::{active, age, badges, link, moderator, sheet_of, source, worn_tag};
+use tools::writing::translated_texts::{number, text, text_with};
 
 pub use bot_answers::Answer;
 

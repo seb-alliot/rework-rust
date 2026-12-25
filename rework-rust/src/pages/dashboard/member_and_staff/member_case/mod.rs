@@ -16,23 +16,21 @@ use runique::{
 
 use self::tabs::{LayoutAnswer, Tab};
 use base::common::{web::response::Failure, writing::format::is_discord_id};
+use dashboard_frame::{
+    layout::page_frame,
+    people::shown_members::MemberFiles,
+    visit::member_visit::{Visit, render_page},
+};
 use guild_core::access::Own;
 use guild_members::member_file::sheet_layout;
 use opened_case::{Case, Content, is_in_window};
 use page_member_sheet::case_file::{CaseFile, Profile};
 use page_server_analytics::member_views::member_curve;
-use pages_core::dashboard::{
-    layout::page_frame,
-    shared::{
-        answers::route_answers::read_answer,
-        forms::htmx_forms::{is_from_htmx, leaving_for},
-        page::{
-            member_visit::{Visit, render_page},
-            page_links::link_to,
-        },
-        people::shown_members::MemberFiles,
-        writing::translated_texts::{Texts, text, texts},
-    },
+use tools::{
+    answers::route_answers::read_answer,
+    forms::htmx_forms::{is_from_htmx, leaving_for},
+    page::page_links::link_to,
+    writing::translated_texts::{Texts, text, texts},
 };
 
 pub use self::writes::{

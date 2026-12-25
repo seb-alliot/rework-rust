@@ -19,9 +19,8 @@ use base::{
         web::{request::JsonBody, response::Failure},
     },
 };
-use entities::{
-    guild, welcome_config, welcome_experiment as experiment, welcome_thread_config as thread_config,
-};
+use entities_channels::welcome_experiment as experiment;
+use entities_servers::{guild, welcome_config, welcome_thread_config as thread_config};
 use guild_core::access::Own;
 
 /// `POST /welcome-experiments/{experiment_id}/start`: from then on, the bot

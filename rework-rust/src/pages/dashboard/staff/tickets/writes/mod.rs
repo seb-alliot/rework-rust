@@ -9,17 +9,17 @@ use runique::{axum::http::Uri, http::request::Request as Page, prelude::*, succe
 
 use super::{CONTENT, NAME, PATH, Tab, page_of};
 use base::common::web::response::Failure;
-use pages_core::dashboard::{
-    shared::{
-        forms::htmx_forms::{is_from_htmx, leaving_for, moved_to, refused, with_failure_message},
-        page::{
-            member_visit::{Visit, render_page},
-            opened_page::OpenedPage,
-            page_links::query_of,
-        },
-        writing::translated_texts::text,
-    },
+use dashboard_frame::{
     staff::answers::encoded,
+    visit::{
+        member_visit::{Visit, render_page},
+        opened_page::OpenedPage,
+    },
+};
+use tools::{
+    forms::htmx_forms::{is_from_htmx, leaving_for, moved_to, refused, with_failure_message},
+    page::page_links::query_of,
+    writing::translated_texts::text,
 };
 
 pub use handling::{act_on_ticket, answer_member, assign, close, reject, unarchive};

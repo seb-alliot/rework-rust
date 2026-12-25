@@ -28,7 +28,7 @@ use base::{
     },
     discord::server_content::server::{self, Server, kind},
 };
-use entities::thread_panel::{ActiveModel, Column, Entity, Model};
+use entities_channels::thread_panel::{ActiveModel, Column, Entity, Model};
 use guild_core::{access::Own, journal};
 
 const MOST_PER_SERVER: u64 = 25;

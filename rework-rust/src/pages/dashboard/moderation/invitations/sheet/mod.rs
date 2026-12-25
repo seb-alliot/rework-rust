@@ -16,16 +16,19 @@ use super::{
     saved::{Details, Join, Listed},
 };
 use comparisons::{QualityView, RetentionView, quality, retention};
+use dashboard_frame::{
+    people::{identity_card::Badge, shown_members::MemberFiles},
+    visit::member_visit::Visit,
+};
 use facts::{badges, facts};
 use guild_members::formulaires::LONGEST_SOURCE;
-use pages_core::dashboard::shared::{
-    page::{filter_links::FilterLink, member_visit::Visit, page_links::server_sheet},
-    people::{identity_card::Badge, shown_members::MemberFiles},
-    writing::translated_texts::{text, text_with},
-};
 use people::{LATEST_JOINS, People, people};
 use resume::{Resume, resume_of};
 use timing::{TimingView, timing};
+use tools::{
+    page::{filter_links::FilterLink, page_links::server_sheet},
+    writing::translated_texts::{text, text_with},
+};
 use views::{DAYS, Fact, Picture, VIEWS, picture};
 
 /// The keys of the sheet, left out of the address once it is closed.

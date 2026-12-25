@@ -5,13 +5,13 @@ mod setup_steps;
 
 use runique::prelude::*;
 
-use pages_core::dashboard::shared::{
+use put_aside::{ONLY_SNOOZED, menu_item};
+use setup_steps::{Setup, SetupCard};
+use tools::{
     forms::menu_items::MenuItem,
     page::page_links::link_to,
     writing::translated_texts::{distance_to, text, text_with},
 };
-use put_aside::{ONLY_SNOOZED, menu_item};
-use setup_steps::{Setup, SetupCard};
 
 pub use put_aside::PutAside;
 

@@ -8,7 +8,7 @@ use crate::{
     overview::Ask,
     sections::{SECTIONS, Section},
 };
-use pages_core::dashboard::shared::writing::translated_texts::{text, text_with};
+use ::tools::writing::translated_texts::{text, text_with};
 
 /// The categories that have data to give. The climate, the website and the
 /// automations only have what is shown.

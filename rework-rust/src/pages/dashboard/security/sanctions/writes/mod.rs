@@ -16,24 +16,24 @@ use runique::{
 use super::{show, tab_named};
 use crate::tab_pages::history::{Asked, DOSSIER};
 use base::common::web::response::Failure;
+use dashboard_frame::visit::member_visit::{OwnVisit, Visit};
 use guild_moderation::given_sanctions::{
     sanction_changes::{self, Change},
     sanction_import,
 };
-use pages_core::dashboard::shared::{
+use tools::{
     answers::route_answers::query_in,
     forms::htmx_forms::{
         check_action, check_token, is_from_htmx, leaving_for, moved_to, refused,
         with_failure_message,
     },
-    page::member_visit::{OwnVisit, Visit},
     writing::translated_texts::{text, text_with},
 };
 
 pub use reports::{change_report, create_report, update_report};
 pub use settings::{save_settings, switch_ban_notice};
 
-pub(super) use pages_core::dashboard::shared::forms::htmx_forms::sent_field;
+pub(super) use tools::forms::htmx_forms::sent_field;
 
 /// `POST /security/sanctions/bulk/{change}`: does it to the sanctions picked.
 pub async fn change_picked(

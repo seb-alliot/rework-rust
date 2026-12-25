@@ -19,7 +19,7 @@ use base::{
         writing::format::iso_date,
     },
 };
-use entities::dashboard_layout_preset::{ActiveModel, Column, Entity, Model};
+use entities_settings::dashboard_layout_preset::{ActiveModel, Column, Entity, Model};
 use guild_core::access::Own;
 
 /// The bytes of a share link's token: nobody guesses one.

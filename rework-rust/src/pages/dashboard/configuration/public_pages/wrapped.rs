@@ -10,18 +10,19 @@ use base::{
         server_content::server::{self, kind},
     },
 };
+use dashboard_frame::visit::{
+    member_visit::{Visit, render_page},
+    server_choices,
+};
 use guild_core::{journal, network::data_server, wrapped::announcement};
 use guild_public_pages::formulaires::WrappedAnnouncement;
-use pages_core::dashboard::shared::{
+use tools::{
     answers::route_answers::{path_with, read_answer},
     forms::{
-        form_choices::{self, Choice, with_missing_choices},
+        form_choices::{Choice, with_missing_choices},
         htmx_forms::{is_from_htmx, refused},
     },
-    page::{
-        member_visit::{Visit, render_page},
-        page_links::link_to,
-    },
+    page::page_links::link_to,
     writing::translated_texts::{Texts, text, text_with, texts},
 };
 
@@ -178,7 +179,7 @@ async fn announce_of(visit: &Visit) -> Option<Announce> {
 
 /// The channels to pick from, as `(id, name)`, the one picked included.
 async fn channels_for(visit: &Visit, announce: &Announce) -> Vec<(String, String)> {
-    let channels = form_choices::writable_channels(visit).await;
+    let channels = server_choices::writable_channels(visit).await;
     with_missing_choices(
         channels.unwrap_or_default(),
         &[&announce.settings.channel_id],

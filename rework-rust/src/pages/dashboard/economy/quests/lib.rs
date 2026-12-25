@@ -18,21 +18,22 @@ use runique::{
 use self::{form::Form, objectives::TEMPLATES};
 use base::common::web::response::Failure;
 use bot_answers::{Answer, Conditions, Quest, Reward};
+use dashboard_frame::{
+    layout::page_frame,
+    visit::{
+        member_visit::{Visit, render_page},
+        server_choices,
+    },
+};
 use guild_core::access::InGuild;
 use guild_quests::{QuestRights, shown_to};
 use page_texts::TEXTS;
-use pages_core::dashboard::{
-    layout::page_frame,
-    shared::{
-        forms::{form_choices, htmx_forms::is_from_htmx},
-        page::{
-            member_visit::{Visit, render_page},
-            page_links::link_to,
-        },
-        writing::translated_texts::{Texts, texts},
-    },
-};
 use quest_list::{HOURS_PER_DAY, HOURS_PER_WEEK, List, Starter, starters};
+use tools::{
+    forms::htmx_forms::is_from_htmx,
+    page::page_links::link_to,
+    writing::translated_texts::{Texts, texts},
+};
 
 pub use routes::routes;
 
@@ -154,8 +155,8 @@ async fn form_of(
         return Ok(None);
     }
     let (places, roles, zone) = tokio::join!(
-        form_choices::places(visit),
-        form_choices::roles(visit),
+        server_choices::places(visit),
+        server_choices::roles(visit),
         visit.timezone(engine),
     );
     let known = form::Known {

@@ -10,7 +10,7 @@ use crate::{
     answer::{Call, Meeting},
     views::{Answer, Face},
 };
-use pages_core::dashboard::shared::{
+use tools::{
     forms::form_choices::channel_name,
     page::page_links::link_to,
     writing::translated_texts::{text, text_with},

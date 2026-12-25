@@ -7,7 +7,7 @@ use sea_orm::TransactionTrait;
 
 use super::{bets::at_stake, enter, record_write};
 use base::common::web::response::Failure;
-use entities::clan_point_debt as debt;
+use entities_community_life::clan_point_debt as debt;
 use guild_core::access::Own;
 
 #[derive(Deserialize)]

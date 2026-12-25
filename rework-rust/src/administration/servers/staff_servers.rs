@@ -5,7 +5,7 @@ use runique::prelude::*;
 
 use crate::{Admin, Decision};
 use base::common::web::response::Failure;
-use entities::staff_server_link::{Column, Entity};
+use entities_team::staff_server_link::{Column, Entity};
 use guild_staff_server::inherited_plan::{Followed, follow};
 
 pub async fn reconcile(

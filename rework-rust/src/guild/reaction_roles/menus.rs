@@ -14,7 +14,7 @@ use base::{
         server_content::server::{self, Server, kind},
     },
 };
-use entities::reaction_role_menu::{Column, Entity, Model};
+use entities_community_life::reaction_role_menu::{Column, Entity, Model};
 use guild_core::{access::InGuild, features::sections::Sections};
 
 /// How many members hold each role of the menus; a role gone from the server

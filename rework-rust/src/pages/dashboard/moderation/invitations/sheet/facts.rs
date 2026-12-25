@@ -1,10 +1,8 @@
 //! The badges and the facts in the column of the sheet.
 use super::{Opened, people::optional_day, views::Fact};
 use crate::saved::Details;
-use pages_core::dashboard::shared::{
-    people::{identity_card::Badge, shown_members::ShownMember},
-    writing::translated_texts::{number, text},
-};
+use dashboard_frame::people::{identity_card::Badge, shown_members::ShownMember};
+use tools::writing::translated_texts::{number, text};
 
 pub(super) fn badges(details: &Details) -> Vec<Badge> {
     let invite = &details.invite;

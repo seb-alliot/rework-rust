@@ -8,7 +8,7 @@ use super::{
     labels::{action_label, status_of, trigger_label},
     templates::WaveBlock,
 };
-use pages_core::dashboard::shared::{
+use tools::{
     page::page_links::link_to,
     writing::translated_texts::{day_and_time, text, text_with},
 };

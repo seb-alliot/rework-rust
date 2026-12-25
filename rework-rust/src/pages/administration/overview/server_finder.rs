@@ -6,7 +6,7 @@ use crate::{
     layout::figures::{ago, discord_image, share},
     overview::answers::{Announcement, Billing, Decision, Server},
 };
-use pages_core::dashboard::shared::{
+use tools::{
     people::initial_avatars::initial_of,
     writing::translated_texts::{number, text_with},
 };

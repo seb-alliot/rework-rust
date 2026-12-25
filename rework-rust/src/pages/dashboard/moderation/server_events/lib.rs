@@ -11,22 +11,20 @@ use runique::{
 };
 
 use base::common::web::response::Failure;
-use entities::event::EventType;
+use dashboard_frame::{
+    layout::page_frame,
+    moderation::answers::from_bot,
+    visit::member_visit::{OwnVisit, Visit, render_page},
+};
+use entities_community_life::event::EventType;
 use event_list::{Answer, Content, Shown};
 use guild_events::{self as events, formulaires::NewEvent};
 use kinds::{KINDS, KindCard};
-use pages_core::dashboard::{
-    layout::page_frame,
-    moderation::answers::from_bot,
-    shared::{
-        answers::route_answers::read_answer,
-        forms::htmx_forms::{check_action, is_from_htmx, leaving_for, refused, why_refused},
-        page::{
-            member_visit::{OwnVisit, Visit, render_page},
-            page_links::link_to,
-        },
-        writing::translated_texts::{Texts, text, texts},
-    },
+use tools::{
+    answers::route_answers::read_answer,
+    forms::htmx_forms::{check_action, is_from_htmx, leaving_for, refused, why_refused},
+    page::page_links::link_to,
+    writing::translated_texts::{Texts, text, texts},
 };
 
 pub use routes::routes;

@@ -14,13 +14,13 @@ use super::{
     settings::VISION_SANCTIONS,
 };
 use base::common::web::response::Failure;
-use formulaires::security::{Kind, Setting, Written};
-use page_settings_cards::read_sent;
-use pages_core::dashboard::shared::{
-    forms::form_choices,
-    page::member_visit::{OwnVisit, Visit},
-    writing::translated_texts::{text, text_with},
+use dashboard_frame::visit::{
+    member_visit::{OwnVisit, Visit},
+    server_choices,
 };
+use forms_settings_cards::{Kind, Setting, Written};
+use page_settings_cards::read_sent;
+use tools::writing::translated_texts::{text, text_with};
 
 const TAB: &str = "vision";
 /// The sanctions that last.
@@ -113,7 +113,9 @@ pub async fn change_list(
 
 /// The duration isn't changed while the sanction has none.
 async fn settings_of_list(visit: &Visit, request: &Page) -> Vec<Setting> {
-    let channels = form_choices::text_channels(visit).await.unwrap_or_default();
+    let channels = server_choices::text_channels(visit)
+        .await
+        .unwrap_or_default();
     let channels = channels.into_iter().map(|channel| channel.id).collect();
     let sanctions = VISION_SANCTIONS
         .iter()

@@ -7,9 +7,7 @@ use crate::{
     kinds::{Kind, link_label},
     saved::{Card, Reference},
 };
-use pages_core::dashboard::shared::{
-    page::page_links::query_of, writing::translated_texts::text_with,
-};
+use tools::{page::page_links::query_of, writing::translated_texts::text_with};
 
 /// How much of a title a choice of parent shows.
 pub(super) const TITLE_SHOWN: usize = 60;

@@ -11,6 +11,7 @@ doctest = false
 
 [dependencies]
 base.workspace = true
+dashboard_frame.workspace = true
 frontend.workspace = true
 guild_community_site.workspace = true
 guild_events.workspace = true
@@ -20,7 +21,7 @@ page_event_control.workspace = true
 page_lotteries.workspace = true
 page_quests.workspace = true
 page_tournaments.workspace = true
-pages_core.workspace = true
+tools.workspace = true
 
 runique.workspace = true
 serde.workspace = true

@@ -16,11 +16,11 @@ use crate::{
     overview::Ask,
     tools::filters::Options,
 };
-use guild_analytics::kept::report_schedules;
-use pages_core::dashboard::shared::{
+use ::tools::{
     answers::route_answers::read_answer,
     writing::translated_texts::{text, text_with},
 };
+use guild_analytics::kept::report_schedules;
 
 /// The short names of the days, from Monday.
 const SHORT_DAYS: [&str; 7] = [

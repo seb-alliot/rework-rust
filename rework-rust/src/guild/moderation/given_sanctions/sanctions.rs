@@ -1,18 +1,18 @@
 //! The sanctions given.
-use entities::sanction::SanctionStatus;
+use entities_sanctions::sanction::SanctionStatus;
 use runique::prelude::Serialize;
 use runique::{prelude::*, utils::aliases::ADb};
 
 use crate::MAX;
 use base::common::writing::format::iso_date;
-use entities::sanction;
+use entities_sanctions::sanction;
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ShownLatest {
     pub id: String,
     #[serde(rename = "type")]
-    pub kind: entities::sanction::SanctionType,
+    pub kind: entities_sanctions::sanction::SanctionType,
     pub status: SanctionStatus,
     pub target_user_id: String,
     pub target_tag: String,

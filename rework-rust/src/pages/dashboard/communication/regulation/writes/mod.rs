@@ -11,17 +11,17 @@ use runique::{
 use super::{PATH, show};
 use articles::article_id;
 use base::common::web::{request::JsonBody, response::Failure};
+use dashboard_frame::{
+    communication::answers::{failure_text, written_by},
+    visit::{member_visit::Visit, opened_page::OpenedPage},
+};
 use guild_core::access::Own;
 use guild_moderation::regulation::article_changes;
 use guild_settings as settings;
-use pages_core::dashboard::{
-    communication::answers::{failure_text, written_by},
-    shared::{
-        answers::route_answers::path_with,
-        forms::htmx_forms::{is_from_htmx, refused, saying_failed, with_failure_message},
-        page::{member_visit::Visit, opened_page::OpenedPage},
-        writing::translated_texts::text,
-    },
+use tools::{
+    answers::route_answers::path_with,
+    forms::htmx_forms::{is_from_htmx, refused, saying_failed, with_failure_message},
+    writing::translated_texts::text,
 };
 
 pub use articles::{

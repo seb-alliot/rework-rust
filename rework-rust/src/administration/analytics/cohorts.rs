@@ -8,7 +8,7 @@ use runique::{prelude::*, utils::aliases::ADb};
 
 use super::{Admin, percent};
 use base::common::web::response::Failure;
-use entities::guild_lifecycle as lifecycle;
+use entities_measures::guild_lifecycle as lifecycle;
 
 const MOST_COHORTS: usize = 12;
 /// A cohort is followed from its own month to the same one a year later.

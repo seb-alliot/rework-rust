@@ -9,12 +9,9 @@ use crate::{
     written_from,
 };
 use base::bot::relay::Refusal;
+use dashboard_frame::visit::{member_visit::Visit, server_choices};
 use guild_wellbeing::{self as wellbeing, oversight::emergency_accesses, setup::alert_preview};
-use pages_core::dashboard::shared::{
-    answers::route_answers::read_answer,
-    forms::form_choices::{self, Choice},
-    page::member_visit::Visit,
-};
+use tools::{answers::route_answers::read_answer, forms::form_choices::Choice};
 
 pub(super) struct CellAnswers {
     pub(super) cases: Option<Result<Cases, Refusal>>,
@@ -74,7 +71,7 @@ pub(super) async fn read_answers(visit: &Visit, status: &Status) -> CellAnswers 
             in_cell && status.report_enabled,
             read_answer::<PanelTexts>(wellbeing::setup::help::read_panels(engine(), member())),
         ),
-        when(in_cell || sets, form_choices::text_channels(visit)),
+        when(in_cell || sets, server_choices::text_channels(visit)),
         when(
             in_cell,
             read_answer::<CustomSources>(wellbeing::setup::customization::read_sources(
@@ -90,7 +87,7 @@ pub(super) async fn read_answers(visit: &Visit, status: &Status) -> CellAnswers 
             sets,
             read_answer::<AlertPreviews>(alert_preview::read(engine(), member())),
         ),
-        when(sets, form_choices::roles(visit)),
+        when(sets, server_choices::roles(visit)),
         written_from(visit, status),
     );
     CellAnswers {

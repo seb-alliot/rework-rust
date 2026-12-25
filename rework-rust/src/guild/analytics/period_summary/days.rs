@@ -9,7 +9,7 @@ use crate::{
     activity::activity_heatmap::slot_of,
     reading::periods::{day_of_key, key, moved},
 };
-use entities::{guild_daily_stat as daily, guild_hourly_stat as hourly};
+use entities_measures::{guild_daily_stat as daily, guild_hourly_stat as hourly};
 
 /// A reader's time zone brings into its days hours kept under the UTC day
 /// before or after.

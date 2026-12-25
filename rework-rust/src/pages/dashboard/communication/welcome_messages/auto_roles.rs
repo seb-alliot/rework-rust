@@ -3,7 +3,7 @@
 use runique::prelude::*;
 
 use super::answer::{Messages, Shield};
-use pages_core::dashboard::shared::{
+use tools::{
     forms::form_choices::{Choice, Select, SelectOption, with_missing_choices},
     writing::translated_texts::text,
 };

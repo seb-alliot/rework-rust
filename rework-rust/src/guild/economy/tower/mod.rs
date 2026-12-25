@@ -25,7 +25,7 @@ use base::{
     common::{database::whole_row::whole_row, web::response::Failure, writing::format::iso_date},
     discord::people::present_members::{Known, known_members, usual_picture},
 };
-use entities::{
+use entities_games::{
     rpg_tower_config as tower, rpg_tower_profile as climber, rpg_tower_reward as reward,
     rpg_tower_run as run,
 };

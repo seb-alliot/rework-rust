@@ -15,7 +15,7 @@ use base::common::{
     },
     writing::format::strings_in,
 };
-use entities::{
+use entities_servers::{
     guild,
     guild_regulation_article::{Column, Entity},
 };

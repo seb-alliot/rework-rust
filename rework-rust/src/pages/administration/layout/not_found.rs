@@ -3,7 +3,7 @@
 use runique::{axum::http::Uri, prelude::*};
 
 use crate::layout::{console::Console, visit::Visit};
-use pages_core::dashboard::shared::writing::translated_texts::{Texts, texts};
+use tools::writing::translated_texts::{Texts, texts};
 
 const TEMPLATE: &str = "pages/administration/not_found.html";
 

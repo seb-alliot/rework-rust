@@ -1,7 +1,7 @@
 //! The filter of the spam, and the slowmodes it may set.
 use super::{Offered, bot_filters::simulated, single_field_row};
 use page_settings_cards::{Card, Config, Labels, Row, choice, fields, number, shown_when, switch};
-use pages_core::dashboard::shared::writing::translated_texts::text;
+use tools::writing::translated_texts::text;
 
 const SPAM_ACTIONS: Labels = &[
     ("WARN", "am_action_warn"),

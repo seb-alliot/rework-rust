@@ -8,19 +8,20 @@ mod writes;
 use runique::{http::request::Request as Page, prelude::*};
 
 use base::common::web::response::Failure;
+use dashboard_frame::{
+    layout::page_frame::{self, Shell},
+    visit::{
+        member_visit::{Visit, render_page},
+        server_choices,
+    },
+};
 use guild_staff_server::{self as staff_server, linked_servers};
 use links::{Card, Form, Link, MappingForm};
-use pages_core::dashboard::{
-    layout::page_frame::{self, Shell},
-    shared::{
-        answers::route_answers::read_answer,
-        forms::{form_choices, htmx_forms::is_from_htmx},
-        page::{
-            member_visit::{Visit, render_page},
-            page_links::link_to,
-        },
-        writing::translated_texts::{Texts, text, text_with, texts},
-    },
+use tools::{
+    answers::route_answers::read_answer,
+    forms::htmx_forms::is_from_htmx,
+    page::page_links::link_to,
+    writing::translated_texts::{Texts, text, text_with, texts},
 };
 
 pub use routes::routes;
@@ -186,7 +187,7 @@ async fn asked_window(
         window.mapping = Some(MappingForm {
             // The tie stays open behind it.
             address: format!("{page}/{link}/mappings?link={link}"),
-            roles: form_choices::roles(visit).await.unwrap_or_default(),
+            roles: server_choices::roles(visit).await.unwrap_or_default(),
         });
     } else {
         window.form = Some(Form::blank(visit, page).await);

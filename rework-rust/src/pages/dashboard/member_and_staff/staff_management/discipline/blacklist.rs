@@ -6,10 +6,8 @@ use crate::staff_management::{
     Staff,
     dates::{from_now, precisely},
 };
-use pages_core::dashboard::shared::{
-    people::shown_members::{MemberFiles, ShownMember},
-    writing::translated_texts::text_with,
-};
+use dashboard_frame::people::shown_members::{MemberFiles, ShownMember};
+use tools::writing::translated_texts::text_with;
 
 /// As `components/staff/blacklist.html` takes it.
 #[derive(Serialize)]

@@ -14,18 +14,18 @@ use base::{
     bot::relay::Refusal,
     common::web::{request::JsonBody, response::Failure},
 };
+use dashboard_frame::visit::member_visit::{Visit, render_page};
 use guild_core::{access::Own, modules::switch};
 use guild_drops::{
     formulaires::{DropsEditor, KINDS, MOST_ITEMS, SHARED_PART, item_field},
     settings_changes,
 };
-use pages_core::dashboard::shared::{
+use tools::{
     answers::{
         refusal_texts,
         route_answers::{path_with, read_answer_or_why},
     },
     forms::htmx_forms::{check_action, is_from_htmx, refused, saved_form, why_refused},
-    page::member_visit::{Visit, render_page},
 };
 
 /// An item just picked, with its share.

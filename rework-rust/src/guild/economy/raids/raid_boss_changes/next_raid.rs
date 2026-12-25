@@ -5,7 +5,7 @@ use runique::{
 };
 
 use crate::raids::raid_spells;
-use entities::{
+use entities_games::{
     economy_config as config, rpg_raid as raid,
     rpg_raid_boss::{Column, Entity, Model},
 };

@@ -5,15 +5,13 @@ use chrono_tz::Tz;
 use runique::prelude::*;
 
 use super::{Asked, TIMELINE};
+use dashboard_frame::visit::member_visit::Visit;
 use guild_members::member_file::member_profile;
-use page_planning::clock::month_and_year;
-use pages_core::dashboard::shared::{
+use tools::writing::clock::month_and_year;
+use tools::{
     answers::route_answers::{path_with, query_in, read_answer},
     figures::measures::PageTab,
-    page::{
-        member_visit::Visit,
-        page_links::{link_to, query_of},
-    },
+    page::page_links::{link_to, query_of},
     writing::{
         local_dates::{LocalDate, Written},
         translated_texts::text,

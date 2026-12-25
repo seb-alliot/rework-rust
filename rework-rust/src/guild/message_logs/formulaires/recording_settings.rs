@@ -6,7 +6,7 @@ use runique::{
     translation::t,
 };
 
-use entities::guild;
+use entities_servers::guild;
 use form_shared::once_each;
 
 const DAYS: &str = "message_logging_retention_days";

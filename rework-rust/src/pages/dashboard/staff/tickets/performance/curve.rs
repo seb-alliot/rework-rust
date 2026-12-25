@@ -5,7 +5,7 @@ use super::{
     in_minutes, ninetieth_percentile_text,
     staff_table::rating,
 };
-use pages_core::dashboard::shared::{
+use tools::{
     figures::{
         charts::{Chart, Kind, Plot, Series},
         measures::{Change, MetricTab},

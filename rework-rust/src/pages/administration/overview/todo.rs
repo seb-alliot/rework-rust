@@ -3,7 +3,7 @@ use chrono::TimeDelta;
 use runique::prelude::*;
 
 use super::answers::{Answers, Billing, Customer, ErrorGroup, Health, Stats};
-use pages_core::dashboard::shared::writing::translated_texts::{number, text, text_with};
+use tools::writing::translated_texts::{number, text, text_with};
 
 /// Past it, the bot is about to run out of memory.
 const FULL_MEMORY: i64 = 85;

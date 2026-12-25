@@ -11,8 +11,10 @@ doctest = false
 
 [dependencies]
 base.workspace = true
-entities.workspace = true
-formulaires.workspace = true
+entities_channels.workspace = true
+entities_measures.workspace = true
+entities_servers.workspace = true
+forms_channels_management.workspace = true
 guild_analytics.workspace = true
 guild_core.workspace = true
 

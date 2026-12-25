@@ -9,7 +9,7 @@ use runique::prelude::{serde_json::json, *};
 
 use crate::staff_management::{Staff, grades_and_poles::organisation::PoleLook, here};
 use maker::{Maker, write_card_and_children};
-use pages_core::dashboard::shared::forms::menu_items::MenuItem;
+use tools::forms::menu_items::MenuItem;
 
 pub use schema::{Schema, SchemaPole, can_attach, in_order};
 

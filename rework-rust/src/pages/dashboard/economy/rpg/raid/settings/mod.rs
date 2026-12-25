@@ -10,8 +10,9 @@ use crate::{
     quests::GUILD,
 };
 use balance::{Mode, Start, boss_choices};
-use pages_core::dashboard::shared::{
-    forms::form_choices::{self, Choice, SelectOption, with_missing_choices},
+use dashboard_frame::visit::server_choices;
+use tools::{
+    forms::form_choices::{Choice, SelectOption, with_missing_choices},
     writing::translated_texts::{text, text_with},
 };
 
@@ -99,8 +100,8 @@ impl SettingsForm {
         let config = known.config;
         let raid = &config.raid;
         let (channels, roles) = tokio::join!(
-            form_choices::writable_channels(known.visit),
-            form_choices::roles(known.visit),
+            server_choices::writable_channels(known.visit),
+            server_choices::roles(known.visit),
         );
         let mode = |id, is_guilds, [name, description, off]: [&str; 3]| Mode {
             id,

@@ -1,0 +1,20 @@
+[package]
+name = "list_pins"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish = false
+
+[lib]
+path = "lib.rs"
+doctest = false
+
+[dependencies]
+base.workspace = true
+dashboard_frame.workspace = true
+guild_core.workspace = true
+guild_doing_lists.workspace = true
+tools.workspace = true
+
+runique.workspace = true
+serde.workspace = true

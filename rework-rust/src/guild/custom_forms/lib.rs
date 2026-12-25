@@ -22,9 +22,9 @@ use runique::{
 };
 
 use base::common::{web::response::Failure, writing::format::iso_date};
-use entities::{
-    custom_form as form, custom_form_submission as answer, event, staff_hierarchy as pole,
-};
+use entities_community_life::event;
+use entities_questionnaires::{custom_form as form, custom_form_submission as answer};
+use entities_team::staff_hierarchy as pole;
 use form_writes::{ONLY_WITH_STRUCTURE, pole_of};
 use guild_core::{
     access::InGuild,

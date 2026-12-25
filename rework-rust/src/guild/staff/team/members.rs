@@ -18,7 +18,7 @@ use crate::{
     record_write, refused,
 };
 use base::common::{web::response::Failure, writing::format::iso_date};
-use entities::{
+use entities_team::{
     staff_blacklist as blacklist, staff_hierarchy as pole, staff_member,
     staff_member_hierarchy_grade as pole_grade, staff_warning as warning, testing_period as period,
     testing_period::TestingPeriodStatus,

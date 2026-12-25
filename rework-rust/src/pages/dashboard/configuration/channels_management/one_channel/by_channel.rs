@@ -1,11 +1,11 @@
 //! Every channel, with what the bot does in it.
 use runique::prelude::*;
 
+use dashboard_frame::visit::member_visit::Visit;
 use guild_channels::management::by_channel;
 use guild_core::access::Own;
-use pages_core::dashboard::shared::{
+use tools::{
     answers::route_answers::read_answer,
-    page::member_visit::Visit,
     writing::translated_texts::{text, text_with},
 };
 

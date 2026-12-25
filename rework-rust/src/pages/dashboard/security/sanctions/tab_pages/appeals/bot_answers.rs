@@ -7,7 +7,7 @@ use runique::prelude::{
     *,
 };
 
-use pages_core::dashboard::shared::forms::form_choices::Choice;
+use tools::forms::form_choices::Choice;
 
 #[derive(Deserialize)]
 pub(super) struct List {

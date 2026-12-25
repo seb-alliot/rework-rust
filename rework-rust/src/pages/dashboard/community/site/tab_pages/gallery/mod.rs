@@ -9,11 +9,11 @@ mod thumbnail;
 
 use runique::prelude::{Deserialize, Serialize, serde_json::Value};
 
-use pages_core::dashboard::shared::{
+use thumbnail::{Thumb, template_thumbnail};
+use tools::{
     page::{filter_links::FilterLink, page_links::query_of},
     writing::translated_texts::{number, text, text_with},
 };
-use thumbnail::{Thumb, template_thumbnail};
 
 /// The categories of a template and their label; the last is only the gallery's.
 pub const CATEGORIES: [(&str, &str); 7] = [

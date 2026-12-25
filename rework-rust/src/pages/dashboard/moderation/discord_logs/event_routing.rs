@@ -3,16 +3,18 @@
 use runique::{http::request::Request as Page, prelude::*};
 
 use super::event_catalog::{CATEGORIES, Category, Event, Nature};
-use entities::guild;
+use dashboard_frame::{
+    people::role_rights::RoleRights,
+    visit::{member_visit::Visit, server_choices},
+};
+use entities_servers::guild;
 use guild_discord_logs::{
     self as discord_logs,
     formulaires::{EventRouting as RoutingForm, LogPlaces},
 };
-use pages_core::dashboard::shared::{
+use tools::{
     answers::route_answers::read_answer,
-    forms::form_choices::{self, Choice, channel_name, with_missing_choices},
-    page::member_visit::Visit,
-    people::role_rights::RoleRights,
+    forms::form_choices::{Choice, channel_name, with_missing_choices},
     writing::translated_texts::{text, text_with},
 };
 
@@ -105,8 +107,8 @@ impl Places {
         let row = guild::Entity::find_by_id(visit.guild_id()).one(request.db());
         let (row, channels, voice) = tokio::join!(
             row,
-            form_choices::writable_channels(visit),
-            form_choices::voice_channels(visit),
+            server_choices::writable_channels(visit),
+            server_choices::voice_channels(visit),
         );
         let row = row?;
         let gone = if channels.is_some() {

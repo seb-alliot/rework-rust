@@ -3,7 +3,7 @@
 use runique::prelude::*;
 
 use super::{Asked, answer::Overview};
-use pages_core::dashboard::shared::writing::translated_texts::{text, text_with};
+use tools::writing::translated_texts::{text, text_with};
 
 #[derive(Serialize)]
 pub struct DangerZone {

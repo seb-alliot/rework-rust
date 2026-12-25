@@ -5,7 +5,7 @@ use sea_orm::DerivePartialModel;
 
 use crate::quality::statistics::{Clock, ClockState, Objectives, Ticket, clock};
 use base::{common::writing::format::iso_date, discord::people::present_members::WrittenAccounts};
-use entities::ticket::{Column, Entity, TicketStatus};
+use entities_support::ticket::{Column, Entity, TicketStatus};
 use sea_query::extension::postgres::PgFunc;
 
 pub(super) const PICTURE: u16 = 64;

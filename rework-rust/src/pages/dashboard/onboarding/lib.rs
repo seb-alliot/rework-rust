@@ -25,17 +25,12 @@ use self::{
     track_list::TrackChoice,
 };
 use base::common::web::response::Failure;
+use dashboard_frame::{layout::page_frame, visit::member_visit::Visit};
 use guild_onboarding as saved_setup;
-use pages_core::dashboard::{
-    layout::page_frame,
-    shared::{
-        answers::route_answers::read_answer,
-        page::{
-            member_visit::Visit,
-            page_links::{home_of, link_to},
-        },
-        writing::translated_texts::{Texts, texts},
-    },
+use tools::{
+    answers::route_answers::read_answer,
+    page::page_links::{home_of, link_to},
+    writing::translated_texts::{Texts, texts},
 };
 pub use writes::{finish_later, save_language, save_timezone, take_over};
 

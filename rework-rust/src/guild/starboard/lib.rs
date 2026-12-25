@@ -12,7 +12,7 @@ use runique::prelude::Serialize;
 use runique::{prelude::*, utils::aliases::ADb};
 
 use base::{common::writing::format::iso_date, discord::people::identities};
-use entities::starboard_entry::Model;
+use entities_progression::starboard_entry::Model;
 
 /// The module, and its section.
 const STARBOARD: &str = "starboard";

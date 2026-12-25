@@ -16,7 +16,7 @@ use base::common::{
     },
     writing::format::is_discord_id,
 };
-use entities::{
+use entities_support::{
     wellbeing_case::Model as Case,
     wellbeing_case_task::{ActiveModel, Column, Entity},
 };

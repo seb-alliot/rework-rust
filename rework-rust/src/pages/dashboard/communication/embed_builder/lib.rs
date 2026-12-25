@@ -14,18 +14,16 @@ pub use writes::send_message;
 use runique::prelude::serde_json::{Map, Value as Json, json};
 use runique::prelude::*;
 
+use base::discord::server_content::channel_lists as channels;
 use base::{
     common::web::response::Failure,
     discord::server_content::server::{self, Server},
 };
-use guild_channels as channels;
-use pages_core::dashboard::{
-    layout::page_frame,
-    shared::{
-        forms::form_choices::{self, Choice},
-        page::{member_visit::Visit, page_links::link_to},
-        writing::translated_texts::{Texts, texts},
-    },
+use dashboard_frame::{layout::page_frame, visit::member_visit::Visit};
+use tools::{
+    forms::form_choices::{self, Choice},
+    page::page_links::link_to,
+    writing::translated_texts::{Texts, texts},
 };
 
 const TEMPLATE: &str = "pages/dashboard/communication/embed_builder.html";

@@ -17,7 +17,7 @@ use base::common::{
     },
     writing::format::iso_date,
 };
-use entities::{
+use entities_wrapped_recaps::{
     wrapped_guild_setting as setting, wrapped_slide_reaction as reaction,
     wrapped_snapshot as snapshot,
 };

@@ -12,7 +12,7 @@ use bot_answers::{Details, Instances, Servers};
 use kotbo_administration::servers::whitelabel as instances;
 use page_content::{InstancesPage, Panel, Row};
 use page_texts::TEXTS;
-use pages_core::dashboard::shared::{
+use tools::{
     answers::route_answers::{path_with, read_long_answer_or_say},
     writing::translated_texts::{text, text_with, texts},
 };

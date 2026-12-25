@@ -10,18 +10,16 @@ use runique::{
 use super::{answer_here, id_in, named, tournament_path};
 use crate::{PATH, show};
 use base::common::web::response::Failure;
-use guild_tournaments::formulaires::{EntrantChange, PastedNames};
-use pages_core::dashboard::{
+use dashboard_frame::{
     community::bot_deeds::ask_bot,
-    shared::{
-        forms::htmx_forms::{
-            check_action, check_token, is_from_htmx, refused, saying_failed, why_refused,
-        },
-        page::{
-            member_visit::{OwnVisit, Visit},
-            opened_page::OpenedPage,
-        },
+    visit::{
+        member_visit::{OwnVisit, Visit},
+        opened_page::OpenedPage,
     },
+};
+use guild_tournaments::formulaires::{EntrantChange, PastedNames};
+use tools::forms::htmx_forms::{
+    check_action, check_token, is_from_htmx, refused, saying_failed, why_refused,
 };
 
 /// `POST /tournaments/{tournament_id}/entrants/add`: a member or a name.

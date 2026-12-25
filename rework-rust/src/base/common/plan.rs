@@ -1,5 +1,6 @@
 //! The plans, which open modules.
-use crate::{entities::guild, settings::SETTINGS};
+use crate::settings::SETTINGS;
+use entities_servers::guild;
 
 pub const FREE: &str = "FREE";
 

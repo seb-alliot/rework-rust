@@ -8,7 +8,7 @@ use base::common::{
     web::{request::non_empty, response::Failure, sent_values::date_in},
     writing::format::iso_date,
 };
-use entities::{workflow_execution as execution, workflow_execution_step as step};
+use entities_automations::{workflow_execution as execution, workflow_execution_step as step};
 use guild_core::access::InGuild;
 
 const STATUSES: [&str; 5] = ["RUNNING", "WAITING", "COMPLETED", "FAILED", "CANCELLED"];

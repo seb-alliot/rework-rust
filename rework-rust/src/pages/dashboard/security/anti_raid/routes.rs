@@ -6,7 +6,7 @@ use super::{
     decide_report, judge_image, provision_jail, publish_shield_panel, quarantine, save_settings,
     set_shield_level, switch_emergency,
 };
-use pages_core::not_found::page;
+use dashboard_frame::not_found::page;
 
 pub fn routes() -> Routes {
     urlpatterns! {

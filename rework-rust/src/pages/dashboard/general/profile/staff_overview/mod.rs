@@ -15,8 +15,8 @@ use super::{
 };
 use career::{AbsenceLine, Career, GradeLine, WarningLine, absence_line, grade_line, warning_line};
 use notes::{NOTE_KINDS, NoteKind, Notes, note_line};
-use pages_core::dashboard::shared::writing::translated_texts::{text, text_with};
 use testing_period::{PeriodCard, period_card};
+use tools::writing::translated_texts::{text, text_with};
 
 /// What `components/profile/staff_overview.html` shows.
 #[derive(Serialize)]

@@ -17,19 +17,19 @@ use crate::{
     saved::{Presets, SavedSettings},
 };
 use base::common::web::{request::JsonBody, response::Failure};
+use dashboard_frame::{
+    community::bot_deeds::{ask_bot, refused_by},
+    visit::member_visit::{OwnVisit, Visit},
+};
 use guild_core::access::Own;
 use guild_giveaways::{
     formulaires::{SavedConfiguration, renamed_field},
     saved_settings, settings,
 };
-use pages_core::dashboard::{
-    community::bot_deeds::{ask_bot, refused_by},
-    shared::{
-        answers::route_answers::{path_with, read_answer, read_answer_or_why},
-        forms::htmx_forms::{check_action, why_refused},
-        page::member_visit::{OwnVisit, Visit},
-        writing::translated_texts::{text, text_with},
-    },
+use tools::{
+    answers::route_answers::{path_with, read_answer, read_answer_or_why},
+    forms::htmx_forms::{check_action, why_refused},
+    writing::translated_texts::{text, text_with},
 };
 
 // What the notifications say beside the page itself.

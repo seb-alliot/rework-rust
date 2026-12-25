@@ -20,24 +20,22 @@ use self::{
     writes::{Tested, sent_field},
 };
 use base::common::web::response::Failure;
+use dashboard_frame::{
+    layout::page_frame,
+    people::shown_members::MemberFiles,
+    security::answers::blank,
+    visit::member_visit::{Visit, render_page},
+};
 use guild_automod::formulaires::AegisSettings;
 use guild_core::modules::plan::FREE;
 use page_content::{Content, Shown, content};
 use page_settings_cards::Config;
-use pages_core::dashboard::{
-    layout::page_frame,
-    security::answers::blank,
-    shared::{
-        forms::htmx_forms::is_from_htmx,
-        page::{
-            member_visit::{Visit, render_page},
-            page_links::link_to,
-        },
-        people::shown_members::MemberFiles,
-        writing::translated_texts::{Texts, texts},
-    },
-};
 use scale::{Scale, zone_of};
+use tools::{
+    forms::htmx_forms::is_from_htmx,
+    page::page_links::link_to,
+    writing::translated_texts::{Texts, texts},
+};
 
 pub use self::writes::{change_state, decide_detection, save_settings, test_sentence};
 pub use routes::routes;

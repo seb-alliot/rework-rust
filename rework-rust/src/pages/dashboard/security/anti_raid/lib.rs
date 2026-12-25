@@ -19,10 +19,11 @@ use runique::{
 };
 
 use base::common::{web::response::Failure, writing::format::is_discord_id};
+use dashboard_frame::visit::member_visit::Visit;
 use page_content::show;
 use page_settings_cards::Config;
-use pages_core::dashboard::shared::page::{member_visit::Visit, page_links::link_to};
 use saved_settings::{Saved, save_settings};
+use tools::page::page_links::link_to;
 
 pub use self::{
     actions::{

@@ -16,7 +16,7 @@ use base::{
     },
     discord::server_content::server,
 };
-use entities::wellbeing_config as config;
+use entities_support::wellbeing_config as config;
 use guild_core::access::InGuild;
 
 /// The longest text of a template.

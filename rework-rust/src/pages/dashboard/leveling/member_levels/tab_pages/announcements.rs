@@ -2,10 +2,10 @@
 use runique::{http::request::Request as Page, prelude::*};
 
 use crate::answer::Config;
+use dashboard_frame::visit::{member_visit::Visit, server_choices};
 use guild_leveling::formulaires::LevelUpMessage;
-use pages_core::dashboard::shared::{
-    forms::form_choices::{self, Choice, with_missing_choices},
-    page::member_visit::Visit,
+use tools::{
+    forms::form_choices::{Choice, with_missing_choices},
     writing::translated_texts::text,
 };
 
@@ -60,7 +60,7 @@ pub async fn load(
     request: &Page,
     sent: Option<LevelUpMessage>,
 ) -> Announcements {
-    let channels = form_choices::writable_channels(visit).await;
+    let channels = server_choices::writable_channels(visit).await;
     let place = place_of(config, channels.as_deref());
     let mut choices = vec![Choice {
         id: PRIVATE.to_string(),

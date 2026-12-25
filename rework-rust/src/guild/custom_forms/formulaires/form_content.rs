@@ -6,7 +6,7 @@ use runique::prelude::{
     *,
 };
 
-use entities::custom_form;
+use entities_questionnaires::custom_form;
 use form_shared::leave_labels_to_page;
 
 const NAME_OF_FORM: &str = "name";

@@ -15,7 +15,7 @@ use crate::{
     rounded, share,
 };
 use base::common::{web::response::Failure, writing::format::merged};
-use entities::channel_response_daily_stat::{Column, Entity};
+use entities_measures::channel_response_daily_stat::{Column, Entity};
 use guild_core::access::InGuild;
 
 const KEPT_SECONDS: u64 = 300;

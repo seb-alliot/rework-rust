@@ -6,9 +6,9 @@ use super::{
     answer::{Answer, Stats},
     cards::{Card, Reader},
 };
-use pages_core::dashboard::shared::{
+use dashboard_frame::people::shown_members::ShownMember;
+use tools::{
     page::advice::Advice,
-    people::shown_members::ShownMember,
     writing::translated_texts::{decimal, number, text, text_with},
 };
 

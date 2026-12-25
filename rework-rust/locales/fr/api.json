@@ -381,6 +381,7 @@
   "season_not_deletable": "Seule une saison à venir peut être supprimée",
   "campaign_not_found": "Campagne introuvable",
   "feedback_report_not_found": "Retour introuvable",
+  "feedback_attachment_not_found": "Fichier introuvable",
   "bot_admins_only": "Accès administrateur requis",
   "guild_id_invalid": "ID de guilde invalide",
   "tutoring_not_found": "Tutorat introuvable.",

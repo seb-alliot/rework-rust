@@ -2,7 +2,7 @@
 //! the staff (`guild::staff::settings`).
 use runique::prelude::*;
 
-use entities::guild;
+use entities_servers::guild;
 use form_shared::{
     leave_labels_to_page, sent_columns::as_typed, sent_in_camel_case, settings_parts::field_text,
 };

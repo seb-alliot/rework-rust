@@ -3,8 +3,8 @@ use runique::{prelude::*, utils::aliases::ADb};
 use sea_orm::Condition;
 
 use super::service_clock::{Objectives, Ticket};
-use entities::{
-    guild,
+use entities_servers::guild;
+use entities_support::{
     ticket::{self, TicketStatus},
     ticket_satisfaction as rating,
 };

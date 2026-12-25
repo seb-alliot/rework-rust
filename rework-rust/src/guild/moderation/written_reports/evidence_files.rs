@@ -20,7 +20,7 @@ use base::{
     },
     settings::SETTINGS,
 };
-use entities::{
+use entities_sanctions::{
     sanction,
     sanction_evidence_file::{ActiveModel, Column, Entity},
 };

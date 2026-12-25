@@ -17,7 +17,7 @@ use crate::{
     rounded,
 };
 use base::common::web::response::Failure;
-use entities::{guild_daily_stat as daily, member_daily_stat as by_member};
+use entities_measures::{guild_daily_stat as daily, member_daily_stat as by_member};
 use guild_core::access::InGuild;
 
 const FURTHEST_BACK: i64 = 12;

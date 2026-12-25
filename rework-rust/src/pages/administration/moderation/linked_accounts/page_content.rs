@@ -6,7 +6,7 @@ use super::{
     bot_answers::{Account, Group, Link},
 };
 use crate::layout::figures::{StillFigure, ZONE, discord_image};
-use pages_core::dashboard::shared::{
+use tools::{
     figures::measures::PageTab,
     writing::{
         local_dates::{LocalDate, Written},

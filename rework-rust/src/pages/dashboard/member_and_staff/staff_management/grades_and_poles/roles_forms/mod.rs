@@ -10,12 +10,12 @@ use super::roles::Known;
 use crate::staff_management::{Asked, team::clearances::Level};
 use grades_and_poles::{GradeForm, PoleForm, poles_of};
 use imports_and_levels::{ImportForm, LevelsForm};
-use pages_core::dashboard::shared::{
+use panels::{Panel, PanelForm};
+use tools::{
     discord::emojis::Emojis,
     forms::form_choices::Choice,
     writing::translated_texts::{text, text_with},
 };
-use panels::{Panel, PanelForm};
 
 pub use imports_and_levels::Imported;
 pub use panels::Panels;

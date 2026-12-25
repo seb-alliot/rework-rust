@@ -13,18 +13,16 @@ use crate::{
     texts,
 };
 use base::common::web::response::Failure;
+use dashboard_frame::{
+    staff::answers::{from_bot, named},
+    visit::member_visit::{Visit, render_page},
+};
 use form_shared::page_form::line_start;
 use guild_wellbeing::{self as wellbeing, formulaires::MOST_PLAN_TASKS};
-use pages_core::dashboard::{
-    shared::{
-        answers::route_answers::{path_with, read_answer, read_answer_or_why},
-        page::{
-            member_visit::{Visit, render_page},
-            page_links::link_to,
-        },
-        writing::translated_texts::{Texts, texts as translated},
-    },
-    staff::answers::{from_bot, named},
+use tools::{
+    answers::route_answers::{path_with, read_answer, read_answer_or_why},
+    page::page_links::link_to,
+    writing::translated_texts::{Texts, texts as translated},
 };
 
 const LINE: &str = "pages/dashboard/staff/_wellbeing_line.html";

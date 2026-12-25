@@ -9,7 +9,7 @@ use base::common::{
     web::{request::non_empty, response::Failure},
     writing::format::iso_date,
 };
-use entities::{
+use entities_team::{
     simulation_answer as answer, simulation_scenario as scenario, simulation_session as session,
 };
 use guild_core::{access::InGuild, network::data_server};

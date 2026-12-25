@@ -9,11 +9,9 @@ use crate::{
     drawing::chart_card::written_number,
     overview::{Ask, read_legacy_as},
 };
+use ::tools::writing::translated_texts::text;
 use bot_answers::Legacy;
-use pages_core::dashboard::shared::{
-    people::shown_members::{MemberFiles, ShownMember},
-    writing::translated_texts::text,
-};
+use dashboard_frame::people::shown_members::{MemberFiles, ShownMember};
 use ticket_desk::hours_and_minutes;
 
 pub use ticket_desk::{TicketDesk, tickets};

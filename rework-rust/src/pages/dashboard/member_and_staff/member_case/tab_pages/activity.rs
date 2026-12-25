@@ -8,7 +8,7 @@ use crate::member_case::{
 };
 use guild_reputation::member_summary;
 use page_reputation::Adjustment;
-use pages_core::dashboard::shared::{
+use tools::{
     answers::route_answers::{path_with, read_answer},
     page::page_links::{channel_sheet, link_to},
     writing::{

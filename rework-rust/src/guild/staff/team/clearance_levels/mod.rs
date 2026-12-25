@@ -16,7 +16,7 @@ use base::common::{
     },
     writing::format::iso_date,
 };
-use entities::{
+use entities_team::{
     staff_clearance_level::{ActiveModel, Column, Entity, Model},
     staff_member,
 };

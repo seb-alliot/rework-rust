@@ -1,7 +1,7 @@
 {# How the temporary voice channels are used. `statistics`: `period`
    (`cm_tv_stats_period` filled), `created`, `creators`, `average` ("-" without one) and
    `voice` ("1 h 05"), already written; `per_day`: a `Chart` of
-   `pages/dashboard/shared/charts.rs`, with bars; `top`: a list of `{member, value_label,
+   `pages/tools/figures/charts/mod.rs`, with bars; `top`: a list of `{member, value_label,
    percent}`, `member` being a `ShownMember`; `categories`: the items of a `bar_list`;
    `is_empty`. Nothing at all when they couldn't be read. #}
 {% component temp_voice_statistics(text, statistics = "") %}

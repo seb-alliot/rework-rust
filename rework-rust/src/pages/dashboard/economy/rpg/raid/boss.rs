@@ -4,7 +4,7 @@ use runique::prelude::*;
 
 use super::{Boss, Spell};
 use crate::{Known, figures::Figure};
-use pages_core::dashboard::shared::{
+use tools::{
     discord::{
         discord_text::{Piece, pieces},
         emojis::Emojis,

@@ -7,10 +7,11 @@ use crate::{
     refused,
 };
 use base::common::{database::db::read_column, web::response::Failure};
-use entities::{
-    economy_config, guild,
+use entities_games::{
+    economy_config,
     rpg_quest::{Column, Entity, RpgQuestScope},
 };
+use entities_servers::guild;
 
 /// The giveaways a quest may enter its members in.
 pub(super) const MOST_GIVEAWAYS: u64 = 50;

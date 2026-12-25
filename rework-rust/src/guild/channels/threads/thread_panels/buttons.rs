@@ -25,7 +25,7 @@ use base::{
     common::{database::whole_row::whole_row, web::response::Failure},
     discord::server_content::server::{self, Server},
 };
-use entities::thread_panel::{ActiveModel, Column, Entity, Model};
+use entities_channels::thread_panel::{ActiveModel, Column, Entity, Model};
 use guild_core::access::InGuild;
 
 /// A panel nobody else changes until it is saved. Dropped, it is let go as it was.

@@ -2,7 +2,7 @@
 //! is published. The rest is written in its editor.
 use runique::prelude::*;
 
-use entities::event::{self, EventType};
+use entities_community_life::event::{self, EventType};
 
 const KIND: &str = "kind";
 

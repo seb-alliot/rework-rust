@@ -4,7 +4,7 @@ use runique::prelude::*;
 
 use super::{PODIUM, Reader, answer::Season};
 use base::common::writing::format::grouped_number;
-use pages_core::dashboard::shared::writing::translated_texts::{day, text, text_with};
+use tools::writing::translated_texts::{day, text, text_with};
 
 /// The XP between two members of the invented ranking.
 const SAMPLE_GAP: i64 = 120;

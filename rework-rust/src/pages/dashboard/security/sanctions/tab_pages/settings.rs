@@ -6,11 +6,11 @@ use runique::prelude::serde_json::{self, Map, Value, json};
 use runique::prelude::*;
 
 use crate::saved::Saved;
+use dashboard_frame::visit::{member_visit::Visit, server_choices};
 use guild_moderation::ban_appeals;
-use pages_core::dashboard::shared::{
+use tools::{
     answers::route_answers::read_answer,
-    forms::form_choices::{self, Choice, with_missing_choices},
-    page::member_visit::Visit,
+    forms::form_choices::{Choice, with_missing_choices},
     writing::translated_texts::text,
 };
 
@@ -115,8 +115,8 @@ const MORE_WORDS: [&str; 13] = [
 impl Settings {
     pub async fn ask(visit: &Visit, saved: &Saved) -> Self {
         let (roles, channels, appeals) = tokio::join!(
-            form_choices::roles(visit),
-            form_choices::writable_channels(visit),
+            server_choices::roles(visit),
+            server_choices::writable_channels(visit),
             read_answer::<Appeals>(ban_appeals::read_settings(
                 visit.engine(),
                 visit.member.clone()

@@ -25,15 +25,14 @@ use self::{
     saved::{Catalogue, GameItem},
 };
 use base::common::web::response::Failure;
+use dashboard_frame::visit::member_visit::Visit;
 use guild_drops as drops;
 use guild_economy as economy;
 use page_content::{load, show};
-use pages_core::dashboard::shared::{
-    answers::route_answers::read_answer,
-    forms::htmx_forms::is_from_htmx,
-    page::{member_visit::Visit, page_links::link_to},
-};
 use past_drops::{HISTORY, HISTORY_ID, OLDER, OLDER_ID, show_history, show_winners};
+use tools::{
+    answers::route_answers::read_answer, forms::htmx_forms::is_from_htmx, page::page_links::link_to,
+};
 
 pub use routes::routes;
 pub use writes::{new_item, resume, save};

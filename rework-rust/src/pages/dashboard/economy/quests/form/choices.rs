@@ -3,7 +3,7 @@ use runique::prelude::*;
 
 use super::Known;
 use crate::{Conditions, HOURS_PER_DAY, HOURS_PER_WEEK, objectives::OBJECTIVES};
-use pages_core::dashboard::shared::{
+use tools::{
     forms::form_choices::{Choice, SelectOption, with_missing_choices},
     writing::translated_texts::text,
 };

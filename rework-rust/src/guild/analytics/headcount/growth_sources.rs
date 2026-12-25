@@ -12,7 +12,8 @@ use crate::{
     share,
 };
 use base::common::web::response::Failure;
-use entities::{guild_invite as link, member_invite as invite, member_profile as profile};
+use entities_measures::{guild_invite as link, member_invite as invite};
+use entities_servers::member_profile as profile;
 use guild_core::{access::InGuild, network::data_server};
 
 const KEPT_SECONDS: u64 = 600;

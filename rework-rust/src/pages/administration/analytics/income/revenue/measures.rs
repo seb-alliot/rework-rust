@@ -12,7 +12,7 @@ use crate::{
         BLUE, Card, Drawn, GREEN, ORANGE, YELLOW, drawings, whole_number_text,
     },
 };
-use pages_core::dashboard::shared::{
+use tools::{
     figures::{charts::Layer, measures::MetricTab},
     writing::translated_texts::{short_day, text, text_with},
 };

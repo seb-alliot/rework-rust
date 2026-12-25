@@ -11,7 +11,7 @@ use base::common::web::{
     response::Failure,
     sent_values::{cut_text, text},
 };
-use entities::hugging_face_follow::{self, ActiveModel};
+use entities_channels::hugging_face_follow::{self, ActiveModel};
 use form_shared::page_form::{
     Field, PageForm,
     Sent::{Words, WordsOrNull},

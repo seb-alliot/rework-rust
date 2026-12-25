@@ -6,8 +6,8 @@ mod pieces;
 
 use runique::prelude::*;
 
-use pages_core::dashboard::shared::writing::translated_texts::{text, text_with};
 use pieces::{Mention, Piece, hidden_id, id_within, is_id, is_link, mention, plain};
+use tools::writing::translated_texts::{text, text_with};
 
 /// Above it, a value takes a line of its own.
 const LONG: usize = 50;

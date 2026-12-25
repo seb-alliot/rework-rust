@@ -10,7 +10,7 @@ use sea_query::ExprTrait;
 
 use crate::{enter, is_on_free_plan};
 use base::{cache::shared_with_bot::forget_server_at_once, common::web::response::Failure};
-use entities::analytics_ask_usage::{ActiveModel, Column, Entity};
+use entities_measures::analytics_ask_usage::{ActiveModel, Column, Entity};
 use guild_core::{access::Own, network::data_server};
 
 /// The questions of a month on the free plan.

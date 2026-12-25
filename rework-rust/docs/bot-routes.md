@@ -1935,13 +1935,14 @@ not to be disturbed or in voice, and how many bots there are (`src/guild/members
 
 ## `routes/feedback.ts`
 
-6 routes, 4 tables.
+7 routes, 5 tables.
 
 | | Route | Needs |
 |---|---|---|
 | POST | `/api/report-feedback` | acts on Discord |
 | GET | `/api/feedback/mine` | in Rust |
 | GET | `/api/feedback/:id` | in Rust |
+| GET | `/api/feedback/:id/attachments/:attachmentId` | in Rust |
 | POST | `/api/feedback/:id/messages` | acts on Discord |
 | GET | `/api/admin/feedback` | in Rust |
 | POST | `/api/admin/feedback/:id/status` | acts on Discord |

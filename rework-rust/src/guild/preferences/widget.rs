@@ -14,7 +14,7 @@ use base::{
         writing::format::iso_date,
     },
 };
-use entities::widget_subscription::{ActiveModel, Column, Entity, Model};
+use entities_settings::widget_subscription::{ActiveModel, Column, Entity, Model};
 use guild_core::access::{InGuild, Own};
 
 /// `wgt_` and 24 random bytes in hexadecimal.

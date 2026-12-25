@@ -24,7 +24,7 @@ use base::{
         },
     },
 };
-use entities::dashboard_user_settings::{ActiveModel, Column, Entity, Model};
+use entities_settings::dashboard_user_settings::{ActiveModel, Column, Entity, Model};
 use guild_core::access::Own;
 
 /// What a write changes for this server, beside the looks (`DashboardLooks`): the

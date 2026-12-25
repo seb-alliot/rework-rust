@@ -8,7 +8,7 @@ use runique::{
     translation::t,
 };
 
-use entities::recruitment_form;
+use entities_questionnaires::recruitment_form;
 use form_shared::{leave_labels_to_page, settings_parts::field_text};
 
 #[form(schema = recruitment_form, fields = [name, description])]

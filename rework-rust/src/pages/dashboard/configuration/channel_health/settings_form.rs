@@ -7,18 +7,19 @@ use base::{
     cache::shared_with_bot::forget_server_at_once,
     common::{database::db::create_or_change, web::response::Failure},
 };
-use entities::channel_health_config as config;
-use formulaires::channels_management::ChannelHealthSettings;
+use dashboard_frame::visit::{
+    member_visit::{OwnVisit, Visit, render_page},
+    server_choices::writable_channels,
+};
+use entities_channels::channel_health_config as config;
+use forms_channels_management::ChannelHealthSettings;
 use guild_channels::health::channel_health::{Doing, enter};
-use pages_core::dashboard::shared::{
+use tools::{
     forms::{
-        form_choices::{with_missing_choices, writable_channels},
+        form_choices::with_missing_choices,
         htmx_forms::{is_from_htmx, save_in_row_of_server, saved_form},
     },
-    page::{
-        member_visit::{OwnVisit, Visit, render_page},
-        page_links::link_to,
-    },
+    page::page_links::link_to,
     writing::translated_texts::{Texts, text, texts},
 };
 

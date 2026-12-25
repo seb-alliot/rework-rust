@@ -6,7 +6,7 @@ use crate::{
     dates::day_or_dash,
     saved::{Absence, GradeEvent, Warning},
 };
-use pages_core::dashboard::shared::writing::translated_texts::{text, text_with};
+use tools::writing::translated_texts::{text, text_with};
 
 #[derive(Serialize)]
 pub(super) struct Career {

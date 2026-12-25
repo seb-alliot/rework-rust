@@ -3,7 +3,7 @@
 //! JSON of `metadata`.
 use runique::prelude::*;
 
-use entities::acquisition_event;
+use entities_measures::acquisition_event;
 
 #[form(schema = acquisition_event, fields = [step, visitor_id, source, campaign, content])]
 pub struct VisitorStep;

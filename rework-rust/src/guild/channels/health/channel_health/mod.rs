@@ -22,10 +22,11 @@ use base::{
         web::{request::JsonBody, response::Failure},
     },
 };
-use entities::{
+use entities_channels::{
     channel_health_alert as alert, channel_health_alert::ChannelHealthAlertStatus as AlertStatus,
-    channel_health_config as settings, guild,
+    channel_health_config as settings,
 };
+use entities_servers::guild;
 use guild_core::{
     access::{InGuild, Own},
     features::sections::{self, Sections},

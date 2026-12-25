@@ -13,7 +13,7 @@ use crate::{
     modules::{self, states::States},
 };
 use base::{common::web::response::Failure, discord::server_content::server, settings::SETTINGS};
-use entities::guild;
+use entities_servers::guild;
 
 /// The modules the setup of a server configures before anything is paid for:
 /// their routes stay open until it ends, even with the module off. The bot keeps

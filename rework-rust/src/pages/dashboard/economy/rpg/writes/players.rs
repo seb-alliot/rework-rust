@@ -7,6 +7,10 @@ use runique::{
 use super::{Then, answer, named};
 use crate::bestiary;
 use base::common::web::{request::JsonBody, response::Failure};
+use dashboard_frame::{
+    economy::page_writes::{Said, answer_of_write, sent_form_values},
+    visit::member_visit::Visit,
+};
 use guild_economy::{
     creatures::bestiary_import,
     fishing::fish_book_rewards,
@@ -19,14 +23,10 @@ use guild_economy::{
     tower,
 };
 use page_difficulties::{self as difficulties, Picked};
-use pages_core::dashboard::{
-    economy::page_writes::{Said, answer_of_write, sent_form_values},
-    shared::{
-        answers::route_answers::{path_of, path_with},
-        forms::htmx_forms::check_action,
-        page::member_visit::Visit,
-        writing::translated_texts::text_with,
-    },
+use tools::{
+    answers::route_answers::{path_of, path_with},
+    forms::htmx_forms::check_action,
+    writing::translated_texts::text_with,
 };
 
 /// `POST /rpg/guilds/{id}/save`

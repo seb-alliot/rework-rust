@@ -12,7 +12,7 @@ use super::{
 };
 use day_score::{DayScore, LEAST_IMPACT, MOST_REASONS, bump_of};
 use history::History;
-use pages_core::dashboard::shared::{
+use tools::{
     figures::measures::Figure,
     writing::translated_texts::{about_minutes, decimal, short_day, text_with},
 };

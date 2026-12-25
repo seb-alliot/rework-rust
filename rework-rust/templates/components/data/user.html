@@ -19,7 +19,7 @@
 </span>
 {% endcomponent user %}
 {# The same, leading to their file for who may see it. `member`: a `ShownMember`
-   of `pages/dashboard/shared/shown_members.rs`. #}
+   of `pages/dashboard_frame/people/shown_members.rs`. #}
 {% component linked_user(member, detail: string = "", size: string = "sm") %}
 {% if member.file %}
     <a class="linked-user" href="{{ member.file }}">{{ <user name={member.name} avatar_url={member.avatar_url or ""} detail={detail} size={size} /> }}</a>

@@ -16,7 +16,7 @@ use base::{
     common::writing::format::{is_discord_id, iso_date},
     discord::people::identities,
 };
-use entities::suggestion::Model;
+use entities_community_life::suggestion::Model;
 
 /// The module, and its section.
 const SUGGESTIONS: &str = "suggestions";

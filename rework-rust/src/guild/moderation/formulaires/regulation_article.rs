@@ -4,7 +4,7 @@
 use runique::prelude::serde_json::{Value, json};
 use runique::{prelude::*, translation::t};
 
-use entities::guild_regulation_article;
+use entities_servers::guild_regulation_article;
 use form_shared::{
     leave_labels_to_page,
     settings_parts::{ON, field_text, toggle},

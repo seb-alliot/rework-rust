@@ -21,15 +21,15 @@ use super::{
 };
 use actions::{MenuItem, StartForm};
 use base::common::web::response::Failure;
+use dashboard_frame::visit::member_visit::Visit;
 use guild_tournaments::history;
-use pages_core::dashboard::shared::{
+use standings::Champion;
+use tools::{
     answers::route_answers::{path_with, read_answer},
     figures::measures::PageTab,
     forms::form_choices::Choice,
-    page::member_visit::Visit,
     writing::translated_texts::{text, text_with},
 };
-use standings::Champion;
 
 pub use actions::{Write, copy_of};
 pub use board_tab::{BoardTab, has_no_draw, next_reading};

@@ -3,8 +3,10 @@ use runique::prelude::*;
 
 use super::{overview::Tile, settings::Settings};
 use crate::Known;
-use pages_core::dashboard::shared::forms::shown_choices::Segment;
-use pages_core::dashboard::shared::writing::translated_texts::{text, text_with};
+use tools::{
+    forms::shown_choices::Segment,
+    writing::translated_texts::{text, text_with},
+};
 
 const CLASSES: [(&str, &str); 3] = [
     ("WARRIOR", "eco_tower_sim_class_warrior"),

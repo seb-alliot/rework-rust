@@ -9,8 +9,7 @@ use crate::{
     drawing::chart_card::{SERIES, written_number},
     overview::Ask,
 };
-use guild_analytics::conversation::concentration;
-use pages_core::dashboard::shared::{
+use ::tools::{
     answers::route_answers::{query_in, read_answer},
     figures::{
         charts::{Chart, Kind, Plot, Series},
@@ -18,6 +17,7 @@ use pages_core::dashboard::shared::{
     },
     writing::translated_texts::{decimal, percent, text, text_with},
 };
+use guild_analytics::conversation::concentration;
 
 /// What the bot answers to `/analytics/conversation/concentration`.
 #[derive(Deserialize, Default)]

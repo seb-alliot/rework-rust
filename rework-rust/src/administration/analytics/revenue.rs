@@ -8,7 +8,7 @@ use runique::{prelude::*, utils::aliases::ADb};
 
 use super::{Admin, Asked, Period, average, compares, paris_day, sum_of};
 use base::common::{web::response::Failure, writing::format::iso_date};
-use entities::{
+use entities_measures::{
     acquisition_event as event, analytics_daily_snapshot as snapshot, billing_invoice as invoice,
     guild_lifecycle as lifecycle,
 };

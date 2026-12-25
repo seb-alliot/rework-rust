@@ -9,15 +9,13 @@ use crate::{
     track_list::{GROUPS, TRACKS, Track},
 };
 use base::{common::web::response::Failure, settings::SETTINGS};
+use dashboard_frame::{layout::page_frame, visit::member_visit::Visit};
 use guild_core::{language, timezone};
-use pages_core::dashboard::{
-    layout::page_frame,
-    shared::{
-        answers::route_answers::read_answer,
-        discord::discord_text::Piece,
-        page::{member_visit::Visit, page_links::link_to},
-        writing::translated_texts::{Texts, text, text_with, texts},
-    },
+use tools::{
+    answers::route_answers::read_answer,
+    discord::discord_text::Piece,
+    page::page_links::link_to,
+    writing::translated_texts::{Texts, text, text_with, texts},
 };
 
 const TEMPLATE: &str = "pages/dashboard/onboarding/steps/tracks.html";

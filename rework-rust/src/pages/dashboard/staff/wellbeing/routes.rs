@@ -10,7 +10,7 @@ use super::{
     remove_case_task, remove_step, rename_step, save_resources, save_settings, save_words,
     tag_person, tick_case_task, use_usual_steps, wellbeing,
 };
-use pages_core::not_found::page;
+use dashboard_frame::not_found::page;
 
 pub fn routes() -> Routes {
     urlpatterns! {

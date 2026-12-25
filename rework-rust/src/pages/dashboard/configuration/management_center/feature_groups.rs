@@ -4,10 +4,9 @@ use runique::prelude::Serialize;
 
 use super::answer::Feature;
 use base::common::writing::format::without_accents;
+use dashboard_frame::layout::page_frame::ModuleState;
 use page_modules::name_of;
-use pages_core::dashboard::{
-    layout::page_frame::ModuleState, shared::writing::translated_texts::text,
-};
+use tools::writing::translated_texts::text;
 
 const OTHER: &str = "other";
 

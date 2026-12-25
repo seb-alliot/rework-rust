@@ -8,7 +8,7 @@ use super::{
     settings::Merchant,
 };
 use crate::{Known, figures::Figure};
-use pages_core::dashboard::shared::writing::translated_texts::{text, text_with};
+use tools::writing::translated_texts::{text, text_with};
 
 /// The value of `?part=`.
 pub const MERCHANT: &str = "merchant";

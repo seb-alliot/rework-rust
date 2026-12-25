@@ -9,7 +9,7 @@ use crate::{
     reading::periods::{days_asked, key, moved, text_asked, today},
 };
 use base::common::web::response::Failure;
-use entities::member_daily_stat::{Column, Entity};
+use entities_measures::member_daily_stat::{Column, Entity};
 use guild_core::access::InGuild;
 
 const USUAL_PERIOD: i64 = 30;

@@ -15,7 +15,7 @@ use crate::{
     },
     supervision::{ai_supervision, audit, configuration, performance, shards},
 };
-use pages_core::not_found::page;
+use dashboard_frame::not_found::page;
 
 pub fn routes() -> Routes {
     urlpatterns! {

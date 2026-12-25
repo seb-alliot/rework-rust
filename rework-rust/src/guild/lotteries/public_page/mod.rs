@@ -22,7 +22,7 @@ use base::{
         writing::format::{is_discord_id, is_public_id, merged},
     },
 };
-use entities::lottery;
+use entities_games::lottery;
 use guild_core::network::data_server;
 use shown_lotteries::{lotteries_as_json, named, runs};
 

@@ -19,10 +19,8 @@ use base::{
         web::response::Failure,
     },
 };
-use entities::{
-    banned_word::{self, Column, Entity},
-    guild,
-};
+use entities_protection::banned_word::{self, Column, Entity};
+use entities_servers::guild;
 use guild_core::{
     access::{Doing, InGuild, Own},
     features::sections::{self, Sections},

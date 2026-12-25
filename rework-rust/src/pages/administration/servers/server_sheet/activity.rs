@@ -7,7 +7,7 @@ use super::{
     overview::flow,
 };
 use crate::layout::figures::{Bars, Ranked, ZONE, compact, share, voice};
-use pages_core::dashboard::shared::{
+use tools::{
     figures::charts::Chart,
     writing::translated_texts::{counted, number, text, text_with},
 };

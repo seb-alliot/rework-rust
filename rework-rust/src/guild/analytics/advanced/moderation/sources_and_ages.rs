@@ -11,7 +11,9 @@ use crate::{
     advanced::{Reading, days_ago, percent},
     reading::periods::days_long,
 };
-use entities::{member_invite as invite, member_profile as profile, sanction};
+use entities_measures::member_invite as invite;
+use entities_sanctions::sanction;
+use entities_servers::member_profile as profile;
 use sea_query::{Asterisk, Func, JoinType, Order, Query as Statement};
 
 const MOST_SOURCES: u64 = 10;

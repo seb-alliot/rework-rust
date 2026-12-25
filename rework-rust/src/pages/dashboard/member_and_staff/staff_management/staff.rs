@@ -8,16 +8,13 @@ use crate::staff_management::{
     grades_and_poles::organisation::Organisation,
     team::{directory::View, member_file::MemberFile, person::People},
 };
-use guild_staff::{self as staff, evaluation::activity_alerts};
-use pages_core::dashboard::{
+use dashboard_frame::{
     layout::page_frame::Overview,
-    shared::{
-        answers::route_answers::read_answer,
-        forms::form_choices::Choice,
-        page::member_visit::Visit,
-        people::{role_rights::RoleRights, shown_members::MemberFiles},
-    },
+    people::{role_rights::RoleRights, shown_members::MemberFiles},
+    visit::member_visit::Visit,
 };
+use guild_staff::{self as staff, evaluation::activity_alerts};
+use tools::{answers::route_answers::read_answer, forms::form_choices::Choice};
 
 /// What the member sees and does here.
 pub(super) struct Rights {

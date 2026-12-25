@@ -15,6 +15,10 @@ use crate::{
     texts,
 };
 use base::common::web::{request::JsonBody, response::Failure};
+use dashboard_frame::{
+    staff::answers::{answer_of_write, named, sent_form_and_values},
+    visit::member_visit::{OwnVisit, Visit, render_page},
+};
 use guild_core::access::Own;
 use guild_wellbeing::{
     self as wellbeing,
@@ -22,13 +26,9 @@ use guild_wellbeing::{
         OwnCategories, OwnCrisisTasks, OwnNoteTemplates, OwnPlans, OwnTags, WordsImport,
     },
 };
-use pages_core::dashboard::{
-    shared::{
-        forms::htmx_forms::{check_token, refused, telling_script},
-        page::member_visit::{OwnVisit, Visit, render_page},
-        writing::translated_texts::{Texts, text, texts as translated},
-    },
-    staff::answers::{answer_of_write, named, sent_form_and_values},
+use tools::{
+    forms::htmx_forms::{check_token, refused, telling_script},
+    writing::translated_texts::{Texts, text, texts as translated},
 };
 
 const BLOCKS: &str = "pages/dashboard/staff/_wellbeing_blocks.html";

@@ -24,16 +24,14 @@ use runique::{
 };
 
 use base::common::web::response::Failure;
+use dashboard_frame::visit::member_visit::{Visit, render_page};
 use grades_and_poles::roles_forms::Imported;
 use page_content::page_of;
-use pages_core::dashboard::shared::{
-    forms::htmx_forms::is_from_htmx,
-    page::{
-        member_visit::{Visit, render_page},
-        page_links::{link_to, query_of},
-    },
-};
 use staff::Staff;
+use tools::{
+    forms::htmx_forms::is_from_htmx,
+    page::page_links::{link_to, query_of},
+};
 
 pub use staff::StaffFile;
 pub use writes::*;

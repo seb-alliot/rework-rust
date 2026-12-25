@@ -22,24 +22,22 @@ use runique::{
 
 use base::common::web::response::Failure;
 use blacklist::Blacklist;
+use dashboard_frame::{
+    layout::page_frame::{self, Overview, Shell},
+    people::shown_members::MemberFiles,
+    visit::member_visit::{Visit, render_page},
+};
 use inbox::{Inbox, Reader};
 use macros::Macros;
 use page_ticket_reviews::{self as ticket_reviews, ReviewsPage};
-use pages_core::dashboard::{
-    layout::page_frame::{self, Overview, Shell},
-    shared::{
-        figures::measures::CountedTab,
-        forms::htmx_forms::is_from_htmx,
-        page::{
-            member_visit::{Visit, render_page},
-            page_links::link_to,
-        },
-        people::shown_members::MemberFiles,
-        writing::translated_texts::{Texts, text, texts},
-    },
-};
 use performance::Performance;
 use settings::Settings;
+use tools::{
+    figures::measures::CountedTab,
+    forms::htmx_forms::is_from_htmx,
+    page::page_links::link_to,
+    writing::translated_texts::{Texts, text, texts},
+};
 use transcripts::Transcripts;
 
 pub use lines::{copy_kind, new_kind, new_profile, new_question};

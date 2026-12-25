@@ -4,7 +4,7 @@ use runique::prelude::*;
 
 use super::limits::LIMITS;
 use crate::answer::{LONGEST, Lottery, SHORTEST};
-use pages_core::dashboard::shared::writing::translated_texts::text_with;
+use tools::writing::translated_texts::text_with;
 
 const USUAL_LENGTH: TimeDelta = TimeDelta::days(7);
 

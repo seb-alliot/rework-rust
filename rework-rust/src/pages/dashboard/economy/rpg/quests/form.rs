@@ -4,7 +4,7 @@ use runique::prelude::{serde_json::json, *};
 use super::{CLAN, GUILD, Quest, TEAM};
 use crate::Known;
 use page_quests::objectives;
-use pages_core::dashboard::shared::{
+use tools::{
     discord::emojis::Emojis,
     forms::form_choices::SelectOption,
     writing::translated_texts::{text, text_with},

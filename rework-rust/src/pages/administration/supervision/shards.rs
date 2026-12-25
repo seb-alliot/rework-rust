@@ -10,7 +10,7 @@ use crate::{
     },
     overview::uptime,
 };
-use pages_core::dashboard::shared::writing::{
+use tools::writing::{
     local_dates::LocalDate,
     translated_texts::{Texts, number, text, text_with, texts},
 };

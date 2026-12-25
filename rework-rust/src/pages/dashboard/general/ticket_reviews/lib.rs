@@ -14,19 +14,19 @@ use runique::{
 use asked::{Asked, Links};
 use base::common::web::response::Failure;
 use bot_answers::{Found, Overall, Trend};
+use dashboard_frame::{
+    layout::page_frame,
+    people::shown_members::MemberFiles,
+    visit::member_visit::{Visit, render_page},
+};
 use feed::Feed;
 use figures::{Evolution, Rated, ShareRow, StaffCard};
 use guild_tickets::quality::satisfaction;
-use pages_core::dashboard::{
-    layout::page_frame,
-    shared::{
-        answers::route_answers::{query_in, read_answer},
-        figures::measures::PageTab,
-        forms::htmx_forms::is_from_htmx,
-        page::member_visit::{Visit, render_page},
-        people::shown_members::MemberFiles,
-        writing::translated_texts::Texts,
-    },
+use tools::{
+    answers::route_answers::{query_in, read_answer},
+    figures::measures::PageTab,
+    forms::htmx_forms::is_from_htmx,
+    writing::translated_texts::Texts,
 };
 
 pub use routes::routes;

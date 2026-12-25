@@ -17,11 +17,11 @@ use crate::{
     overview::Ask,
     tools::filters::{Choice, Options},
 };
-use guild_analytics as analytics;
-use pages_core::dashboard::shared::{
+use ::tools::{
     answers::route_answers::read_answer,
     writing::translated_texts::{text, text_with},
 };
+use guild_analytics as analytics;
 
 /// What `analytics_alerts` of `components/analytics/automation.html` shows.
 #[derive(Serialize)]

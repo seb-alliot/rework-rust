@@ -17,6 +17,13 @@ use runique::{http::request::Request as Page, prelude::*};
 use answer::{Experiments, MessagesAnswer, ShieldAnswer, ThreadAnswer};
 use auto_roles::AutoRoles;
 use base::common::web::response::Failure;
+use dashboard_frame::{
+    layout::page_frame,
+    visit::{
+        member_visit::{Visit, render_page},
+        server_choices,
+    },
+};
 use experiments::ExperimentsTab;
 use guide::{EXAMPLE, Example, Guide};
 use guild_core::access::Own;
@@ -24,21 +31,15 @@ use guild_raid_protection as raid_protection;
 use guild_welcome as welcome;
 use guild_welcome_experiments as welcome_experiments;
 use messages::MessageForm;
-use pages_core::dashboard::{
-    layout::page_frame,
-    shared::{
-        answers::route_answers::read_answer,
-        discord::emojis::Emojis,
-        figures::measures::PageTab,
-        forms::{form_choices, htmx_forms::is_from_htmx},
-        page::{
-            member_visit::{Visit, render_page},
-            page_links::link_to,
-        },
-        writing::translated_texts::{Texts, text, texts},
-    },
-};
 use thread::ThreadTab;
+use tools::{
+    answers::route_answers::read_answer,
+    discord::emojis::Emojis,
+    figures::measures::PageTab,
+    forms::htmx_forms::is_from_htmx,
+    page::page_links::link_to,
+    writing::translated_texts::{Texts, text, texts},
+};
 
 pub use self::{
     thread_writes::{new_page, new_step, save_pages, save_steps},
@@ -211,7 +212,7 @@ async fn show(
             ))
             .await
             {
-                let channels = form_choices::writable_channels(visit)
+                let channels = server_choices::writable_channels(visit)
                     .await
                     .unwrap_or_default();
                 let form = match tab {
@@ -234,7 +235,7 @@ async fn show(
                 )),
             );
             if let Some(saved) = saved {
-                let roles = form_choices::roles(visit).await.unwrap_or_default();
+                let roles = server_choices::roles(visit).await.unwrap_or_default();
                 let shield = shield.and_then(|shield| shield.config);
                 page.auto_roles = Some(auto_roles::load(&saved.config, shield, roles));
             }
@@ -246,10 +247,10 @@ async fn show(
             ))
             .await
             {
-                let channels = form_choices::writable_channels(visit)
+                let channels = server_choices::writable_channels(visit)
                     .await
                     .unwrap_or_default();
-                let roles = form_choices::roles(visit).await.unwrap_or_default();
+                let roles = server_choices::roles(visit).await.unwrap_or_default();
                 page.thread = Some(thread::load(visit, saved.config, channels, roles));
             }
         }

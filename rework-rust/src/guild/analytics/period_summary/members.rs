@@ -10,7 +10,8 @@ use super::{
     period::{Period, before},
 };
 use base::common::writing::format::iso_date;
-use entities::{member_invite as invite, member_profile as profile};
+use entities_measures::member_invite as invite;
+use entities_servers::member_profile as profile;
 
 const MOST_INVITERS: u64 = 10;
 const LATEST_SHOWN: u64 = 20;

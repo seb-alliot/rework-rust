@@ -25,7 +25,8 @@ use base::{
         writing::format::iso_date,
     },
 };
-use entities::{billing_gift as gift, guild};
+use entities_kotbo_admin::billing_gift as gift;
+use entities_servers::guild;
 use guild_core::{
     modules::plan::{FREE, PLANS, plan_named, plan_title},
     save,

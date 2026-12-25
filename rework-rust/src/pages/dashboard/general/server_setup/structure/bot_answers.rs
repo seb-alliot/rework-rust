@@ -2,7 +2,7 @@
 use runique::prelude::*;
 
 use super::{modules::MODULES, planned_rows::Access};
-use pages_core::dashboard::shared::writing::translated_texts::text;
+use tools::writing::translated_texts::text;
 
 /// What the bot answers to `/server-template`.
 #[derive(Deserialize)]

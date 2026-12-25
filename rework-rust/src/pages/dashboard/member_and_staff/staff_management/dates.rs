@@ -3,9 +3,7 @@ use chrono::{Datelike, Months, TimeDelta};
 use chrono_tz::Tz;
 use runique::prelude::*;
 
-use pages_core::dashboard::shared::writing::translated_texts::{
-    date_and_time, day, number, text_with,
-};
+use tools::writing::translated_texts::{date_and_time, day, number, text_with};
 
 const MINUTES_PER_HOUR: i64 = 60;
 const MONTHS_PER_YEAR: i64 = 12;

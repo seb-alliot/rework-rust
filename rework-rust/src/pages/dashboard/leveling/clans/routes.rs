@@ -5,7 +5,7 @@ use super::{
     act_on_all_clans, clans, clear_debt, forget_planning, give_points, launch_rebalance,
     preview_rebalance, remove_clan, resume, save, save_clan,
 };
-use pages_core::not_found::page;
+use dashboard_frame::not_found::page;
 
 pub fn routes() -> Routes {
     urlpatterns! {

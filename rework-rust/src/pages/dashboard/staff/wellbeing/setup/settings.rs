@@ -6,9 +6,10 @@ use chrono_tz::Tz;
 use runique::prelude::*;
 
 use crate::saved::Config;
-use pages_core::dashboard::shared::{
+use named_members::Identity;
+use tools::{
     forms::{
-        form_choices::{self, Choice, Identity},
+        form_choices::{self, Choice},
         shown_choices::PickedMember,
     },
     writing::translated_texts::{day, number, text, text_with},

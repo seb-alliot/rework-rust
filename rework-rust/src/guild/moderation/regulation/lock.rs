@@ -12,7 +12,7 @@ use base::{
         server_content::server::{self, Channel},
     },
 };
-use entities::guild;
+use entities_servers::guild;
 use guild_core::save;
 
 /// The role given with the acceptance when the server chose none.

@@ -15,7 +15,7 @@ use base::common::{
     web::{request::non_empty, response::Failure},
     writing::format::{is_discord_id, iso_date},
 };
-use entities::{
+use entities_protection::{
     scam_image_hash as image, vision_block as block, vision_list as list, vision_review as review,
 };
 use guild_core::{access::Own, network::data_server};

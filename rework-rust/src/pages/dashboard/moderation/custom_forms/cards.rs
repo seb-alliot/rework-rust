@@ -6,9 +6,7 @@ use runique::prelude::*;
 use super::{address_of, builder_of, responses_of};
 use base::settings::SETTINGS;
 use guild_custom_forms::formulaires::{MOST_STEPS, RecruitmentSteps};
-use pages_core::dashboard::shared::{
-    forms::form_choices::SelectOption, writing::translated_texts::text,
-};
+use tools::{forms::form_choices::SelectOption, writing::translated_texts::text};
 
 /// `recruitmentFlow.ts` of the bot.
 const USUAL_STEP: &str = "Entretien oral";

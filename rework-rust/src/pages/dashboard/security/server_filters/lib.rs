@@ -9,28 +9,26 @@ use std::collections::BTreeMap;
 use runique::{http::request::Request as Page, prelude::*};
 
 use base::common::web::response::Failure;
-use entities::raid_protection_config;
-use formulaires::security::{FileRule, ServerFilters};
-use guild_core::access::Own;
-use guild_raid_protection::{content::file_rules, settings};
-use pages_core::dashboard::{
+use dashboard_frame::{
     layout::page_frame,
     security::{
         answers::blank,
         filter_tabs::{FILTERS, filter_page, filter_tabs},
     },
-    shared::{
-        answers::route_answers::read_answer,
-        figures::measures::PageTab,
-        forms::htmx_forms::is_from_htmx,
-        page::{
-            member_visit::{Visit, render_page},
-            page_links::link_to,
-        },
-        writing::translated_texts::{Texts, texts},
-    },
+    visit::member_visit::{Visit, render_page},
 };
+use entities_protection::raid_protection_config;
+use forms_file_filters::{FileRule, ServerFilters};
+use guild_core::access::Own;
+use guild_raid_protection::{content::file_rules, settings};
 use rules::{Group, OtherServer, Rule, Rules, count_of, groups, targets};
+use tools::{
+    answers::route_answers::read_answer,
+    figures::measures::PageTab,
+    forms::htmx_forms::is_from_htmx,
+    page::page_links::link_to,
+    writing::translated_texts::{Texts, texts},
+};
 use writes::{Sent, add_rule, add_server, remove_rule, save_filters};
 
 pub use routes::routes;

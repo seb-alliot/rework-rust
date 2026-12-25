@@ -7,7 +7,8 @@ use sea_orm::QueryTrait;
 
 use super::{Admin, Names};
 use base::common::{database::db::now, web::response::Failure, writing::format::iso_date};
-use entities::{guild, guild_lifecycle as lifecycle, module_activation_stat as activation};
+use entities_measures::{guild_lifecycle as lifecycle, module_activation_stat as activation};
+use entities_servers::guild;
 use guild_core::modules::plan::FREE;
 
 const TRIAL_HOURS: i64 = 48;

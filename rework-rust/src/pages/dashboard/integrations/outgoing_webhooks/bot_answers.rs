@@ -1,7 +1,7 @@
 //! What the bot answers about the webhooks.
 use runique::prelude::{serde_json::Value, *};
 
-use pages_core::dashboard::shared::writing::translated_texts::text_with;
+use tools::writing::translated_texts::text_with;
 
 /// What `hooks::all` gives.
 #[derive(Deserialize)]

@@ -11,7 +11,7 @@ mod tracks;
 use runique::prelude::*;
 
 use base::common::web::response::Failure;
-use pages_core::dashboard::shared::page::member_visit::Visit;
+use dashboard_frame::visit::member_visit::Visit;
 
 struct Screen {
     name: &'static str,

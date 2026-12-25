@@ -3,7 +3,7 @@ use runique::prelude::*;
 
 use super::RARITIES;
 use crate::prizes::Prize;
-use pages_core::dashboard::shared::writing::translated_texts::{text, text_with};
+use tools::writing::translated_texts::{text, text_with};
 
 const SHIPPED: &str = "DEFAULT";
 

@@ -10,10 +10,8 @@ use base::{
     cache::shared_with_bot::forget_server_at_once,
     common::{web::response::Failure, writing::format::iso_date},
 };
-use entities::{
-    auto_thread_config::{Column, Entity, Model},
-    guild,
-};
+use entities_channels::auto_thread_config::{Column, Entity, Model};
+use entities_servers::guild;
 use guild_core::save;
 
 /// Past this, nobody can tell in which order they are tried.

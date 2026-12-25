@@ -4,11 +4,13 @@ use runique::prelude::serde_json::{Value, json};
 use runique::{prelude::*, utils::aliases::ADb};
 
 use base::common::writing::format::iso_date;
-use entities::{
+use entities_settings::{
     dashboard_feature_config as settings, dashboard_feature_role_access as role_rule,
-    dashboard_role_access as level_rule, notification_target as target, staff_absence as absence,
-    staff_call as call, staff_call_invitee as invitee, staff_meeting as meeting,
-    staff_meeting_presence as presence, staff_member, staff_task as task,
+    dashboard_role_access as level_rule, notification_target as target,
+};
+use entities_team::{
+    staff_absence as absence, staff_call as call, staff_call_invitee as invitee,
+    staff_meeting as meeting, staff_meeting_presence as presence, staff_member, staff_task as task,
     staff_voice_session as voice_session,
 };
 

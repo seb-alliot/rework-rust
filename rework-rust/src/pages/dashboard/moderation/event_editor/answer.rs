@@ -4,7 +4,7 @@ use runique::prelude::serde_json::{self, Value, json};
 use runique::prelude::*;
 
 use guild_events::formulaires::Edited;
-use pages_core::dashboard::shared::forms::form_choices::Choice;
+use tools::forms::form_choices::Choice;
 
 /// The most people a custom event takes, and the reminders it offers, in
 /// minutes before it starts: `customEvents/policy.ts` of the bot.

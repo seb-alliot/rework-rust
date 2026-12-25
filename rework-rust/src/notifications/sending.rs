@@ -14,7 +14,9 @@ use base::{
     common::database::db::now,
     settings::SETTINGS,
 };
-use entities::{notification, notification_dm as queued, notification_preference as preference};
+use entities_settings::{
+    notification, notification_dm as queued, notification_preference as preference,
+};
 use guild_core::user::access::staffed;
 
 /// A kind of notification and its family (`NOTIFICATION_KINDS` of

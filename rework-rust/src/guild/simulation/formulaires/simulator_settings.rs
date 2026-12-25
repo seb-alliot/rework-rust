@@ -2,7 +2,7 @@
 //! the staff simulator (`guild::simulation::configure`).
 use runique::prelude::{serde_json::json, *};
 
-use entities::simulation_config;
+use entities_team::simulation_config;
 use form_shared::{leave_labels_to_page, sent_in_camel_case};
 
 const SHORTEST_TIMEOUT: i32 = 30;

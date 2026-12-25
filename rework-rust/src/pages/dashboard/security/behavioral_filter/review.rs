@@ -8,7 +8,7 @@ use runique::prelude::*;
 
 use super::whole_number_in;
 use page_settings_cards::Config;
-use pages_core::dashboard::shared::{
+use tools::{
     forms::form_choices::{Choice, channel_name},
     writing::translated_texts::{ago, text, text_with},
 };

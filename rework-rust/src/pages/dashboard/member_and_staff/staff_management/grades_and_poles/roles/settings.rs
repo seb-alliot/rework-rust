@@ -2,7 +2,7 @@
 use runique::prelude::*;
 
 use super::Known;
-use pages_core::dashboard::shared::forms::form_choices::Choice;
+use tools::forms::form_choices::Choice;
 
 /// The Discord roles of the staff and the channels of its announcements.
 #[derive(Serialize)]

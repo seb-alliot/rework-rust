@@ -20,7 +20,7 @@ use base::{
     common::web::response::Failure,
     discord::{rights::permissions::MANAGE_MESSAGES, server_content::server},
 };
-use entities::giveaway_config;
+use entities_community_life::giveaway_config;
 use guild_core::{
     access::InGuild,
     features::sections::{self, Sections},

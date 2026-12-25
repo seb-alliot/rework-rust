@@ -9,17 +9,12 @@ use super::{
     tried_rule::{SimField, fields_of, rule},
 };
 use base::common::web::response::Failure;
+use dashboard_frame::{security::answers::from_bot, visit::member_visit::Visit};
 use guild_automod as automod;
 use guild_core::access::Own;
 use guild_raid_protection as raid_protection;
 use page_settings_cards::{Config, read_sent};
-use pages_core::dashboard::{
-    security::answers::from_bot,
-    shared::{
-        answers::route_answers::read_answer, page::member_visit::Visit,
-        writing::translated_texts::text,
-    },
-};
+use tools::{answers::route_answers::read_answer, writing::translated_texts::text};
 
 /// Has the bot save the rule, which it copies to Discord's AutoMod.
 pub(super) async fn save_rule(visit: &Visit, request: &Page, kind: &str) -> Result<Value, Failure> {

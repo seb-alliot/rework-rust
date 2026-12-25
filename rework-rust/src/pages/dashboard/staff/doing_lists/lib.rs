@@ -24,19 +24,17 @@ use self::{
     saved::{BoardAnswer, ListsAnswer},
 };
 use base::common::web::response::Failure;
+use dashboard_frame::{
+    layout::page_frame::{self, Overview, Shell},
+    visit::member_visit::{Visit, render_page},
+};
 use guild_doing_lists as doing_lists;
 use opened_card::{linkable, show_card};
-use pages_core::dashboard::{
-    layout::page_frame::{self, Overview, Shell},
-    shared::{
-        answers::route_answers::{path_with, read_answer},
-        forms::htmx_forms::is_from_htmx,
-        page::{
-            member_visit::{Visit, render_page},
-            page_links::link_to,
-        },
-        writing::translated_texts::{Texts, text, texts},
-    },
+use tools::{
+    answers::route_answers::{path_with, read_answer},
+    forms::htmx_forms::is_from_htmx,
+    page::page_links::link_to,
+    writing::translated_texts::{Texts, text, texts},
 };
 
 pub use routes::routes;

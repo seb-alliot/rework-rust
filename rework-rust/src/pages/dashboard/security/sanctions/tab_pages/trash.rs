@@ -5,10 +5,10 @@ use chrono_tz::Tz;
 use runique::prelude::*;
 
 use crate::labels::{duration_label, type_label};
+use dashboard_frame::visit::member_visit::Visit;
 use guild_moderation::given_sanctions::deleted_sanctions;
-use pages_core::dashboard::shared::{
+use tools::{
     answers::route_answers::read_answer,
-    page::member_visit::Visit,
     writing::translated_texts::{date_and_time, text_with},
 };
 

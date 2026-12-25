@@ -5,7 +5,7 @@ use chrono::NaiveDateTime;
 use runique::{prelude::*, translation::t};
 
 use base::common::web::sent_values::{cut_text, date_in};
-use entities::wellbeing_case_task;
+use entities_support::wellbeing_case_task;
 use form_shared::{
     leave_labels_to_page, sent_columns::as_typed, sent_in_camel_case, settings_parts::field_text,
 };

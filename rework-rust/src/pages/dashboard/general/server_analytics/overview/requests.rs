@@ -7,14 +7,12 @@ use crate::{
     drawing::chart_card::Needs,
     tools::filters::Settings,
 };
+use ::tools::answers::route_answers::{query_in, read_answer};
+use dashboard_frame::visit::member_visit::Visit;
 use guild_analytics::{
     activity::{activity_breakdown, activity_by_hour},
     kept::annotations,
     period_summary,
-};
-use pages_core::dashboard::shared::{
-    answers::route_answers::{query_in, read_answer},
-    page::member_visit::Visit,
 };
 
 /// Where the bot is asked and what the card may do.

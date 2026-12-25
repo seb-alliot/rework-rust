@@ -15,20 +15,21 @@ use runique::{http::request::Request as Page, prelude::*};
 use arrival::Arrival;
 use articles::{Published, Rules};
 use base::common::web::response::Failure;
-use pages_core::dashboard::{
+use dashboard_frame::{
     layout::page_frame,
-    shared::{
-        answers::route_answers::read_state,
-        discord::emojis::Emojis,
-        figures::measures::PageTab,
-        forms::{form_choices, htmx_forms::is_from_htmx},
-        page::{
-            member_visit::{Visit, render_page},
-            page_links::link_to,
-        },
-        people::role_rights::RoleRights,
-        writing::translated_texts::{Texts, text, texts},
+    people::role_rights::RoleRights,
+    visit::{
+        member_visit::{Visit, render_page},
+        server_choices,
     },
+};
+use state_answer::read_state;
+use tools::{
+    discord::emojis::Emojis,
+    figures::measures::PageTab,
+    forms::htmx_forms::is_from_htmx,
+    page::page_links::link_to,
+    writing::translated_texts::{Texts, text, texts},
 };
 pub use writes::{
     add_article, change_article, check_identity, choose_channel, choose_role, deploy_identity,
@@ -122,7 +123,7 @@ async fn show(
         }
         let (published, channels) = tokio::join!(
             read_state::<Published>(visit),
-            form_choices::writable_channels(visit),
+            server_choices::writable_channels(visit),
         );
         Some(Rules::of(
             published?,

@@ -4,9 +4,10 @@ use runique::prelude::*;
 
 use super::PATH;
 use crate::answer::{Person, Progress, Status, Summary};
-use page_planning::clock::short_day;
-use pages_core::dashboard::shared::{
-    page::{member_visit::Visit, page_links::link_to},
+use dashboard_frame::visit::member_visit::Visit;
+use tools::writing::clock::short_day;
+use tools::{
+    page::page_links::link_to,
     writing::translated_texts::{text, text_with},
 };
 

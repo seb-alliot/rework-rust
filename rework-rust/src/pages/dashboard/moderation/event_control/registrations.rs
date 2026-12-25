@@ -4,10 +4,8 @@ use runique::prelude::serde_json::Value;
 use runique::prelude::*;
 
 use super::answer::{Registration, first_name};
-use pages_core::dashboard::shared::{
-    people::shown_members::{MemberFiles, ShownMember},
-    writing::translated_texts::{date_and_time, text, text_with},
-};
+use dashboard_frame::people::shown_members::{MemberFiles, ShownMember};
+use tools::writing::translated_texts::{date_and_time, text, text_with};
 
 /// As `event_registrations` of `components/events/registrations.html` takes
 /// them.

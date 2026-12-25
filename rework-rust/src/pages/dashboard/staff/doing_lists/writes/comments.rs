@@ -6,15 +6,12 @@ use runique::{
 
 use super::{card_answer, card_in, file_of, named};
 use base::common::web::{request::JsonBody, response::Failure};
+use dashboard_frame::{staff::answers::answer_of_write, visit::member_visit::OwnVisit};
 use guild_core::access::Own;
 use guild_doing_lists::{card_thread, formulaires::CardComment};
-use pages_core::dashboard::{
-    shared::{
-        answers::route_answers::path_of,
-        forms::htmx_forms::{check_action, refused, why_refused},
-        page::member_visit::OwnVisit,
-    },
-    staff::answers::answer_of_write,
+use tools::{
+    answers::route_answers::path_of,
+    forms::htmx_forms::{check_action, refused, why_refused},
 };
 
 /// `POST /doing-lists/{list_id}/cards/{item_id}/comments`.

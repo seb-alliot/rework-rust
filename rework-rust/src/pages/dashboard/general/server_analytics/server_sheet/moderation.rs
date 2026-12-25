@@ -10,14 +10,12 @@ use crate::drawing::{
     chart_card::written_number,
     parts::{Bar, bars},
 };
-use page_tag_automod::labels::{action_label, status_of, trigger_label};
-use pages_core::dashboard::shared::{
-    people::shown_members::ShownMember,
-    writing::{
-        local_dates::{DatedText, LocalDate, Written},
-        translated_texts::{text, text_with},
-    },
+use ::tools::writing::{
+    local_dates::{DatedText, LocalDate, Written},
+    translated_texts::{text, text_with},
 };
+use dashboard_frame::people::shown_members::ShownMember;
+use page_tag_automod::labels::{action_label, status_of, trigger_label};
 
 /// Blocked by that many servers, the tag is a danger.
 const MANY_BLOCKS: i64 = 3;

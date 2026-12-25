@@ -14,7 +14,7 @@ use runique::{
 
 use super::sheet_parts::time_in;
 use base::common::{web::sent_values::length, writing::format::is_discord_id};
-use entities::tournament;
+use entities_community_life::tournament;
 use form_shared::{
     leave_labels_to_page, refuse,
     sent_columns::{as_list, as_typed, listed, words_or_none},

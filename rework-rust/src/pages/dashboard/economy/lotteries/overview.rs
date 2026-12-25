@@ -4,7 +4,7 @@ use chrono_tz::Tz;
 use runique::prelude::*;
 
 use super::{labels::Labels, sales::tickets_sold};
-use pages_core::dashboard::shared::{
+use tools::{
     figures::charts::Chart,
     writing::translated_texts::{day, number, text_with},
 };

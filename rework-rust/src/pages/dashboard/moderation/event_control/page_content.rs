@@ -9,20 +9,18 @@ use crate::{
     tournament_panel::Panel,
 };
 use base::common::web::response::Failure;
-use guild_events::{self as events, formulaires::SeedSwap};
-use pages_core::dashboard::shared::figures::tiles::Stat;
-use pages_core::dashboard::{
+use dashboard_frame::{
     layout::page_frame,
-    shared::{
-        answers::route_answers::{path_with, read_answer},
-        forms::htmx_forms::is_from_htmx,
-        page::{
-            member_visit::{Visit, render_page},
-            page_links::link_to,
-        },
-        people::shown_members::MemberFiles,
-        writing::translated_texts::{Texts, text, text_with, texts},
-    },
+    people::shown_members::MemberFiles,
+    visit::member_visit::{Visit, render_page},
+};
+use guild_events::{self as events, formulaires::SeedSwap};
+use tools::{
+    answers::route_answers::{path_with, read_answer},
+    figures::tiles::Stat,
+    forms::htmx_forms::is_from_htmx,
+    page::page_links::link_to,
+    writing::translated_texts::{Texts, text, text_with, texts},
 };
 
 /// What `pages/dashboard/moderation/event_control.html` shows.

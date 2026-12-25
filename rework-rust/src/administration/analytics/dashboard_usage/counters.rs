@@ -3,7 +3,9 @@ use runique::prelude::*;
 
 use super::counted_reads::Counted;
 use crate::analytics::UtcDays;
-use entities::{dashboard_telemetry_daily_stat as stat, dashboard_telemetry_visitor as visitor};
+use entities_settings::{
+    dashboard_telemetry_daily_stat as stat, dashboard_telemetry_visitor as visitor,
+};
 
 /// The days read, on one server or on all.
 #[derive(Clone, Copy)]

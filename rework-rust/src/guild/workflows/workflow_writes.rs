@@ -19,7 +19,7 @@ use base::{
         web::{request::JsonBody, response::Failure},
     },
 };
-use entities::{workflow, workflow_sweep as sweep};
+use entities_automations::{workflow, workflow_sweep as sweep};
 use guild_core::access::{InGuild, Own};
 
 pub(super) const USUAL_NAME: &str = "Workflow";

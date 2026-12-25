@@ -8,7 +8,7 @@ use runique::{
     translation::t,
 };
 
-use entities::call_permission_config;
+use entities_team::call_permission_config;
 use form_shared::{
     leave_labels_to_page,
     settings_parts::{field_text, ids_sent, several_ids},

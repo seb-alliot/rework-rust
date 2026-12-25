@@ -19,7 +19,7 @@ use crate::{
         state::State,
     },
 };
-use pages_core::dashboard::shared::writing::translated_texts::{text, text_with};
+use tools::writing::translated_texts::{text, text_with};
 
 /// Players shown until enough have registered.
 pub(super) const USUAL_SAMPLES: i64 = 8;

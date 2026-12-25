@@ -11,15 +11,18 @@ doctest = false
 
 [dependencies]
 base.workspace = true
+dashboard_frame.workspace = true
 form_shared.workspace = true
-formulaires.workspace = true
+forms_settings_cards.workspace = true
 guild_custom_forms.workspace = true
 guild_moderation.workspace = true
 guild_settings.workspace = true
 guild_staff_server.workspace = true
+named_members.workspace = true
 page_discord_logs.workspace = true
 page_settings_cards.workspace = true
-pages_core.workspace = true
+state_answer.workspace = true
+tools.workspace = true
 
 runique.workspace = true
 serde.workspace = true

@@ -15,7 +15,7 @@ use crate::{
     reading::periods::{Range, day_of_key, days_between},
     share,
 };
-use entities::{aegis_hourly_stat as stat, aegis_member_daily_stat as by_member};
+use entities_protection::{aegis_hourly_stat as stat, aegis_member_daily_stat as by_member};
 
 /// The members with the most toxic messages: who, the messages read, the
 /// toxic ones, their scores added up.

@@ -1,7 +1,7 @@
 //! What the bot answers about the transcripts.
 use runique::prelude::*;
 
-use pages_core::dashboard::shared::discord::discord_conversation::Conversation;
+use tools::discord::discord_conversation::Conversation;
 
 /// `/tickets/transcripts`.
 #[derive(Deserialize)]

@@ -7,11 +7,11 @@ use crate::{
     saved::{Customization, NetworkPool, OpenedCase, OpenedProfile, Status, Team},
 };
 use base::common::web::response::Failure;
+use dashboard_frame::visit::member_visit::Visit;
 use guild_wellbeing as wellbeing;
-use pages_core::dashboard::shared::{
+use tools::{
     answers::route_answers::read_answer,
-    forms::form_choices,
-    page::{member_visit::Visit, page_links::link_to},
+    page::page_links::link_to,
     writing::translated_texts::{Texts, texts},
 };
 
@@ -50,7 +50,7 @@ pub(super) async fn person_file(
                 visit.ask_bot_or_why::<OpenedProfile>(&path).await
             }
         },
-        form_choices::members(&visit, &subjects),
+        named_members::members(&visit, &subjects),
     );
     let zone = zone?;
     let must_sign_in_again = matches!(

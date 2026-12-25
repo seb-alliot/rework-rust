@@ -1,5 +1,5 @@
 //! How a figure, a rate or a change is written.
-use pages_core::dashboard::shared::writing::translated_texts::{about_minutes, decimal};
+use ::tools::writing::translated_texts::{about_minutes, decimal};
 
 /// Under it, a change is none.
 pub(super) const SMALLEST_CHANGE: f64 = 0.05;

@@ -16,7 +16,7 @@ use base::{
     cache::rank_cards,
     common::web::{request::JsonBody, response::Failure},
 };
-pub use formulaires::user::rank_card_catalogue as catalogue;
+pub use rank_card_catalogue as catalogue;
 
 /// Makes the bot and this server read a member's card again.
 pub async fn forget(engine: &AEngine, user_id: &str) {

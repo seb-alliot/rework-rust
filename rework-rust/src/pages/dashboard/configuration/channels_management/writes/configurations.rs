@@ -18,17 +18,17 @@ use crate::{
     voice::counters,
 };
 use base::common::web::response::Failure;
-use formulaires::channels_management::{AccessToTempChannels, PinnedMessage, TrapChannel};
+use dashboard_frame::visit::member_visit::{OwnVisit, Visit};
+use forms_channels_management::{AccessToTempChannels, PinnedMessage, TrapChannel};
 use guild_channels::threads::{
     auto_threads::{Doing, enter},
     thread_drafts::{self, Making},
     thread_rows,
 };
-use pages_core::dashboard::shared::{
+use tools::{
     forms::htmx_forms::{
         refused, saved_form, saying_failed, saying_for_information, with_failure_message,
     },
-    page::member_visit::{OwnVisit, Visit},
     writing::translated_texts::{text, text_with},
 };
 

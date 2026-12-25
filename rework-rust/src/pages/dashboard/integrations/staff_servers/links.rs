@@ -1,11 +1,11 @@
 //! The server tied to this one, and the roles copied.
 use runique::prelude::*;
 
+use dashboard_frame::visit::{member_visit::Visit, server_choices};
 use guild_staff_server as staff_server;
-use pages_core::dashboard::shared::{
+use tools::{
     answers::route_answers::read_answer,
-    forms::form_choices::{self, Choice, SelectOption, with_missing_choices},
-    page::member_visit::Visit,
+    forms::form_choices::{Choice, SelectOption, with_missing_choices},
     writing::translated_texts::{text, text_with},
 };
 
@@ -263,8 +263,8 @@ impl Link {
 impl Form {
     pub(super) async fn blank(visit: &Visit, address: String) -> Self {
         let (roles, channels) = tokio::join!(
-            form_choices::roles(visit),
-            form_choices::writable_channels(visit)
+            server_choices::roles(visit),
+            server_choices::writable_channels(visit)
         );
         Self {
             address,

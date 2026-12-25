@@ -13,7 +13,7 @@ use base::{
     common::{web::response::Failure, writing::format::iso_date},
     discord::people::present_members::known_members,
 };
-use entities::{lottery, lottery_purchase as purchase};
+use entities_games::{lottery, lottery_purchase as purchase};
 use guild_core::{access::InGuild, features::sections::Sections, network::data_server};
 
 const HOUR: i64 = 3600;

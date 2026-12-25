@@ -19,7 +19,7 @@ use runique::prelude::*;
 use runique::translation::t;
 
 use base::common::{database::db::now, web::response::json_error};
-use entities::guild;
+use entities_servers::guild;
 
 pub fn not_found() -> Response {
     json_error(StatusCode::NOT_FOUND, &t("api.guild_not_found"))

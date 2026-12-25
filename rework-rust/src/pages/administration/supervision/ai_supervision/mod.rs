@@ -27,14 +27,14 @@ use crate::{
     },
 };
 use page_content::AiSupervision;
-use pages_core::dashboard::shared::{
+use queue::{FAILING_FROM, FEW_FAILURES, LATE_FROM};
+use tools::{
     page::page_links::query_of,
     writing::{
         local_dates::LocalDate,
         translated_texts::{counted, number, text, text_with},
     },
 };
-use queue::{FAILING_FROM, FEW_FAILURES, LATE_FROM};
 
 const TEMPLATE: &str = "pages/administration/ai_supervision.html";
 

@@ -11,13 +11,16 @@ doctest = false
 
 [dependencies]
 base.workspace = true
-entities.workspace = true
+dashboard_frame.workspace = true
+entities_measures.workspace = true
+entities_servers.workspace = true
 guild_automod.workspace = true
 guild_core.workspace = true
 guild_discord_logs.workspace = true
 guild_settings.workspace = true
 page_journal_table.workspace = true
-pages_core.workspace = true
+state_answer.workspace = true
+tools.workspace = true
 
 runique.workspace = true
 serde.workspace = true

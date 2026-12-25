@@ -7,7 +7,7 @@ use super::{
     remove_transcript, rename, save_config, save_macro, save_signature, send_panel, set_up,
     switch_macro, tickets, unarchive, unlock, unpin,
 };
-use pages_core::not_found::page;
+use dashboard_frame::not_found::page;
 
 pub fn routes() -> Routes {
     urlpatterns! {

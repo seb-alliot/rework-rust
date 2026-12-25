@@ -8,13 +8,13 @@ use runique::{http::request::Request as Page, prelude::*};
 
 use asked::{Asked, Filters};
 use base::common::{database::db::now, web::response::Failure};
-use entities::audit_logger_config;
+use dashboard_frame::visit::{member_visit::Visit, server_choices};
+use entities_measures::audit_logger_config;
 use events::{EventRow, Executors, Found};
 use guild_discord_logs::{formulaires::ChangeRecording, structural_changes};
-use pages_core::dashboard::shared::{
+use tools::{
     answers::route_answers::{query_in, read_answer},
-    forms::form_choices::{self, with_missing_choices},
-    page::member_visit::Visit,
+    forms::form_choices::with_missing_choices,
     writing::translated_texts::{number, text_with},
 };
 
@@ -145,7 +145,7 @@ async fn settings_form(
     let mut form = ChangeRecording::from_model(request, ChangeRecording::NAME, saved);
     let channels = saved.ignored_channel_ids.clone().unwrap_or_default();
     let kept: Vec<_> = channels.iter().cloned().map(Some).collect();
-    let known = form_choices::writable_channels(visit).await;
+    let known = server_choices::writable_channels(visit).await;
     let known = with_missing_choices(
         known.unwrap_or_default(),
         &kept.iter().collect::<Vec<_>>(),

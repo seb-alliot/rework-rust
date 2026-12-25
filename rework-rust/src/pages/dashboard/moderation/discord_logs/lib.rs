@@ -16,21 +16,19 @@ use self::{
     structural_changes::StructuralChanges,
 };
 use base::common::web::response::Failure;
+use dashboard_frame::{
+    layout::page_frame,
+    visit::member_visit::{Visit, render_page},
+};
 use guild_discord_logs::formulaires::{ChangeRecording, LogPlaces};
 use page_journal_table::{Asked, JournalTable, State};
 use page_texts::{JOURNAL, TEXTS};
-use pages_core::dashboard::{
-    layout::page_frame,
-    shared::{
-        answers::route_answers::read_state,
-        figures::measures::PageTab,
-        forms::htmx_forms::is_from_htmx,
-        page::{
-            member_visit::{Visit, render_page},
-            page_links::link_to,
-        },
-        writing::translated_texts::{Texts, text, texts},
-    },
+use state_answer::read_state;
+use tools::{
+    figures::measures::PageTab,
+    forms::htmx_forms::is_from_htmx,
+    page::page_links::link_to,
+    writing::translated_texts::{Texts, text, texts},
 };
 
 pub use self::writes::{save_routing, save_settings, try_event};

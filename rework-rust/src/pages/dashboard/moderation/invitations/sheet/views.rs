@@ -1,9 +1,9 @@
 //! The views beside the invitation, and what its column says of it.
 use runique::prelude::*;
 
-use pages_core::dashboard::shared::{
+use dashboard_frame::people::shown_members::ShownMember;
+use tools::{
     figures::charts::{Chart, Kind, Plot, Series},
-    people::shown_members::ShownMember,
     writing::translated_texts::{number, text},
 };
 

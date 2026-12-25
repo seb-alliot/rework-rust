@@ -79,7 +79,6 @@ pub const TEXTS: &[&str] = &[
     "e1_tickets_delay_hours",
     "e1_tickets_delete_confirm",
     "e1_tickets_delete_locked_hint",
-    "e1_tickets_delete_modal_desc",
     "e1_tickets_delete_modal_title",
     "e1_tickets_embed_author_ph",
     "e1_tickets_embed_button_ph",

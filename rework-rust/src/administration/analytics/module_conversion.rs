@@ -9,10 +9,11 @@ use sea_query::{Expr, Func, SelectStatement};
 
 use super::{Admin, percent};
 use base::common::{database::db::now, web::response::Failure};
-use entities::{
-    guild, guild_lifecycle as lifecycle,
+use entities_measures::{
+    guild_lifecycle as lifecycle,
     module_activation_stat::{Column, Entity},
 };
+use entities_servers::guild;
 
 /// The names the bot counts its modules under (`KOTBO_MODULES`).
 const MODULES: [&str; 36] = [

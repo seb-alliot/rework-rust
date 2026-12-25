@@ -4,7 +4,7 @@ use runique::{prelude::*, utils::aliases::ADb};
 
 use super::{Queue, Waiting, first_of};
 use crate::tasks::{LONGEST_TITLE, Preview, Severity, Subject, first_filled, shortened};
-use entities::{
+use entities_team::{
     staff_absence as absence, staff_absence::AbsenceStatus, staff_meeting as meeting,
     staff_meeting::MeetingStatus, staff_member,
 };

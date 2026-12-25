@@ -9,10 +9,13 @@ use super::{
     labels,
 };
 use crate::saved::{Customization, NetworkPool, OpenedCase, Stage, Status, TeamMember};
-use pages_core::dashboard::shared::{
-    forms::{form_choices, menu_items::MenuItem},
-    page::{member_visit::Visit, page_links::link_to},
+use dashboard_frame::{
     people::shown_members::{MemberFiles, ShownMember},
+    visit::member_visit::Visit,
+};
+use tools::{
+    forms::menu_items::MenuItem,
+    page::page_links::link_to,
     writing::translated_texts::{day, text, text_with},
 };
 
@@ -156,7 +159,7 @@ impl CaseFile {
             .into_iter()
             .chain(backup)
             .collect();
-        let named = form_choices::members(visit, &mentioned).await;
+        let named = named_members::members(visit, &mentioned).await;
         let held = Held {
             custom,
             files,

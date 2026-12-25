@@ -12,7 +12,7 @@ use base::{
     },
     discord::{rights::bot_rights, server_content::server},
 };
-use entities::{
+use entities_team::{
     staff_hierarchy as pole,
     tutoring_item::{ActiveModel, Column, Entity, Model},
 };

@@ -21,7 +21,7 @@ use base::discord::{
     people::identities::{avatar_of, most_asked, resized},
     server_content::server,
 };
-use entities::member_profile as profile;
+use entities_servers::member_profile as profile;
 use guild_core::network::data_server;
 use sea_query::{ExprTrait, Order, SelectStatement};
 

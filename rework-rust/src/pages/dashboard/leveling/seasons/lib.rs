@@ -21,12 +21,9 @@ use runique::{
 
 use answer::{Answer, Season, Stats};
 use base::common::web::response::Failure;
+use dashboard_frame::{people::assignable_roles::AssignableRoles, visit::member_visit::Visit};
 use page_content::{load, show};
-use pages_core::dashboard::shared::{
-    forms::form_choices::Choice,
-    page::{member_visit::Visit, page_links::link_to},
-    people::assignable_roles::AssignableRoles,
-};
+use tools::{forms::form_choices::Choice, page::page_links::link_to};
 
 pub use routes::routes;
 pub use writes::{change_season, instant, new_line, save_season};

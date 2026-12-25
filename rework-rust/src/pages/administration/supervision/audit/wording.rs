@@ -1,6 +1,6 @@
 //! The journal in plain words: its actions are stored as `domain.verb`, which
 //! nobody has to read (`lib/components/admin/auditLabels.ts`).
-use pages_core::dashboard::shared::writing::translated_texts::text;
+use tools::writing::translated_texts::text;
 
 /// What an action is about, before its first dot.
 const DOMAINS: [&str; 19] = [

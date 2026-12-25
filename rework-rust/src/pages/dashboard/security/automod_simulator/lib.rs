@@ -19,25 +19,23 @@ use runique::{
 
 use self::report::Report;
 use base::common::web::response::Failure;
-use formulaires::security::{CardSettings, Kind, Written};
-use page_settings_cards::{Config, read_sent};
-use pages_core::dashboard::{
+use dashboard_frame::{
     layout::page_frame,
     security::{
         answers::{blank, from_bot, in_place_of, show_page_again},
         filter_tabs::{FILTERS, filter_page, filter_tabs},
     },
-    shared::{
-        figures::measures::PageTab,
-        forms::htmx_forms::{is_from_htmx, refused, saying_failed, with_failure_message},
-        page::{
-            member_visit::{OwnVisit, Visit, render_page},
-            page_links::link_to,
-        },
-        writing::translated_texts::{Texts, text, texts},
-    },
+    visit::member_visit::{OwnVisit, Visit, render_page},
 };
+use forms_settings_cards::{CardSettings, Kind, Written};
+use page_settings_cards::{Config, read_sent};
 use saved_rule::{save_rule, saved_rule, saved_under};
+use tools::{
+    figures::measures::PageTab,
+    forms::htmx_forms::{is_from_htmx, refused, saying_failed, with_failure_message},
+    page::page_links::link_to,
+    writing::translated_texts::{Texts, text, texts},
+};
 use tried_rule::{Asked, KINDS, SimField, fields_of, setting};
 
 pub use routes::routes;

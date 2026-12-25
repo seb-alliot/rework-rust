@@ -18,7 +18,7 @@ use bot_answers::Usage;
 use kotbo_administration::analytics::dashboard_usage;
 use page_content::{PageRow, Read, ServerFilter, UsageShown};
 use page_texts::TEXTS;
-use pages_core::dashboard::shared::answers::route_answers::read_long_answer_or_say;
+use tools::answers::route_answers::read_long_answer_or_say;
 
 const TEMPLATE: &str = "pages/administration/analytics/usage.html";
 

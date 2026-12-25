@@ -9,7 +9,8 @@ use runique::{prelude::*, utils::aliases::ADb};
 
 use super::{Admin, Asked, UtcDays, kept_or_read, percent, rounded};
 use base::common::web::response::Failure;
-use entities::{guild, module_usage_stat as usage};
+use entities_measures::module_usage_stat as usage;
+use entities_servers::guild;
 use guild_core::modules::{self, MODULES};
 use module_use::{activations, module_runs, used, used_by};
 

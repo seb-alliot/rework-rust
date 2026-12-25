@@ -14,12 +14,10 @@ use super::{
 };
 use crate::threads::thread_panels as panels_page;
 use base::common::web::response::Failure;
-use formulaires::channels_management::PanelQuestion;
+use dashboard_frame::visit::member_visit::{OwnVisit, Visit};
+use forms_channels_management::PanelQuestion;
 use guild_channels::threads::auto_threads::{Doing, enter};
-use pages_core::dashboard::shared::{
-    forms::htmx_forms::{check_action, saved_form},
-    page::member_visit::{OwnVisit, Visit},
-};
+use tools::forms::htmx_forms::{check_action, saved_form};
 
 const TEMPLATE: &str = "pages/dashboard/configuration/channels_management/_panel_question.html";
 

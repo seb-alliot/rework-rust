@@ -26,10 +26,8 @@ use base::common::{
 use configurations::{
     MOST_IN_CHANNEL, all_configurations, changed, config_as_json, find_configuration, of_channel,
 };
-use entities::{
-    auto_thread_config::{ActiveModel, Column, Entity, Model},
-    guild,
-};
+use entities_channels::auto_thread_config::{ActiveModel, Column, Entity, Model};
+use entities_servers::guild;
 use guild_core::{
     access::{InGuild, Own},
     features::sections::{self, Sections},

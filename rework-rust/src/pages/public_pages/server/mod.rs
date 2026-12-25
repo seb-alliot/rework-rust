@@ -21,7 +21,7 @@ use super::rendered;
 use base::common::web::response::Failure;
 use frontend::{is_preview_crawler, serve_link_preview};
 use guild_community_site::old_addresses;
-use pages_core::dashboard::shared::{
+use tools::{
     answers::route_answers::{query_in, read_answer},
     people::initial_avatars::{color_of, initial_of, own_avatar},
     writing::{

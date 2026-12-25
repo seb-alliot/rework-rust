@@ -28,7 +28,7 @@ use base::{
         server_content::server::ask_user,
     },
 };
-use entities::ticket_blacklist::{ActiveModel, Column, Entity, Model};
+use entities_support::ticket_blacklist::{ActiveModel, Column, Entity, Model};
 use form_shared::sent_columns::checked;
 use guild_core::{access::InGuild, journal};
 

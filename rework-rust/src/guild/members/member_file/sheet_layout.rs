@@ -18,7 +18,7 @@ use base::{
     },
     discord::{people::identities::once_each, server_content::server},
 };
-use entities::member_case_layout::{ActiveModel, Column, Entity, Model};
+use entities_settings::member_case_layout::{ActiveModel, Column, Entity, Model};
 use guild_core::{access::Own, journal, network::data_server};
 
 const TABS: [&str; 15] = [

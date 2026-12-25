@@ -11,9 +11,10 @@ use base::{
     },
     discord::people::identities,
 };
-use entities::{
+use entities_games::rpg_item;
+use entities_settings::{
     marketplace_listing as listing, marketplace_listing::ListingStatus,
-    marketplace_transaction as sale, rpg_item,
+    marketplace_transaction as sale,
 };
 use guild_core::{
     access::InGuild,

@@ -7,10 +7,10 @@ use runique::{
 use super::{opened_again, path_of, redraw_link_window, sent_form, show_failure, told};
 use crate::{Invite, WINDOW_TEXTS};
 use base::common::web::response::Failure;
-use formulaires::linked_channels::{LinkSwitch, MemberSettings, NewMember};
-use pages_core::dashboard::shared::{
+use dashboard_frame::visit::member_visit::{OwnVisit, render_page};
+use forms_linked_channels::{LinkSwitch, MemberSettings, NewMember};
+use tools::{
     forms::htmx_forms::{check_action, is_from_htmx, with_failure_message},
-    page::member_visit::{OwnVisit, render_page},
     writing::translated_texts::{text, texts},
 };
 

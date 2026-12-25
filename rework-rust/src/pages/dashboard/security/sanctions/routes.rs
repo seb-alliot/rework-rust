@@ -5,7 +5,7 @@ use super::{
     allow_again, change_picked, create_report, decide_appeal, decide_approval, decide_item, import,
     remove, restore, sanctions, save_settings, switch_ban_notice, update_report,
 };
-use pages_core::not_found::page;
+use dashboard_frame::not_found::page;
 
 pub fn routes() -> Routes {
     urlpatterns! {

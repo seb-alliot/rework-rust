@@ -9,7 +9,7 @@ use runique::{
 };
 
 use base::common::writing::format::is_discord_id;
-use entities::analytics_report_schedule;
+use entities_measures::analytics_report_schedule;
 use form_shared::{
     leave_labels_to_page, once_each, sent_in_camel_case,
     settings_parts::{field_text, ids_sent, several_ids, toggle},

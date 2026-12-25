@@ -12,7 +12,7 @@ use base::common::{
     database::{db::now, whole_row::whole_row},
     web::{request::JsonBody, response::Failure},
 };
-use entities::{
+use entities_games::{
     rpg_guild::{ActiveModel, Column, Entity, Model},
     rpg_profile as player,
 };

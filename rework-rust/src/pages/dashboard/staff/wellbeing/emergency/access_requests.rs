@@ -3,11 +3,9 @@
 use runique::prelude::*;
 
 use crate::saved::EmergencyAccess;
-use pages_core::dashboard::shared::{
-    forms::form_choices::Identity,
-    people::shown_members::{MemberFiles, ShownMember},
-    writing::translated_texts::text_with,
-};
+use dashboard_frame::people::shown_members::{MemberFiles, ShownMember};
+use named_members::Identity;
+use tools::writing::translated_texts::text_with;
 
 /// As `wb_access_requests` of `components/wellbeing/access_requests.html`
 /// takes it.

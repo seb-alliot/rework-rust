@@ -9,7 +9,7 @@ use crate::{
     steps::step_of,
 };
 use guild_prestige::formulaires::RankingSettings;
-use pages_core::dashboard::shared::{
+use tools::{
     forms::{form_choices::Choice, shown_choices::Slider},
     writing::translated_texts::{Texts, text, texts},
 };

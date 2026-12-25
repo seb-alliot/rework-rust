@@ -5,7 +5,7 @@ use super::bot_answers::InsightsAnswer;
 use crate::drawing::chart_card::{
     SERIES, SERIES_NEUTRAL, day_and_month, relative_delta, written_number,
 };
-use pages_core::dashboard::shared::{
+use ::tools::{
     figures::{
         charts::{Chart, Layer, stacked},
         measures::{Change, Figure},

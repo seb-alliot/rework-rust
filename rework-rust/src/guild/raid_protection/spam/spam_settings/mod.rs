@@ -18,7 +18,7 @@ use base::{
         writing::format::iso_date,
     },
 };
-use entities::{
+use entities_protection::{
     spam_detection_config as settings, spam_detection_sample as sample,
     spam_signal_weight as signal_weight,
 };

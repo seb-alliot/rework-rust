@@ -13,7 +13,7 @@ use crate::{
     },
 };
 use kotbo_administration::analytics::servers;
-use pages_core::dashboard::shared::{
+use tools::{
     answers::route_answers::read_long_answer_or_say,
     page::page_links::query_of,
     people::initial_avatars::initial_of,

@@ -7,7 +7,7 @@ use runique::prelude::serde_json::{Value, json};
 
 use crate::formulaires::towers::tower_settings::*;
 use base::common::web::sent_values::length;
-use entities::rpg_tower_config::Model;
+use entities_games::rpg_tower_config::Model;
 
 fn number_within(number: i32, limits: RangeInclusive<i32>) -> i32 {
     Ord::clamp(number, *limits.start(), *limits.end())

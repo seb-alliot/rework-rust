@@ -9,7 +9,7 @@ use crate::{
     drawing::chart_card::SERIES,
     tools::filters::{Choice, Field, Settings},
 };
-use pages_core::dashboard::shared::writing::translated_texts::{text, text_with};
+use ::tools::writing::translated_texts::{text, text_with};
 
 #[derive(Serialize)]
 pub(super) struct Form {

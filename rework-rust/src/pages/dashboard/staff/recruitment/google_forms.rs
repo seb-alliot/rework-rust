@@ -4,7 +4,7 @@ use runique::prelude::*;
 
 use super::saved::{FormsAnswer, GoogleForm};
 use base::settings::SETTINGS;
-use pages_core::dashboard::shared::writing::translated_texts::{number, text, text_with};
+use tools::writing::translated_texts::{number, text, text_with};
 
 /// The questions every new form starts with: their id, their kind and their
 /// texts.

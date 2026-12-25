@@ -8,14 +8,15 @@ use super::{
     feature_groups::{self, Group},
     saved_settings::SavedSettings,
 };
-use formulaires::management_center::ALERTING;
-use pages_core::dashboard::{
+use dashboard_frame::{
     layout::page_frame,
-    shared::{
-        forms::form_choices::{self, Choice, with_missing_choices},
-        page::{member_visit::Visit, page_links::link_to},
-        writing::translated_texts::{text, text_with},
-    },
+    visit::{member_visit::Visit, server_choices},
+};
+use forms_management_center::ALERTING;
+use tools::{
+    forms::form_choices::{Choice, with_missing_choices},
+    page::page_links::link_to,
+    writing::translated_texts::{text, text_with},
 };
 
 #[derive(Serialize)]
@@ -87,9 +88,9 @@ impl ChannelsAndRoles {
             .as_deref()
             .and_then(|key| features.iter().find(|feature| feature.feature_key == key));
         let (channels, voice, roles) = tokio::join!(
-            form_choices::writable_channels(visit),
-            form_choices::voice_channels(visit),
-            form_choices::roles(visit),
+            server_choices::writable_channels(visit),
+            server_choices::voice_channels(visit),
+            server_choices::roles(visit),
         );
         let nothing = None;
         let own_channel = opened.map_or(&nothing, |feature| &feature.channel_id);

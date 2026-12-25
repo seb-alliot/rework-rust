@@ -13,7 +13,7 @@ use crate::layout::{
 };
 use bot_answers::Answer;
 use page_content::{Billing, Panel, Row};
-use pages_core::dashboard::shared::writing::{
+use tools::writing::{
     local_dates::{LocalDate, Written},
     translated_texts::{number, text, text_with, texts},
 };

@@ -10,8 +10,8 @@ use super::{
     clock::{Clock, read_field},
     items::Layer,
 };
-use formulaires::planning::MOST_TIMES;
-use pages_core::dashboard::shared::{
+use forms_planning::MOST_TIMES;
+use tools::{
     discord::emojis::Emojis,
     figures::measures::PageTab,
     forms::form_choices::{Choice, SelectOption},

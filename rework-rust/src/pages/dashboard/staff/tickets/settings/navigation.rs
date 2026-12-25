@@ -1,7 +1,7 @@
 //! The list of the sections, and the texts the script of the page reads.
 use runique::prelude::{serde_json::json, *};
 
-use pages_core::dashboard::shared::writing::translated_texts::{text, text_with};
+use tools::writing::translated_texts::{text, text_with};
 
 #[derive(Serialize)]
 pub(super) struct Space {

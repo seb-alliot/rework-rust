@@ -2,7 +2,7 @@
 use runique::prelude::*;
 
 use super::put_aside::menu_item;
-use pages_core::dashboard::shared::{
+use tools::{
     forms::menu_items::MenuItem,
     page::{page_links::link_to, setup_steps::step_texts},
     writing::translated_texts::text_with,

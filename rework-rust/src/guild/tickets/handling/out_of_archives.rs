@@ -28,10 +28,8 @@ use base::{
         },
     },
 };
-use entities::{
-    guild,
-    ticket::{self, TicketStatus},
-};
+use entities_servers::guild;
+use entities_support::ticket::{self, TicketStatus};
 use guild_core::access::InGuild;
 
 /// How the member is named when their session has no name.

@@ -3,7 +3,7 @@
 use runique::prelude::serde_json::{Value, json};
 use runique::prelude::*;
 
-use entities::channel_link_group;
+use entities_channels::channel_link_group;
 use form_shared::{
     leave_labels_to_page, sent_in_camel_case,
     settings_parts::{id_sent, toggle},

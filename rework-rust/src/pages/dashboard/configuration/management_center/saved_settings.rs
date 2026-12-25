@@ -2,7 +2,7 @@
 //! `guild::{settings,language,timezone}` write it.
 use runique::prelude::*;
 
-use entities::guild;
+use entities_servers::guild;
 use guild_core::{language, timezone};
 
 pub struct SavedSettings {

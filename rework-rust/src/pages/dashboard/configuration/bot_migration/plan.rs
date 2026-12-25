@@ -1,7 +1,7 @@
 //! What the bot found of another bot.
 use runique::prelude::*;
 
-use formulaires::bot_migration::FoundId;
+use forms_bot_migration::FoundId;
 
 /// What was found on the server. Also read by the setup (`onboarding/steps/migration.rs`).
 #[derive(Deserialize, Default)]

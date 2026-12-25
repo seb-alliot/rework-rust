@@ -9,7 +9,10 @@ use base::{
     common::{database::whole_row::whole_row, web::response::Failure, writing::format::merged},
     discord::people::identities,
 };
-use entities::{guild, level_config as config, level_role_reward as reward, member_level as level};
+use entities_progression::{
+    level_config as config, level_role_reward as reward, member_level as level,
+};
+use entities_servers::guild;
 use guild_core::{access::Own, network::data_server};
 
 /// The size of the pictures, in pixels.

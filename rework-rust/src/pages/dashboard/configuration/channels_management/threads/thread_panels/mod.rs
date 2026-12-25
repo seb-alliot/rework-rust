@@ -8,19 +8,19 @@ use runique::prelude::*;
 
 use super::auto_threads::{Addresses, Picker, draft_options, listed};
 use crate::Asked;
+use dashboard_frame::visit::{member_visit::Visit, server_choices};
 use edited::Edited;
 use guild_channels::threads::{
     thread_drafts::{self, Draft, Making},
     thread_panels::{buttons, overview},
 };
 use guild_core::access::Own;
-use pages_core::dashboard::shared::{
+use saved::{Answer, Button, Panel};
+use tools::{
     answers::route_answers::read_answer,
-    forms::form_choices::{self, SelectOption, channel_name, with_missing_choices},
-    page::member_visit::Visit,
+    forms::form_choices::{SelectOption, channel_name, with_missing_choices},
     writing::translated_texts::text_with,
 };
-use saved::{Answer, Button, Panel};
 
 pub use panel_buttons::{
     Shown, buttons_address, one_button, one_question, questions_address, usual_button,
@@ -40,8 +40,8 @@ pub async fn load(visit: &Visit, here: &str, asked: &Asked) -> Option<ThreadPane
     let Extension(engine) = visit.engine();
     let (answer, channels, roles, drafts, added) = tokio::join!(
         read_answer::<Answer>(overview::read(visit.engine(), Own(visit.member.clone()))),
-        form_choices::text_channels(visit),
-        form_choices::roles(visit),
+        server_choices::text_channels(visit),
+        server_choices::roles(visit),
         thread_drafts::all_drafts(&engine, &visit.member, Making::Panel),
         thread_drafts::all_drafts(&engine, &visit.member, Making::Button),
     );
@@ -120,7 +120,7 @@ pub async fn load(visit: &Visit, here: &str, asked: &Asked) -> Option<ThreadPane
 pub async fn published(visit: &Visit, id: &str) -> String {
     let (answer, channels) = tokio::join!(
         read_answer::<Answer>(overview::read(visit.engine(), Own(visit.member.clone()))),
-        form_choices::text_channels(visit),
+        server_choices::text_channels(visit),
     );
     let mut panels = answer.map(|answer| answer.panels).into_iter().flatten();
     let channel = panels

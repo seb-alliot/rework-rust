@@ -2,7 +2,7 @@
 //! (`guild::network::founding`, which cuts the name).
 use runique::{prelude::*, translation::t};
 
-use entities::guild_network;
+use entities_support::guild_network;
 use form_shared::leave_labels_to_page;
 
 #[form(schema = guild_network, fields = [name])]

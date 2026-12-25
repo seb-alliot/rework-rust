@@ -10,7 +10,7 @@ use super::{
     clock_texts, color_or_usual,
 };
 use crate::server::{GuildInPath, Notice, Server, open_public_page, rendered, texts_with_frame};
-use pages_core::dashboard::shared::{
+use tools::{
     figures::measures::PageTab,
     page::page_links::query_of,
     writing::translated_texts::{Texts, text, text_with, texts},

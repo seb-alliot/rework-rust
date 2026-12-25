@@ -2,7 +2,7 @@
 //! for a while. `guild::tickets::deletion_lock` says who locks it and until when.
 use runique::prelude::*;
 
-use entities::ticket;
+use entities_support::ticket;
 use form_shared::{
     leave_labels_to_page, name_field_as,
     sent_columns::{as_typed, words_or_none},

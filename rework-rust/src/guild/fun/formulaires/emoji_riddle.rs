@@ -6,7 +6,7 @@ use runique::{
 };
 
 use base::common::{web::sent_values::length, writing::format::without_accents};
-use entities::fun_emoji_riddle;
+use entities_community_life::fun_emoji_riddle;
 use form_shared::{leave_labels_to_page, refuse_saying, settings_parts::field_text};
 
 const MOST_ANSWERS: usize = 10;

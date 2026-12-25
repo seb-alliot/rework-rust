@@ -7,7 +7,7 @@ use runique::{
 };
 
 use base::common::web::sent_values::cut_text;
-use entities::ticket_macro;
+use entities_support::ticket_macro;
 use form_shared::{
     leave_labels_to_page,
     sent_columns::as_typed,

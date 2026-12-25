@@ -4,7 +4,7 @@
 use runique::{prelude::*, translation::t};
 
 use super::website_page::clean_page_field;
-use entities::feature_page;
+use entities_settings::feature_page;
 use form_shared::{leave_labels_to_page, refuse};
 
 const LONGEST_KEY: usize = 60;

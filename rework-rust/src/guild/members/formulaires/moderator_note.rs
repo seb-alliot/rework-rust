@@ -2,7 +2,7 @@
 //! moderators know of a member (`guild::members::moderator_note`).
 use runique::{prelude::*, translation::t};
 
-use entities::member_profile;
+use entities_servers::member_profile;
 use form_shared::{leave_labels_to_page, name_field_as};
 
 const NOTE: &str = "moderator_note";

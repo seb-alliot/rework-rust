@@ -20,14 +20,17 @@ use super::{
 };
 use crate::voice::temp_voice;
 use base::common::web::response::Failure;
-use formulaires::channels_management::VoiceGenerator;
+use dashboard_frame::visit::{
+    member_visit::{OwnVisit, Visit},
+    server_choices::voice_channels,
+};
+use forms_channels_management::VoiceGenerator;
 use guild_channels::threads::auto_threads::{Doing, enter};
-use pages_core::dashboard::shared::{
+use tools::{
     forms::{
-        form_choices::{channel_name, voice_channels},
+        form_choices::channel_name,
         htmx_forms::{check_action, refused, saved_form, saying_for_information},
     },
-    page::member_visit::{OwnVisit, Visit},
     writing::translated_texts::text_with,
 };
 

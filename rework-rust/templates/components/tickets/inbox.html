@@ -238,6 +238,8 @@
                                 {{ <icon name="lock" size={14} /> }}{{ text.e1_tickets_btn_lock }}
                             </button>
                         {% endif %}
+                    {% endif %}
+                    {% if opened.deletes %}
                         {# Under a lock it stays, inert: hidden, deleting would seem not to exist. #}
                         <span class="tk-conv__delete"
                               {% if opened.is_locked %}title="{{ text.e1_tickets_delete_locked_hint }}"{% endif %}>
@@ -813,7 +815,7 @@
                 formaction="{{ opened.writes }}/delete">{{ text.e1_tickets_delete_confirm }}</button>
     {%- endset %}
     {% <modal id="ticket-delete" title={text.e1_tickets_delete_modal_title} close_label={text.common_close} footer={footer}> %}
-    <p class="tk-modal__intro">{{ text.e1_tickets_delete_modal_desc }}</p>
+    <p class="tk-modal__intro">{{ opened.deletion }}</p>
     {% </modal> %}
     {% set footer -%}
         <button class="btn btn-ghost" type="button" data-closes>{{ text.common_cancel }}</button>

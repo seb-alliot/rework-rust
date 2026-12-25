@@ -8,7 +8,7 @@ use runique::{prelude::*, translation::t, utils::aliases::ADb};
 
 use super::enter;
 use base::common::{web::response::Failure, writing::format::iso_date};
-use entities::{
+use entities_sanctions::{
     ban_appeal as appeal, ban_appeal::BanAppealStatus, ban_appeal_sanction as contested, sanction,
 };
 use guild_core::{access::InGuild, network::data_server};

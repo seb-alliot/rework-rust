@@ -20,7 +20,7 @@ use base::{
     },
     discord::people::identities::once_each,
 };
-use entities::ticket_satisfaction::{Column, Entity};
+use entities_support::ticket_satisfaction::{Column, Entity};
 use guild_core::access::InGuild;
 
 pub(super) const COMMENTS_EACH: usize = 3;

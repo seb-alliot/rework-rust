@@ -20,29 +20,27 @@ use runique::{
 };
 
 use answer::Overview;
+use base::discord::server_content::channel_lists as channels;
 use base::{common::web::response::Failure, discord::server_content::server};
 use bets::BetsTab;
 use clan_list::ClanList;
 use danger_zone::DangerZone;
-use guild_channels as channels;
-use pages_core::dashboard::{
+use dashboard_frame::{
     layout::page_frame::{self, Shell},
-    shared::{
-        figures::measures::PageTab,
-        forms::{
-            form_choices::{self, Choice},
-            htmx_forms::is_from_htmx,
-        },
-        page::{
-            member_visit::{Visit, render_page},
-            page_links::link_to,
-        },
-        writing::translated_texts::{Texts, text, text_with, texts},
+    visit::{
+        member_visit::{Visit, render_page},
+        server_choices,
     },
 };
 use points::PointsTab;
 pub use rebalance::{launch as launch_rebalance, preview as preview_rebalance};
 use seasons::Seasons;
+use tools::{
+    figures::measures::PageTab,
+    forms::{form_choices::Choice, htmx_forms::is_from_htmx},
+    page::page_links::link_to,
+    writing::translated_texts::{Texts, text, text_with, texts},
+};
 pub use writes::change_settings;
 pub use writes::{
     act_on_all_clans, clear_debt, forget_planning, give_points, remove_clan, resume, save,
@@ -208,7 +206,7 @@ async fn load(
         match tab {
             Tab::Clans => {
                 let places = places(visit).await;
-                let roles = form_choices::roles(visit).await.unwrap_or_default();
+                let roles = server_choices::roles(visit).await.unwrap_or_default();
                 page.list = Some(clan_list::load(visit, overview, places, roles, request));
             }
             Tab::Seasons => {
@@ -218,7 +216,7 @@ async fn load(
             Tab::Points => page.points = Some(points::load(visit, overview, request).await),
             Tab::Bets => {
                 let places = places(visit).await;
-                let roles = form_choices::roles(visit).await.unwrap_or_default();
+                let roles = server_choices::roles(visit).await.unwrap_or_default();
                 page.bets = Some(bets::load(visit, overview, places, roles, request).await);
             }
             Tab::Admin => page.admin = Some(danger_zone::load(overview)),

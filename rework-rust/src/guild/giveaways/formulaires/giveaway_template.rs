@@ -20,7 +20,7 @@ use base::common::{
     },
     writing::format::is_discord_id,
 };
-use entities::giveaway_template::{self, ActiveModel};
+use entities_community_life::giveaway_template::{self, ActiveModel};
 use form_shared::{
     leave_labels_to_page, name_field_as,
     sent_columns::{as_typed, make_whole},

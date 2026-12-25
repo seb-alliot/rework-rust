@@ -5,7 +5,7 @@ use runique::prelude::{
     *,
 };
 
-use entities::guild;
+use entities_servers::guild;
 use form_shared::{leave_labels_to_page, sent_in_camel_case, settings_parts::id_sent};
 
 #[form(schema = guild, fields = [recruitment_category_id, recruitment_log_channel_id])]

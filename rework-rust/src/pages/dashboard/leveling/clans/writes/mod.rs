@@ -9,10 +9,10 @@ use runique::{http::request::Request as Page, prelude::*};
 use super::{Tab, load};
 use base::{bot::relay::Refusal, common::web::response::Failure};
 use clans_and_debts::DEBTS;
-use pages_core::dashboard::shared::{
+use dashboard_frame::visit::member_visit::{Visit, render_page};
+use tools::{
     answers::refusal_texts,
     forms::htmx_forms::{is_from_htmx, saved_form, with_failure_message},
-    page::member_visit::{Visit, render_page},
     writing::translated_texts::text,
 };
 

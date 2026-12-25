@@ -23,22 +23,19 @@ use self::{
     timeline::Timeline,
 };
 use base::common::{web::response::Failure, writing::format::is_discord_id};
+use dashboard_frame::{
+    layout::page_frame,
+    people::shown_members::{MemberFiles, ShownMember},
+    visit::member_visit::{Visit, render_page},
+};
 use guild_members::member_file::member_profile;
 use page_server_analytics::member_views::member_curve;
-use pages_core::dashboard::shared::figures::tiles::KpiTile;
-use pages_core::dashboard::{
-    layout::page_frame,
-    shared::{
-        answers::route_answers::{path_with, query_in, read_answer},
-        figures::measures::PageTab,
-        forms::htmx_forms::{is_from_htmx, leaving_for},
-        page::{
-            member_visit::{Visit, render_page},
-            page_links::link_to,
-        },
-        people::shown_members::{MemberFiles, ShownMember},
-        writing::translated_texts::{Texts, text, texts},
-    },
+use tools::{
+    answers::route_answers::{path_with, query_in, read_answer},
+    figures::{measures::PageTab, tiles::KpiTile},
+    forms::htmx_forms::{is_from_htmx, leaving_for},
+    page::page_links::link_to,
+    writing::translated_texts::{Texts, text, texts},
 };
 
 const TEMPLATE: &str = "pages/dashboard/moderation/member_sheet.html";

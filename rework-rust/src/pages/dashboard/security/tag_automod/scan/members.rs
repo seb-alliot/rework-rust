@@ -15,17 +15,17 @@ use crate::{
     writes::{rules_in, sent_field},
 };
 use base::{bot::presence, common::web::response::Failure};
-use form_shared::{settings_parts::field_text, why_refused};
-use pages_core::dashboard::{
+use dashboard_frame::{
     security::{
         answers::{from_bot, in_place_of},
         filter_tabs::filter_page,
     },
-    shared::{
-        forms::htmx_forms::{check_action, is_from_htmx, refused, with_failure_message},
-        page::member_visit::{OwnVisit, Visit, render_page},
-        writing::translated_texts::{Texts, text, text_with, texts},
-    },
+    visit::member_visit::{OwnVisit, Visit, render_page},
+};
+use form_shared::{settings_parts::field_text, why_refused};
+use tools::{
+    forms::htmx_forms::{check_action, is_from_htmx, refused, with_failure_message},
+    writing::translated_texts::{Texts, text, text_with, texts},
 };
 
 const SCAN: &str = "pages/dashboard/security/_tag_scan.html";

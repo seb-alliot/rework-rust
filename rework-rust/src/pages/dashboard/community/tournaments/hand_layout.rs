@@ -9,7 +9,7 @@ use super::{
     labels::{group_name, phase_name, text_of},
     studio::next_power_of_two,
 };
-use pages_core::dashboard::shared::writing::translated_texts::{text, text_with};
+use tools::writing::translated_texts::{text, text_with};
 
 /// As `components/tournaments/hand_layout.html` takes it.
 #[derive(Serialize)]

@@ -4,14 +4,14 @@ use runique::{http::request::Request as Page, prelude::*};
 use super::{Place, draw, taken_off};
 use crate::{address_of, answer::Event, event_in};
 use base::common::web::response::Failure;
-use entities::event::EventType;
+use dashboard_frame::visit::member_visit::Visit;
+use entities_community_life::event::EventType;
 use guild_events::{
     contents::Contents,
     formulaires::{MOST_OPTIONS, QuizQuestion, WrittenQuestion},
 };
-use pages_core::dashboard::shared::{
+use tools::{
     forms::htmx_forms::{check_token, is_from_htmx, refused, saved_form, why_refused},
-    page::member_visit::Visit,
     writing::translated_texts::text,
 };
 

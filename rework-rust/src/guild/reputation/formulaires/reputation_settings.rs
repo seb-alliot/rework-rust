@@ -13,7 +13,7 @@ use base::common::{
     web::{response::Failure, sent_values::whole_in},
     writing::format::is_discord_id,
 };
-use entities::reputation_config::{self, ActiveModel};
+use entities_progression::reputation_config::{self, ActiveModel};
 use form_shared::{
     once_each,
     page_form::{

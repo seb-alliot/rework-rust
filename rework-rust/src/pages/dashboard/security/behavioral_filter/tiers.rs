@@ -6,7 +6,7 @@ use super::{
     settings_parts::{Slider, THRESHOLDS, whole_number_in},
 };
 use page_settings_cards::Config;
-use pages_core::dashboard::shared::writing::translated_texts::{text, text_with};
+use tools::writing::translated_texts::{text, text_with};
 
 /// The thresholds, over what the last 14 days scored.
 #[derive(Serialize)]

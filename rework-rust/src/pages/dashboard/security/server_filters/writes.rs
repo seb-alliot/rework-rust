@@ -6,19 +6,17 @@ use runique::{
 
 use super::{TAB, filters_form, rules::targets, show};
 use base::common::web::response::Failure;
-use formulaires::security::{FileRule, ServerFilters};
-use guild_raid_protection::{content::file_rules, settings};
-use pages_core::dashboard::{
+use dashboard_frame::{
     security::{
         answers::{from_bot, show_page_again},
         filter_tabs::filter_page,
     },
-    shared::{
-        forms::htmx_forms::{
-            check_action, check_token, is_from_htmx, refused, save_in_row_of_server, saved_form,
-        },
-        page::member_visit::{OwnVisit, Visit},
-    },
+    visit::member_visit::{OwnVisit, Visit},
+};
+use forms_file_filters::{FileRule, ServerFilters};
+use guild_raid_protection::{content::file_rules, settings};
+use tools::forms::htmx_forms::{
+    check_action, check_token, is_from_htmx, refused, save_in_row_of_server, saved_form,
 };
 
 /// A form refused, with its errors, or the one just saved.

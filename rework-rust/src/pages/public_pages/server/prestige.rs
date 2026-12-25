@@ -7,7 +7,7 @@ use super::{
     texts_with_frame,
 };
 use base::bot::relay::{Refusal, read_from_bot_or_why};
-use pages_core::dashboard::shared::{
+use tools::{
     answers::refusal_texts,
     writing::translated_texts::{Texts, number, text, text_with},
 };

@@ -5,7 +5,7 @@ use runique::prelude::{
     *,
 };
 
-use entities::recruitment_panel;
+use entities_questionnaires::recruitment_panel;
 use form_shared::{leave_labels_to_page, once_each};
 
 const TITLE: &str = "title";

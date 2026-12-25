@@ -9,7 +9,7 @@ use runique::{
     },
 };
 
-use entities::event_tournament_match;
+use entities_community_life::event_tournament_match;
 use form_shared::leave_labels_to_page;
 
 const FIRST: &str = "score1";

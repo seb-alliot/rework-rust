@@ -5,10 +5,8 @@ use std::collections::BTreeMap;
 use runique::prelude::*;
 
 use super::answer::{Season, Status};
-use pages_core::dashboard::shared::{
-    people::assignable_roles::AssignableRoles,
-    writing::translated_texts::{number, text, text_with},
-};
+use dashboard_frame::people::assignable_roles::AssignableRoles;
+use tools::writing::translated_texts::{number, text, text_with};
 
 const GIVEN: &str = "given";
 

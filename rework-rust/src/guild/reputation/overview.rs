@@ -17,7 +17,7 @@ use base::{
     },
     discord::{people::identities, rights::bot_rights, server_content::server},
 };
-use entities::{
+use entities_progression::{
     reputation_config as config, reputation_tier as tier, reputation_vote as vote,
     reputation_vote::ReputationVoteKind,
 };

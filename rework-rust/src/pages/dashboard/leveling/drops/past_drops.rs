@@ -7,20 +7,18 @@ use crate::{
     saved::{HistoryAnswer, WinnersAnswer},
 };
 use base::{bot::relay::Refusal, common::web::response::Failure};
-use guild_drops as drops;
-use pages_core::dashboard::{
+use dashboard_frame::{
     layout::page_frame,
-    shared::{
-        answers::{
-            refusal_texts,
-            route_answers::{path_with, query_in, read_answer, read_answer_or_why},
-        },
-        page::{
-            member_visit::{Visit, render_page},
-            page_links::link_to,
-        },
-        writing::translated_texts::{Texts, texts},
+    visit::member_visit::{Visit, render_page},
+};
+use guild_drops as drops;
+use tools::{
+    answers::{
+        refusal_texts,
+        route_answers::{path_with, query_in, read_answer, read_answer_or_why},
     },
+    page::page_links::link_to,
+    writing::translated_texts::{Texts, texts},
 };
 
 pub(super) const HISTORY: &str = "pages/dashboard/leveling/_drops_history.html";

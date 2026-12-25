@@ -3,7 +3,7 @@
 use runique::prelude::*;
 
 use page_settings_cards::{Config, is_on, setting_text, whole_number_in};
-use pages_core::dashboard::shared::{
+use tools::{
     forms::form_choices::{Choice, channel_name},
     writing::translated_texts::{text, text_with},
 };

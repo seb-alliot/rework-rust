@@ -10,6 +10,13 @@ use runique::{
 use super::{Then, answer};
 use crate::items;
 use base::common::web::{request::JsonBody, response::Failure};
+use dashboard_frame::{
+    economy::{
+        game_items::Items,
+        page_writes::{Said, answer_of_write, sent_form_values},
+    },
+    visit::member_visit::Visit,
+};
 use guild_economy::{
     formulaires::{GivenItem, Item, PlayerStatistics},
     game_settings::difficulty,
@@ -17,16 +24,9 @@ use guild_economy::{
     people::player_changes,
 };
 use page_difficulties::{self as difficulties, Picked};
-use pages_core::dashboard::{
-    economy::{
-        game_items::Items,
-        page_writes::{Said, answer_of_write, sent_form_values},
-    },
-    shared::{
-        answers::route_answers::{path_of, path_with, query_in, read_answer},
-        forms::htmx_forms::check_action,
-        page::member_visit::Visit,
-    },
+use tools::{
+    answers::route_answers::{path_of, path_with, query_in, read_answer},
+    forms::htmx_forms::check_action,
 };
 
 /// `POST /economy/items/save/{item_id}`, `new` for one more.

@@ -9,7 +9,7 @@ use crate::{
     servers::server_sheet::{known, overview::DRAWINGS},
 };
 use base::common::writing::format::{is_discord_id, iso_date};
-use pages_core::dashboard::shared::{
+use tools::{
     figures::measures::PageTab,
     page::page_links::query_of,
     writing::translated_texts::{Texts, text, texts},

@@ -11,12 +11,12 @@ doctest = false
 
 [dependencies]
 base.workspace = true
-guild_channels.workspace = true
+dashboard_frame.workspace = true
 guild_clans.workspace = true
 guild_core.workspace = true
 guild_leveling.workspace = true
 page_seasons.workspace = true
-pages_core.workspace = true
+tools.workspace = true
 
 runique.workspace = true
 serde.workspace = true

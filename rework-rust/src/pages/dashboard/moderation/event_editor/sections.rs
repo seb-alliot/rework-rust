@@ -3,7 +3,7 @@ use runique::prelude::*;
 
 use super::answer::{Event, REMINDERS};
 use guild_events::formulaires::EventSettings;
-use pages_core::dashboard::shared::writing::translated_texts::{Texts, text, text_with};
+use tools::writing::translated_texts::{Texts, text, text_with};
 
 const MINUTES_PER_HOUR: i64 = 60;
 

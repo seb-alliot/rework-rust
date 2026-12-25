@@ -1,13 +1,13 @@
 {# The form of the buttons that act at once, without anything to fill in: `ActionForm`
    of `src/formulaires/shared/action_form.rs`, which `check_action` of
-   `pages/dashboard/shared/htmx_forms.rs` reads. The buttons go between its tags, or
+   `pages/tools/forms/htmx_forms.rs` reads. The buttons go between its tags, or
    name it by its `id` when it is `hidden`; each may have its own `formaction`.
    `address`: where it is sent. With `only_htmx`, the buttons say where without htmx.
    `asks_bot`: what it sends is handed over to the bot (`swapped_forms.js`).
    `target`, `select`, `select_oob`, `swap`, `sync`, `includes`, `indicator` and
    `disables`: the `hx-` attributes of the same names, and `hx-disabled-elt`. `saved`: what to say
    once it is saved. `changes_sheet`: it is in the sheet of a member.
-   `render_page` of `pages/dashboard/shared/member_visit.rs` gives `action_form`. #}
+   `render_page` of `pages/dashboard_frame/visit/member_visit.rs` gives `action_form`. #}
 {% component action_form(address: string = "", id: string = "", class: string = "", hidden: bool = false, only_htmx: bool = false, asks_bot: bool = false, target: string = "", select: string = "", select_oob: string = "", swap: string = "", sync: string = "", includes: string = "", indicator: string = "", disables: string = "", saved: string = "", changes_sheet: bool = false, @action_form: map) %}
 <form {% if id %}id="{{ id }}"{% endif %}
       {% if class %}class="{{ class }}"{% endif %}

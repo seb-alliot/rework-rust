@@ -21,9 +21,9 @@ use base::{
     discord::server_content::server,
     settings::text,
 };
-use entities::{
-    guild, member_daily_stat, wrapped_announcement, wrapped_guild_setting, wrapped_snapshot,
-};
+use entities_measures::member_daily_stat;
+use entities_servers::guild;
+use entities_wrapped_recaps::{wrapped_announcement, wrapped_guild_setting, wrapped_snapshot};
 
 /// The year the Wrapped tells (`WRAPPED_YEAR`).
 pub const YEAR: i32 = 2026;

@@ -10,7 +10,7 @@ use base::{
     common::{database::db::now, writing::format::iso_date},
     discord::server_content::emojis::Emojis,
 };
-use entities::{broadcast_log, broadcast_poll_vote as vote};
+use entities_kotbo_admin::{broadcast_log, broadcast_poll_vote as vote};
 
 /// An announcement, with what the member answered. Its texts still hold the
 /// names of the bot's emojis.

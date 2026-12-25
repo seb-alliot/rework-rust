@@ -9,7 +9,7 @@ use crate::{
     drawing::{chart_card::written_number, parts::share_of},
     overview::Ask,
 };
-use pages_core::dashboard::shared::writing::translated_texts::{decimal, percent, text, text_with};
+use ::tools::writing::translated_texts::{decimal, percent, text, text_with};
 
 /// What the bot answers to `/analytics/audience/funnel`.
 #[derive(Deserialize, Default)]

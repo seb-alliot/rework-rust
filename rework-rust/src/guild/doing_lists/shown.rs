@@ -4,7 +4,7 @@ use runique::prelude::serde_json::{Value, json};
 use runique::prelude::*;
 
 use base::common::writing::format::iso_date;
-use entities::{
+use entities_team::{
     doing_list as list, doing_list_column as step, doing_list_event as event,
     doing_list_item as card, staff_member, staff_task as task,
 };

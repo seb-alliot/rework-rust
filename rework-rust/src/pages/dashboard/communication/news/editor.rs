@@ -2,7 +2,7 @@
 use runique::prelude::*;
 
 use super::saved::Article;
-use pages_core::dashboard::shared::writing::translated_texts::text;
+use tools::writing::translated_texts::text;
 
 /// As `components/news/editor.html` takes it.
 #[derive(Serialize)]

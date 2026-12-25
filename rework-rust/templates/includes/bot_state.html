@@ -1,4 +1,4 @@
-{# `bot_state`: the `BotState` of `pages/dashboard/layout/bot_state.rs`. In the
+{# `bot_state`: the `BotState` of `pages/dashboard_frame/layout/bot_state.rs`. In the
    dashboard's layout, then on its own when the bot goes silent or is back. #}
 {% if bot_state.is_silent %}
     {% <instance_blocked_banner visible={true} title={bot_state.title} description={bot_state.description} icon="cloud-off"> %}

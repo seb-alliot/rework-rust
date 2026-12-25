@@ -9,7 +9,7 @@ use crate::{
         BLUE, Drawn, GREEN, ORANGE, YELLOW, signed_or_zero, whole_number_text,
     },
 };
-use pages_core::dashboard::shared::{
+use tools::{
     figures::{charts::Layer, measures::MetricTab},
     writing::translated_texts::{counted, number, short_day, text, text_with},
 };

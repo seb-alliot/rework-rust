@@ -6,7 +6,7 @@ use runique::prelude::*;
 
 use super::labels;
 use crate::saved::{Customization, EntrustedCase, EntrustedItem, NetworkNote};
-use pages_core::dashboard::shared::writing::translated_texts::{date_and_time, text_with};
+use tools::writing::translated_texts::{date_and_time, text_with};
 
 /// As `wb_network_cases` of `components/wellbeing/network_cases.html` takes it.
 #[derive(Serialize)]

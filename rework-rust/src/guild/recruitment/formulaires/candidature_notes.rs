@@ -5,7 +5,7 @@ use runique::prelude::{
     *,
 };
 
-use entities::recruitment_candidature;
+use entities_questionnaires::recruitment_candidature;
 use form_shared::{leave_labels_to_page, settings_parts::field_text};
 
 #[form(schema = recruitment_candidature, fields = [notes])]

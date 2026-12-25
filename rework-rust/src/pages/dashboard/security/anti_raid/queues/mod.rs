@@ -4,7 +4,7 @@ mod jail;
 
 use runique::prelude::*;
 
-use pages_core::dashboard::shared::{
+use tools::{
     discord::discord_text::{Piece, pieces},
     forms::form_choices::{Choice, channel_name},
     writing::translated_texts::{ago, text, text_with},

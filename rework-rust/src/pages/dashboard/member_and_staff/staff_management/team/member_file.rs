@@ -14,10 +14,10 @@ use crate::staff_management::{
     dates::{from_now, precisely, spoken, tenure},
     discipline::warnings::Warning,
 };
+use dashboard_frame::visit::member_visit::Visit;
 use guild_staff::team::member_sheet;
-use pages_core::dashboard::shared::{
+use tools::{
     answers::route_answers::{path_with, read_answer},
-    page::member_visit::Visit,
     writing::translated_texts::{day, decimal, number, text, text_with},
 };
 

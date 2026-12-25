@@ -6,7 +6,8 @@ use runique::{prelude::*, utils::aliases::ADb};
 use super::MOST_MESSAGES;
 use crate::member_file::member_profile::{Servers, rounded};
 use base::common::database::db::now;
-use entities::{member_profile as profile, message_log as message};
+use entities_measures::message_log as message;
+use entities_servers::member_profile as profile;
 
 /// A renamed channel takes several lines: more are read than are shown.
 const CHANNEL_LINES_READ: u64 = 30;

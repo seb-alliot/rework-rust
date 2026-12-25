@@ -5,9 +5,7 @@ use crate::{
     cards::{Card, CardLink, Line, Part, Said, Stat, first_lines},
     layout::Item,
 };
-use pages_core::dashboard::shared::writing::translated_texts::{
-    counted, number, signed, text, text_with,
-};
+use tools::writing::translated_texts::{counted, number, signed, text, text_with};
 
 /// `/analytics`, of which the home page reads the figures of the moment.
 #[derive(Deserialize)]

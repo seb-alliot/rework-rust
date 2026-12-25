@@ -6,8 +6,8 @@ use base::{
     cache::shared_with_bot::forget_server_at_once,
     common::database::db::{now, read_column},
 };
-use entities::guild::{ActiveModel, Column, Entity};
-use formulaires::channels_management::{
+use entities_servers::guild::{ActiveModel, Column, Entity};
+use forms_channels_management::{
     ChannelFeature,
     one_channel::channel_feature::{AUTO_THREAD, OF_ONE_CHANNEL, UNLOGGED},
 };

@@ -7,11 +7,12 @@ use super::{
     cards::{Card, Reader},
 };
 use base::common::{web::response::Failure, writing::format::is_discord_id};
+use dashboard_frame::visit::member_visit::Visit;
 use guild_suggestions::history as guild_history;
-use pages_core::dashboard::shared::{
+use tools::{
     answers::route_answers::{query_in, read_answer},
     forms::form_choices::{Select, SelectOption},
-    page::{filter_links::FilterLink, member_visit::Visit, page_links::query_of},
+    page::{filter_links::FilterLink, page_links::query_of},
     writing::translated_texts::{text, text_with},
 };
 

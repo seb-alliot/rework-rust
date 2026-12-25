@@ -12,12 +12,10 @@ use runique::{axum::extract::rejection::PathRejection, prelude::*};
 
 use super::reasons;
 use base::common::web::response::Failure;
-use pages_core::dashboard::{
-    layout::page_frame,
-    shared::{
-        page::{member_visit::Visit, page_links::link_to},
-        writing::translated_texts::{Texts, texts},
-    },
+use dashboard_frame::{layout::page_frame, visit::member_visit::Visit};
+use tools::{
+    page::page_links::link_to,
+    writing::translated_texts::{Texts, texts},
 };
 
 const TEMPLATE: &str = "pages/dashboard/community/site_page_editor.html";

@@ -6,14 +6,14 @@ use chrono_tz::Tz;
 use runique::prelude::*;
 
 use super::answer::{Experiment, Experiments, Results, Variant};
+use dashboard_frame::visit::member_visit::Visit;
 use guild_welcome_experiments as welcome_experiments;
-use pages_core::dashboard::shared::{
+use results::{METRICS, ResultsShown, USUAL_METRIC, metric_label, results_of, table};
+use tools::{
     answers::route_answers::{path_with, read_answer},
     forms::form_choices::SelectOption,
-    page::member_visit::Visit,
     writing::translated_texts::{day, decimal, text, text_with},
 };
-use results::{METRICS, ResultsShown, USUAL_METRIC, metric_label, results_of, table};
 
 /// At most four versions, the control first.
 const KEYS: [&str; 4] = ["A", "B", "C", "D"];

@@ -1,8 +1,8 @@
 //! The channels measured, and the alerts raised.
 use runique::prelude::*;
 
-use formulaires::channels_management::{JudgedChannel, Limits, ResolvedAlert};
-use pages_core::dashboard::shared::writing::translated_texts::{number, text_with};
+use forms_channels_management::{JudgedChannel, Limits, ResolvedAlert};
+use tools::writing::translated_texts::{number, text_with};
 
 /// The states of a channel: their name in the answer, their text, icon and tone.
 pub(super) const STATES: [(&str, &str, &str, &str); 4] = [

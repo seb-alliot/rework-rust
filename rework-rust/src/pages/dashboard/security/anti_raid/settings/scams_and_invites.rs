@@ -4,7 +4,7 @@ use page_settings_cards::{
     Card, Config, Label, Labels, Row, chips, choice, fields, lines, number, single_choice_field,
     switch,
 };
-use pages_core::dashboard::shared::writing::translated_texts::text;
+use tools::writing::translated_texts::text;
 
 const SCAM_ACTIONS: Labels = &[
     ("DELETE", "common_delete"),

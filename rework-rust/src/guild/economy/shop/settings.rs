@@ -10,7 +10,7 @@ use base::common::{
     web::{request::JsonBody, response::Failure},
     writing::format::iso_date,
 };
-use entities::{
+use entities_games::{
     shop_settings as settings,
     shop_settings::{ActiveModel, Entity},
 };

@@ -4,7 +4,7 @@ use runique::prelude::*;
 use super::bot_answers::{Answer, Fights};
 use crate::Known;
 use page_difficulties::{Difficulties, Effect, Level, Scale, level};
-use pages_core::dashboard::shared::writing::translated_texts::{number, text, text_with};
+use tools::writing::translated_texts::{number, text, text_with};
 
 /// How much of a level the weakest creatures get, in percent, and the level from
 /// which they get it all (`rpgDifficultyPolicy.ts`).

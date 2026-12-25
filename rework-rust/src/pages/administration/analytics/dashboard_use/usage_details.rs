@@ -6,7 +6,7 @@ use crate::{
     analytics::wording::{Line, drawn},
     layout::figures::NOTHING,
 };
-use pages_core::dashboard::shared::writing::translated_texts::{number, percent, text, text_with};
+use tools::writing::translated_texts::{number, percent, text, text_with};
 
 /// What a detail is called, by its event.
 const NAMES: [(&str, &str, &str); 31] = [

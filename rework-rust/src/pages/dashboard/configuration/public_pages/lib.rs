@@ -10,15 +10,15 @@ use runique::{
 };
 
 use base::{common::web::response::Failure, discord::server_content::server};
+use dashboard_frame::{
+    layout::page_frame,
+    visit::member_visit::{Visit, render_page},
+};
 use guild_public_pages::{self as public_pages, formulaires::PublicLook};
 use look::{Look, PAGES, PublicPage, Rank, save_look};
-use pages_core::dashboard::{
-    layout::page_frame,
-    shared::{
-        answers::route_answers::read_answer,
-        page::member_visit::{Visit, render_page},
-        writing::translated_texts::{Texts, text, text_with, texts},
-    },
+use tools::{
+    answers::route_answers::read_answer,
+    writing::translated_texts::{Texts, text, text_with, texts},
 };
 use wrapped::{Wrapped, save_announcement, wrapped_for};
 

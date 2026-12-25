@@ -10,7 +10,7 @@ use base::common::{
     web::{page_cursor, request::non_empty, response::Failure},
     writing::format::is_discord_id,
 };
-use entities::starboard_entry::{Column, Entity};
+use entities_progression::starboard_entry::{Column, Entity};
 use guild_core::{access::InGuild, features::sections::Sections};
 
 const PAGE: usize = 24;

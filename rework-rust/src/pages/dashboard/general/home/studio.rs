@@ -9,11 +9,11 @@ use crate::{
     home_blocks::todo_list::{PutAside, Todo},
     layout::{Item, MODULES, TEMPLATES},
 };
-use entities::dashboard_user_settings;
+use dashboard_frame::visit::member_visit::Visit;
+use entities_settings::dashboard_user_settings;
 use guild_preferences as preferences;
-use pages_core::dashboard::shared::{
+use tools::{
     forms::menu_items::MenuItem,
-    page::member_visit::Visit,
     writing::translated_texts::{Texts, counted, text, text_with, texts},
 };
 

@@ -9,7 +9,7 @@ use runique::prelude::*;
 
 use crate::threads::auto_threads::{Doing, enter};
 use base::common::{web::response::Failure, writing::format::iso_date};
-use entities::sticky_message::{Column, Entity, Model};
+use entities_channels::sticky_message::{Column, Entity, Model};
 use guild_core::access::Own;
 
 #[derive(Serialize)]

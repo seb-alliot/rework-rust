@@ -9,9 +9,7 @@ use super::{
 };
 use crate::safe_color;
 use guild_prestige::formulaires::MemberPoints;
-use pages_core::dashboard::shared::writing::translated_texts::{
-    day, number, signed, text, text_with,
-};
+use tools::writing::translated_texts::{day, number, signed, text, text_with};
 
 /// The latest moves of points a file lists.
 const MOVES_LISTED: usize = 8;

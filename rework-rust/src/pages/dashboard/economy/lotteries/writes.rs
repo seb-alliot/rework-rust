@@ -15,22 +15,22 @@ use base::common::{
     web::{request::JsonBody, response::Failure},
     writing::format::iso_date,
 };
-use guild_core::access::Own;
-use guild_lotteries::{self as routes, drafts, formulaires::LotteryDetails};
-use pages_core::dashboard::{
+use dashboard_frame::{
     economy::page_writes::{
         answer_at_once, answer_of_write, ask_bot_to_change, instant_in, saying_if_any,
         sent_form_values,
     },
-    shared::{
-        answers::route_answers::{path_of, path_with},
-        forms::htmx_forms::{check_action, moved_to},
-        page::{
-            member_visit::{OwnVisit, Visit},
-            opened_page::OpenedPage,
-        },
-        writing::translated_texts::text,
+    visit::{
+        member_visit::{OwnVisit, Visit},
+        opened_page::OpenedPage,
     },
+};
+use guild_core::access::Own;
+use guild_lotteries::{self as routes, drafts, formulaires::LotteryDetails};
+use tools::{
+    answers::route_answers::{path_of, path_with},
+    forms::htmx_forms::{check_action, moved_to},
+    writing::translated_texts::text,
 };
 
 /// `POST /lotteries/save/{lottery_id}`, `new` for one more. The button that sends an

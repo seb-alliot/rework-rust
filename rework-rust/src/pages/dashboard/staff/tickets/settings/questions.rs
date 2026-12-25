@@ -2,7 +2,7 @@
 use runique::prelude::*;
 
 use super::ticket_kinds::new_id;
-use pages_core::dashboard::shared::writing::translated_texts::text_with;
+use tools::writing::translated_texts::text_with;
 
 #[derive(Serialize)]
 pub struct Question {

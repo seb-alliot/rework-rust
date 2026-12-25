@@ -8,7 +8,7 @@ use std::{
 
 use runique::{prelude::*, utils::aliases::ADb};
 
-use crate::entities::guild_network_member::{Column, Entity};
+use entities_support::guild_network_member::{Column, Entity};
 
 /// The role of a network's main server.
 const PRIMARY: &str = "PRIMARY";

@@ -6,7 +6,7 @@ use crate::{
     rules,
     saved::{Menu, NewRole, Preset},
 };
-use pages_core::dashboard::shared::{
+use tools::{
     discord::emojis::Emojis,
     writing::translated_texts::{Texts, text_with},
 };

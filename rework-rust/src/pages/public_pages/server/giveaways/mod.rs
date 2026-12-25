@@ -10,7 +10,7 @@ use crate::is_plain;
 use base::bot::relay::read_from_bot_or_why;
 use bot_answers::Answer;
 use page_content::GiveawaysPage;
-use pages_core::dashboard::shared::writing::translated_texts::{Texts, text};
+use tools::writing::translated_texts::{Texts, text};
 
 const TEMPLATE: &str = "pages/public_server/giveaways.html";
 

@@ -5,7 +5,7 @@ use super::{
     apply_preset, change_member_file, management_center, save_language, save_rights, save_section,
     save_settings, save_timezone,
 };
-use pages_core::not_found::page;
+use dashboard_frame::not_found::page;
 
 pub fn routes() -> Routes {
     urlpatterns! {

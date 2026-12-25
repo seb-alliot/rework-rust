@@ -30,7 +30,7 @@ use base::{
         server_content::server::{self, Member},
     },
 };
-use entities::member_profile::{Column, Entity};
+use entities_servers::member_profile::{Column, Entity};
 use guild_core::{
     access::InGuild,
     features::sections::{self, Sections},

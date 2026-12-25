@@ -15,6 +15,13 @@ use super::{
     load,
 };
 use base::common::web::{request::JsonBody, response::Failure};
+use dashboard_frame::{
+    staff::answers::{answer_of_write, from_bot},
+    visit::{
+        member_visit::{OwnVisit, Visit, render_page},
+        opened_page::OpenedPage,
+    },
+};
 use guild_core::access::Own;
 use guild_recruitment::{
     candidatures,
@@ -25,20 +32,12 @@ use guild_recruitment::{
     settings,
 };
 use guild_recruitment_forms::{self as recruitment_forms, api_keys};
-use pages_core::dashboard::{
-    shared::{
-        answers::route_answers::path_with,
-        forms::htmx_forms::{
-            check_action, is_from_htmx, leaving_for, refused, saved_form, saying_failed,
-            why_refused,
-        },
-        page::{
-            member_visit::{OwnVisit, Visit, render_page},
-            opened_page::OpenedPage,
-        },
-        writing::translated_texts::text,
+use tools::{
+    answers::route_answers::path_with,
+    forms::htmx_forms::{
+        check_action, is_from_htmx, leaving_for, refused, saved_form, saying_failed, why_refused,
     },
-    staff::answers::{answer_of_write, from_bot},
+    writing::translated_texts::text,
 };
 
 /// The form `F` as it was sent, or the answer that says why it is refused.

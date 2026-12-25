@@ -15,21 +15,19 @@ use runique::{
 
 use super::{MODULE, answer::Saved};
 use base::common::web::response::Failure;
+use dashboard_frame::{
+    layout::page_frame,
+    visit::member_visit::{Visit, render_page},
+};
 use guild_economy as economy;
 use paces::PRESETS;
-use pages_core::dashboard::{
-    layout::page_frame,
-    shared::{
-        answers::route_answers::read_answer,
-        forms::htmx_forms::is_from_htmx,
-        page::{
-            member_visit::{Visit, render_page},
-            page_links::link_to,
-        },
-        writing::translated_texts::{Texts, texts},
-    },
-};
 use tiles::{Setup, setup_of};
+use tools::{
+    answers::route_answers::read_answer,
+    forms::htmx_forms::is_from_htmx,
+    page::page_links::link_to,
+    writing::translated_texts::{Texts, texts},
+};
 
 const TEMPLATE: &str = "pages/dashboard/economy/quick_setup.html";
 

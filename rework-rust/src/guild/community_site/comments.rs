@@ -8,7 +8,7 @@ use base::common::{
     web::{request::non_empty, response::Failure},
     writing::format::iso_date,
 };
-use entities::{
+use entities_websites::{
     site_comment::{Column, Entity, SiteCommentStatus},
     site_page as page,
 };

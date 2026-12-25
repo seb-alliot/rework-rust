@@ -3,7 +3,7 @@ use runique::prelude::*;
 
 use super::COUNTS;
 use crate::answer::Seasonality;
-use pages_core::dashboard::shared::{
+use tools::{
     figures::charts::{Chart, Kind, Plot, Series},
     writing::translated_texts::{decimal, text, text_with},
 };

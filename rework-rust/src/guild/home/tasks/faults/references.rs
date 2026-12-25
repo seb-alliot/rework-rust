@@ -1,7 +1,7 @@
 //! Every channel and role the modules were given.
 use super::CHANNELS_PAGE;
 use Target::{Channel, Role};
-use entities::guild;
+use entities_servers::guild;
 
 #[derive(Clone, Copy)]
 pub(super) enum Target {

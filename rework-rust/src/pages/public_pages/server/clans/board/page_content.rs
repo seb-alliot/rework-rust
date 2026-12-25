@@ -22,7 +22,7 @@ use crate::server::{
     },
     moment, texts_with_frame,
 };
-use pages_core::dashboard::shared::{
+use tools::{
     figures::measures::PageTab,
     writing::{
         local_dates::LocalDate,

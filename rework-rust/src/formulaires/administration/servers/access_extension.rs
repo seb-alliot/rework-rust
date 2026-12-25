@@ -4,7 +4,7 @@
 use runique::{prelude::*, translation::tf};
 
 use super::server_access::{MOST_MINUTES, kind_in};
-use entities::guild;
+use entities_servers::guild;
 use form_shared::{leave_labels_to_page, refuse, sent_in_camel_case};
 
 /// By hand: `minutes`, which no column holds.

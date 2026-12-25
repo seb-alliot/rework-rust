@@ -14,7 +14,7 @@ use base::common::{
     database::{db::create_or_change, whole_row::whole_row},
     web::{request::JsonBody, response::Failure, sent_values::text},
 };
-use entities::{
+use entities_games::{
     rpg_fish::{ActiveModel, Column, Entity, Model},
     rpg_fish_catch as fish_catch,
 };

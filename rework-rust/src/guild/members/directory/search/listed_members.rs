@@ -15,7 +15,7 @@ use base::{
     cache::member_directory, common::writing::format::iso_date,
     discord::people::presence_status::PresenceStatus,
 };
-use entities::member_profile::{Column, Entity};
+use entities_servers::member_profile::{Column, Entity};
 use sea_query::{Asterisk, Func};
 
 /// The columns read, in the order `shown` takes them.

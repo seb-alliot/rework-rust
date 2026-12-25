@@ -5,7 +5,7 @@
 use runique::prelude::{serde_json::Value, *};
 
 use base::common::web::sent_values::{cut_text, number};
-use entities::shop_settings::{self, ActiveModel};
+use entities_games::shop_settings::{self, ActiveModel};
 use form_shared::page_form::{
     Field, PageForm,
     Sent::{Number, ToggleIfShown, Words, WordsOrNull},

@@ -20,7 +20,7 @@ use base::{
     },
     discord::server_content::channels,
 };
-use entities::{
+use entities_team::{
     staff_call as call, staff_meeting as meeting, staff_reminder as reminder, staff_task as task,
 };
 use guild_core::{access::InGuild, network::data_server};

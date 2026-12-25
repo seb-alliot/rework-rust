@@ -8,7 +8,8 @@ use sea_query::{Asterisk, Func, JoinType, Order, Query as Statement};
 use super::{Reading, days_ago, median, profiles};
 use crate::{reading::periods::days_long, rounded};
 use base::common::database::db::read_column;
-use entities::{guild, message_log as message};
+use entities_measures::message_log as message;
+use entities_servers::guild;
 
 const READ_DAYS: i64 = 30;
 const MOST_CENTRAL: u64 = 15;

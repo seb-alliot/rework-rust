@@ -7,7 +7,7 @@ use runique::prelude::*;
 use super::roles;
 use crate::enter;
 use base::common::{web::response::Failure, writing::format::iso_date};
-use entities::{
+use entities_team::{
     staff_hierarchy::{Column, Entity, Model},
     staff_member, staff_member_hierarchy_grade as pole_grade, staff_role,
 };

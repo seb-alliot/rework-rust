@@ -9,7 +9,7 @@ use base::{
     common::{web::response::Failure, writing::format::iso_date},
     discord::people::present_members::known_members,
 };
-use entities::{lottery, lottery_purchase as purchase, lottery_winner as winner};
+use entities_games::{lottery, lottery_purchase as purchase, lottery_winner as winner};
 use guild_core::{
     access::InGuild,
     features::sections::{self, Sections},

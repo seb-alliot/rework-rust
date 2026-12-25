@@ -3,7 +3,7 @@ use runique::prelude::*;
 
 use super::{ACCENT, BOX_WIDTH, LIVE, MATCH_HEIGHT, MUTED, TEXT, WHITE};
 use crate::answer::{Entrant, Match};
-use pages_core::dashboard::shared::writing::translated_texts::text_with;
+use tools::writing::translated_texts::text_with;
 
 pub(super) const LINE_OF_MATCH: &str = "#3a3b41";
 

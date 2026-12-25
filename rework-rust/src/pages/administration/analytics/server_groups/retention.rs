@@ -12,7 +12,7 @@ use crate::{
     layout::{figures::StillFigure, visit::Visit},
 };
 use kotbo_administration::analytics::{cohorts, module_conversion, risks};
-use pages_core::dashboard::shared::{
+use tools::{
     answers::route_answers::read_long_answer_or_say,
     writing::translated_texts::{number, text, text_with},
 };

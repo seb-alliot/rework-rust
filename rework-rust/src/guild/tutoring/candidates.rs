@@ -5,9 +5,11 @@ use runique::{prelude::*, translation::t};
 
 use super::{Doing, enter, is_in_charge, staff_line};
 use base::common::web::response::Failure;
-use entities::{
-    dashboard_feature_config as section, guild, staff_hierarchy as pole, staff_member,
-    staff_role as grade, testing_period as period, testing_period::TestingPeriodStatus,
+use entities_servers::guild;
+use entities_settings::dashboard_feature_config as section;
+use entities_team::{
+    staff_hierarchy as pole, staff_member, staff_role as grade, testing_period as period,
+    testing_period::TestingPeriodStatus,
 };
 use guild_core::{access::InGuild, features, notifications::feature_settings::is_listed};
 

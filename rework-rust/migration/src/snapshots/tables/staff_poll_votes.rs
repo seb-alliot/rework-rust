@@ -16,7 +16,6 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
                     .col(ColumnDef::new(Alias::new("pollId")).string().not_null())
                     .col(ColumnDef::new(Alias::new("optionId")).string().not_null())
                     .col(ColumnDef::new(Alias::new("staffUserId")).string().not_null())
-                    .col(ColumnDef::new(Alias::new("weight")).double().not_null().default(1.0))
                     .col(ColumnDef::new(Alias::new("createdAt")).date_time().not_null().default(Expr::current_timestamp()))
                     .to_owned()
             )

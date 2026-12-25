@@ -5,7 +5,7 @@ use runique::{axum::extract::Request, prelude::*};
 
 use super::{USUAL_SERVER_NAME, open_public_page, rendered, texts_with_frame};
 use base::common::writing::format::is_discord_id;
-use pages_core::dashboard::shared::writing::translated_texts::{Texts, text_with, texts};
+use tools::writing::translated_texts::{Texts, text_with, texts};
 
 const TEMPLATE: &str = "pages/public_server/leveling.html";
 const OLD_AS: &str = "leaderboard-xp";

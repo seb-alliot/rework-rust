@@ -18,7 +18,7 @@
 // A larger part of a page is replaced the same way, by its tabs or by its buttons:
 // these name a form of the part (`form="…"`), one for all of them.
 //   <div data-page-part>    dimmed meanwhile
-// Their other half is `pages/dashboard/shared/htmx_forms.rs`.
+// Their other half is `pages/tools/forms/htmx_forms.rs`.
 import { forgetParked, guardInstead, guardNew, isEdited, markSaved, park, unpark } from 'kotbo/actions';
 import { asks, notices } from 'kotbo/notices';
 import { applyComputedStyles } from 'kotbo/styles';

@@ -5,7 +5,7 @@ use runique::prelude::*;
 use super::{Picked, or_note};
 use crate::layout::{figures::ZONE, visit::Visit};
 use kotbo_administration::analytics::alerts;
-use pages_core::dashboard::shared::{
+use tools::{
     answers::route_answers::read_long_answer_or_say,
     writing::{
         local_dates::{LocalDate, Written},

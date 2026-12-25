@@ -7,7 +7,7 @@ mod lists;
 use runique::prelude::{serde_json::json, *};
 
 use lists::{ImageCard, ListRow, Opened};
-use pages_core::dashboard::shared::{
+use tools::{
     forms::form_choices::{Choice, channel_name},
     writing::translated_texts::{ago, text, text_with},
 };

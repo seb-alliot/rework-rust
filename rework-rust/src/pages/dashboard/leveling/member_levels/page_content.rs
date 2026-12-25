@@ -14,23 +14,21 @@ use crate::{
     },
 };
 use base::common::web::response::Failure;
+use dashboard_frame::{
+    layout::page_frame::{self, Shell},
+    visit::member_visit::{Visit, render_page},
+};
 use guild_core::access::Own;
 use guild_leveling::{
     self as leveling,
     formulaires::{LevelSteps, LevelUpMessage, XpGains},
 };
-use pages_core::dashboard::{
-    layout::page_frame::{self, Shell},
-    shared::{
-        answers::route_answers::read_answer,
-        figures::measures::CountedTab,
-        forms::htmx_forms::is_from_htmx,
-        page::{
-            member_visit::{Visit, render_page},
-            page_links::link_to,
-        },
-        writing::translated_texts::{Texts, texts},
-    },
+use tools::{
+    answers::route_answers::read_answer,
+    figures::measures::CountedTab,
+    forms::htmx_forms::is_from_htmx,
+    page::page_links::link_to,
+    writing::translated_texts::{Texts, texts},
 };
 
 /// What `pages/dashboard/leveling/_member_levels_content.html` shows.

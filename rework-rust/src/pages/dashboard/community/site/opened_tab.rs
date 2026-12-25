@@ -18,10 +18,9 @@ use crate::{
         traffic,
     },
 };
+use dashboard_frame::visit::member_visit::Visit;
 use guild_community_site::{SiteMember, comments, images, staff_profile, visits};
-use pages_core::dashboard::shared::{
-    answers::route_answers::read_answer, page::member_visit::Visit,
-};
+use tools::answers::route_answers::read_answer;
 
 pub(super) struct Opened<'a> {
     pub(super) visit: &'a Visit,

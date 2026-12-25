@@ -9,7 +9,7 @@ use base::{
     common::{database::db::read_column, web::response::Failure},
     discord::people::identities,
 };
-use entities::{
+use entities_community_life::{
     suggestion::{Column, Entity},
     suggestion_config as config,
 };

@@ -16,8 +16,8 @@ use base::{
     },
     discord::server_content::server::{self, kind},
 };
-use entities::file_filter_rule::{ActiveModel, Column, Entity};
-use formulaires::security::{NewFileRule, file_lists::GROUPS};
+use entities_protection::file_filter_rule::{ActiveModel, Column, Entity};
+use forms_file_filters::{NewFileRule, file_lists::GROUPS};
 use guild_core::{
     access::{InGuild, Own},
     network::data_server,

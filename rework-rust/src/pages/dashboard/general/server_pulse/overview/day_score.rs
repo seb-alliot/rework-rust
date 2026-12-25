@@ -6,7 +6,7 @@ use crate::{
     answer::{Point, Pulse, Scores, Snapshot},
     reasons::{Advice, DIMENSIONS},
 };
-use pages_core::dashboard::shared::{
+use tools::{
     figures::measures::Score,
     writing::translated_texts::{change_in, decimal, number, text, text_with},
 };

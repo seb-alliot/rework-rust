@@ -5,7 +5,7 @@ mod alerts;
 use runique::prelude::Serialize;
 
 use super::answer::{Factor, Scores};
-use pages_core::dashboard::shared::{
+use tools::{
     figures::measures::Score,
     page::page_links::link_to,
     writing::translated_texts::{change_in, decimal, percent, text, text_with},

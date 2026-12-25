@@ -11,7 +11,7 @@ use crate::layout::{console::Console, visit::Visit};
 use bot_answers::Answer;
 use kotbo_administration::communication::feature_pages as pages;
 use page_content::FeaturePages;
-use pages_core::dashboard::shared::{
+use tools::{
     answers::route_answers::read_long_answer_or_say, page::page_links::query_of,
     writing::translated_texts::text,
 };

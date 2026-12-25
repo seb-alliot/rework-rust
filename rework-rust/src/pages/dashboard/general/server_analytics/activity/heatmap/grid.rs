@@ -4,7 +4,7 @@ use std::collections::HashMap;
 use runique::prelude::*;
 
 use super::{Bar, HOUR_BAR, Slot};
-use pages_core::dashboard::shared::writing::translated_texts::{decimal, text};
+use ::tools::writing::translated_texts::{decimal, text};
 
 /// Monday first; the bot counts the days from Sunday, 0.
 pub(super) const ORDER: [usize; 7] = [1, 2, 3, 4, 5, 6, 0];

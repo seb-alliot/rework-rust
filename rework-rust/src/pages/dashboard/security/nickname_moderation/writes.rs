@@ -11,19 +11,19 @@ use runique::{
 
 use super::{MODULE, Sent, TAB, show};
 use base::common::web::response::Failure;
-use formulaires::nicknames::{AllowedNickname, BannedWord, BannedWordSwitch, ExemptMember};
-use guild_automod::{banned_words, nickname_moderation};
-use guild_core::modules::switch;
-use pages_core::dashboard::{
+use dashboard_frame::{
     security::{
         answers::{check_action, check_token, from_bot, show_page_again},
         filter_tabs::filter_page,
     },
-    shared::{
-        forms::htmx_forms::{is_from_htmx, refused, why_refused},
-        page::member_visit::{OwnVisit, Visit},
-        writing::translated_texts::text,
-    },
+    visit::member_visit::{OwnVisit, Visit},
+};
+use forms_nicknames::{AllowedNickname, BannedWord, BannedWordSwitch, ExemptMember};
+use guild_automod::{banned_words, nickname_moderation};
+use guild_core::modules::switch;
+use tools::{
+    forms::htmx_forms::{is_from_htmx, refused, why_refused},
+    writing::translated_texts::text,
 };
 
 /// The switches, as the bot names them.

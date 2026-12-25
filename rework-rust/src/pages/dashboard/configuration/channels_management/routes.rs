@@ -8,7 +8,7 @@ use super::{
     save_generator, save_naming_rule, save_panel, save_question, save_rules, save_settings,
     scan_history,
 };
-use pages_core::not_found::page;
+use dashboard_frame::not_found::page;
 
 pub fn routes() -> Routes {
     urlpatterns! {

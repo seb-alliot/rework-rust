@@ -16,24 +16,22 @@ use runique::{
 };
 
 use base::common::web::response::Failure;
-use formulaires::security::ProtectionLevel;
+use dashboard_frame::{
+    layout::page_frame,
+    security::answers::{blank, from_bot, show_page_again},
+    visit::member_visit::{OwnVisit, Visit, render_page},
+};
+use forms_protection_level::ProtectionLevel;
 use guild_automod as automod;
 use guild_core::access::Own;
 use guild_raid_protection as raid_protection;
-use pages_core::dashboard::{
-    layout::page_frame,
-    security::answers::{blank, from_bot, show_page_again},
-    shared::{
-        answers::route_answers::read_answer,
-        forms::htmx_forms::{is_from_htmx, refused, saved_form, saying_failed, why_refused},
-        page::{
-            member_visit::{OwnVisit, Visit, render_page},
-            page_links::link_to,
-        },
-        writing::translated_texts::{Texts, text, texts},
-    },
-};
 use tiles::{Setup, setup_of};
+use tools::{
+    answers::route_answers::read_answer,
+    forms::htmx_forms::{is_from_htmx, refused, saved_form, saying_failed, why_refused},
+    page::page_links::link_to,
+    writing::translated_texts::{Texts, text, texts},
+};
 
 pub use levels::levels;
 pub use routes::routes;

@@ -12,7 +12,7 @@ use base::{
         writing::format::iso_date,
     },
 };
-use entities::tutoring_config::{ActiveModel, Column, Entity, Model};
+use entities_team::tutoring_config::{ActiveModel, Column, Entity, Model};
 use guild_core::access::{InGuild, Own};
 
 /// A length in days.

@@ -20,7 +20,7 @@ use base::{
         writing::format::{iso_date, merged},
     },
 };
-use entities::tag_automod_rule::{ActiveModel, Column, Entity, Model};
+use entities_protection::tag_automod_rule::{ActiveModel, Column, Entity, Model};
 use form_shared::{save_in_row, why_refused};
 use guild_core::{access::InGuild, network::data_server};
 

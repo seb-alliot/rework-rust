@@ -14,15 +14,18 @@ use super::{
     writes::{answer, everything_in, sent_form},
 };
 use base::common::web::response::Failure;
-use formulaires::welcome_messages::{MenuPages, ThreadSteps, free_row};
-use pages_core::dashboard::{
+use dashboard_frame::{
     communication::answers::ask_bot,
-    shared::{
-        discord::emojis::Emojis,
-        forms::form_choices::{self, Choice},
-        page::member_visit::{OwnVisit, Visit, render_page},
-        writing::translated_texts::{Texts, texts as texts_of},
+    visit::{
+        member_visit::{OwnVisit, Visit, render_page},
+        server_choices,
     },
+};
+use forms_welcome_messages::{MenuPages, ThreadSteps, free_row};
+use tools::{
+    discord::emojis::Emojis,
+    forms::form_choices::Choice,
+    writing::translated_texts::{Texts, texts as texts_of},
 };
 
 const STEP: &str = "pages/dashboard/communication/_welcome_thread_step.html";
@@ -101,8 +104,8 @@ pub async fn new_page(
     request: Page,
 ) -> Response {
     let (channels, roles) = tokio::join!(
-        form_choices::writable_channels(&visit),
-        form_choices::roles(&visit),
+        server_choices::writable_channels(&visit),
+        server_choices::roles(&visit),
     );
     let added = NewPage {
         page: thread::new_page(free_row(&query.unwrap_or_default(), "page")),

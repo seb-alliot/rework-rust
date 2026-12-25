@@ -12,7 +12,7 @@ use base::{
     common::{database::whole_row::whole_row, web::response::Failure},
     discord::people::identities::{name_and_picture, of_members, once_each},
 };
-use entities::custom_event_registration::{Column, Entity};
+use entities_community_life::custom_event_registration::{Column, Entity};
 use guild_core::access::InGuild;
 
 const PICTURE: u16 = 256;

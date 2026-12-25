@@ -14,7 +14,7 @@ use kotbo_administration::servers::wrapped as snapshots;
 use page_my_wrapped::{OWN_SAID, OWN_TEXTS};
 use page_server_public_pages::wrapped as stories;
 use page_texts::{TEXTS, WORDS};
-use pages_core::dashboard::shared::{
+use tools::{
     answers::route_answers::{query_in, read_long_answer_or_say},
     forms::form_choices::{Choice, SelectOption},
     writing::{

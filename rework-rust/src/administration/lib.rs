@@ -26,7 +26,7 @@ use base::{
         },
     },
 };
-use entities::admin_audit_log;
+use entities_kotbo_admin::admin_audit_log;
 use guild_core::user::access::is_bot_admin;
 
 const LONGEST_SUMMARY: usize = 500;

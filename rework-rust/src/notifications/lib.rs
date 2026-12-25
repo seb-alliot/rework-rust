@@ -23,9 +23,12 @@ use base::{
         writing::format::{is_discord_id, iso_date},
     },
 };
-use entities::notification::{ActiveModel, Column, Entity, Model};
-pub use formulaires::notifications::{CATEGORIES, is_category};
-use guild_core::user::guilds::{self, Guild};
+use entities_settings::notification::{ActiveModel, Column, Entity, Model};
+use guild_core::{
+    notifications::unread::unread,
+    user::guilds::{self, Guild},
+};
+pub use notification_categories::{CATEGORIES, is_category};
 
 /// What the inbox shows: a filter, and where the last page ended.
 #[derive(Deserialize, Default)]
@@ -224,22 +227,6 @@ async fn find(
         .limit(limit)
         .all(db)
         .await
-}
-
-/// How many notifications are left to read, by server.
-pub async fn unread(db: &ADb, user_id: &str) -> Result<HashMap<String, i64>, DbErr> {
-    let counts: Vec<(String, i64)> = Entity::find()
-        .select_only()
-        .column(Column::GuildId)
-        .column_as(Column::Id.count(), "unread")
-        .filter(Column::UserId.eq(user_id))
-        .filter(Column::IsRead.eq(false))
-        .filter(Column::ArchivedAt.is_null())
-        .group_by(Column::GuildId)
-        .into_tuple()
-        .all(db)
-        .await?;
-    Ok(counts.into_iter().collect())
 }
 
 fn notification_as_json<'a>(entry: &'a Model, guilds: &'a [Guild]) -> ShownNotification<'a> {

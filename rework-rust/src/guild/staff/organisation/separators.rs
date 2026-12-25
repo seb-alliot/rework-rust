@@ -15,7 +15,7 @@ use base::{
         server_content::{roles, server},
     },
 };
-use entities::{
+use entities_team::{
     staff_hierarchy as pole,
     staff_hierarchy::{Column, Entity},
     staff_role,

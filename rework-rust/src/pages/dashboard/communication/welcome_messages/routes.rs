@@ -5,7 +5,7 @@ use super::{
     announcement, change_experiment, create_experiment, new_page, new_step, new_version,
     rescan_roles, save_pages, save_settings, save_steps, ship_version, welcome,
 };
-use pages_core::not_found::page;
+use dashboard_frame::not_found::page;
 
 pub fn routes() -> Routes {
     urlpatterns! {

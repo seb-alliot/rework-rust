@@ -5,7 +5,7 @@ use runique::{prelude::*, translation::t};
 use sea_orm::ActiveValue::Unchanged;
 
 use base::common::writing::format::discord_id_in;
-use entities::dashboard_settings;
+use entities_settings::dashboard_settings;
 
 #[form(
     schema = dashboard_settings,

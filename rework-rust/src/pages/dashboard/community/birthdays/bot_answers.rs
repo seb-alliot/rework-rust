@@ -1,7 +1,7 @@
 //! What the bot answers about the birthdays.
 use runique::prelude::*;
 
-use pages_core::dashboard::shared::writing::translated_texts::{number, text, text_with};
+use tools::writing::translated_texts::{number, text, text_with};
 
 /// `/birthdays`, as the bot answers it.
 #[derive(Deserialize)]

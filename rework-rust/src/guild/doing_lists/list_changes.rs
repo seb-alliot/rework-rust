@@ -23,7 +23,7 @@ use base::{
         web::{request::JsonBody, response::Failure},
     },
 };
-use entities::doing_list as list;
+use entities_team::doing_list as list;
 use guild_core::access::Own;
 
 /// `PATCH /doing-lists/{list_id}`: changes the fields sent.

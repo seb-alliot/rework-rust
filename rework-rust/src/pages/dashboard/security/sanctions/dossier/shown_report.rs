@@ -8,11 +8,9 @@ use crate::{
     rules::{ShownRule, named},
     saved::{Report, Sanction},
 };
-use pages_core::dashboard::shared::{
-    people::shown_members::MemberFiles,
-    writing::translated_texts::{date_and_time, text, text_with},
-};
+use dashboard_frame::people::shown_members::MemberFiles;
 use reqwest::Url;
+use tools::writing::translated_texts::{date_and_time, text, text_with};
 
 #[derive(Serialize)]
 pub(super) struct ShownReport {

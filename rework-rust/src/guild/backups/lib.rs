@@ -19,7 +19,7 @@ use base::{
     },
     discord::server_content::server,
 };
-use entities::server_backup::{Column, Entity, Model};
+use entities_settings::server_backup::{Column, Entity, Model};
 use guild_core::{access::InGuild, features::sections, journal};
 
 const JOURNAL: &str = "Sauvegardes";

@@ -7,7 +7,7 @@ use super::{
     },
 };
 use crate::answer::Stage;
-use pages_core::dashboard::shared::writing::translated_texts::{text, text_with};
+use tools::writing::translated_texts::{text, text_with};
 
 const COLUMN_GAP: f64 = 56.0;
 

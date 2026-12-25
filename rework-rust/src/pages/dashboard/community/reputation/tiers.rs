@@ -2,9 +2,9 @@
 use runique::prelude::*;
 
 use super::answer::{Announcement, Answer};
-use pages_core::dashboard::shared::{
-    forms::form_choices::{self, Choice, with_missing_choices},
-    page::member_visit::Visit,
+use dashboard_frame::visit::{member_visit::Visit, server_choices};
+use tools::{
+    forms::form_choices::{Choice, with_missing_choices},
     people::role_tiers::{RoleTiers, names_of},
     writing::translated_texts::{text, text_with},
 };
@@ -35,8 +35,8 @@ struct Preview {
 
 pub async fn load(visit: &Visit, answer: Answer) -> Tiers {
     let (channels, roles) = tokio::join!(
-        form_choices::writable_channels(visit),
-        form_choices::roles(visit),
+        server_choices::writable_channels(visit),
+        server_choices::roles(visit),
     );
     let refused = names_of(&answer.unmanageable_tier_role_ids, roles.as_deref());
     let channel_id = answer.config.announce_channel_id;

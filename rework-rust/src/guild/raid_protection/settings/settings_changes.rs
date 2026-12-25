@@ -20,8 +20,8 @@ use base::{
         writing::format::strings_in,
     },
 };
-use entities::raid_protection_config as settings;
-use formulaires::security::file_lists::{GROUPS, extensions_in};
+use entities_protection::raid_protection_config as settings;
+use forms_file_filters::file_lists::{GROUPS, extensions_in};
 use guild_core::{
     access::{InGuild, Own},
     journal,

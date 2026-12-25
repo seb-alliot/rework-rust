@@ -10,6 +10,10 @@ use runique::{
 use super::{Told, here, refusal_with_text, told};
 use crate::{BIN, PART, read_bin};
 use base::common::web::{request::JsonBody, response::Failure};
+use dashboard_frame::{
+    staff::answers::{answer_of_write, by_bot, encoded, named, sent_form_and_values},
+    visit::member_visit::{OwnVisit, Visit, render_page},
+};
 use guild_core::access::Own;
 use guild_wellbeing::{
     self as wellbeing,
@@ -18,14 +22,10 @@ use guild_wellbeing::{
         NoteText, ReporterReply, StepState,
     },
 };
-use pages_core::dashboard::{
-    shared::{
-        answers::route_answers::{path_of, path_with},
-        forms::htmx_forms::{check_action, refused, with_failure_message},
-        page::member_visit::{OwnVisit, Visit, render_page},
-        writing::translated_texts::{text, text_with},
-    },
-    staff::answers::{answer_of_write, by_bot, encoded, named, sent_form_and_values},
+use tools::{
+    answers::route_answers::{path_of, path_with},
+    forms::htmx_forms::{check_action, refused, with_failure_message},
+    writing::translated_texts::{text, text_with},
 };
 
 /// Where the bot takes what is done with the case of the address.

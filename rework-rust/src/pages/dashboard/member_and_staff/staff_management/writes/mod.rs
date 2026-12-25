@@ -24,16 +24,16 @@ use super::{
 };
 use crate::member_case::OpenedCase;
 use base::common::web::response::Failure;
+use dashboard_frame::visit::server_clock::clock_of;
+use dashboard_frame::visit::{
+    member_visit::{Visit, render_page},
+    opened_page::OpenedPage,
+};
 use guild_staff::team::members;
-use page_planning::clock::clock_of;
-use pages_core::dashboard::shared::{
+use tools::{
     answers::route_answers::read_answer,
     forms::htmx_forms::{
         is_from_htmx, leaving_for, moved_to, refused, saying_failed, with_failure_message,
-    },
-    page::{
-        member_visit::{Visit, render_page},
-        opened_page::OpenedPage,
     },
     writing::translated_texts::text,
 };

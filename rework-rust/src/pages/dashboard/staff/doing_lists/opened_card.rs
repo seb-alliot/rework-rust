@@ -11,17 +11,15 @@ use crate::{
     saved::{AssigneesAnswer, SearchAnswer, ThreadAnswer},
 };
 use base::common::web::response::Failure;
-use guild_doing_lists as doing_lists;
-use pages_core::dashboard::{
+use dashboard_frame::{
     layout::page_frame,
-    shared::{
-        answers::route_answers::{path_of, query_in, read_answer},
-        page::{
-            member_visit::{Visit, render_page},
-            page_links::{link_to, query_of},
-        },
-        writing::translated_texts::{Texts, texts},
-    },
+    visit::member_visit::{Visit, render_page},
+};
+use guild_doing_lists as doing_lists;
+use tools::{
+    answers::route_answers::{path_of, query_in, read_answer},
+    page::page_links::{link_to, query_of},
+    writing::translated_texts::{Texts, texts},
 };
 
 /// What `pages/dashboard/staff/doing_lists_card.html` shows.

@@ -9,24 +9,25 @@ use crate::{
     settings::Settings,
 };
 use base::common::web::response::Failure;
-use formulaires::security::CardSettings;
+use dashboard_frame::{
+    layout::page_frame,
+    people::{role_rights::RoleRights, shown_members::MemberFiles},
+    security::answers::blank,
+    visit::{
+        member_visit::{Visit, render_page},
+        server_choices,
+    },
+};
+use forms_settings_cards::CardSettings;
 use guild_message_logs as message_logs;
 use page_discord_logs::automod_triggers::{self, AutomodTriggers};
 use page_regulation::{arrival::Lists, identity::Identity};
-use pages_core::dashboard::{
-    layout::page_frame,
-    security::answers::blank,
-    shared::{
-        answers::route_answers::read_answer,
-        figures::measures::CountedTab,
-        forms::{form_choices, htmx_forms::is_from_htmx},
-        page::{
-            member_visit::{Visit, render_page},
-            page_links::link_to,
-        },
-        people::{role_rights::RoleRights, shown_members::MemberFiles},
-        writing::translated_texts::{Texts, text, text_with, texts},
-    },
+use tools::{
+    answers::route_answers::read_answer,
+    figures::measures::CountedTab,
+    forms::htmx_forms::is_from_htmx,
+    page::page_links::link_to,
+    writing::translated_texts::{Texts, text, text_with, texts},
 };
 
 /// The days a scan reaches back, unless one is picked.
@@ -173,8 +174,8 @@ pub(super) async fn show(
         "network" => page.network = suspects.map(|suspects| Network::of(&suspects)),
         "verification" => {
             let (channels, roles) = tokio::join!(
-                form_choices::text_channels(visit),
-                form_choices::roles(visit)
+                server_choices::text_channels(visit),
+                server_choices::roles(visit)
             );
             let lists = Lists {
                 channels: channels.unwrap_or_default(),

@@ -7,13 +7,13 @@ use runique::{http::request::Request as Page, prelude::*};
 
 use super::{Asked, show};
 use base::common::web::response::Failure;
+use dashboard_frame::visit::member_visit::Visit;
 use opened_case::{Place, ROOT, Said};
-use pages_core::dashboard::shared::{
+use tools::{
     answers::route_answers::query_in,
     forms::htmx_forms::{
         is_from_htmx, leaving_for, moved_to, refused, saying_partly, with_failure_message,
     },
-    page::member_visit::Visit,
 };
 
 pub use deeds::{

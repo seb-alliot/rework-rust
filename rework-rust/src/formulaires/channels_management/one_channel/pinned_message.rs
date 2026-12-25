@@ -9,7 +9,7 @@ use runique::{
     translation::t,
 };
 
-use crate::channels_management::refuse_unknown_channel;
+use crate::refuse_unknown_channel;
 use form_shared::refuse;
 
 #[derive(Serialize, Debug, Clone)]

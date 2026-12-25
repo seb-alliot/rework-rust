@@ -2,10 +2,10 @@
 //! (`administration::moderation::banned_words::edit`).
 use runique::{prelude::*, translation::t};
 
-use crate::nicknames::{CATEGORIES, LONGEST_WORD, is_reserved};
 use base::common::web::sent_values::cut_text;
-use entities::banned_word;
+use entities_protection::banned_word;
 use form_shared::{leave_labels_to_page, refuse};
+use forms_nicknames::{CATEGORIES, LONGEST_WORD, is_reserved};
 
 #[form(schema = banned_word, fields = [word, category, enabled])]
 pub struct GlobalWord;

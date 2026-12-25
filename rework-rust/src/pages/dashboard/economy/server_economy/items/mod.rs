@@ -8,13 +8,10 @@ use runique::prelude::*;
 
 use super::Known;
 use cards::Card;
+use dashboard_frame::economy::game_items::{Item, Items};
 use form::{COMMON, ItemForm, difficulties};
 use page_difficulties::{Difficulties, Preview};
-use pages_core::dashboard::shared::page::filter_links::FilterLink;
-use pages_core::dashboard::{
-    economy::game_items::{Item, Items},
-    shared::writing::translated_texts::text,
-};
+use tools::{page::filter_links::FilterLink, writing::translated_texts::text};
 
 pub use form::item_without_zeros;
 

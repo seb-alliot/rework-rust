@@ -2,7 +2,7 @@
 use runique::prelude::*;
 
 use super::Tab;
-use pages_core::dashboard::shared::writing::translated_texts::text;
+use tools::writing::translated_texts::text;
 
 /// The member the examples are written for, as the bot would fill a message.
 #[derive(Serialize)]

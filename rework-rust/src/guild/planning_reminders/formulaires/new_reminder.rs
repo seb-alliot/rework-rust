@@ -8,7 +8,7 @@ use runique::{
     translation::t,
 };
 
-use entities::staff_reminder;
+use entities_team::staff_reminder;
 use form_shared::{
     leave_labels_to_page, sent_in_camel_case,
     settings_parts::{field_text, id_sent},

@@ -8,25 +8,23 @@ use runique::{
 
 use super::{GITHUB, HUGGING_FACE, Network, network_in, show};
 use base::common::web::response::Failure;
+use dashboard_frame::{
+    communication::answers::{ask_bot, written_by},
+    visit::member_visit::{OwnVisit, Visit},
+};
 use form_shared::page_form::PageForm;
 use guild_core::access::Own;
 use guild_social_follows::{
     formulaires::{FollowSettings, HuggingFaceFollow},
     hugging_face_changes, unfollowing,
 };
-use pages_core::dashboard::{
-    communication::answers::{ask_bot, written_by},
-    shared::{
-        answers::route_answers::path_with,
-        forms::htmx_forms::{
-            accepted, check_action, is_from_htmx, leaving_for, moved_to, refused, saved_form,
-        },
-        page::{
-            member_visit::{OwnVisit, Visit},
-            page_links::link_to,
-        },
-        writing::translated_texts::text,
+use tools::{
+    answers::route_answers::path_with,
+    forms::htmx_forms::{
+        accepted, check_action, is_from_htmx, leaving_for, moved_to, refused, saved_form,
     },
+    page::page_links::link_to,
+    writing::translated_texts::text,
 };
 
 /// `POST /social-networks/{tab}/follows/save`: the bot finds a follow by its name, new

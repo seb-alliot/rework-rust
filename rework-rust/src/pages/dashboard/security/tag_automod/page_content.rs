@@ -23,32 +23,32 @@ use crate::{
     wizard::{Target, Wizard},
 };
 use base::common::web::response::Failure;
+use dashboard_frame::{
+    layout::page_frame,
+    security::{
+        answers::blank,
+        filter_tabs::{FILTERS, filter_page, filter_tabs},
+    },
+    visit::{
+        member_visit::{Visit, render_page},
+        server_choices,
+    },
+};
 use guild_automod::{
     formulaires::{TagAutomodSettings, TagRule, tag_sanctions::is_for_detections},
     tag_automod::{self, events},
 };
 use guild_core::access::Own;
 use page_settings_cards::{Config, is_on, listed};
-use pages_core::dashboard::shared::forms::form_choices::SelectOption;
-use pages_core::dashboard::{
-    layout::page_frame,
-    security::{
-        answers::blank,
-        filter_tabs::{FILTERS, filter_page, filter_tabs},
+use tools::{
+    answers::route_answers::{query_in, read_answer},
+    figures::measures::PageTab,
+    forms::{
+        form_choices::{Choice, SelectOption, with_missing_choices},
+        htmx_forms::is_from_htmx,
     },
-    shared::{
-        answers::route_answers::{query_in, read_answer},
-        figures::measures::PageTab,
-        forms::{
-            form_choices::{self, Choice, with_missing_choices},
-            htmx_forms::is_from_htmx,
-        },
-        page::{
-            member_visit::{Visit, render_page},
-            page_links::link_to,
-        },
-        writing::translated_texts::{Texts, text, text_with, texts},
-    },
+    page::page_links::link_to,
+    writing::translated_texts::{Texts, text, text_with, texts},
 };
 
 /// The journal, by pages of this many; the bot gives 100 at most.
@@ -141,8 +141,8 @@ pub(super) async fn show(
             )
             .await
         }),
-        form_choices::text_channels(visit),
-        form_choices::roles(visit),
+        server_choices::text_channels(visit),
+        server_choices::roles(visit),
         visit.timezone(engine),
         aimed_at(visit, asked.server.as_deref()),
     );

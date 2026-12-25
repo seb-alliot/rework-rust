@@ -9,7 +9,7 @@ use runique::{prelude::*, translation::t, utils::aliases::ADb};
 
 use archive_and_removal::{delete, note};
 use base::{cache::shared_with_bot::forget_server_at_once, common::web::response::Failure};
-use entities::sanction;
+use entities_sanctions::sanction;
 use guild_core::{
     access::InGuild,
     features::sections::{Sections, admins_only},

@@ -7,7 +7,7 @@ use super::{
     format_rate,
     shown_appeal::type_label,
 };
-use pages_core::dashboard::shared::{
+use tools::{
     forms::form_choices::Choice,
     writing::translated_texts::{text, text_with},
 };

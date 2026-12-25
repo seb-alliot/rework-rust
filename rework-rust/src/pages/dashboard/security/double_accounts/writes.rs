@@ -11,21 +11,21 @@ use runique::{
 
 use super::{Asked, Tab, show};
 use base::common::web::response::Failure;
-use formulaires::security::{Kind, Setting};
+use dashboard_frame::{
+    security::answers::{from_bot, show_page_again},
+    visit::member_visit::{OwnVisit, Visit},
+};
+use forms_settings_cards::{Kind, Setting};
 use guild_members::double_accounts;
 use page_regulation::identity_writes;
 use page_settings_cards::read_sent;
-use pages_core::dashboard::{
-    security::answers::{from_bot, show_page_again},
-    shared::{
-        answers::route_answers::query_in,
-        forms::htmx_forms::{
-            check_action, check_token, is_from_htmx, leaving_for, moved_to, refused, saved_form,
-            sent_field, with_failure_message,
-        },
-        page::member_visit::{OwnVisit, Visit},
-        writing::translated_texts::{text, text_with},
+use tools::{
+    answers::route_answers::query_in,
+    forms::htmx_forms::{
+        check_action, check_token, is_from_htmx, leaving_for, moved_to, refused, saved_form,
+        sent_field, with_failure_message,
     },
+    writing::translated_texts::{text, text_with},
 };
 
 /// `POST /security/accounts/links/{link_id}/{change}`: `confirm` it, `reject` it or

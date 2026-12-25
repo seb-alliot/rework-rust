@@ -6,7 +6,7 @@ use runique::prelude::{
 
 use crate::threads::thread_drafts::with_settings;
 use guild_channels::threads::thread_drafts::Draft;
-use pages_core::dashboard::shared::{forms::form_choices::Choice, writing::translated_texts::text};
+use tools::{forms::form_choices::Choice, writing::translated_texts::text};
 
 /// `/auto-thread/panels`, as the bot answers it.
 #[derive(Deserialize)]

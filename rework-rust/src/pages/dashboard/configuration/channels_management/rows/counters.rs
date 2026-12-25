@@ -19,12 +19,10 @@ use super::{
 };
 use crate::voice::counters;
 use base::common::web::response::Failure;
-use formulaires::channels_management::OwnCounter;
+use dashboard_frame::visit::member_visit::{OwnVisit, Visit};
+use forms_channels_management::OwnCounter;
 use guild_channels::threads::auto_threads::{Doing, enter};
-use pages_core::dashboard::shared::{
-    forms::htmx_forms::{check_action, refused, saved_form},
-    page::member_visit::{OwnVisit, Visit},
-};
+use tools::forms::htmx_forms::{check_action, refused, saved_form};
 
 const TEMPLATE: &str = "pages/dashboard/configuration/channels_management/_own_counter.html";
 

@@ -14,7 +14,7 @@ use base::common::web::{
     response::Failure,
     sent_values::{clamped, text},
 };
-use entities::rpg_recipe::{self, ActiveModel};
+use entities_games::rpg_recipe::{self, ActiveModel};
 use form_shared::page_form::{
     Field, List, PageForm,
     Sent::{Json, Number, Words},

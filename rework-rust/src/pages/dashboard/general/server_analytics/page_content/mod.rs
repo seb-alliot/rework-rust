@@ -18,23 +18,21 @@ use crate::{
         questions, saved_views,
     },
 };
+use ::tools::{
+    answers::route_answers::read_answer,
+    figures::measures::PageTab,
+    forms::htmx_forms::is_from_htmx,
+    page::page_links::link_to,
+    writing::translated_texts::{Texts, text, text_with, texts},
+};
 use base::common::web::response::Failure;
+use dashboard_frame::{
+    layout::page_frame,
+    people::shown_members::MemberFiles,
+    visit::member_visit::{Visit, render_page},
+};
 use guild_analytics::reading::filter_choices;
 use guild_core::modules::plan::FREE;
-use pages_core::dashboard::{
-    layout::page_frame,
-    shared::{
-        answers::route_answers::read_answer,
-        figures::measures::PageTab,
-        forms::htmx_forms::is_from_htmx,
-        page::{
-            member_visit::{Visit, render_page},
-            page_links::link_to,
-        },
-        people::shown_members::MemberFiles,
-        writing::translated_texts::{Texts, text, text_with, texts},
-    },
-};
 use views::{Opened, Views, load_opened};
 
 /// What `pages/dashboard/general/server_analytics.html` shows: one view at a time.

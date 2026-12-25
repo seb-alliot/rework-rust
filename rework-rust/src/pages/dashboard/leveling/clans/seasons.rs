@@ -4,7 +4,7 @@ use runique::{http::request::Request as Page, prelude::*};
 
 use super::{Asked, answer::Overview, next_season, season_badge};
 use guild_clans::formulaires::SeasonPlan;
-use pages_core::dashboard::shared::writing::translated_texts::{Texts, texts};
+use tools::writing::translated_texts::{Texts, texts};
 
 /// What `seasons.js` says: the time left, the dates, and why they are refused.
 const DRAWN: &[&str] = &[

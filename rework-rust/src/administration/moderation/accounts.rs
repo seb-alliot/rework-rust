@@ -18,7 +18,7 @@ use base::{
     },
     settings::SETTINGS,
 };
-use entities::{global_admin, global_blacklist};
+use entities_kotbo_admin::{global_admin, global_blacklist};
 
 const IMAGES: &str = "https://cdn.discordapp.com";
 const UNKNOWN: &str = "Inconnu";

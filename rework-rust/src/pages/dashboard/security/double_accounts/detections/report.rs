@@ -7,11 +7,11 @@ use super::{
     detection::{Alt, Detection, Evidence, risk_of},
     shown_list::{age_label, alts_of},
 };
-use pages_core::dashboard::shared::{
-    page::member_visit::Visit,
+use dashboard_frame::{
     people::shown_members::{MemberFiles, ShownMember},
-    writing::translated_texts::{day, text, text_with},
+    visit::member_visit::Visit,
 };
+use tools::writing::translated_texts::{day, text, text_with};
 
 /// `/detections/{id}`: the deep analysis of one suspect.
 #[derive(Deserialize)]

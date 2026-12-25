@@ -27,7 +27,7 @@ use base::{
         writing::format::iso_date,
     },
 };
-use entities::emoji_ban_rule::{ActiveModel, Column, Entity, Model};
+use entities_protection::emoji_ban_rule::{ActiveModel, Column, Entity, Model};
 use guild_core::{
     access::{InGuild, Own},
     features::{

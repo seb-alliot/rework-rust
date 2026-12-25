@@ -10,18 +10,15 @@ use runique::{
 use super::{SAVED, Then, answer};
 use crate::quick_setup;
 use base::common::web::{request::JsonBody, response::Failure};
+use dashboard_frame::{
+    economy::page_writes::{Said, answer_at_once, answer_of_write, sent_form_values},
+    visit::{member_visit::Visit, opened_page::OpenedPage},
+};
 use guild_economy::{
     formulaires::{GameSettings, PacePick, Reset},
     game_settings::{gambling, reset, rpg_channels, settings, settings_changes},
 };
-use pages_core::dashboard::{
-    economy::page_writes::{Said, answer_at_once, answer_of_write, sent_form_values},
-    shared::{
-        answers::route_answers::read_answer,
-        forms::htmx_forms::check_action,
-        page::{member_visit::Visit, opened_page::OpenedPage},
-    },
-};
+use tools::{answers::route_answers::read_answer, forms::htmx_forms::check_action};
 
 /// `POST /economy/settings/save`: one form for three routes. The channels of the game
 /// and the gambling games are written only when they change, as the bot's page does:

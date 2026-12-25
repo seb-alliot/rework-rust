@@ -5,11 +5,11 @@
 use runique::prelude::*;
 
 use crate::{drawing::chart_card::written_number, overview::Ask, tools::advanced};
-use guild_analytics::conversation::rising_words;
-use pages_core::dashboard::shared::{
+use ::tools::{
     answers::route_answers::{query_in, read_answer},
     writing::translated_texts::{change_in, text, text_with},
 };
+use guild_analytics::conversation::rising_words;
 
 /// What the bot answers to `/analytics/insights/words`.
 #[derive(Deserialize, Default)]

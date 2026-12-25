@@ -23,9 +23,10 @@ use runique::{
 };
 
 use base::common::{web::response::Failure, writing::format::iso_date};
-use entities::{
-    welcome_config, welcome_experiment as experiment, welcome_experiment_assignment as assignment,
+use entities_channels::{
+    welcome_experiment as experiment, welcome_experiment_assignment as assignment,
 };
+use entities_servers::welcome_config;
 use guild_core::{
     access::{Doing, InGuild},
     features::sections::{self, Sections},

@@ -18,26 +18,27 @@ use runique::{
 
 use base::{common::web::response::Failure, settings::SETTINGS};
 use contests::Card;
+use dashboard_frame::{
+    layout::page_frame,
+    people::shown_members::MemberFiles,
+    visit::{
+        member_visit::{Visit, render_page},
+        server_choices,
+    },
+};
 use form_choices::Choices;
 use guild_giveaways::{self as giveaways, prize_items, saved_settings};
 use known::{Known, Said};
-use pages_core::dashboard::{
-    layout::page_frame,
-    shared::{
-        answers::route_answers::read_answer,
-        discord::emojis::Emojis,
-        figures::measures::PageTab,
-        forms::{form_choices as shared_choices, htmx_forms::is_from_htmx},
-        page::{
-            member_visit::{Visit, render_page},
-            page_links::link_to,
-        },
-        people::shown_members::MemberFiles,
-        writing::translated_texts::{Texts, text, text_with, texts},
-    },
-};
 use saved::{Contests, Items, Presets, SavedSettings, Templates};
 use templates::{Row, Saved};
+use tools::{
+    answers::route_answers::read_answer,
+    discord::emojis::Emojis,
+    figures::measures::PageTab,
+    forms::htmx_forms::is_from_htmx,
+    page::page_links::link_to,
+    writing::translated_texts::{Texts, text, text_with, texts},
+};
 pub use writes::{
     add_template, apply_saved, change_contest, change_template, launch, new_bonus, remove_saved,
     remove_template, rename_saved, save_settings,
@@ -167,8 +168,8 @@ async fn show(
         )),
         read_answer::<Presets>(saved_settings::read(visit.engine(), visit.member.clone())),
         read_answer::<Items>(prize_items::read(visit.engine(), visit.member.clone())),
-        shared_choices::text_channels(visit),
-        shared_choices::roles(visit),
+        server_choices::text_channels(visit),
+        server_choices::roles(visit),
     );
     let Some((shell, state)) = shell? else {
         return Ok(StatusCode::NOT_FOUND.into_response());

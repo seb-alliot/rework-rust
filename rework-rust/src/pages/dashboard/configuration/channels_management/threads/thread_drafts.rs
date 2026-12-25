@@ -17,14 +17,14 @@ use crate::{
     writes::{back_to_threads, sent_settings, show_threads},
 };
 use base::common::{web::response::Failure, writing::format::is_discord_id};
+use dashboard_frame::visit::member_visit::Visit;
 use guild_channels::threads::{
     auto_threads::{Doing, enter, naming_rules::HeldConfig},
     thread_drafts::{self, Draft, Making, is_draft, new_draft_id},
     thread_panels::buttons,
 };
-use pages_core::dashboard::shared::{
+use tools::{
     forms::htmx_forms::{check_action, check_token},
-    page::member_visit::Visit,
     writing::translated_texts::text,
 };
 

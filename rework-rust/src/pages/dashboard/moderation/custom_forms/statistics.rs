@@ -3,7 +3,7 @@ use runique::prelude::serde_json::Value;
 use runique::prelude::*;
 
 use super::responses::{Question, Submission, answer_text};
-use pages_core::dashboard::shared::writing::translated_texts::{text, text_with};
+use tools::writing::translated_texts::{text, text_with};
 
 /// The written answers shown for a question: the file has them all.
 const MOST_WRITTEN: usize = 100;

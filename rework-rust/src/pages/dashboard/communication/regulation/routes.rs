@@ -5,7 +5,7 @@ use super::{
     add_article, change_article, check_identity, choose_channel, choose_role, deploy_identity,
     order_articles, publish, regulation, save_article, save_captcha, switch_acceptance,
 };
-use pages_core::not_found::page;
+use dashboard_frame::not_found::page;
 
 pub fn routes() -> Routes {
     urlpatterns! {

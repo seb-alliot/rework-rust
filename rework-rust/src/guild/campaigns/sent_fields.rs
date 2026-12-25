@@ -13,7 +13,7 @@ use base::common::{
     },
     writing::format::strings_in,
 };
-use entities::{campaign, campaign_step as step, campaign_step::CampaignDelivery};
+use entities_channels::{campaign, campaign_step as step, campaign_step::CampaignDelivery};
 
 const LONGEST_NAME: usize = 120;
 const LONGEST_DESCRIPTION: usize = 500;

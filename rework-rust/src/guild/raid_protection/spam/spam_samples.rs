@@ -9,7 +9,7 @@ use base::common::{
     web::{request::non_empty, response::Failure},
     writing::format::iso_date,
 };
-use entities::spam_detection_sample::{Column, Entity, Model};
+use entities_protection::spam_detection_sample::{Column, Entity, Model};
 use guild_core::{access::Own, network::data_server};
 
 #[derive(Deserialize)]

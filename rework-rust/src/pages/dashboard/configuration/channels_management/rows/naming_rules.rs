@@ -25,16 +25,16 @@ use super::{
 };
 use crate::threads::auto_threads as rules_page;
 use base::common::web::response::Failure;
-use formulaires::channels_management::NamingRule;
+use dashboard_frame::visit::member_visit::{OwnVisit, Visit};
+use forms_channels_management::NamingRule;
 use guild_channels::threads::{
     auto_threads::{self, Doing, enter, naming_rules},
     thread_drafts::is_draft,
 };
 use guild_core::access::Own;
-use pages_core::dashboard::shared::{
+use tools::{
     answers::route_answers::read_long_answer_or_say,
     forms::htmx_forms::{check_action, refused, saved_form},
-    page::member_visit::{OwnVisit, Visit},
 };
 
 const TEMPLATE: &str = "pages/dashboard/configuration/channels_management/_naming_rule.html";

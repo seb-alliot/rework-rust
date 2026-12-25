@@ -16,32 +16,30 @@ use runique::{
 
 use self::review::{Review, Sample};
 use base::common::web::response::Failure;
-use formulaires::security::CardSettings;
-use guild_core::access::Own;
-use guild_raid_protection::spam::{spam_samples, spam_settings};
-use page_settings_cards::{self as settings_cards, Card, Config};
-use pages_core::dashboard::{
+use dashboard_frame::{
     layout::page_frame,
     security::{
         answers::blank,
         filter_tabs::{FILTERS, filter_page, filter_tabs},
     },
-    shared::{
-        answers::route_answers::{query_in, read_answer},
-        figures::measures::PageTab,
-        forms::{
-            form_choices::{self, with_missing_choices},
-            htmx_forms::is_from_htmx,
-        },
-        page::{
-            member_visit::{Visit, render_page},
-            page_links::link_to,
-        },
-        writing::translated_texts::{Texts, texts},
+    visit::{
+        member_visit::{Visit, render_page},
+        server_choices,
     },
 };
+use forms_settings_cards::CardSettings;
+use guild_core::access::Own;
+use guild_raid_protection::spam::{spam_samples, spam_settings};
+use page_settings_cards::{self as settings_cards, Card, Config};
 use settings_parts::{activation, defaults, exemptions, signals, whole_number_in};
 use tiers::{Tiers, tiers};
+use tools::{
+    answers::route_answers::{query_in, read_answer},
+    figures::measures::PageTab,
+    forms::{form_choices::with_missing_choices, htmx_forms::is_from_htmx},
+    page::page_links::link_to,
+    writing::translated_texts::{Texts, texts},
+};
 use writes::{judge_detection, save_settings};
 
 pub use routes::routes;
@@ -229,9 +227,9 @@ impl Content {
                 .await
             }),
             samples,
-            form_choices::text_channels(visit),
-            form_choices::categories_and_channels(visit),
-            form_choices::roles(visit),
+            server_choices::text_channels(visit),
+            server_choices::categories_and_channels(visit),
+            server_choices::roles(visit),
         );
         let answer = answer?;
         let mut config = defaults();

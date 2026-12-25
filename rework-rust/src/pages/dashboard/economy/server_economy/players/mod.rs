@@ -7,16 +7,14 @@ use runique::prelude::*;
 use super::{Known, settings::Reset};
 use base::common::writing::format::is_discord_id;
 use bot_answers::{Answer, Inventory, Player};
+use dashboard_frame::economy::game_items::{self, Items};
 use guild_economy::{self as economy, objects::inventories, people::players};
-use pages_core::dashboard::{
-    economy::game_items::{self, Items},
-    shared::{
-        answers::route_answers::{path_with, read_answer},
-        page::page_links::link_to,
-        writing::translated_texts::text_with,
-    },
-};
 use rows::{Bag, Edited, Row};
+use tools::{
+    answers::route_answers::{path_with, read_answer},
+    page::page_links::link_to,
+    writing::translated_texts::text_with,
+};
 
 const BY_PAGE: usize = 50;
 

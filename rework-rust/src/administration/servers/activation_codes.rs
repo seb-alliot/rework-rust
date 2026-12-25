@@ -22,10 +22,8 @@ use base::common::{
     },
     writing::format::{iso_date, merged},
 };
-use entities::{
-    activation_code::{ActiveModel, Column, Entity},
-    guild,
-};
+use entities_kotbo_admin::activation_code::{ActiveModel, Column, Entity};
+use entities_servers::guild;
 
 const ALPHABET: &[u8; 36] = b"0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ";
 /// The letters of a code, in three blocks of four.

@@ -22,7 +22,8 @@ use base::{
         },
     },
 };
-use entities::{bot_global_config, guild};
+use entities_kotbo_admin::bot_global_config;
+use entities_servers::guild;
 use guild_core::{access::InGuild, journal, language, save};
 
 /// The channels the announcements are published in, for the servers speaking

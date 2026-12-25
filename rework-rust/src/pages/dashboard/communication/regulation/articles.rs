@@ -1,13 +1,11 @@
 //! The articles of the rules, and the channel they are published in.
 use runique::prelude::*;
 
-use pages_core::dashboard::{
-    layout::page_frame::RulesSettings,
-    shared::{
-        discord::discord_text::{Piece, pieces},
-        forms::form_choices::{Choice, channel_name, with_missing_choices},
-        writing::translated_texts::{text, text_with, without_custom_emoji},
-    },
+use dashboard_frame::layout::page_frame::RulesSettings;
+use tools::{
+    discord::discord_text::{Piece, pieces},
+    forms::form_choices::{Choice, channel_name, with_missing_choices},
+    writing::translated_texts::{text, text_with, without_custom_emoji},
 };
 
 /// `/state`, of which this page reads the rules.

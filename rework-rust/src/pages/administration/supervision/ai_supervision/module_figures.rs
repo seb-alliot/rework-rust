@@ -4,7 +4,7 @@ use crate::{
     servers::server_sheet::overview::whole_number_text,
     supervision::ai_supervision::answers::{Aegis, Day, Vision},
 };
-use pages_core::dashboard::shared::writing::translated_texts::{counted, number, text, text_with};
+use tools::writing::translated_texts::{counted, number, text, text_with};
 
 /// A figure of what was read, a dash without it.
 fn figure<T>(

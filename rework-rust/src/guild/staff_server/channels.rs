@@ -9,7 +9,8 @@ use base::{
     common::{web::response::Failure, writing::format::name_sort_key},
     discord::server_content::server::{self, Channel, Server, kind},
 };
-use entities::{guild, staff_server_link as link};
+use entities_servers::guild;
+use entities_team::staff_server_link as link;
 use guild_core::{access::InGuild, features};
 
 #[derive(Serialize)]

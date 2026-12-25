@@ -2,8 +2,8 @@
 use runique::prelude::*;
 
 use super::{ALWAYS_SHOWN, TABS, Tab};
-use formulaires::management_center::MemberFileRule;
-use pages_core::dashboard::shared::writing::translated_texts::{text, text_with};
+use forms_management_center::MemberFileRule;
+use tools::writing::translated_texts::{text, text_with};
 
 /// `/member-case-layout`, as the bot answers it.
 #[derive(Deserialize)]

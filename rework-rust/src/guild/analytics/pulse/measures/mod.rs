@@ -12,7 +12,7 @@ use crate::{
     median,
     reading::periods::{day_of_key, key, moved},
 };
-use entities::{
+use entities_measures::{
     guild_daily_stat as daily, member_daily_stat as member_day, pulse_snapshot as snapshot,
 };
 use sea_query::Func;

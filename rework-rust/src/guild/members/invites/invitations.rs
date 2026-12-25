@@ -16,7 +16,9 @@ use base::{
     },
     discord::people::identities::{name_and_picture, of_members, once_each},
 };
-use entities::{guild_invite as link, member_invite as arrival, suspended_inviter as suspended};
+use entities_measures::{
+    guild_invite as link, member_invite as arrival, suspended_inviter as suspended,
+};
 use guild_core::{
     access::{InGuild, Own},
     features::sections::{self, Sections},

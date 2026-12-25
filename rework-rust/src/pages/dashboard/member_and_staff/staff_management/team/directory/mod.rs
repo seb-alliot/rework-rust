@@ -11,7 +11,7 @@ use crate::staff_management::{
     answer::{Member, Metric},
 };
 use base::common::writing::format::name_sort_key;
-use pages_core::dashboard::shared::{
+use tools::{
     forms::form_choices::SelectOption,
     page::filter_links::CountedFilter,
     writing::translated_texts::{number, text, text_with},

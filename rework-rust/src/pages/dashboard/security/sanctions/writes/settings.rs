@@ -10,18 +10,15 @@ use runique::{
 use super::sent_field;
 use crate::{appeal_writes, show, tab_named, tab_pages::history::Asked};
 use base::common::web::{request::JsonBody, response::Failure};
+use dashboard_frame::{security::answers::show_page_again, visit::member_visit::Visit};
 use form_shared::page_form::PageForm;
-use formulaires::security::{Kind, Setting};
+use forms_settings_cards::{Kind, Setting};
 use guild_moderation::{ban_appeals, formulaires::AppealSettings, repeat_offences::table_changes};
 use guild_settings as settings;
 use page_settings_cards::read_sent;
-use pages_core::dashboard::{
-    security::answers::show_page_again,
-    shared::{
-        answers::route_answers::read_long_answer_or_say,
-        forms::htmx_forms::{is_from_htmx, refused, saved_form, why_refused},
-        page::member_visit::Visit,
-    },
+use tools::{
+    answers::route_answers::read_long_answer_or_say,
+    forms::htmx_forms::{is_from_htmx, refused, saved_form, why_refused},
 };
 
 /// `POST /security/sanctions/{tab}`: the settings of the sanctions, or those of the

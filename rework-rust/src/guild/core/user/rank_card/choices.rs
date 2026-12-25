@@ -18,7 +18,7 @@ use base::{
     cache::rank_cards,
     common::{database::db::now, web::response::Failure},
 };
-use entities::{
+use entities_progression::{
     rank_card_preference::{ActiveModel, Column, Entity, Model},
     user_achievement,
 };

@@ -14,23 +14,20 @@ use crate::{
     vision::{Panel, UPLOAD_BATCH},
 };
 use base::common::web::response::Failure;
-use formulaires::security::{CardSettings, ShieldPanel};
-use page_settings_cards::{Card, setting_text};
-use pages_core::dashboard::{
+use dashboard_frame::{
     layout::page_frame,
     security::answers::blank,
-    shared::{
-        figures::measures::CountedTab,
-        forms::{
-            form_choices::{self, Identity},
-            htmx_forms::is_from_htmx,
-        },
-        page::{
-            member_visit::{Visit, render_page},
-            page_links::link_to,
-        },
-        writing::translated_texts::{Texts, text, texts},
-    },
+    visit::member_visit::{Visit, render_page},
+};
+use forms_settings_cards::CardSettings;
+use forms_shield_panel::ShieldPanel;
+use named_members::Identity;
+use page_settings_cards::{Card, setting_text};
+use tools::{
+    figures::measures::CountedTab,
+    forms::htmx_forms::is_from_htmx,
+    page::page_links::link_to,
+    writing::translated_texts::{Texts, text, texts},
 };
 
 /// What `pages/dashboard/security/anti_raid.html` shows.
@@ -110,7 +107,7 @@ pub(super) async fn show(
     let jails = waiting.jails.map(|jails| jails.jails).unwrap_or_default();
     let names = {
         let ids: Vec<&str> = jails.iter().map(|jail| jail.user_id.as_str()).collect();
-        form_choices::members(visit, &ids).await
+        named_members::members(visit, &ids).await
     };
     let jailed_count = jails.len();
     let queues = Queues::of(

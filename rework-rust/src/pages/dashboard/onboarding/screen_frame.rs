@@ -2,7 +2,7 @@
 use runique::prelude::*;
 
 use super::step_list::{STEPS, Step};
-use pages_core::dashboard::shared::writing::translated_texts::text;
+use tools::writing::translated_texts::text;
 
 #[derive(Serialize)]
 pub struct Frame {

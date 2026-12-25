@@ -5,7 +5,7 @@ use runique::prelude::Serialize;
 use runique::prelude::serde_json::{Map, Value, json};
 
 use base::common::writing::format::is_discord_id;
-use entities::starboard_config::Model;
+use entities_progression::starboard_config::Model;
 
 const MOST_CHANNELS: usize = 25;
 const LARGEST_THRESHOLD: i64 = 1000;

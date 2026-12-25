@@ -20,7 +20,7 @@ use base::{
         },
     },
 };
-use entities::staff_org_canvas::{ActiveModel, Column, Entity};
+use entities_team::staff_org_canvas::{ActiveModel, Column, Entity};
 use guild_core::{access::InGuild, network::data_server};
 
 const MOST_POLES: usize = 300;

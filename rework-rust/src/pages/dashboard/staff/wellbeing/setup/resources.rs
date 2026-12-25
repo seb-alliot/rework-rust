@@ -4,7 +4,7 @@ use runique::prelude::*;
 
 use crate::saved::{PanelText, Resource};
 use guild_wellbeing::formulaires::MOST_RESOURCES;
-use pages_core::dashboard::shared::{forms::form_choices::Choice, writing::translated_texts::text};
+use tools::{forms::form_choices::Choice, writing::translated_texts::text};
 
 /// The languages a resource may be for.
 pub const LANGUAGES: [&str; 6] = ["fr", "en", "de", "es", "it", "pt"];

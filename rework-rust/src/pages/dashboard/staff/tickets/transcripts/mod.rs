@@ -10,15 +10,12 @@ use runique::{prelude::*, translation::current_lang};
 use super::{PATH, Rights};
 use base::settings::SETTINGS;
 use bot_answers::{ListAnswer, ReadAnswer, Summary};
+use dashboard_frame::{people::shown_members::MemberFiles, visit::member_visit::Visit};
 use guild_tickets::records::transcript_reading;
 use opened_transcript::{Reader, ShownHits, confirm_of, hits_of, participants};
-use pages_core::dashboard::shared::{
+use tools::{
     answers::route_answers::{path_with, query_in, read_answer},
-    page::{
-        member_visit::Visit,
-        page_links::{link_to, query_of},
-    },
-    people::shown_members::MemberFiles,
+    page::page_links::{link_to, query_of},
     writing::translated_texts::{number, text, text_with},
 };
 

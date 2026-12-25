@@ -4,10 +4,8 @@ use chrono_tz::Tz;
 use runique::prelude::*;
 
 use crate::{emotion_label, points, zone_of};
-use pages_core::dashboard::shared::{
-    people::shown_members::{MemberFiles, ShownMember},
-    writing::translated_texts::{date_and_time, text, text_with},
-};
+use dashboard_frame::people::shown_members::{MemberFiles, ShownMember};
+use tools::writing::translated_texts::{date_and_time, text, text_with};
 
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]

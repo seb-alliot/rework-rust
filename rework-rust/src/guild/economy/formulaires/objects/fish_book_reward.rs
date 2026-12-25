@@ -7,7 +7,7 @@ use base::common::{
     web::sent_values::{clamped, text},
     writing::format::is_discord_id,
 };
-use entities::rpg_fish_book_reward::{self, ActiveModel};
+use entities_games::rpg_fish_book_reward::{self, ActiveModel};
 use form_shared::page_form::{
     Field, PageForm,
     Sent::{Number, WordsOrNull},

@@ -2,7 +2,7 @@
 //! them reported it after a wave, or block it by a rule of their own.
 use runique::{prelude::*, utils::aliases::ADb};
 
-use entities::{tag_automod_rule as rule, tag_risk_report as report};
+use entities_protection::{tag_automod_rule as rule, tag_risk_report as report};
 
 /// How many servers warn against each of `servers`. One that both reported and
 /// blocks counts once; a block the bot set by itself after a wave doesn't count.

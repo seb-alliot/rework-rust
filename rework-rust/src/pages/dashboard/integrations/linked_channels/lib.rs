@@ -11,23 +11,24 @@ use runique::{http::request::Request as Page, prelude::*};
 
 use base::common::web::response::Failure;
 use bot_answers::{Answer, Invite, Link, Server};
-use formulaires::linked_channels::CREATED;
+use dashboard_frame::{
+    layout::page_frame::{self, Shell},
+    visit::{
+        member_visit::{Visit, render_page},
+        server_choices,
+    },
+};
+use forms_linked_channels::CREATED;
 use guild_channels::bridges::channel_links;
 use links::{AS_AUTHOR, BOTH, Card, Config, modes, sender_name_options};
-use pages_core::dashboard::{
-    layout::page_frame::{self, Shell},
-    shared::{
-        answers::route_answers::read_answer,
-        forms::{
-            form_choices::{self, Choice, SelectOption},
-            htmx_forms::is_from_htmx,
-        },
-        page::{
-            member_visit::{Visit, render_page},
-            page_links::link_to,
-        },
-        writing::translated_texts::{Texts, text, text_with, texts},
+use tools::{
+    answers::route_answers::read_answer,
+    forms::{
+        form_choices::{Choice, SelectOption},
+        htmx_forms::is_from_htmx,
     },
+    page::page_links::link_to,
+    writing::translated_texts::{Texts, text, text_with, texts},
 };
 
 pub use routes::routes;
@@ -187,7 +188,7 @@ async fn new_link(engine: &AEngine, visit: &Visit, request: Page) -> Result<Resp
     };
     check_may_manage(state.may_configure(MODULE))?;
     let (channels, servers) = tokio::join!(
-        form_choices::writable_channels(visit),
+        server_choices::writable_channels(visit),
         servers_managed(visit)
     );
     let mut written = sender_name_options(AS_AUTHOR);

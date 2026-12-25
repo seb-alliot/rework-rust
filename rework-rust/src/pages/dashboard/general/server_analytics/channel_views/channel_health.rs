@@ -9,12 +9,12 @@ use crate::{
     drawing::chart_card::{relative_delta, written_number, written_ratio},
     overview::Ask,
 };
-use guild_analytics::channels::channel_health;
-use pages_core::dashboard::shared::{
+use ::tools::{
     answers::route_answers::{query_in, read_answer},
     page::page_links::channel_sheet,
     writing::translated_texts::{change_in, duration, percent, text, text_with},
 };
+use guild_analytics::channels::channel_health;
 
 const STATUSES: [&str; 6] = [
     "dead",

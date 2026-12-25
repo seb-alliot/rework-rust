@@ -4,7 +4,7 @@
 use runique::prelude::*;
 
 use base::common::web::sent_values::cut_text;
-use entities::ticket_staff_signature;
+use entities_support::ticket_staff_signature;
 use form_shared::{
     leave_labels_to_page,
     sent_columns::as_typed,

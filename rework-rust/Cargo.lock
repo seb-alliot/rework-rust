@@ -652,7 +652,9 @@ dependencies = [
  "base64 0.23.1",
  "chrono",
  "chrono-tz",
- "entities",
+ "entities_progression",
+ "entities_servers",
+ "entities_support",
  "getrandom 0.4.4",
  "redis",
  "reqwest",
@@ -1377,6 +1379,25 @@ dependencies = [
 ]
 
 [[package]]
+name = "dashboard_frame"
+version = "0.1.0"
+dependencies = [
+ "base",
+ "chrono",
+ "chrono-tz",
+ "entities_servers",
+ "form_shared",
+ "frontend",
+ "guild_core",
+ "guild_setup",
+ "guild_state",
+ "runique 4.1.0-preview",
+ "serde",
+ "tools",
+ "urlencoding",
+]
+
+[[package]]
 name = "delegate"
 version = "0.9.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1609,10 +1630,179 @@ dependencies = [
 ]
 
 [[package]]
-name = "entities"
+name = "entities_automations"
 version = "0.1.0"
 dependencies = [
  "chrono",
+ "entities_community_life",
+ "entities_servers",
+ "runique 4.1.0-preview",
+ "sea-orm",
+ "serde",
+]
+
+[[package]]
+name = "entities_channels"
+version = "0.1.0"
+dependencies = [
+ "chrono",
+ "entities_servers",
+ "runique 4.1.0-preview",
+ "sea-orm",
+ "serde",
+]
+
+[[package]]
+name = "entities_community_life"
+version = "0.1.0"
+dependencies = [
+ "chrono",
+ "entities_questionnaires",
+ "entities_servers",
+ "runique 4.1.0-preview",
+ "sea-orm",
+ "serde",
+]
+
+[[package]]
+name = "entities_games"
+version = "0.1.0"
+dependencies = [
+ "chrono",
+ "entities_servers",
+ "runique 4.1.0-preview",
+ "sea-orm",
+ "serde",
+]
+
+[[package]]
+name = "entities_kotbo_admin"
+version = "0.1.0"
+dependencies = [
+ "chrono",
+ "entities_servers",
+ "runique 4.1.0-preview",
+ "sea-orm",
+ "serde",
+]
+
+[[package]]
+name = "entities_measures"
+version = "0.1.0"
+dependencies = [
+ "chrono",
+ "entities_servers",
+ "runique 4.1.0-preview",
+ "sea-orm",
+ "serde",
+]
+
+[[package]]
+name = "entities_progression"
+version = "0.1.0"
+dependencies = [
+ "chrono",
+ "entities_servers",
+ "runique 4.1.0-preview",
+ "sea-orm",
+ "serde",
+]
+
+[[package]]
+name = "entities_protection"
+version = "0.1.0"
+dependencies = [
+ "chrono",
+ "entities_servers",
+ "runique 4.1.0-preview",
+ "sea-orm",
+ "serde",
+]
+
+[[package]]
+name = "entities_questionnaires"
+version = "0.1.0"
+dependencies = [
+ "chrono",
+ "entities_servers",
+ "entities_team",
+ "runique 4.1.0-preview",
+ "sea-orm",
+ "serde",
+]
+
+[[package]]
+name = "entities_sanctions"
+version = "0.1.0"
+dependencies = [
+ "chrono",
+ "entities_questionnaires",
+ "entities_servers",
+ "runique 4.1.0-preview",
+ "sea-orm",
+ "serde",
+]
+
+[[package]]
+name = "entities_servers"
+version = "0.1.0"
+dependencies = [
+ "chrono",
+ "runique 4.1.0-preview",
+ "sea-orm",
+ "serde",
+]
+
+[[package]]
+name = "entities_settings"
+version = "0.1.0"
+dependencies = [
+ "chrono",
+ "entities_servers",
+ "runique 4.1.0-preview",
+ "sea-orm",
+ "serde",
+]
+
+[[package]]
+name = "entities_support"
+version = "0.1.0"
+dependencies = [
+ "chrono",
+ "entities_servers",
+ "runique 4.1.0-preview",
+ "sea-orm",
+ "serde",
+]
+
+[[package]]
+name = "entities_team"
+version = "0.1.0"
+dependencies = [
+ "chrono",
+ "entities_servers",
+ "runique 4.1.0-preview",
+ "sea-orm",
+ "serde",
+]
+
+[[package]]
+name = "entities_websites"
+version = "0.1.0"
+dependencies = [
+ "chrono",
+ "entities_servers",
+ "runique 4.1.0-preview",
+ "sea-orm",
+ "serde",
+]
+
+[[package]]
+name = "entities_wrapped_recaps"
+version = "0.1.0"
+dependencies = [
+ "chrono",
+ "entities_servers",
  "runique 4.1.0-preview",
  "sea-orm",
  "serde",
@@ -1825,15 +2015,275 @@ dependencies = [
 ]
 
 [[package]]
-name = "formulaires"
+name = "forms_administration"
 version = "0.1.0"
 dependencies = [
  "base",
  "chrono",
- "entities",
+ "entities_kotbo_admin",
+ "entities_progression",
+ "entities_protection",
+ "entities_servers",
+ "entities_settings",
+ "entities_websites",
+ "entities_wrapped_recaps",
+ "form_shared",
+ "forms_nicknames",
+ "rank_card_catalogue",
+ "runique 4.1.0-preview",
+ "sea-orm",
+ "serde",
+]
+
+[[package]]
+name = "forms_billing"
+version = "0.1.0"
+dependencies = [
+ "base",
+ "runique 4.1.0-preview",
+ "serde",
+]
+
+[[package]]
+name = "forms_bot_migration"
+version = "0.1.0"
+dependencies = [
+ "base",
+ "entities_servers",
+ "form_shared",
+ "runique 4.1.0-preview",
+ "serde",
+]
+
+[[package]]
+name = "forms_channels_management"
+version = "0.1.0"
+dependencies = [
+ "base",
+ "chrono",
+ "entities_channels",
+ "entities_servers",
  "form_shared",
  "runique 4.1.0-preview",
  "sea-orm",
+ "serde",
+]
+
+[[package]]
+name = "forms_command_access"
+version = "0.1.0"
+dependencies = [
+ "base",
+ "entities_settings",
+ "runique 4.1.0-preview",
+ "serde",
+]
+
+[[package]]
+name = "forms_custom_bot"
+version = "0.1.0"
+dependencies = [
+ "form_shared",
+ "runique 4.1.0-preview",
+ "serde",
+]
+
+[[package]]
+name = "forms_embed_builder"
+version = "0.1.0"
+dependencies = [
+ "form_shared",
+ "runique 4.1.0-preview",
+ "serde",
+]
+
+[[package]]
+name = "forms_file_filters"
+version = "0.1.0"
+dependencies = [
+ "chrono",
+ "entities_protection",
+ "form_shared",
+ "runique 4.1.0-preview",
+ "sea-orm",
+ "serde",
+]
+
+[[package]]
+name = "forms_linked_channels"
+version = "0.1.0"
+dependencies = [
+ "chrono",
+ "entities_channels",
+ "form_shared",
+ "runique 4.1.0-preview",
+ "sea-orm",
+ "serde",
+]
+
+[[package]]
+name = "forms_management_center"
+version = "0.1.0"
+dependencies = [
+ "base",
+ "entities_settings",
+ "form_shared",
+ "runique 4.1.0-preview",
+ "sea-orm",
+ "serde",
+]
+
+[[package]]
+name = "forms_network"
+version = "0.1.0"
+dependencies = [
+ "base",
+ "chrono",
+ "entities_support",
+ "form_shared",
+ "runique 4.1.0-preview",
+ "sea-orm",
+ "serde",
+]
+
+[[package]]
+name = "forms_nicknames"
+version = "0.1.0"
+dependencies = [
+ "base",
+ "chrono",
+ "entities_protection",
+ "form_shared",
+ "runique 4.1.0-preview",
+ "sea-orm",
+ "serde",
+]
+
+[[package]]
+name = "forms_notification_preference"
+version = "0.1.0"
+dependencies = [
+ "chrono",
+ "entities_settings",
+ "form_shared",
+ "notification_categories",
+ "runique 4.1.0-preview",
+ "sea-orm",
+ "serde",
+]
+
+[[package]]
+name = "forms_planning"
+version = "0.1.0"
+dependencies = [
+ "chrono",
+ "form_shared",
+ "runique 4.1.0-preview",
+ "serde",
+]
+
+[[package]]
+name = "forms_protection_level"
+version = "0.1.0"
+dependencies = [
+ "runique 4.1.0-preview",
+ "serde",
+]
+
+[[package]]
+name = "forms_regulation"
+version = "0.1.0"
+dependencies = [
+ "form_shared",
+ "runique 4.1.0-preview",
+ "serde",
+]
+
+[[package]]
+name = "forms_server_backups"
+version = "0.1.0"
+dependencies = [
+ "runique 4.1.0-preview",
+ "serde",
+]
+
+[[package]]
+name = "forms_server_modules"
+version = "0.1.0"
+dependencies = [
+ "runique 4.1.0-preview",
+ "serde",
+]
+
+[[package]]
+name = "forms_server_settings"
+version = "0.1.0"
+dependencies = [
+ "base",
+ "chrono",
+ "entities_servers",
+ "entities_settings",
+ "form_shared",
+ "runique 4.1.0-preview",
+ "sea-orm",
+ "serde",
+]
+
+[[package]]
+name = "forms_settings_cards"
+version = "0.1.0"
+dependencies = [
+ "runique 4.1.0-preview",
+ "serde",
+]
+
+[[package]]
+name = "forms_shield_panel"
+version = "0.1.0"
+dependencies = [
+ "base",
+ "chrono",
+ "entities_protection",
+ "form_shared",
+ "runique 4.1.0-preview",
+ "sea-orm",
+ "serde",
+]
+
+[[package]]
+name = "forms_updates"
+version = "0.1.0"
+dependencies = [
+ "base",
+ "chrono",
+ "entities_kotbo_admin",
+ "entities_servers",
+ "form_shared",
+ "runique 4.1.0-preview",
+ "sea-orm",
+ "serde",
+]
+
+[[package]]
+name = "forms_user"
+version = "0.1.0"
+dependencies = [
+ "base",
+ "chrono",
+ "entities_progression",
+ "form_shared",
+ "rank_card_catalogue",
+ "runique 4.1.0-preview",
+ "sea-orm",
+ "serde",
+]
+
+[[package]]
+name = "forms_welcome_messages"
+version = "0.1.0"
+dependencies = [
+ "form_shared",
+ "runique 4.1.0-preview",
  "serde",
 ]
 
@@ -2048,7 +2498,12 @@ dependencies = [
  "base",
  "base64 0.23.1",
  "chrono",
- "entities",
+ "entities_automations",
+ "entities_community_life",
+ "entities_games",
+ "entities_sanctions",
+ "entities_settings",
+ "entities_team",
  "form_shared",
  "guild_core",
  "guild_planning_reminders",
@@ -2065,7 +2520,15 @@ dependencies = [
  "base",
  "chrono",
  "chrono-tz",
- "entities",
+ "entities_channels",
+ "entities_measures",
+ "entities_progression",
+ "entities_protection",
+ "entities_questionnaires",
+ "entities_sanctions",
+ "entities_servers",
+ "entities_support",
+ "entities_team",
  "form_shared",
  "guild_core",
  "guild_members",
@@ -2080,7 +2543,9 @@ version = "0.1.0"
 dependencies = [
  "base",
  "chrono",
- "entities",
+ "entities_measures",
+ "entities_protection",
+ "entities_servers",
  "form_shared",
  "guild_core",
  "guild_raid_protection",
@@ -2095,7 +2560,7 @@ version = "0.1.0"
 dependencies = [
  "base",
  "chrono",
- "entities",
+ "entities_settings",
  "guild_core",
  "runique 4.1.0-preview",
  "sea-orm",
@@ -2108,7 +2573,8 @@ version = "0.1.0"
 dependencies = [
  "base",
  "chrono",
- "entities",
+ "entities_community_life",
+ "entities_games",
  "form_shared",
  "guild_core",
  "guild_members",
@@ -2124,7 +2590,8 @@ version = "0.1.0"
 dependencies = [
  "base",
  "chrono",
- "entities",
+ "entities_channels",
+ "entities_measures",
  "form_shared",
  "guild_core",
  "runique 4.1.0-preview",
@@ -2138,8 +2605,10 @@ version = "0.1.0"
 dependencies = [
  "base",
  "chrono",
- "entities",
- "formulaires",
+ "entities_channels",
+ "entities_measures",
+ "entities_servers",
+ "forms_channels_management",
  "getrandom 0.4.4",
  "guild_analytics",
  "guild_core",
@@ -2155,7 +2624,9 @@ version = "0.1.0"
 dependencies = [
  "base",
  "chrono",
- "entities",
+ "entities_community_life",
+ "entities_games",
+ "entities_servers",
  "form_shared",
  "guild_core",
  "runique 4.1.0-preview",
@@ -2170,7 +2641,10 @@ dependencies = [
  "base",
  "base64 0.23.1",
  "chrono",
- "entities",
+ "entities_measures",
+ "entities_questionnaires",
+ "entities_servers",
+ "entities_websites",
  "form_shared",
  "guild_core",
  "runique 4.1.0-preview",
@@ -2185,12 +2659,23 @@ version = "0.1.0"
 dependencies = [
  "base",
  "chrono",
- "entities",
- "formulaires",
+ "entities_community_life",
+ "entities_games",
+ "entities_kotbo_admin",
+ "entities_measures",
+ "entities_progression",
+ "entities_sanctions",
+ "entities_servers",
+ "entities_settings",
+ "entities_support",
+ "entities_team",
+ "entities_wrapped_recaps",
+ "rank_card_catalogue",
  "reqwest",
  "runique 4.1.0-preview",
  "sea-orm",
  "serde",
+ "urlencoding",
 ]
 
 [[package]]
@@ -2199,7 +2684,8 @@ version = "0.1.0"
 dependencies = [
  "base",
  "chrono",
- "entities",
+ "entities_servers",
+ "entities_settings",
  "guild_core",
  "reqwest",
  "runique 4.1.0-preview",
@@ -2213,7 +2699,11 @@ version = "0.1.0"
 dependencies = [
  "base",
  "chrono",
- "entities",
+ "entities_community_life",
+ "entities_questionnaires",
+ "entities_sanctions",
+ "entities_servers",
+ "entities_team",
  "form_shared",
  "guild_core",
  "guild_recruitment_forms",
@@ -2229,7 +2719,9 @@ version = "0.1.0"
 dependencies = [
  "base",
  "chrono",
- "entities",
+ "entities_measures",
+ "entities_protection",
+ "entities_servers",
  "form_shared",
  "guild_core",
  "runique 4.1.0-preview",
@@ -2243,7 +2735,10 @@ version = "0.1.0"
 dependencies = [
  "base",
  "chrono",
- "entities",
+ "entities_community_life",
+ "entities_servers",
+ "entities_support",
+ "entities_team",
  "form_shared",
  "guild_core",
  "member_notifications",
@@ -2259,7 +2754,8 @@ version = "0.1.0"
 dependencies = [
  "base",
  "chrono",
- "entities",
+ "entities_games",
+ "entities_servers",
  "form_shared",
  "guild_core",
  "guild_lotteries",
@@ -2275,9 +2771,13 @@ dependencies = [
  "base",
  "chrono",
  "chrono-tz",
- "entities",
+ "entities_community_life",
+ "entities_games",
+ "entities_progression",
+ "entities_servers",
+ "entities_settings",
  "form_shared",
- "formulaires",
+ "forms_command_access",
  "guild_analytics",
  "guild_core",
  "guild_members",
@@ -2294,7 +2794,9 @@ dependencies = [
  "base",
  "chrono",
  "chrono-tz",
- "entities",
+ "entities_community_life",
+ "entities_questionnaires",
+ "entities_servers",
  "form_shared",
  "guild_core",
  "guild_custom_forms",
@@ -2304,12 +2806,27 @@ dependencies = [
 ]
 
 [[package]]
+name = "guild_full_state"
+version = "0.1.0"
+dependencies = [
+ "base",
+ "entities_servers",
+ "guild_core",
+ "guild_moderation",
+ "guild_staff",
+ "guild_state",
+ "runique 4.1.0-preview",
+ "serde",
+]
+
+[[package]]
 name = "guild_fun"
 version = "0.1.0"
 dependencies = [
  "base",
  "chrono",
- "entities",
+ "entities_community_life",
+ "entities_servers",
  "form_shared",
  "getrandom 0.4.4",
  "guild_core",
@@ -2324,7 +2841,8 @@ version = "0.1.0"
 dependencies = [
  "base",
  "chrono",
- "entities",
+ "entities_community_life",
+ "entities_games",
  "form_shared",
  "guild_core",
  "reqwest",
@@ -2339,7 +2857,20 @@ version = "0.1.0"
 dependencies = [
  "base",
  "chrono",
- "entities",
+ "entities_automations",
+ "entities_channels",
+ "entities_community_life",
+ "entities_games",
+ "entities_kotbo_admin",
+ "entities_measures",
+ "entities_progression",
+ "entities_protection",
+ "entities_questionnaires",
+ "entities_sanctions",
+ "entities_servers",
+ "entities_settings",
+ "entities_support",
+ "entities_team",
  "guild_core",
  "guild_setup",
  "runique 4.1.0-preview",
@@ -2354,7 +2885,9 @@ dependencies = [
  "base",
  "base64 0.23.1",
  "chrono",
- "entities",
+ "entities_measures",
+ "entities_progression",
+ "entities_servers",
  "form_shared",
  "guild_core",
  "guild_prestige",
@@ -2369,7 +2902,8 @@ version = "0.1.0"
 dependencies = [
  "base",
  "chrono",
- "entities",
+ "entities_games",
+ "entities_servers",
  "form_shared",
  "guild_core",
  "reqwest",
@@ -2384,7 +2918,7 @@ version = "0.1.0"
 dependencies = [
  "base",
  "chrono",
- "entities",
+ "entities_settings",
  "form_shared",
  "guild_core",
  "runique 4.1.0-preview",
@@ -2400,7 +2934,16 @@ dependencies = [
  "base64 0.23.1",
  "chrono",
  "chrono-tz",
- "entities",
+ "entities_community_life",
+ "entities_games",
+ "entities_measures",
+ "entities_progression",
+ "entities_protection",
+ "entities_questionnaires",
+ "entities_sanctions",
+ "entities_servers",
+ "entities_settings",
+ "entities_support",
  "form_shared",
  "guild_core",
  "member_notifications",
@@ -2416,7 +2959,8 @@ version = "0.1.0"
 dependencies = [
  "base",
  "chrono",
- "entities",
+ "entities_measures",
+ "entities_servers",
  "form_shared",
  "guild_core",
  "runique 4.1.0-preview",
@@ -2430,7 +2974,12 @@ version = "0.1.0"
 dependencies = [
  "base",
  "chrono",
- "entities",
+ "entities_kotbo_admin",
+ "entities_measures",
+ "entities_questionnaires",
+ "entities_sanctions",
+ "entities_servers",
+ "entities_settings",
  "form_shared",
  "guild_core",
  "runique 4.1.0-preview",
@@ -2444,7 +2993,8 @@ version = "0.1.0"
 dependencies = [
  "base",
  "chrono",
- "entities",
+ "entities_channels",
+ "entities_servers",
  "form_shared",
  "guild_core",
  "runique 4.1.0-preview",
@@ -2458,7 +3008,8 @@ version = "0.1.0"
 dependencies = [
  "base",
  "chrono",
- "entities",
+ "entities_measures",
+ "entities_servers",
  "guild_core",
  "runique 4.1.0-preview",
  "sea-orm",
@@ -2471,7 +3022,8 @@ version = "0.1.0"
 dependencies = [
  "base",
  "chrono",
- "entities",
+ "entities_channels",
+ "entities_servers",
  "form_shared",
  "guild_core",
  "reqwest",
@@ -2486,7 +3038,7 @@ version = "0.1.0"
 dependencies = [
  "base",
  "chrono",
- "entities",
+ "entities_team",
  "form_shared",
  "guild_core",
  "runique 4.1.0-preview",
@@ -2500,7 +3052,7 @@ version = "0.1.0"
 dependencies = [
  "base",
  "chrono",
- "entities",
+ "entities_settings",
  "form_shared",
  "guild_core",
  "runique 4.1.0-preview",
@@ -2514,7 +3066,7 @@ version = "0.1.0"
 dependencies = [
  "base",
  "chrono",
- "entities",
+ "entities_progression",
  "form_shared",
  "guild_core",
  "runique 4.1.0-preview",
@@ -2528,7 +3080,8 @@ version = "0.1.0"
 dependencies = [
  "base",
  "chrono",
- "entities",
+ "entities_servers",
+ "entities_wrapped_recaps",
  "guild_core",
  "guild_custom_forms",
  "runique 4.1.0-preview",
@@ -2542,7 +3095,9 @@ version = "0.1.0"
 dependencies = [
  "base",
  "chrono",
- "entities",
+ "entities_community_life",
+ "entities_games",
+ "entities_servers",
  "form_shared",
  "guild_core",
  "runique 4.1.0-preview",
@@ -2556,8 +3111,11 @@ version = "0.1.0"
 dependencies = [
  "base",
  "chrono",
- "entities",
- "formulaires",
+ "entities_measures",
+ "entities_protection",
+ "entities_sanctions",
+ "entities_servers",
+ "forms_file_filters",
  "guild_core",
  "runique 4.1.0-preview",
  "sea-orm",
@@ -2570,7 +3128,7 @@ version = "0.1.0"
 dependencies = [
  "base",
  "chrono",
- "entities",
+ "entities_community_life",
  "form_shared",
  "guild_core",
  "runique 4.1.0-preview",
@@ -2584,7 +3142,9 @@ version = "0.1.0"
 dependencies = [
  "base",
  "chrono",
- "entities",
+ "entities_questionnaires",
+ "entities_servers",
+ "entities_team",
  "form_shared",
  "guild_core",
  "guild_recruitment_forms",
@@ -2599,7 +3159,9 @@ version = "0.1.0"
 dependencies = [
  "base",
  "chrono",
- "entities",
+ "entities_questionnaires",
+ "entities_servers",
+ "entities_team",
  "guild_core",
  "runique 4.1.0-preview",
  "sea-orm",
@@ -2612,7 +3174,7 @@ version = "0.1.0"
 dependencies = [
  "base",
  "chrono",
- "entities",
+ "entities_progression",
  "form_shared",
  "guild_core",
  "runique 4.1.0-preview",
@@ -2626,7 +3188,7 @@ version = "0.1.0"
 dependencies = [
  "base",
  "chrono",
- "entities",
+ "entities_automations",
  "guild_core",
  "runique 4.1.0-preview",
  "sea-orm",
@@ -2639,7 +3201,8 @@ version = "0.1.0"
 dependencies = [
  "base",
  "chrono",
- "entities",
+ "entities_servers",
+ "entities_settings",
  "guild_core",
  "guild_moderation",
  "guild_state",
@@ -2654,7 +3217,8 @@ version = "0.1.0"
 dependencies = [
  "base",
  "chrono",
- "entities",
+ "entities_servers",
+ "entities_settings",
  "guild_core",
  "runique 4.1.0-preview",
  "sea-orm",
@@ -2667,7 +3231,7 @@ version = "0.1.0"
 dependencies = [
  "base",
  "chrono",
- "entities",
+ "entities_team",
  "form_shared",
  "guild_core",
  "runique 4.1.0-preview",
@@ -2681,7 +3245,7 @@ version = "0.1.0"
 dependencies = [
  "base",
  "chrono",
- "entities",
+ "entities_channels",
  "form_shared",
  "guild_core",
  "runique 4.1.0-preview",
@@ -2695,7 +3259,11 @@ version = "0.1.0"
 dependencies = [
  "base",
  "chrono",
- "entities",
+ "entities_sanctions",
+ "entities_servers",
+ "entities_support",
+ "entities_team",
+ "entities_wrapped_recaps",
  "form_shared",
  "guild_core",
  "guild_doing_lists",
@@ -2712,7 +3280,10 @@ version = "0.1.0"
 dependencies = [
  "base",
  "chrono",
- "entities",
+ "entities_games",
+ "entities_progression",
+ "entities_servers",
+ "entities_team",
  "form_shared",
  "guild_core",
  "guild_staff",
@@ -2727,7 +3298,7 @@ version = "0.1.0"
 dependencies = [
  "base",
  "chrono",
- "entities",
+ "entities_progression",
  "form_shared",
  "guild_core",
  "runique 4.1.0-preview",
@@ -2741,11 +3312,13 @@ version = "0.1.0"
 dependencies = [
  "base",
  "chrono",
- "entities",
- "guild_channels",
+ "entities_measures",
+ "entities_progression",
+ "entities_protection",
+ "entities_servers",
+ "entities_settings",
+ "entities_team",
  "guild_core",
- "guild_moderation",
- "guild_staff",
  "runique 4.1.0-preview",
  "sea-orm",
  "serde",
@@ -2757,7 +3330,8 @@ version = "0.1.0"
 dependencies = [
  "base",
  "chrono",
- "entities",
+ "entities_community_life",
+ "entities_settings",
  "form_shared",
  "guild_core",
  "runique 4.1.0-preview",
@@ -2772,7 +3346,9 @@ dependencies = [
  "base",
  "chrono",
  "chrono-tz",
- "entities",
+ "entities_servers",
+ "entities_support",
+ "entities_team",
  "form_shared",
  "guild_core",
  "guild_members",
@@ -2787,7 +3363,7 @@ version = "0.1.0"
 dependencies = [
  "base",
  "chrono",
- "entities",
+ "entities_community_life",
  "form_shared",
  "guild_core",
  "guild_events",
@@ -2802,7 +3378,9 @@ version = "0.1.0"
 dependencies = [
  "base",
  "chrono",
- "entities",
+ "entities_servers",
+ "entities_settings",
+ "entities_team",
  "form_shared",
  "guild_core",
  "guild_doing_lists",
@@ -2817,7 +3395,8 @@ version = "0.1.0"
 dependencies = [
  "base",
  "chrono",
- "entities",
+ "entities_kotbo_admin",
+ "entities_servers",
  "guild_core",
  "runique 4.1.0-preview",
  "sea-orm",
@@ -2830,7 +3409,7 @@ version = "0.1.0"
 dependencies = [
  "base",
  "chrono",
- "entities",
+ "entities_servers",
  "guild_core",
  "runique 4.1.0-preview",
  "sea-orm",
@@ -2843,7 +3422,9 @@ version = "0.1.0"
 dependencies = [
  "base",
  "chrono",
- "entities",
+ "entities_channels",
+ "entities_measures",
+ "entities_servers",
  "form_shared",
  "guild_core",
  "runique 4.1.0-preview",
@@ -2857,7 +3438,8 @@ version = "0.1.0"
 dependencies = [
  "base",
  "chrono",
- "entities",
+ "entities_settings",
+ "entities_support",
  "form_shared",
  "guild_core",
  "reqwest",
@@ -2872,7 +3454,7 @@ version = "0.1.0"
 dependencies = [
  "base",
  "chrono",
- "entities",
+ "entities_automations",
  "form_shared",
  "guild_core",
  "runique 4.1.0-preview",
@@ -3702,8 +4284,16 @@ dependencies = [
  "base",
  "chrono",
  "chrono-tz",
- "entities",
- "formulaires",
+ "entities_kotbo_admin",
+ "entities_measures",
+ "entities_progression",
+ "entities_protection",
+ "entities_servers",
+ "entities_settings",
+ "entities_team",
+ "entities_websites",
+ "entities_wrapped_recaps",
+ "forms_nicknames",
  "guild_community_site",
  "guild_core",
  "guild_onboarding",
@@ -3721,7 +4311,7 @@ version = "0.1.0"
 dependencies = [
  "base",
  "chrono",
- "entities",
+ "entities_kotbo_admin",
  "runique 4.1.0-preview",
  "sea-orm",
  "serde",
@@ -3871,6 +4461,19 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "32a66949e030da00e8c7d4434b251670a91556f4144941d37452769c25d58a53"
 
 [[package]]
+name = "list_pins"
+version = "0.1.0"
+dependencies = [
+ "base",
+ "dashboard_frame",
+ "guild_core",
+ "guild_doing_lists",
+ "runique 4.1.0-preview",
+ "serde",
+ "tools",
+]
+
+[[package]]
 name = "litemap"
 version = "0.8.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3975,9 +4578,9 @@ version = "0.1.0"
 dependencies = [
  "base",
  "chrono",
- "entities",
- "formulaires",
+ "entities_settings",
  "guild_core",
+ "notification_categories",
  "reqwest",
  "runique 4.1.0-preview",
  "sea-orm",
@@ -4113,6 +4716,19 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "743fb55ba31b18fb1ecef6bdc9aa2743314978ac084044301a7eee33fb99a20d"
 
 [[package]]
+name = "named_members"
+version = "0.1.0"
+dependencies = [
+ "base",
+ "chrono-tz",
+ "dashboard_frame",
+ "guild_members",
+ "runique 4.1.0-preview",
+ "serde",
+ "tools",
+]
+
+[[package]]
 name = "native-tls"
 version = "0.2.18"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -4171,6 +4787,14 @@ name = "noop_proc_macro"
 version = "0.3.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "0676bb32a98c1a483ce53e500a81ad9c3d5b3f7c920c28c24e9cb0980d0b5bc8"
+
+[[package]]
+name = "notification_categories"
+version = "0.1.0"
+dependencies = [
+ "runique 4.1.0-preview",
+ "serde",
+]
 
 [[package]]
 name = "nu-ansi-term"
@@ -4369,11 +4993,13 @@ version = "0.1.0"
 dependencies = [
  "base",
  "chrono",
+ "dashboard_frame",
  "page_journal_table",
- "pages_core",
  "runique 4.1.0-preview",
  "sea-orm",
  "serde",
+ "state_answer",
+ "tools",
 ]
 
 [[package]]
@@ -4383,19 +5009,18 @@ dependencies = [
  "base",
  "chrono",
  "chrono-tz",
+ "dashboard_frame",
  "guild_core",
  "kotbo_administration",
  "page_channels_management",
- "page_member_space",
  "page_my_wrapped",
- "page_planning",
  "page_profile",
  "page_server_public_pages",
  "page_site",
- "pages_core",
  "runique 4.1.0-preview",
  "sea-orm",
  "serde",
+ "tools",
  "urlencoding",
 ]
 
@@ -4406,13 +5031,14 @@ dependencies = [
  "base",
  "chrono",
  "chrono-tz",
+ "dashboard_frame",
  "guild_automod",
  "guild_core",
  "page_settings_cards",
- "pages_core",
  "runique 4.1.0-preview",
  "sea-orm",
  "serde",
+ "tools",
  "urlencoding",
 ]
 
@@ -4423,12 +5049,13 @@ dependencies = [
  "base",
  "chrono",
  "chrono-tz",
+ "dashboard_frame",
  "guild_core",
  "guild_mcp_keys",
- "pages_core",
  "runique 4.1.0-preview",
  "sea-orm",
  "serde",
+ "tools",
 ]
 
 [[package]]
@@ -4437,15 +5064,17 @@ version = "0.1.0"
 dependencies = [
  "base",
  "chrono",
- "entities",
- "formulaires",
+ "dashboard_frame",
+ "entities_servers",
+ "entities_settings",
+ "forms_server_settings",
  "guild_core",
  "guild_settings",
  "guild_state",
- "pages_core",
  "runique 4.1.0-preview",
  "sea-orm",
  "serde",
+ "tools",
 ]
 
 [[package]]
@@ -4455,14 +5084,17 @@ dependencies = [
  "base",
  "chrono",
  "chrono-tz",
- "formulaires",
+ "dashboard_frame",
+ "forms_settings_cards",
+ "forms_shield_panel",
  "guild_core",
  "guild_raid_protection",
+ "named_members",
  "page_settings_cards",
- "pages_core",
  "runique 4.1.0-preview",
  "sea-orm",
  "serde",
+ "tools",
  "urlencoding",
 ]
 
@@ -4472,13 +5104,14 @@ version = "0.1.0"
 dependencies = [
  "base",
  "chrono",
- "formulaires",
+ "dashboard_frame",
+ "forms_settings_cards",
  "guild_automod",
  "page_settings_cards",
- "pages_core",
  "runique 4.1.0-preview",
  "sea-orm",
  "serde",
+ "tools",
 ]
 
 [[package]]
@@ -4488,15 +5121,16 @@ dependencies = [
  "base",
  "chrono",
  "chrono-tz",
- "formulaires",
+ "dashboard_frame",
+ "forms_settings_cards",
  "guild_automod",
  "guild_core",
  "guild_raid_protection",
  "page_settings_cards",
- "pages_core",
  "runique 4.1.0-preview",
  "sea-orm",
  "serde",
+ "tools",
 ]
 
 [[package]]
@@ -4505,14 +5139,15 @@ version = "0.1.0"
 dependencies = [
  "base",
  "chrono",
- "formulaires",
+ "dashboard_frame",
+ "forms_settings_cards",
  "guild_core",
  "guild_raid_protection",
  "page_settings_cards",
- "pages_core",
  "runique 4.1.0-preview",
  "sea-orm",
  "serde",
+ "tools",
  "urlencoding",
 ]
 
@@ -4523,12 +5158,13 @@ dependencies = [
  "base",
  "chrono",
  "chrono-tz",
- "formulaires",
+ "dashboard_frame",
+ "forms_billing",
  "guild_core",
- "pages_core",
  "runique 4.1.0-preview",
  "sea-orm",
  "serde",
+ "tools",
  "urlencoding",
 ]
 
@@ -4538,11 +5174,12 @@ version = "0.1.0"
 dependencies = [
  "base",
  "chrono",
+ "dashboard_frame",
  "guild_birthdays",
- "pages_core",
  "runique 4.1.0-preview",
  "sea-orm",
  "serde",
+ "tools",
 ]
 
 [[package]]
@@ -4551,11 +5188,12 @@ version = "0.1.0"
 dependencies = [
  "base",
  "chrono",
- "formulaires",
- "pages_core",
+ "dashboard_frame",
+ "forms_custom_bot",
  "runique 4.1.0-preview",
  "sea-orm",
  "serde",
+ "tools",
 ]
 
 [[package]]
@@ -4564,12 +5202,13 @@ version = "0.1.0"
 dependencies = [
  "base",
  "chrono",
- "formulaires",
+ "dashboard_frame",
+ "forms_bot_migration",
  "guild_core",
- "pages_core",
  "runique 4.1.0-preview",
  "sea-orm",
  "serde",
+ "tools",
 ]
 
 [[package]]
@@ -4579,14 +5218,15 @@ dependencies = [
  "base",
  "chrono",
  "chrono-tz",
- "entities",
- "formulaires",
+ "dashboard_frame",
+ "entities_channels",
+ "forms_channels_management",
  "guild_channels",
  "guild_core",
- "pages_core",
  "runique 4.1.0-preview",
  "sea-orm",
  "serde",
+ "tools",
 ]
 
 [[package]]
@@ -4595,13 +5235,14 @@ version = "0.1.0"
 dependencies = [
  "base",
  "chrono",
- "formulaires",
+ "dashboard_frame",
+ "forms_channels_management",
  "guild_channels",
  "guild_core",
- "pages_core",
  "runique 4.1.0-preview",
  "sea-orm",
  "serde",
+ "tools",
  "urlencoding",
 ]
 
@@ -4612,16 +5253,16 @@ dependencies = [
  "base",
  "chrono",
  "chrono-tz",
+ "dashboard_frame",
  "getrandom 0.4.4",
- "guild_channels",
  "guild_clans",
  "guild_core",
  "guild_leveling",
  "page_seasons",
- "pages_core",
  "runique 4.1.0-preview",
  "sea-orm",
  "serde",
+ "tools",
 ]
 
 [[package]]
@@ -4630,13 +5271,15 @@ version = "0.1.0"
 dependencies = [
  "base",
  "chrono",
- "formulaires",
+ "dashboard_frame",
+ "forms_command_access",
  "guild_core",
  "guild_economy",
- "pages_core",
  "runique 4.1.0-preview",
  "sea-orm",
  "serde",
+ "state_answer",
+ "tools",
  "urlencoding",
 ]
 
@@ -4647,15 +5290,15 @@ dependencies = [
  "base",
  "chrono",
  "chrono-tz",
+ "dashboard_frame",
  "guild_core",
  "guild_custom_forms",
  "guild_recruitment",
  "guild_staff",
- "page_planning",
- "pages_core",
  "runique 4.1.0-preview",
  "sea-orm",
  "serde",
+ "tools",
  "urlencoding",
 ]
 
@@ -4665,11 +5308,12 @@ version = "0.1.0"
 dependencies = [
  "base",
  "chrono",
+ "dashboard_frame",
  "guild_economy",
- "pages_core",
  "runique 4.1.0-preview",
  "sea-orm",
  "serde",
+ "tools",
 ]
 
 [[package]]
@@ -4679,16 +5323,19 @@ dependencies = [
  "base",
  "chrono",
  "chrono-tz",
- "entities",
+ "dashboard_frame",
+ "entities_measures",
+ "entities_servers",
  "guild_automod",
  "guild_core",
  "guild_discord_logs",
  "guild_settings",
  "page_journal_table",
- "pages_core",
  "runique 4.1.0-preview",
  "sea-orm",
  "serde",
+ "state_answer",
+ "tools",
  "urlencoding",
 ]
 
@@ -4699,13 +5346,13 @@ dependencies = [
  "base",
  "chrono",
  "chrono-tz",
+ "dashboard_frame",
  "guild_core",
  "guild_doing_lists",
- "page_planning",
- "pages_core",
  "runique 4.1.0-preview",
  "sea-orm",
  "serde",
+ "tools",
  "urlencoding",
 ]
 
@@ -4716,17 +5363,18 @@ dependencies = [
  "base",
  "chrono",
  "chrono-tz",
- "formulaires",
+ "dashboard_frame",
+ "forms_settings_cards",
  "guild_core",
  "guild_members",
  "guild_message_logs",
  "page_discord_logs",
  "page_regulation",
  "page_settings_cards",
- "pages_core",
  "runique 4.1.0-preview",
  "sea-orm",
  "serde",
+ "tools",
  "urlencoding",
 ]
 
@@ -4737,14 +5385,15 @@ dependencies = [
  "base",
  "chrono",
  "chrono-tz",
+ "dashboard_frame",
  "guild_core",
  "guild_drops",
  "guild_economy",
  "page_modules",
- "pages_core",
  "runique 4.1.0-preview",
  "sea-orm",
  "serde",
+ "tools",
  "urlencoding",
 ]
 
@@ -4754,12 +5403,12 @@ version = "0.1.0"
 dependencies = [
  "base",
  "chrono",
- "formulaires",
- "guild_channels",
- "pages_core",
+ "dashboard_frame",
+ "forms_embed_builder",
  "runique 4.1.0-preview",
  "sea-orm",
  "serde",
+ "tools",
 ]
 
 [[package]]
@@ -4768,12 +5417,13 @@ version = "0.1.0"
 dependencies = [
  "base",
  "chrono",
+ "dashboard_frame",
  "guild_automod",
  "guild_core",
- "pages_core",
  "runique 4.1.0-preview",
  "sea-orm",
  "serde",
+ "tools",
  "urlencoding",
 ]
 
@@ -4784,11 +5434,12 @@ dependencies = [
  "base",
  "chrono",
  "chrono-tz",
+ "dashboard_frame",
  "guild_events",
- "pages_core",
  "runique 4.1.0-preview",
  "sea-orm",
  "serde",
+ "tools",
  "urlencoding",
 ]
 
@@ -4798,14 +5449,14 @@ version = "0.1.0"
 dependencies = [
  "base",
  "chrono",
- "entities",
+ "dashboard_frame",
+ "entities_community_life",
  "guild_custom_forms",
  "guild_events",
- "page_planning",
- "pages_core",
  "runique 4.1.0-preview",
  "sea-orm",
  "serde",
+ "tools",
  "urlencoding",
 ]
 
@@ -4814,8 +5465,19 @@ name = "page_forms_demo"
 version = "0.1.0"
 dependencies = [
  "chrono",
+ "dashboard_frame",
  "form_shared",
- "formulaires",
+ "forms_administration",
+ "forms_channels_management",
+ "forms_file_filters",
+ "forms_linked_channels",
+ "forms_network",
+ "forms_nicknames",
+ "forms_notification_preference",
+ "forms_server_settings",
+ "forms_shield_panel",
+ "forms_updates",
+ "forms_user",
  "guild_absences",
  "guild_analytics",
  "guild_automod",
@@ -4853,7 +5515,6 @@ dependencies = [
  "guild_welcome_experiments",
  "guild_wellbeing",
  "guild_workflows",
- "pages_core",
  "runique 4.1.0-preview",
  "sea-orm",
  "serde",
@@ -4866,11 +5527,13 @@ dependencies = [
  "base",
  "chrono",
  "chrono-tz",
+ "dashboard_frame",
  "guild_fun",
- "pages_core",
+ "named_members",
  "runique 4.1.0-preview",
  "sea-orm",
  "serde",
+ "tools",
 ]
 
 [[package]]
@@ -4880,13 +5543,13 @@ dependencies = [
  "base",
  "chrono",
  "chrono-tz",
+ "dashboard_frame",
  "guild_core",
  "guild_giveaways",
- "page_planning",
- "pages_core",
  "runique 4.1.0-preview",
  "sea-orm",
  "serde",
+ "tools",
  "urlencoding",
 ]
 
@@ -4897,8 +5560,9 @@ dependencies = [
  "base",
  "chrono",
  "chrono-tz",
- "entities",
- "formulaires",
+ "dashboard_frame",
+ "entities_settings",
+ "forms_server_settings",
  "guild_absences",
  "guild_analytics",
  "guild_core",
@@ -4909,12 +5573,11 @@ dependencies = [
  "guild_wellbeing",
  "member_notifications",
  "page_management_center",
- "page_planning",
  "page_server_analytics",
- "pages_core",
  "runique 4.1.0-preview",
  "sea-orm",
  "serde",
+ "tools",
  "urlencoding",
 ]
 
@@ -4925,13 +5588,14 @@ dependencies = [
  "base",
  "chrono",
  "chrono-tz",
+ "dashboard_frame",
  "guild_analytics",
  "guild_core",
  "guild_members",
- "pages_core",
  "runique 4.1.0-preview",
  "sea-orm",
  "serde",
+ "tools",
  "urlencoding",
 ]
 
@@ -4942,10 +5606,10 @@ dependencies = [
  "base",
  "chrono",
  "chrono-tz",
- "pages_core",
  "runique 4.1.0-preview",
  "sea-orm",
  "serde",
+ "tools",
  "urlencoding",
 ]
 
@@ -4956,13 +5620,14 @@ dependencies = [
  "base",
  "chrono",
  "chrono-tz",
- "formulaires",
+ "dashboard_frame",
+ "forms_updates",
  "guild_update_channel",
  "kotbo_updates",
- "pages_core",
  "runique 4.1.0-preview",
  "sea-orm",
  "serde",
+ "tools",
 ]
 
 [[package]]
@@ -4971,12 +5636,13 @@ version = "0.1.0"
 dependencies = [
  "base",
  "chrono",
- "formulaires",
+ "dashboard_frame",
+ "forms_linked_channels",
  "guild_channels",
- "pages_core",
  "runique 4.1.0-preview",
  "sea-orm",
  "serde",
+ "tools",
  "urlencoding",
 ]
 
@@ -4987,13 +5653,14 @@ dependencies = [
  "base",
  "chrono",
  "chrono-tz",
+ "dashboard_frame",
  "form_shared",
  "guild_core",
  "guild_lotteries",
- "pages_core",
  "runique 4.1.0-preview",
  "sea-orm",
  "serde",
+ "tools",
  "urlencoding",
 ]
 
@@ -5004,17 +5671,21 @@ dependencies = [
  "base",
  "chrono",
  "chrono-tz",
- "entities",
- "formulaires",
+ "dashboard_frame",
+ "entities_servers",
+ "forms_management_center",
+ "forms_server_modules",
+ "forms_server_settings",
  "guild_core",
  "guild_mcp_keys",
  "guild_members",
  "guild_settings",
  "page_modules",
- "pages_core",
  "runique 4.1.0-preview",
  "sea-orm",
  "serde",
+ "state_answer",
+ "tools",
  "urlencoding",
 ]
 
@@ -5025,11 +5696,12 @@ dependencies = [
  "base",
  "chrono",
  "chrono-tz",
+ "dashboard_frame",
  "guild_economy",
- "pages_core",
  "runique 4.1.0-preview",
  "sea-orm",
  "serde",
+ "tools",
 ]
 
 [[package]]
@@ -5039,6 +5711,7 @@ dependencies = [
  "base",
  "chrono",
  "chrono-tz",
+ "dashboard_frame",
  "form_shared",
  "guild_analytics",
  "guild_core",
@@ -5049,16 +5722,17 @@ dependencies = [
  "guild_staff",
  "guild_staff_server",
  "guild_wellbeing",
+ "named_members",
  "page_journal_table",
  "page_member_sheet",
- "page_planning",
  "page_reputation",
  "page_sanctions",
  "page_server_analytics",
- "pages_core",
  "runique 4.1.0-preview",
  "sea-orm",
  "serde",
+ "state_answer",
+ "tools",
  "urlencoding",
 ]
 
@@ -5068,15 +5742,16 @@ version = "0.1.0"
 dependencies = [
  "base",
  "chrono",
+ "dashboard_frame",
  "form_shared",
  "guild_core",
  "guild_leveling",
  "guild_members",
  "page_clans",
- "pages_core",
  "runique 4.1.0-preview",
  "sea-orm",
  "serde",
+ "tools",
  "urlencoding",
 ]
 
@@ -5087,11 +5762,12 @@ dependencies = [
  "base",
  "chrono",
  "chrono-tz",
+ "dashboard_frame",
  "guild_members",
- "pages_core",
  "runique 4.1.0-preview",
  "sea-orm",
  "serde",
+ "tools",
  "urlencoding",
 ]
 
@@ -5102,15 +5778,16 @@ dependencies = [
  "base",
  "chrono",
  "chrono-tz",
+ "dashboard_frame",
  "guild_members",
+ "named_members",
  "page_aegis",
- "page_planning",
  "page_sanctions",
  "page_server_analytics",
- "pages_core",
  "runique 4.1.0-preview",
  "sea-orm",
  "serde",
+ "tools",
  "urlencoding",
 ]
 
@@ -5120,13 +5797,13 @@ version = "0.1.0"
 dependencies = [
  "base",
  "chrono",
- "guild_core",
+ "dashboard_frame",
  "page_profile",
  "page_site",
- "pages_core",
  "runique 4.1.0-preview",
  "sea-orm",
  "serde",
+ "tools",
 ]
 
 [[package]]
@@ -5136,12 +5813,13 @@ dependencies = [
  "base",
  "chrono",
  "chrono-tz",
+ "dashboard_frame",
  "guild_campaigns",
  "page_seasons",
- "pages_core",
  "runique 4.1.0-preview",
  "sea-orm",
  "serde",
+ "tools",
 ]
 
 [[package]]
@@ -5151,12 +5829,14 @@ dependencies = [
  "base",
  "chrono",
  "chrono-tz",
- "entities",
+ "dashboard_frame",
+ "entities_servers",
  "guild_message_logs",
- "pages_core",
+ "named_members",
  "runique 4.1.0-preview",
  "sea-orm",
  "serde",
+ "tools",
  "urlencoding",
 ]
 
@@ -5166,12 +5846,13 @@ version = "0.1.0"
 dependencies = [
  "base",
  "chrono",
- "formulaires",
+ "dashboard_frame",
+ "forms_server_modules",
  "guild_core",
- "pages_core",
  "runique 4.1.0-preview",
  "sea-orm",
  "serde",
+ "tools",
  "urlencoding",
 ]
 
@@ -5181,13 +5862,14 @@ version = "0.1.0"
 dependencies = [
  "base",
  "chrono",
+ "dashboard_frame",
  "frontend",
  "guild_core",
  "page_server_public_pages",
- "pages_core",
  "runique 4.1.0-preview",
  "sea-orm",
  "serde",
+ "tools",
 ]
 
 [[package]]
@@ -5197,12 +5879,12 @@ dependencies = [
  "base",
  "chrono",
  "chrono-tz",
- "guild_channels",
+ "dashboard_frame",
  "guild_news",
- "pages_core",
  "runique 4.1.0-preview",
  "sea-orm",
  "serde",
+ "tools",
  "urlencoding",
 ]
 
@@ -5212,13 +5894,15 @@ version = "0.1.0"
 dependencies = [
  "base",
  "chrono",
- "formulaires",
+ "dashboard_frame",
+ "forms_nicknames",
  "guild_automod",
  "guild_core",
- "pages_core",
+ "named_members",
  "runique 4.1.0-preview",
  "sea-orm",
  "serde",
+ "tools",
 ]
 
 [[package]]
@@ -5227,13 +5911,14 @@ version = "0.1.0"
 dependencies = [
  "base",
  "chrono",
- "entities",
+ "dashboard_frame",
+ "entities_settings",
  "guild_core",
  "member_notifications",
- "pages_core",
  "runique 4.1.0-preview",
  "sea-orm",
  "serde",
+ "tools",
 ]
 
 [[package]]
@@ -5242,15 +5927,17 @@ version = "0.1.0"
 dependencies = [
  "base",
  "chrono",
- "formulaires",
+ "dashboard_frame",
+ "forms_bot_migration",
+ "forms_server_settings",
  "guild_core",
  "guild_onboarding",
  "page_bot_migration",
  "page_security_setup",
- "pages_core",
  "runique 4.1.0-preview",
  "sea-orm",
  "serde",
+ "tools",
 ]
 
 [[package]]
@@ -5260,11 +5947,12 @@ dependencies = [
  "base",
  "chrono",
  "chrono-tz",
+ "dashboard_frame",
  "guild_outgoing_webhooks",
- "pages_core",
  "runique 4.1.0-preview",
  "sea-orm",
  "serde",
+ "tools",
  "urlencoding",
 ]
 
@@ -5275,12 +5963,13 @@ dependencies = [
  "base",
  "chrono",
  "chrono-tz",
+ "dashboard_frame",
  "guild_core",
  "guild_raid_protection",
- "pages_core",
  "runique 4.1.0-preview",
  "sea-orm",
  "serde",
+ "tools",
 ]
 
 [[package]]
@@ -5289,15 +5978,18 @@ version = "0.1.0"
 dependencies = [
  "base",
  "chrono",
- "formulaires",
+ "dashboard_frame",
+ "forms_planning",
  "guild_absences",
  "guild_core",
  "guild_planning_reminders",
  "guild_staff",
- "pages_core",
+ "list_pins",
+ "named_members",
  "runique 4.1.0-preview",
  "sea-orm",
  "serde",
+ "tools",
  "urlencoding",
 ]
 
@@ -5308,13 +6000,14 @@ dependencies = [
  "base",
  "chrono",
  "chrono-tz",
+ "dashboard_frame",
  "form_shared",
  "guild_core",
  "guild_prestige",
- "pages_core",
  "runique 4.1.0-preview",
  "sea-orm",
  "serde",
+ "tools",
  "urlencoding",
 ]
 
@@ -5325,13 +6018,14 @@ dependencies = [
  "base",
  "chrono",
  "chrono-tz",
- "formulaires",
+ "dashboard_frame",
+ "forms_user",
  "guild_core",
  "guild_staff",
- "pages_core",
  "runique 4.1.0-preview",
  "sea-orm",
  "serde",
+ "tools",
 ]
 
 [[package]]
@@ -5340,12 +6034,13 @@ version = "0.1.0"
 dependencies = [
  "base",
  "chrono",
+ "dashboard_frame",
  "guild_core",
  "guild_public_pages",
- "pages_core",
  "runique 4.1.0-preview",
  "sea-orm",
  "serde",
+ "tools",
 ]
 
 [[package]]
@@ -5354,12 +6049,13 @@ version = "0.1.0"
 dependencies = [
  "base",
  "chrono",
+ "dashboard_frame",
  "frontend",
  "guild_core",
- "pages_core",
  "runique 4.1.0-preview",
  "sea-orm",
  "serde",
+ "tools",
  "urlencoding",
 ]
 
@@ -5370,13 +6066,14 @@ dependencies = [
  "base",
  "chrono",
  "chrono-tz",
+ "dashboard_frame",
  "form_shared",
  "guild_core",
  "guild_quests",
- "pages_core",
  "runique 4.1.0-preview",
  "sea-orm",
  "serde",
+ "tools",
 ]
 
 [[package]]
@@ -5385,12 +6082,12 @@ version = "0.1.0"
 dependencies = [
  "base",
  "chrono",
- "guild_channels",
+ "dashboard_frame",
  "guild_reaction_roles",
- "pages_core",
  "runique 4.1.0-preview",
  "sea-orm",
  "serde",
+ "tools",
  "urlencoding",
 ]
 
@@ -5401,17 +6098,18 @@ dependencies = [
  "base",
  "chrono",
  "chrono-tz",
- "guild_channels",
+ "dashboard_frame",
  "guild_core",
  "guild_custom_forms",
  "guild_recruitment",
  "guild_recruitment_forms",
  "guild_staff",
  "page_member_and_staff",
- "pages_core",
  "runique 4.1.0-preview",
  "sea-orm",
  "serde",
+ "state_answer",
+ "tools",
  "urlencoding",
 ]
 
@@ -5421,16 +6119,18 @@ version = "0.1.0"
 dependencies = [
  "base",
  "chrono",
- "formulaires",
+ "dashboard_frame",
+ "forms_regulation",
  "guild_core",
  "guild_members",
  "guild_moderation",
  "guild_raid_protection",
  "guild_settings",
- "pages_core",
  "runique 4.1.0-preview",
  "sea-orm",
  "serde",
+ "state_answer",
+ "tools",
 ]
 
 [[package]]
@@ -5440,13 +6140,14 @@ dependencies = [
  "base",
  "chrono",
  "chrono-tz",
+ "dashboard_frame",
  "form_shared",
  "guild_core",
  "guild_reputation",
- "pages_core",
  "runique 4.1.0-preview",
  "sea-orm",
  "serde",
+ "tools",
  "urlencoding",
 ]
 
@@ -5457,15 +6158,16 @@ dependencies = [
  "base",
  "chrono",
  "chrono-tz",
+ "dashboard_frame",
  "form_shared",
  "guild_core",
  "guild_economy",
  "page_difficulties",
  "page_quests",
- "pages_core",
  "runique 4.1.0-preview",
  "sea-orm",
  "serde",
+ "tools",
  "urlencoding",
 ]
 
@@ -5476,19 +6178,22 @@ dependencies = [
  "base",
  "chrono",
  "chrono-tz",
+ "dashboard_frame",
  "form_shared",
- "formulaires",
+ "forms_settings_cards",
  "guild_custom_forms",
  "guild_moderation",
  "guild_settings",
  "guild_staff_server",
+ "named_members",
  "page_discord_logs",
  "page_settings_cards",
- "pages_core",
  "reqwest",
  "runique 4.1.0-preview",
  "sea-orm",
  "serde",
+ "state_answer",
+ "tools",
  "urlencoding",
 ]
 
@@ -5499,11 +6204,12 @@ dependencies = [
  "base",
  "chrono",
  "chrono-tz",
+ "dashboard_frame",
  "guild_scheduled_tasks",
- "pages_core",
  "runique 4.1.0-preview",
  "sea-orm",
  "serde",
+ "tools",
  "urlencoding",
 ]
 
@@ -5514,12 +6220,13 @@ dependencies = [
  "base",
  "chrono",
  "chrono-tz",
+ "dashboard_frame",
  "guild_core",
  "guild_leveling",
- "pages_core",
  "runique 4.1.0-preview",
  "sea-orm",
  "serde",
+ "tools",
  "urlencoding",
 ]
 
@@ -5529,14 +6236,15 @@ version = "0.1.0"
 dependencies = [
  "base",
  "chrono",
- "formulaires",
+ "dashboard_frame",
+ "forms_protection_level",
  "guild_automod",
  "guild_core",
  "guild_raid_protection",
- "pages_core",
  "runique 4.1.0-preview",
  "sea-orm",
  "serde",
+ "tools",
 ]
 
 [[package]]
@@ -5546,6 +6254,7 @@ dependencies = [
  "base",
  "chrono",
  "chrono-tz",
+ "dashboard_frame",
  "form_shared",
  "guild_analytics",
  "guild_automod",
@@ -5553,13 +6262,14 @@ dependencies = [
  "guild_core",
  "guild_members",
  "guild_staff",
+ "named_members",
  "page_discord_logs",
  "page_site",
  "page_tag_automod",
- "pages_core",
  "runique 4.1.0-preview",
  "sea-orm",
  "serde",
+ "tools",
  "urlencoding",
 ]
 
@@ -5569,12 +6279,13 @@ version = "0.1.0"
 dependencies = [
  "base",
  "chrono",
- "formulaires",
+ "dashboard_frame",
+ "forms_server_backups",
  "guild_backups",
- "pages_core",
  "runique 4.1.0-preview",
  "sea-orm",
  "serde",
+ "tools",
  "urlencoding",
 ]
 
@@ -5585,13 +6296,14 @@ dependencies = [
  "base",
  "chrono",
  "chrono-tz",
+ "dashboard_frame",
  "guild_core",
  "guild_economy",
  "page_difficulties",
- "pages_core",
  "runique 4.1.0-preview",
  "sea-orm",
  "serde",
+ "tools",
  "urlencoding",
 ]
 
@@ -5602,12 +6314,13 @@ dependencies = [
  "base",
  "chrono",
  "chrono-tz",
- "entities",
+ "dashboard_frame",
+ "entities_community_life",
  "guild_events",
- "pages_core",
  "runique 4.1.0-preview",
  "sea-orm",
  "serde",
+ "tools",
  "urlencoding",
 ]
 
@@ -5617,14 +6330,15 @@ version = "0.1.0"
 dependencies = [
  "base",
  "chrono",
- "entities",
- "formulaires",
+ "dashboard_frame",
+ "entities_protection",
+ "forms_file_filters",
  "guild_core",
  "guild_raid_protection",
- "pages_core",
  "runique 4.1.0-preview",
  "sea-orm",
  "serde",
+ "tools",
 ]
 
 [[package]]
@@ -5633,12 +6347,13 @@ version = "0.1.0"
 dependencies = [
  "base",
  "chrono",
- "formulaires",
+ "dashboard_frame",
+ "forms_network",
  "guild_core",
- "pages_core",
  "runique 4.1.0-preview",
  "sea-orm",
  "serde",
+ "tools",
 ]
 
 [[package]]
@@ -5648,6 +6363,7 @@ dependencies = [
  "base",
  "chrono",
  "chrono-tz",
+ "dashboard_frame",
  "frontend",
  "guild_community_site",
  "guild_events",
@@ -5657,10 +6373,10 @@ dependencies = [
  "page_lotteries",
  "page_quests",
  "page_tournaments",
- "pages_core",
  "runique 4.1.0-preview",
  "sea-orm",
  "serde",
+ "tools",
 ]
 
 [[package]]
@@ -5669,12 +6385,14 @@ version = "0.1.0"
 dependencies = [
  "base",
  "chrono",
+ "dashboard_frame",
  "guild_analytics",
  "guild_core",
- "pages_core",
+ "guild_staff",
  "runique 4.1.0-preview",
  "sea-orm",
  "serde",
+ "tools",
 ]
 
 [[package]]
@@ -5683,14 +6401,15 @@ version = "0.1.0"
 dependencies = [
  "base",
  "chrono",
- "formulaires",
+ "dashboard_frame",
+ "forms_server_settings",
  "guild_setup",
  "page_channels_management",
  "page_management_center",
- "pages_core",
  "runique 4.1.0-preview",
  "sea-orm",
  "serde",
+ "tools",
 ]
 
 [[package]]
@@ -5699,11 +6418,11 @@ version = "0.1.0"
 dependencies = [
  "base",
  "chrono",
- "formulaires",
- "pages_core",
+ "forms_settings_cards",
  "runique 4.1.0-preview",
  "sea-orm",
  "serde",
+ "tools",
 ]
 
 [[package]]
@@ -5712,8 +6431,8 @@ version = "0.1.0"
 dependencies = [
  "base",
  "chrono",
+ "dashboard_frame",
  "frontend",
- "pages_core",
  "runique 4.1.0-preview",
  "sea-orm",
  "serde",
@@ -5726,11 +6445,12 @@ dependencies = [
  "base",
  "chrono",
  "chrono-tz",
+ "dashboard_frame",
  "guild_community_site",
- "pages_core",
  "runique 4.1.0-preview",
  "sea-orm",
  "serde",
+ "tools",
  "urlencoding",
 ]
 
@@ -5740,13 +6460,14 @@ version = "0.1.0"
 dependencies = [
  "base",
  "chrono",
+ "dashboard_frame",
  "form_shared",
  "guild_core",
  "guild_social_follows",
- "pages_core",
  "runique 4.1.0-preview",
  "sea-orm",
  "serde",
+ "tools",
 ]
 
 [[package]]
@@ -5756,12 +6477,13 @@ dependencies = [
  "base",
  "chrono",
  "chrono-tz",
+ "dashboard_frame",
  "guild_core",
  "guild_staff",
- "pages_core",
  "runique 4.1.0-preview",
  "sea-orm",
  "serde",
+ "tools",
 ]
 
 [[package]]
@@ -5770,12 +6492,13 @@ version = "0.1.0"
 dependencies = [
  "base",
  "chrono",
+ "dashboard_frame",
  "guild_core",
  "guild_staff_server",
- "pages_core",
  "runique 4.1.0-preview",
  "sea-orm",
  "serde",
+ "tools",
  "urlencoding",
 ]
 
@@ -5786,11 +6509,12 @@ dependencies = [
  "base",
  "chrono",
  "chrono-tz",
+ "dashboard_frame",
  "guild_starboard",
- "pages_core",
  "runique 4.1.0-preview",
  "sea-orm",
  "serde",
+ "tools",
  "urlencoding",
 ]
 
@@ -5801,11 +6525,13 @@ dependencies = [
  "base",
  "chrono",
  "chrono-tz",
+ "dashboard_frame",
  "guild_suggestions",
- "pages_core",
+ "list_pins",
  "runique 4.1.0-preview",
  "sea-orm",
  "serde",
+ "tools",
  "urlencoding",
 ]
 
@@ -5816,15 +6542,16 @@ dependencies = [
  "base",
  "chrono",
  "chrono-tz",
- "entities",
+ "dashboard_frame",
+ "entities_protection",
  "form_shared",
  "guild_automod",
  "guild_core",
  "page_settings_cards",
- "pages_core",
  "runique 4.1.0-preview",
  "sea-orm",
  "serde",
+ "tools",
  "urlencoding",
 ]
 
@@ -5834,11 +6561,12 @@ version = "0.1.0"
 dependencies = [
  "base",
  "chrono",
+ "dashboard_frame",
  "guild_tickets",
- "pages_core",
  "runique 4.1.0-preview",
  "sea-orm",
  "serde",
+ "tools",
  "urlencoding",
 ]
 
@@ -5849,16 +6577,17 @@ dependencies = [
  "base",
  "chrono",
  "chrono-tz",
+ "dashboard_frame",
  "guild_members",
  "guild_staff_server",
  "guild_tickets",
  "guild_wellbeing",
- "page_planning",
+ "list_pins",
  "page_ticket_reviews",
- "pages_core",
  "runique 4.1.0-preview",
  "sea-orm",
  "serde",
+ "tools",
  "urlencoding",
 ]
 
@@ -5869,15 +6598,15 @@ dependencies = [
  "base",
  "chrono",
  "chrono-tz",
+ "dashboard_frame",
  "form_shared",
  "guild_core",
  "guild_events",
  "guild_tournaments",
- "page_planning",
- "pages_core",
  "runique 4.1.0-preview",
  "sea-orm",
  "serde",
+ "tools",
  "urlencoding",
 ]
 
@@ -5888,14 +6617,14 @@ dependencies = [
  "base",
  "chrono",
  "chrono-tz",
+ "dashboard_frame",
  "guild_core",
  "guild_doing_lists",
  "guild_tutoring",
- "page_planning",
- "pages_core",
  "runique 4.1.0-preview",
  "sea-orm",
  "serde",
+ "tools",
  "urlencoding",
 ]
 
@@ -5905,15 +6634,16 @@ version = "0.1.0"
 dependencies = [
  "base",
  "chrono",
- "entities",
- "formulaires",
+ "dashboard_frame",
+ "entities_settings",
+ "forms_notification_preference",
  "guild_core",
  "guild_preferences",
  "member_notifications",
- "pages_core",
  "runique 4.1.0-preview",
  "sea-orm",
  "serde",
+ "tools",
 ]
 
 [[package]]
@@ -5923,15 +6653,16 @@ dependencies = [
  "base",
  "chrono",
  "chrono-tz",
- "formulaires",
+ "dashboard_frame",
+ "forms_welcome_messages",
  "guild_core",
  "guild_raid_protection",
  "guild_welcome",
  "guild_welcome_experiments",
- "pages_core",
  "runique 4.1.0-preview",
  "sea-orm",
  "serde",
+ "tools",
 ]
 
 [[package]]
@@ -5941,13 +6672,15 @@ dependencies = [
  "base",
  "chrono",
  "chrono-tz",
+ "dashboard_frame",
  "form_shared",
  "guild_core",
  "guild_wellbeing",
- "pages_core",
+ "named_members",
  "runique 4.1.0-preview",
  "sea-orm",
  "serde",
+ "tools",
  "urlencoding",
 ]
 
@@ -5958,35 +6691,12 @@ dependencies = [
  "base",
  "chrono",
  "chrono-tz",
+ "dashboard_frame",
  "guild_workflows",
- "pages_core",
  "runique 4.1.0-preview",
  "sea-orm",
  "serde",
- "urlencoding",
-]
-
-[[package]]
-name = "pages_core"
-version = "0.1.0"
-dependencies = [
- "base",
- "chrono",
- "chrono-tz",
- "entities",
- "form_shared",
- "frontend",
- "guild_channels",
- "guild_core",
- "guild_doing_lists",
- "guild_members",
- "guild_setup",
- "guild_staff",
- "guild_state",
- "member_notifications",
- "runique 4.1.0-preview",
- "sea-orm",
- "serde",
+ "tools",
  "urlencoding",
 ]
 
@@ -6568,6 +7278,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "rank_card_catalogue"
+version = "0.1.0"
+dependencies = [
+ "runique 4.1.0-preview",
+ "serde",
+]
+
+[[package]]
 name = "rav1e"
 version = "0.8.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -6745,7 +7463,10 @@ version = "1.0.0"
 dependencies = [
  "base",
  "chrono",
- "entities",
+ "dashboard_frame",
+ "entities_community_life",
+ "entities_protection",
+ "entities_settings",
  "frontend",
  "guild_absences",
  "guild_analytics",
@@ -6764,6 +7485,7 @@ dependencies = [
  "guild_drops",
  "guild_economy",
  "guild_events",
+ "guild_full_state",
  "guild_fun",
  "guild_giveaways",
  "guild_home",
@@ -6794,7 +7516,6 @@ dependencies = [
  "guild_staff",
  "guild_staff_server",
  "guild_starboard",
- "guild_state",
  "guild_suggestions",
  "guild_tickets",
  "guild_tournaments",
@@ -6898,7 +7619,6 @@ dependencies = [
  "page_welcome_messages",
  "page_wellbeing",
  "page_workflows",
- "pages_core",
  "redis",
  "reqwest",
  "runique 4.1.0-preview",
@@ -7950,6 +8670,18 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "6ce2be8dc25455e1f91df71bfa12ad37d7af1092ae736f3a6cd0e37bc7810596"
 
 [[package]]
+name = "state_answer"
+version = "0.1.0"
+dependencies = [
+ "base",
+ "dashboard_frame",
+ "guild_full_state",
+ "runique 4.1.0-preview",
+ "serde",
+ "tools",
+]
+
+[[package]]
 name = "static_assertions"
 version = "1.1.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -8353,6 +9085,19 @@ name = "toml_writer"
 version = "1.2.0+spec-1.1.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "009dbb7700f11c55ef83aebbe4c0e9cf1f1ac0844bd8d6f00dc38f302026e13a"
+
+[[package]]
+name = "tools"
+version = "0.1.0"
+dependencies = [
+ "base",
+ "chrono",
+ "chrono-tz",
+ "form_shared",
+ "runique 4.1.0-preview",
+ "serde",
+ "urlencoding",
+]
 
 [[package]]
 name = "tower"

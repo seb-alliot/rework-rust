@@ -18,21 +18,21 @@ use crate::{
     },
     overview::{Ask, read_annotations},
 };
-use bot_answers::{Answer, Channel};
-use curve::curve_card;
-use emotions::{emotion_label, emotions_by_day, emotions_mix};
-use guild_analytics as analytics;
-use page_parts::{ChannelRow, MemberRow, Mood};
-use pages_core::dashboard::shared::{
+use ::tools::{
     answers::route_answers::{query_in, read_answer},
     figures::{
         charts::spark,
         measures::{Change, Figure},
     },
     page::page_links::link_to,
-    people::shown_members::MemberFiles,
     writing::translated_texts::{percent, text},
 };
+use bot_answers::{Answer, Channel};
+use curve::curve_card;
+use dashboard_frame::people::shown_members::MemberFiles;
+use emotions::{emotion_label, emotions_by_day, emotions_mix};
+use guild_analytics as analytics;
+use page_parts::{ChannelRow, MemberRow, Mood};
 use touchy_hours::{heat_rows, hour_labels};
 
 pub use page_parts::Climate;

@@ -8,7 +8,7 @@ use sea_query::Func;
 
 use super::{Reading, change, key_days_ago, percent};
 use crate::rounded;
-use entities::{guild_daily_stat as day, member_daily_stat as stat};
+use entities_measures::{guild_daily_stat as day, member_daily_stat as stat};
 
 /// What thirty days add up to.
 #[derive(Default)]

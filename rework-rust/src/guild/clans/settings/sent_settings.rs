@@ -14,7 +14,7 @@ use base::common::{
     },
     writing::format::strings_in,
 };
-use entities::guild;
+use entities_servers::guild;
 use form_shared::camel_case;
 
 const USUAL_LEAST_STAKE: i32 = 10;

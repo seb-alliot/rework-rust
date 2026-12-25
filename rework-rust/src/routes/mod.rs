@@ -36,6 +36,7 @@ fn of_modules() -> Vec<Routes> {
         guild_drops::routes(),
         guild_economy::routes(),
         guild_events::routes(),
+        guild_full_state::routes(),
         guild_fun::routes(),
         guild_giveaways::routes(),
         guild_home::routes(),
@@ -66,7 +67,6 @@ fn of_modules() -> Vec<Routes> {
         guild_staff::routes(),
         guild_staff_server::routes(),
         guild_starboard::routes(),
-        guild_state::routes(),
         guild_suggestions::routes(),
         guild_tickets::routes(),
         guild_tournaments::routes(),
@@ -85,6 +85,7 @@ fn of_modules() -> Vec<Routes> {
 /// The pages written with Tera, in `templates/`.
 fn of_pages() -> Vec<Routes> {
     vec![
+        dashboard_frame::routes(),
         page_activity_log::routes(),
         page_administration::routes(),
         page_aegis::routes(),
@@ -176,7 +177,6 @@ fn of_pages() -> Vec<Routes> {
         page_welcome_messages::routes(),
         page_wellbeing::routes(),
         page_workflows::routes(),
-        pages_core::routes(),
     ]
 }
 

@@ -8,7 +8,7 @@ use base::{
     cache,
     common::web::{response::Failure, sent_values::is_truthy},
 };
-use entities::ranked_member::{Column, Entity};
+use entities_progression::ranked_member::{Column, Entity};
 use guild_core::{access::Own, network::data_server};
 
 /// `POST /ranked/ladder/impact`: `{ ladder? }` or `{ curve? }`; without either,

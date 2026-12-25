@@ -11,12 +11,9 @@ use crate::{
         sheet_parts::{Asked, Fact, Person},
     },
 };
-use pages_core::dashboard::shared::{
-    forms::form_choices,
-    writing::{
-        local_dates::{LocalDate, Written},
-        translated_texts::{percent, text, text_with},
-    },
+use ::tools::writing::{
+    local_dates::{LocalDate, Written},
+    translated_texts::{percent, text, text_with},
 };
 
 const TOP_CONTRIBUTORS: usize = 5;
@@ -105,7 +102,7 @@ impl Opened<'_> {
     pub(super) async fn people(&self, shown: &[Contributor]) -> People {
         let contributors = &self.answer.contributors;
         let ids: Vec<&str> = shown.iter().map(|person| person.user_id.as_str()).collect();
-        let known = form_choices::members(self.visit, &ids).await;
+        let known = named_members::members(self.visit, &ids).await;
         People {
             may_open: self.files.are_open(),
             total: text_with(

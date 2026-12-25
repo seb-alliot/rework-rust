@@ -2,7 +2,7 @@
 //! some lines, a sentence. Shown by `components/home/card.html`.
 use runique::prelude::Serialize;
 
-use pages_core::dashboard::shared::{
+use tools::{
     page::page_links::link_to,
     writing::{local_dates::DatedText, translated_texts::text},
 };

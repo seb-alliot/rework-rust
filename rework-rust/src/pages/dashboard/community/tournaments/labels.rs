@@ -4,7 +4,7 @@ use chrono::{DateTime, Utc};
 use chrono_tz::Tz;
 
 use super::answer::{Match, Phase, PhaseKind, Schedule, Stage, StageKind, Status};
-use pages_core::dashboard::shared::writing::translated_texts::{day_and_time, text, text_with};
+use tools::writing::translated_texts::{day_and_time, text, text_with};
 
 /// Its text, the text that says what it is, its icon.
 pub fn kind_of(kind: PhaseKind) -> (&'static str, &'static str, &'static str) {

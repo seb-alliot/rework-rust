@@ -20,7 +20,7 @@ use base::{
     },
     discord::server_content::server,
 };
-use entities::guild as server_row;
+use entities_servers::guild as server_row;
 use guild_core::access::Own;
 
 pub(super) const INTERVAL: RangeInclusive<i32> = 5..=10_080;

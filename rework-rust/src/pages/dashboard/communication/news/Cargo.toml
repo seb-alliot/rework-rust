@@ -11,9 +11,9 @@ doctest = false
 
 [dependencies]
 base.workspace = true
-guild_channels.workspace = true
+dashboard_frame.workspace = true
 guild_news.workspace = true
-pages_core.workspace = true
+tools.workspace = true
 
 runique.workspace = true
 serde.workspace = true

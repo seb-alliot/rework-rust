@@ -2,7 +2,7 @@
 //! (`administration::moderation::accounts`).
 use runique::prelude::*;
 
-use crate::administration::{ACCOUNT, add_account};
+use crate::{ACCOUNT, add_account};
 use base::common::writing::format::is_discord_id;
 use form_shared::refuse;
 

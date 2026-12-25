@@ -3,7 +3,7 @@
 //! holds its own route to the same rules.
 use runique::{prelude::*, translation::tf};
 
-use entities::api_key;
+use entities_team::api_key;
 use form_shared::{
     leave_labels_to_page, once_each, refuse,
     sent_columns::{as_list, as_typed, listed},

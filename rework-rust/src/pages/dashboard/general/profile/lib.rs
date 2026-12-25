@@ -31,23 +31,21 @@ use self::{
     staff_overview::StaffOverview,
 };
 use base::{auth::signed_in::SignedIn, common::web::response::Failure};
+use dashboard_frame::{
+    layout::page_frame,
+    visit::member_visit::{Visit, render_page},
+};
 use guild_core::user;
 use guild_staff::{
     evaluation::weekly_scorecard::{self, MemberInPath},
     team::resignations,
 };
-use pages_core::dashboard::{
-    layout::page_frame,
-    shared::{
-        answers::route_answers::read_answer,
-        figures::measures::PageTab,
-        forms::htmx_forms::is_from_htmx,
-        page::{
-            member_visit::{Visit, render_page},
-            page_links::{home_of, link_to},
-        },
-        writing::translated_texts::{Texts, text, texts},
-    },
+use tools::{
+    answers::route_answers::read_answer,
+    figures::measures::PageTab,
+    forms::htmx_forms::is_from_htmx,
+    page::page_links::{home_of, link_to},
+    writing::translated_texts::{Texts, text, texts},
 };
 
 const TEMPLATE: &str = "pages/dashboard/general/profile.html";

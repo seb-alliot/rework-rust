@@ -3,7 +3,7 @@ use runique::prelude::*;
 
 use super::{Tower, clan::ClanTower, rewards};
 use crate::Known;
-use pages_core::dashboard::shared::{figures::measures::PageTab, writing::translated_texts::text};
+use tools::{figures::measures::PageTab, writing::translated_texts::text};
 
 /// The value of `?mode=` for the tower of the clans.
 const CLAN: &str = "clan";

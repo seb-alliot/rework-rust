@@ -10,15 +10,13 @@ use runique::{
 
 use crate::{PATH, Tab, read, texts::TEXTS};
 use base::common::web::response::Failure;
+use dashboard_frame::visit::member_visit::{Visit, render_page};
 use guild_leveling::formulaires::{Deed, RankingImport, read_captures};
-use pages_core::dashboard::shared::{
+use tools::{
     answers::refusal_texts,
     figures::measures::CountedTab,
     forms::htmx_forms::is_from_htmx,
-    page::{
-        member_visit::{Visit, render_page},
-        page_links::link_to,
-    },
+    page::page_links::link_to,
     writing::translated_texts::{Texts, number, text, text_with, texts},
 };
 

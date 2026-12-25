@@ -17,7 +17,7 @@ use base::{
         },
     },
 };
-use entities::{
+use entities_sanctions::{
     sanction_table,
     sanction_tier::{self, SanctionType as Action},
 };

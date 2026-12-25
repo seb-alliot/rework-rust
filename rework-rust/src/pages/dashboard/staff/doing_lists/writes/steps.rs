@@ -8,15 +8,13 @@ use runique::{
 use super::{answer, named, page_of};
 use crate::saved::BoardAnswer;
 use base::common::web::{request::JsonBody, response::Failure};
+use dashboard_frame::{staff::answers::answer_of_write, visit::member_visit::OwnVisit};
 use guild_core::access::Own;
 use guild_doing_lists::{self as doing_lists, formulaires::ListStep, steps};
-use pages_core::dashboard::{
-    shared::{
-        answers::route_answers::{path_of, path_with, query_in, read_answer},
-        forms::htmx_forms::{check_action, refused, why_refused},
-        page::{member_visit::OwnVisit, page_links::query_of},
-    },
-    staff::answers::answer_of_write,
+use tools::{
+    answers::route_answers::{path_of, path_with, query_in, read_answer},
+    forms::htmx_forms::{check_action, refused, why_refused},
+    page::page_links::query_of,
 };
 
 /// `POST /doing-lists/{list_id}/steps`: a step more, after the others.

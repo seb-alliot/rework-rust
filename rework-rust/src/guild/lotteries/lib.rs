@@ -24,7 +24,7 @@ use base::{
     common::{database::db::now, web::response::Failure},
     discord::people::present_members::{Known, usual_picture},
 };
-use entities::{lottery, lottery_winner as winner};
+use entities_games::{lottery, lottery_winner as winner};
 use guild_core::{
     access::{InGuild, Own},
     features::sections::{self, Sections},

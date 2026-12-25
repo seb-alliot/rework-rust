@@ -7,7 +7,7 @@ use runique::{
 };
 
 use base::common::{web::sent_values::cut_text, writing::format::is_discord_id};
-use entities::analytics_alert_rule;
+use entities_measures::analytics_alert_rule;
 use form_shared::{
     leave_labels_to_page, once_each, sent_in_camel_case,
     settings_parts::{field_text, ids_sent, several_ids, toggle},

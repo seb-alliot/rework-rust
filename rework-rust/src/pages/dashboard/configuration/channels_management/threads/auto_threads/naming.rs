@@ -12,13 +12,13 @@ use crate::{
     Tab,
     rows::{RowState, Which, rule_keys},
 };
-use formulaires::channels_management::{NAMED_BY, WITH_VALUE};
+use dashboard_frame::visit::member_visit::Visit;
+use forms_channels_management::{NAMED_BY, WITH_VALUE};
 use guild_channels::threads::auto_threads;
 use guild_core::access::Own;
-use pages_core::dashboard::shared::{
-    answers::route_answers::read_answer,
-    forms::form_choices::SelectOption,
-    page::{member_visit::Visit, page_links::link_to},
+use tools::{
+    answers::route_answers::read_answer, forms::form_choices::SelectOption,
+    page::page_links::link_to,
 };
 
 pub(super) const MARKS: &str =

@@ -3,7 +3,7 @@ use runique::prelude::*;
 
 use super::{Row, avatar, days, named};
 use crate::{answer::Tier, safe_color};
-use pages_core::dashboard::shared::writing::translated_texts::{number, text_with};
+use tools::writing::translated_texts::{number, text_with};
 
 /// `/ranked/leaderboard`, as the bot answers it.
 #[derive(Deserialize)]

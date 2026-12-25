@@ -11,8 +11,11 @@ doctest = false
 
 [dependencies]
 base.workspace = true
-entities.workspace = true
-formulaires.workspace = true
+entities_measures.workspace = true
+entities_protection.workspace = true
+entities_sanctions.workspace = true
+entities_servers.workspace = true
+forms_file_filters.workspace = true
 guild_core.workspace = true
 
 runique.workspace = true

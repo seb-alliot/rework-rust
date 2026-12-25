@@ -3,15 +3,13 @@ use runique::prelude::*;
 
 use crate::{Asked, answer::Stats, level_curve::LevelCurve};
 use base::settings::SETTINGS;
+use dashboard_frame::visit::member_visit::Visit;
 use guild_core::access::Own;
 use guild_leveling::levels::leaderboard;
 use guild_members::directory::identities;
-use pages_core::dashboard::shared::{
+use tools::{
     answers::route_answers::{query_in, read_answer},
-    page::{
-        member_visit::Visit,
-        page_links::{link_to, server_sheet},
-    },
+    page::page_links::{link_to, server_sheet},
     people::boost_badges::BoostBadge,
     writing::translated_texts::{decimal, number, text, text_with},
 };

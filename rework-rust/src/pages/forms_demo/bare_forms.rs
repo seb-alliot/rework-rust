@@ -5,20 +5,18 @@ use runique::{
     prelude::{RuniqueForm, Serialize},
 };
 
-use formulaires::{
-    administration::{
-        AccessExtension, ActivationCode, BannedInstance, BroadcastPicture, BroadcastTemplate,
-        FeaturePageChanges, GlobalWord, HiddenTemplate, InstanceChanges, NewFeaturePage,
-        NewInstance, PlanGift, ReportDecision, SuspendedSite, WrappedLock,
-    },
-    channels_management::{ChannelHealthSettings, ResolvedAlert},
-    nicknames::BannedWordSwitch,
-    notifications::NotificationPreference,
-    security::FileRule,
-    server_settings::GeneralSettings,
-    updates::PollAnswer,
-    user::RankCard,
+use forms_administration::{
+    AccessExtension, ActivationCode, BannedInstance, BroadcastPicture, BroadcastTemplate,
+    FeaturePageChanges, GlobalWord, HiddenTemplate, InstanceChanges, NewFeaturePage, NewInstance,
+    PlanGift, ReportDecision, SuspendedSite, WrappedLock,
 };
+use forms_channels_management::{ChannelHealthSettings, ResolvedAlert};
+use forms_file_filters::FileRule;
+use forms_nicknames::BannedWordSwitch;
+use forms_notification_preference::NotificationPreference;
+use forms_server_settings::GeneralSettings;
+use forms_updates::PollAnswer;
+use forms_user::RankCard;
 use guild_absences::formulaires::AbsenceSettings;
 use guild_analytics::formulaires::{AlertRule, ReportSchedule, SavedView};
 use guild_automod::formulaires::{AegisSettings, EmojiBan, TagAutomodSettings, TagRule};

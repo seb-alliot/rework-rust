@@ -8,11 +8,9 @@ use runique::{
 
 use super::{address_of, answer::Match, event_in, read_tournament};
 use base::common::web::response::Failure;
+use dashboard_frame::visit::member_visit::{Visit, render_page};
 use guild_events::formulaires::MatchScore;
-use pages_core::dashboard::shared::{
-    page::member_visit::{Visit, render_page},
-    writing::translated_texts::{Texts, text_with, texts},
-};
+use tools::writing::translated_texts::{Texts, text_with, texts};
 
 const DIALOG: &str = "pages/dashboard/moderation/_event_match.html";
 const SET: &str = "pages/dashboard/moderation/_event_match_set.html";

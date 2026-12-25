@@ -11,7 +11,7 @@ use crate::{
     answer::{Answer, ModPermissions, Policy},
     choice_cards::cards,
 };
-use pages_core::dashboard::shared::{
+use tools::{
     forms::{
         form_choices::{Choice, with_missing_choices},
         shown_choices::ChoiceCard,

@@ -8,10 +8,11 @@ use crate::{
     saved::{Cases, Customization, DistressSignals, Profiles, Status},
 };
 use base::common::web::response::Failure;
+use dashboard_frame::visit::member_visit::Visit;
 use guild_wellbeing as wellbeing;
-use pages_core::dashboard::shared::{
+use tools::{
     answers::route_answers::read_answer,
-    page::{member_visit::Visit, page_links::link_to},
+    page::page_links::link_to,
     writing::translated_texts::{Texts, texts},
 };
 

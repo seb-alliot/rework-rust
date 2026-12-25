@@ -12,7 +12,7 @@ use crate::{
 use bot_answers::{Funnel, Setups};
 use kotbo_administration::analytics::{funnel, setup_funnel};
 use page_content::{Acquisition, FunnelShown, SetupShown};
-use pages_core::dashboard::shared::answers::route_answers::read_long_answer_or_say;
+use tools::answers::route_answers::read_long_answer_or_say;
 
 const TEMPLATE: &str = "pages/administration/analytics/acquisition.html";
 

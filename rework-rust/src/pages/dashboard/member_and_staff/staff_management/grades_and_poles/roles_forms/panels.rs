@@ -3,7 +3,7 @@ use runique::prelude::*;
 
 use crate::staff_management::grades_and_poles::roles::Known;
 use guild_staff::organisation::list_panels;
-use pages_core::dashboard::shared::{
+use tools::{
     answers::route_answers::read_answer, forms::form_choices::Choice,
     writing::translated_texts::text,
 };
@@ -52,9 +52,7 @@ pub(super) struct PanelForm {
 }
 
 impl Panels {
-    pub async fn ask(
-        visit: &pages_core::dashboard::shared::page::member_visit::Visit,
-    ) -> Vec<Panel> {
+    pub async fn ask(visit: &dashboard_frame::visit::member_visit::Visit) -> Vec<Panel> {
         let answer =
             read_answer::<PanelsAnswer>(list_panels::read(visit.engine(), visit.member.clone()))
                 .await;

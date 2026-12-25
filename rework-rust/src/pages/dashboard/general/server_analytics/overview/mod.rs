@@ -7,10 +7,8 @@ use runique::prelude::*;
 
 use super::answers::{Activity, Annotation, Content, TrendDay};
 use crate::drawing::chart_card::{Card, ChartCard, written_number};
+use ::tools::writing::translated_texts::{decimal, number, percent, text, text_with};
 use highlights::{Highlight, highlights, peak_of};
-use pages_core::dashboard::shared::writing::translated_texts::{
-    decimal, number, percent, text, text_with,
-};
 
 pub use requests::{
     Ask, read_annotations, read_legacy, read_legacy_as, read_legacy_of_bot, read_on_demand,

@@ -3,10 +3,9 @@ use chrono::NaiveDate;
 use runique::{prelude::*, utils::aliases::ADb};
 
 use super::DAYS_FOLLOWED;
-use entities::{
-    member_daily_stat as daily, member_profile as profile,
-    welcome_experiment_assignment as assignment,
-};
+use entities_channels::welcome_experiment_assignment as assignment;
+use entities_measures::member_daily_stat as daily;
+use entities_servers::member_profile as profile;
 use guild_core::network::data_server;
 
 const DAY: i64 = 86_400_000;

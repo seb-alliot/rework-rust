@@ -15,7 +15,7 @@ use guild_core::user::rank_card::catalogue::{
     Achievement, BACKGROUNDS, BAR_STYLES, Decor, EMOJIS, FONTS, FRAMES, MAX_BADGES, MAX_EMOJIS,
     PATTERNS, USUAL_BACKGROUND, USUAL_BAR_STYLE, USUAL_FONT, USUAL_FRAME, USUAL_PATTERN,
 };
-use pages_core::dashboard::shared::writing::translated_texts::{number, text_with};
+use tools::writing::translated_texts::{number, text_with};
 
 #[derive(Serialize)]
 pub(super) struct TitleChoice {

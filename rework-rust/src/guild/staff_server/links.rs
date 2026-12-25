@@ -12,7 +12,7 @@ use base::{
         writing::format::iso_date,
     },
 };
-use entities::{
+use entities_team::{
     staff_hierarchy as hierarchy, staff_server_link as link,
     staff_server_link::StaffServerSyncMode, staff_server_role_mapping as mapping,
 };

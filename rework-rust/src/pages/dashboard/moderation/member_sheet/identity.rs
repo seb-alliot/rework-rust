@@ -7,12 +7,12 @@ use super::{
     case_file::{CaseFile, PastValue, Profile, Role},
     dates::{NONE, days_ago},
 };
-use pages_core::dashboard::shared::{
-    forms::form_choices::ShownTag,
+use dashboard_frame::people::identity_card::{CardFact, Picture};
+use named_members::ShownTag;
+use tools::{
     page::page_links::{link_to, server_sheet},
     people::{
         boost_badges::BoostBadge,
-        identity_card::{CardFact, Picture},
         initial_avatars::{DISCORD_IMAGES, color_of, initial_of, own_avatar},
     },
     writing::{

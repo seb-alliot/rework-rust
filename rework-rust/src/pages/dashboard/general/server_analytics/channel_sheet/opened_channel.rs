@@ -17,17 +17,19 @@ use crate::{
     drawing::sheet_parts::Asked,
     member_views::member_curve::ChartCard,
 };
-use pages_core::dashboard::shared::{
+use ::tools::{
     figures::measures::PageTab,
-    page::member_visit::Visit,
-    people::{
-        identity_card::{Badge, CardFact, Picture},
-        shown_members::MemberFiles,
-    },
     writing::{
         local_dates::{LocalDate, Written},
         translated_texts::{percent, text, text_with},
     },
+};
+use dashboard_frame::{
+    people::{
+        identity_card::{Badge, CardFact, Picture},
+        shown_members::MemberFiles,
+    },
+    visit::member_visit::Visit,
 };
 
 /// The tabs, by group: the name of the group, then the address and the name of each.

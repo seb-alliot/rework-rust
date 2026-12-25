@@ -17,11 +17,11 @@ use runique::{
 };
 
 use base::common::web::response::Failure;
+use dashboard_frame::visit::member_visit::Visit;
 use page_content::{read_tournament, show};
-use pages_core::dashboard::shared::page::{member_visit::Visit, page_links::link_to};
+use tools::page::{event_address::event_in, page_links::link_to};
 
 pub use match_dialog::{new_set, open_match};
-use pages_core::dashboard::shared::page::event_address::event_in;
 pub use routes::routes;
 pub use writes::{change_event, clear_match, remove_registration, save_match, swap_seeds};
 

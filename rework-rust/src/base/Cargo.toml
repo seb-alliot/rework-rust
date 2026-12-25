@@ -13,7 +13,9 @@ path = "lib.rs"
 doctest = false
 
 [dependencies]
-entities.workspace = true
+entities_progression.workspace = true
+entities_servers.workspace = true
+entities_support.workspace = true
 runique.workspace = true
 serde.workspace = true
 chrono.workspace = true

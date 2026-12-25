@@ -2,7 +2,7 @@
 //! in a channel, turned on or off. By hand: a feature is a column, picked by name.
 use runique::{prelude::*, translation::t};
 
-use entities::guild::Column;
+use entities_servers::guild::Column;
 
 /// Those a single channel has, their name in the journal and their column.
 pub const OF_ONE_CHANNEL: [(&str, &str, Column); 10] = [

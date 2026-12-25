@@ -12,7 +12,7 @@ use base::{
     cache::rank_cards,
     common::{database::db::now, web::response::Failure, writing::format::iso_date},
 };
-use entities::user_achievement::{ActiveModel, Column, Entity};
+use entities_progression::user_achievement::{ActiveModel, Column, Entity};
 
 /// Opens the whole catalogue to the Kotbo team, without being written down:
 /// someone who leaves the team keeps only what they reached.

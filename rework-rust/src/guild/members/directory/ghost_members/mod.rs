@@ -17,7 +17,8 @@ use runique::{
 };
 
 use base::common::{web::response::Failure, writing::format::iso_date};
-use entities::{ghost_prune_run as run, member_profile as profile};
+use entities_measures::ghost_prune_run as run;
+use entities_servers::member_profile as profile;
 use guild_core::{
     access::{InGuild, Own},
     features::sections::{self, Sections},

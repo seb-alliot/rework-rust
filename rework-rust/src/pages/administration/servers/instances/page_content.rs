@@ -7,7 +7,7 @@ use super::{
 };
 use crate::layout::{figures::ago, searched_list::ListTools};
 use page_channels_management::choice_cards::cards;
-use pages_core::dashboard::shared::{
+use tools::{
     forms::shown_choices::ChoiceCard,
     writing::{
         local_dates::DatedText,

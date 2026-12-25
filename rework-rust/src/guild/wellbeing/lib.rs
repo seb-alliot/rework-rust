@@ -23,7 +23,7 @@ use base::{
     common::{database::db::now, security::secret_box, web::response::Failure},
     discord::server_content::server,
 };
-use entities::{
+use entities_support::{
     wellbeing_break_glass_log as emergency, wellbeing_case as case, wellbeing_config as config,
 };
 use guild_core::{access::InGuild, features::sections::Sections, journal};

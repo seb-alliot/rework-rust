@@ -3,7 +3,7 @@
 //! list.
 use runique::{prelude::*, translation::t};
 
-use entities::ticket;
+use entities_support::ticket;
 use form_shared::{leave_labels_to_page, settings_parts::field_text};
 
 const PRIORITY: &str = "priority";

@@ -7,7 +7,7 @@ use super::{
     reviews::{Asked, page_of},
 };
 use base::{common::web::response::Failure, discord::people::identities::once_each};
-use entities::ticket_satisfaction::{Column, Entity};
+use entities_support::ticket_satisfaction::{Column, Entity};
 use guild_core::access::InGuild;
 
 pub(super) fn check_staff_id(id: &str) -> Result<(), Failure> {

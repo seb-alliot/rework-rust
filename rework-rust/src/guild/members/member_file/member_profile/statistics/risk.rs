@@ -10,7 +10,7 @@ use sea_query::{Expr, ExprTrait};
 use super::Rules;
 use crate::member_file::member_profile::{rounded, to_tenth};
 use base::common::database::db::now;
-use entities::sanction::{Column, Entity, SanctionType};
+use entities_sanctions::sanction::{Column, Entity, SanctionType};
 
 /// A warning of this weight is a reminder: it stays in the member's history
 /// and counts nowhere.

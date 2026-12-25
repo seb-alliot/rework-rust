@@ -16,11 +16,11 @@ use base::{
     cache::shared_with_bot::forget_server_at_once,
     common::web::{request::JsonBody, response::Failure},
 };
-use entities::{
+use entities_community_life::{
     giveaway_config_preset as preset,
     giveaway_template::{ActiveModel, Column, Entity, Model},
-    rpg_item as item,
 };
+use entities_games::rpg_item as item;
 use guild_core::access::{InGuild, Own};
 
 #[derive(Deserialize)]

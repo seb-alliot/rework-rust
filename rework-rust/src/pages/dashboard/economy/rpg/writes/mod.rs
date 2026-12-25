@@ -8,14 +8,12 @@ use runique::{http::request::Request as Page, prelude::*};
 
 use super::{Asked, PATH, show};
 use base::common::web::response::Failure;
-use pages_core::dashboard::{
+use dashboard_frame::{
     economy::page_writes::{Said, answer_at_once},
-    shared::{
-        forms::htmx_forms::moved_to,
-        page::{member_visit::Visit, opened_page::OpenedPage},
-    },
+    visit::{member_visit::Visit, opened_page::OpenedPage},
 };
 use saving::save_one;
+use tools::forms::htmx_forms::moved_to;
 
 pub use line_buttons::run_line_button;
 pub use players::{

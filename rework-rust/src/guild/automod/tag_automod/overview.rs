@@ -12,11 +12,12 @@ use base::{
     },
     discord::people::identities::tag_badge,
 };
-use entities::{
-    discord_external_guild as known_server, member_profile as profile,
+use entities_measures::discord_external_guild as known_server;
+use entities_protection::{
     tag_automod_config as config, tag_automod_event as event, tag_automod_rule as rule,
     tag_wave as wave,
 };
+use entities_servers::member_profile as profile;
 use guild_core::{access::Own, network::data_server};
 use guild_raid_protection::jail;
 

@@ -18,7 +18,7 @@ use page_tournaments::{
     sheet::{BoardTab, Standings, next_reading, standings},
     studio::FORMAT_TEXTS,
 };
-use pages_core::dashboard::shared::{
+use tools::{
     answers::refusal_texts,
     writing::translated_texts::{Texts, text, text_with, texts},
 };

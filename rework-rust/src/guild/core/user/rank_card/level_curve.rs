@@ -1,7 +1,7 @@
 //! The level an amount of XP gives on a server, as `leveling/curve.ts`: the
 //! level written beside the XP can't be trusted after an import or a change
 //! of the curve.
-use entities::level_config;
+use entities_progression::level_config;
 
 /// No curve goes further, whatever XP was imported.
 const HIGHEST_LEVEL: f64 = 1000.0;

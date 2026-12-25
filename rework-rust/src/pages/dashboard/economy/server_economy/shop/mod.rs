@@ -12,11 +12,11 @@ use bot_answers::Answer;
 use forms::{CodeForm, OfferForm, SettingsForm};
 use guild_core::access::Own;
 use guild_economy::shop::overview;
-use pages_core::dashboard::shared::{
+use rows::{CodeRow, OfferRow, OrderRow, PendingRow};
+use tools::{
     answers::route_answers::read_answer,
     writing::translated_texts::{text, text_with},
 };
-use rows::{CodeRow, OfferRow, OrderRow, PendingRow};
 
 /// What the bot refuses, by the code it answers.
 const REASONS: [(&str, &str); 19] = [

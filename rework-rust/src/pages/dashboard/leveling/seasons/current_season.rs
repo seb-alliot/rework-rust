@@ -8,9 +8,9 @@ use crate::{
     prizes::Prizes,
     standings::{Leaderboards, Standing},
 };
-use pages_core::dashboard::shared::page::advice::Advice;
-use pages_core::dashboard::shared::writing::translated_texts::{
-    day, day_and_time, number, text, text_with,
+use tools::{
+    page::advice::Advice,
+    writing::translated_texts::{day, day_and_time, number, text, text_with},
 };
 
 /// What is left when the page says that a season ends soon.

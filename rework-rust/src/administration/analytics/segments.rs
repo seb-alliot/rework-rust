@@ -6,7 +6,7 @@ use runique::{prelude::*, utils::aliases::ADb};
 
 use super::{Admin, Asked, average, percent, text_asked};
 use base::common::web::response::Failure;
-use entities::guild_lifecycle::{Column, Entity};
+use entities_measures::guild_lifecycle::{Column, Entity};
 use guild_core::modules::plan::{FREE, PLAN_ON_SALE, PLANS, plan_named};
 
 /// The sizes of a server: their name, and the members they start and end at.

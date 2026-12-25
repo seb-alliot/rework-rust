@@ -11,7 +11,7 @@ use base::{
         web::{request::JsonBody, response::Failure},
     },
 };
-use entities::ranked_tier_role::{ActiveModel, Column, Entity};
+use entities_progression::ranked_tier_role::{ActiveModel, Column, Entity};
 use guild_core::{access::Own, network::data_server};
 
 #[derive(Deserialize)]

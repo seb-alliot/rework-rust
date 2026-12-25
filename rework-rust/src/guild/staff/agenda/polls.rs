@@ -14,7 +14,7 @@ use base::{
         writing::format::iso_date,
     },
 };
-use entities::{
+use entities_team::{
     staff_member, staff_poll as poll, staff_poll::PollStatus, staff_poll_option as option,
     staff_poll_vote as vote,
 };

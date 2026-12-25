@@ -15,7 +15,7 @@ use base::{
     cache::shared_with_bot::forget_server_at_once,
     common::web::{request::JsonBody, response::Failure},
 };
-use entities::{
+use entities_measures::{
     analytics_alert_event as event,
     analytics_alert_rule::{ActiveModel, Column, Entity, Model},
 };

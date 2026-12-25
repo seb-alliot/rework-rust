@@ -16,7 +16,7 @@ use base::{
     common::{database::whole_row::whole_row, web::response::Failure, writing::format::iso_date},
     discord::people::present_members::{Known, known_members},
 };
-use entities::{
+use entities_games::{
     rpg_raid as raid, rpg_raid_assault as assault, rpg_raid_boss as boss, rpg_raid_team as team,
 };
 use guild_core::{access::InGuild, network::data_server};

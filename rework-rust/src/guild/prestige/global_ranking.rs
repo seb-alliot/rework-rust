@@ -11,7 +11,7 @@ use base::{
     cache::shared_with_bot::{keep, kept},
     common::web::{response::Failure, sent_values::number},
 };
-use entities::{
+use entities_progression::{
     ranked_config as settings,
     ranked_member::{Column, Entity},
 };

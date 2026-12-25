@@ -7,7 +7,7 @@ use runique::{
 };
 
 use base::common::plan::{FREE, PLANS};
-use entities::billing_gift;
+use entities_kotbo_admin::billing_gift;
 use form_shared::{leave_labels_to_page, refuse, refuse_saying};
 
 /// How long a gift may last, in months.

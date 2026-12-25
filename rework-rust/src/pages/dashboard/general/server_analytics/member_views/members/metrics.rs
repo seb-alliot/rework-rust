@@ -9,7 +9,7 @@ use crate::{
         time_series::Aggregate,
     },
 };
-use pages_core::dashboard::shared::writing::translated_texts::text;
+use ::tools::writing::translated_texts::text;
 
 pub(super) fn metrics(answer: &Answer, legacy: Option<&Legacy>) -> Vec<Metric> {
     let days = &answer.series;

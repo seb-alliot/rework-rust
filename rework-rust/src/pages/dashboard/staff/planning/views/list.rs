@@ -8,7 +8,7 @@ use crate::{
     clock::long_day,
     items::{Item, Layer, Source},
 };
-use pages_core::dashboard::shared::{
+use tools::{
     figures::measures::PageTab,
     writing::translated_texts::{text, text_with},
 };

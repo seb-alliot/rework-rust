@@ -5,7 +5,7 @@ use super::{
     add_member, change_member, invite, link_channels, linked_channels, remove, remove_member, save,
     switch,
 };
-use pages_core::not_found::page;
+use dashboard_frame::not_found::page;
 
 pub fn routes() -> Routes {
     urlpatterns! {

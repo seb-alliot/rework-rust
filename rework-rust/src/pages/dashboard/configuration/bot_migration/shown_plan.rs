@@ -2,7 +2,7 @@
 use runique::prelude::*;
 
 use super::plan::{Payload, Plan};
-use pages_core::dashboard::shared::{
+use tools::{
     discord::discord_text::{Piece, pieces},
     writing::translated_texts::{text, text_with},
 };

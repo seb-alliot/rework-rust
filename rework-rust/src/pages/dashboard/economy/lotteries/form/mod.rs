@@ -12,12 +12,12 @@ use super::{
     labels::Labels,
 };
 use limits::{LIMITS, Limits, Rules};
-use pages_core::dashboard::shared::{
+use rows::{items, offer_kinds, prize_kinds};
+use tools::{
     discord::emojis::Emojis,
     forms::form_choices::{Choice, Color, with_missing_choices},
     writing::translated_texts::{text, text_with},
 };
-use rows::{items, offer_kinds, prize_kinds};
 
 pub use rows::{Kind, OfferRow, PrizeRow};
 pub use start::Start;

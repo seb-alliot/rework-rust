@@ -11,25 +11,26 @@ use runique::{
 
 use super::{Sent, Tab, event_routing, show, show_at, structural_changes};
 use base::common::web::{request::JsonBody, response::Failure};
+use dashboard_frame::{
+    moderation::answers::from_bot,
+    visit::{
+        member_visit::{OwnVisit, Visit},
+        server_choices::writable_channels,
+    },
+};
 use guild_core::features::sections;
 use guild_discord_logs::{EVENT_TYPES, formulaires::EventRouting};
 use guild_settings as settings;
-use pages_core::dashboard::{
-    moderation::answers::from_bot,
-    shared::{
-        answers::{refusal_texts, route_answers::read_long_answer_or_say},
-        forms::{
-            form_choices::{channel_name, writable_channels},
-            htmx_forms::{
-                check_action, is_from_htmx, refused, saved_form, why_refused, with_failure_message,
-            },
+use tools::{
+    answers::{refusal_texts, route_answers::read_long_answer_or_say},
+    forms::{
+        form_choices::channel_name,
+        htmx_forms::{
+            check_action, is_from_htmx, refused, saved_form, why_refused, with_failure_message,
         },
-        page::{
-            member_visit::{OwnVisit, Visit},
-            page_links::link_to,
-        },
-        writing::translated_texts::{text, text_with},
     },
+    page::page_links::link_to,
+    writing::translated_texts::{text, text_with},
 };
 
 /// `POST /logs/{tab}`: the settings of a tab.

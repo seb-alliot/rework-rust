@@ -7,14 +7,15 @@ use runique::{
 use sea_orm::Condition;
 
 use super::{Actor, Event, MODERATION, Page, shortened, span};
-use entities::{
+use entities_protection::{
+    member_report as report, security_verification as verification,
+    security_verification::VerificationStatus,
+};
+use entities_sanctions::{
     ban_appeal as appeal,
     ban_appeal::BanAppealStatus,
     linked_account::{self, LinkedAccountStatus, LinkedAccountType},
-    member_report as report,
     sanction::{self, SanctionType},
-    security_verification as verification,
-    security_verification::VerificationStatus,
 };
 
 const SANCTIONS_PAGE: &str = "/security/sanctions?sanction=";

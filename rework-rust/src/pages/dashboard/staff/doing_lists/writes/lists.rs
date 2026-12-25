@@ -6,16 +6,13 @@ use runique::{
 
 use super::{answer, named, page_of};
 use base::common::web::{request::JsonBody, response::Failure};
+use dashboard_frame::{staff::answers::answer_of_write, visit::member_visit::OwnVisit};
 use guild_core::access::Own;
 use guild_doing_lists::{self as doing_lists, formulaires::ListDetails};
-use pages_core::dashboard::{
-    shared::{
-        answers::route_answers::path_with,
-        forms::htmx_forms::{check_action, leaving_for, refused, why_refused},
-        page::member_visit::OwnVisit,
-        writing::translated_texts::text,
-    },
-    staff::answers::answer_of_write,
+use tools::{
+    answers::route_answers::path_with,
+    forms::htmx_forms::{check_action, leaving_for, refused, why_refused},
+    writing::translated_texts::text,
 };
 
 /// The steps a new list starts with.

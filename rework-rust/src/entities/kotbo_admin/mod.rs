@@ -1,0 +1,61 @@
+//! What Kotbo's own team keeps: subscriptions, reports, broadcasts, instances.
+
+// `model!` looks for the tables it refers to beside its own.
+use entities_servers::guild;
+
+#[path = "bot_admin/activation_code.rs"]
+pub mod activation_code;
+#[path = "bot_admin/admin_audit_log.rs"]
+pub mod admin_audit_log;
+#[path = "admin_lock/admin_permission_request.rs"]
+pub mod admin_permission_request;
+#[path = "stats/authorized_instance.rs"]
+pub mod authorized_instance;
+#[path = "bot_admin/banned_instance.rs"]
+pub mod banned_instance;
+#[path = "billing/billing_consent.rs"]
+pub mod billing_consent;
+#[path = "billing/billing_event.rs"]
+pub mod billing_event;
+#[path = "billing/billing_gift.rs"]
+pub mod billing_gift;
+#[path = "billing/billing_trial.rs"]
+pub mod billing_trial;
+#[path = "bot_admin/bot_error_log.rs"]
+pub mod bot_error_log;
+#[path = "bot_admin/bot_error_resolution.rs"]
+pub mod bot_error_resolution;
+#[path = "bot_admin/bot_global_config.rs"]
+pub mod bot_global_config;
+#[path = "stats/bot_instance_stats.rs"]
+pub mod bot_instance_stats;
+#[path = "bot_admin/broadcast_delivery.rs"]
+pub mod broadcast_delivery;
+#[path = "bot_admin/broadcast_feedback.rs"]
+pub mod broadcast_feedback;
+#[path = "bot_admin/broadcast_log.rs"]
+pub mod broadcast_log;
+#[path = "bot_admin/broadcast_media.rs"]
+pub mod broadcast_media;
+#[path = "bot_admin/broadcast_poll_vote.rs"]
+pub mod broadcast_poll_vote;
+#[path = "bot_admin/broadcast_template.rs"]
+pub mod broadcast_template;
+#[path = "accounts/discord_account.rs"]
+pub mod discord_account;
+#[path = "stats/featured_guild.rs"]
+pub mod featured_guild;
+#[path = "bot_admin/feedback.rs"]
+pub mod feedback;
+#[path = "bot_admin/feedback_attachment.rs"]
+pub mod feedback_attachment;
+#[path = "bot_admin/feedback_message.rs"]
+pub mod feedback_message;
+#[path = "bot_admin/global_admin.rs"]
+pub mod global_admin;
+#[path = "bot_admin/global_blacklist.rs"]
+pub mod global_blacklist;
+#[path = "stats/local_instance_identity.rs"]
+pub mod local_instance_identity;
+#[path = "billing/referral_code.rs"]
+pub mod referral_code;

@@ -6,16 +6,16 @@ mod facts_and_badges;
 use runique::prelude::*;
 
 use super::Case;
+use dashboard_frame::people::identity_card::{Badge, CardFact, Picture};
 use facts_and_badges::{
     ACTIVE_SANCTION, LINKED_ACCOUNT, PAST_SANCTION, SENIORITY, SUSPECTED, badges, facts,
     presence_of,
 };
 use page_member_sheet::case_file::ChannelMessages;
-use pages_core::dashboard::shared::{
+use tools::{
     page::page_links::{channel_sheet, link_to},
     people::{
         boost_badges::BoostBadge,
-        identity_card::{Badge, CardFact, Picture},
         initial_avatars::{DISCORD_IMAGES, color_of, initial_of, own_avatar},
     },
     writing::translated_texts::text,

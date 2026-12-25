@@ -2,7 +2,7 @@
 //! gives (`guild::leveling::role_rewards::add`).
 use runique::{prelude::*, translation::t};
 
-use entities::level_role_reward;
+use entities_progression::level_role_reward;
 use form_shared::{leave_labels_to_page, refuse, sent_in_camel_case};
 
 const INCOMPLETE: &str = "api.level_reward_incomplete";

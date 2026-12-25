@@ -2,11 +2,12 @@
 use runique::{http::request::Request as Page, prelude::*};
 
 use super::{ALL, Asked, OFF, RESTRICTED};
-use formulaires::command_access::{CommandRule, CommandSwitches};
+use dashboard_frame::visit::{member_visit::Visit, server_choices};
+use forms_command_access::{CommandRule, CommandSwitches};
 use guild_economy::command_rules::Rule;
-use pages_core::dashboard::shared::{
-    forms::form_choices::{self, Choice, with_missing_choices},
-    page::{filter_links::FilterLink, member_visit::Visit},
+use tools::{
+    forms::form_choices::{Choice, with_missing_choices},
+    page::filter_links::FilterLink,
     writing::translated_texts::{number, text, text_with},
 };
 
@@ -91,8 +92,8 @@ pub(super) struct Usage {
 /// those `rule` names.
 pub(super) async fn command_form(visit: &Visit, request: &Page, rule: &Rule) -> CommandRule {
     let (roles, channels) = tokio::join!(
-        form_choices::roles(visit),
-        form_choices::writable_channels(visit)
+        server_choices::roles(visit),
+        server_choices::writable_channels(visit)
     );
     let choices = |offered: Option<Vec<Choice>>, saved: &[&Vec<String>], gone: &str| {
         let saved: Vec<_> = saved.iter().copied().flatten().cloned().map(Some).collect();

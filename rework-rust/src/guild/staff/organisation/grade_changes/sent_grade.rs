@@ -11,7 +11,7 @@ use sea_orm::ActiveValue;
 use super::bad_request;
 use crate::{formulaires::StaffGrade, team::clearance_levels};
 use base::common::web::response::Failure;
-use entities::{staff_hierarchy as pole, staff_role::ActiveModel};
+use entities_team::{staff_hierarchy as pole, staff_role::ActiveModel};
 
 pub(super) fn whole_number(sent: &Value) -> Option<i32> {
     let number = sent.as_f64().filter(|number| number.fract() == 0.0)?;

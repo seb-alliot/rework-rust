@@ -5,7 +5,7 @@ use crate::{
     answer::Board,
     phase_board::{Label, Painter},
 };
-use pages_core::dashboard::shared::writing::translated_texts::text;
+use tools::writing::translated_texts::text;
 
 #[derive(Serialize)]
 pub(super) struct Champion {

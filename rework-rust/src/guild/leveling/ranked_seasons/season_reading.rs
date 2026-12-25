@@ -19,7 +19,7 @@ use base::{
         rights::bot_rights,
     },
 };
-use entities::{
+use entities_progression::{
     leveling_season as season, leveling_season::SeasonStatus, season_snapshot as archived,
 };
 use guild_core::{

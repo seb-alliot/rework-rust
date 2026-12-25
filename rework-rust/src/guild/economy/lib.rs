@@ -18,7 +18,7 @@ mod routes;
 pub mod shop;
 pub mod tower;
 
-pub use ::formulaires::command_access::rules as command_rules;
+pub use forms_command_access::rules as command_rules;
 pub use routes::routes;
 use runique::{
     prelude::{AEngine, StatusCode},

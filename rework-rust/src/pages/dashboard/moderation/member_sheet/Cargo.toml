@@ -11,12 +11,13 @@ doctest = false
 
 [dependencies]
 base.workspace = true
+dashboard_frame.workspace = true
 guild_members.workspace = true
+named_members.workspace = true
 page_aegis.workspace = true
-page_planning.workspace = true
 page_sanctions.workspace = true
 page_server_analytics.workspace = true
-pages_core.workspace = true
+tools.workspace = true
 
 runique.workspace = true
 serde.workspace = true

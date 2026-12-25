@@ -14,7 +14,7 @@ use crate::{
     reading::periods::key,
 };
 use base::common::database::db::create_or_change;
-use entities::pulse_snapshot::{ActiveModel, Column};
+use entities_measures::pulse_snapshot::{ActiveModel, Column};
 
 /// The days « Recalculer » scores again.
 pub(super) const SCORED_AGAIN_DAYS: i64 = 7;

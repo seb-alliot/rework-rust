@@ -1,7 +1,7 @@
 //! The numbers the forms of the game ask for.
 use runique::prelude::*;
 
-use pages_core::dashboard::shared::writing::translated_texts::text;
+use tools::writing::translated_texts::text;
 
 /// The bot's own limit for what the players earn.
 pub const REWARD: (i64, i64) = (0, 1_000_000);

@@ -14,11 +14,12 @@ use runique::{
 
 use super::{EVENTS, EventInPath};
 use base::common::web::response::Failure;
-use entities::{
-    custom_event_registration as registration, custom_form as form, event,
-    event_ctf_challenge as challenge, event_participant as participant,
-    event_quiz_question as question, member_profile as profile,
+use entities_community_life::{
+    custom_event_registration as registration, event, event_ctf_challenge as challenge,
+    event_participant as participant, event_quiz_question as question,
 };
+use entities_questionnaires::custom_form as form;
+use entities_servers::member_profile as profile;
 use guild_core::{access::InGuild, features::sections::Sections, network::data_server};
 use guild_custom_forms::form_as_json;
 use shown_parts::{

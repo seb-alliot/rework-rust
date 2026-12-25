@@ -16,7 +16,7 @@ use base::{
         writing::format::strings_in,
     },
 };
-use entities::ticket;
+use entities_support::ticket;
 use form_shared::sent_columns::checked;
 use guild_core::{access::InGuild, journal};
 

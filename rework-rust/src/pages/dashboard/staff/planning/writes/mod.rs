@@ -15,22 +15,21 @@ use runique::{
     },
 };
 
-use super::{CONTENT, NAME, PATH, clock::clock_of, load, read_browser_address};
+use super::{CONTENT, NAME, PATH, load, read_browser_address};
 use base::{bot::relay::Refusal, common::web::response::Failure};
-use formulaires::planning::{ItemMove, NewServerEvent};
-use pages_core::dashboard::{
-    shared::{
-        forms::htmx_forms::{
-            check_action, is_from_htmx, leaving_for, moved_to, refused, saved_form, saying_failed,
-            why_refused,
-        },
-        page::{
-            member_visit::{OwnVisit, Visit, render_page},
-            page_links::link_to,
-        },
-        writing::translated_texts::text_with,
-    },
+use dashboard_frame::visit::server_clock::clock_of;
+use dashboard_frame::{
     staff::answers::from_bot,
+    visit::member_visit::{OwnVisit, Visit, render_page},
+};
+use forms_planning::{ItemMove, NewServerEvent};
+use tools::{
+    forms::htmx_forms::{
+        check_action, is_from_htmx, leaving_for, moved_to, refused, saved_form, saying_failed,
+        why_refused,
+    },
+    page::page_links::link_to,
+    writing::translated_texts::text_with,
 };
 
 pub use absences::{add_absence, change_approval, remove_absence, set_absence_status};

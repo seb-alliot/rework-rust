@@ -6,7 +6,7 @@ use super::{
     saved::Global,
     steps::{self, Slider},
 };
-use pages_core::dashboard::shared::{
+use tools::{
     forms::form_choices::{Choice, SelectOption, with_missing_choices},
     writing::translated_texts::{text, text_with},
 };

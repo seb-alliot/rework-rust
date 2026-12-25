@@ -4,7 +4,7 @@ use page_settings_cards::{
     Card, Config, Label, Labels, Row, chips, choice, fields, lines, message, note, number,
     setting_text, shown_when, single_choice_field, switch,
 };
-use pages_core::dashboard::shared::writing::translated_texts::text;
+use tools::writing::translated_texts::text;
 
 const RAID_ACTIONS: Labels = &[
     ("LOCK", "arx_action_lock"),

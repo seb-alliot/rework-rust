@@ -18,7 +18,7 @@ use base::{
         writing::format::iso_date,
     },
 };
-use entities::ranked_event::{ActiveModel, Column, Entity, Model, RankedEventStatus};
+use entities_progression::ranked_event::{ActiveModel, Column, Entity, Model, RankedEventStatus};
 use guild_core::{access::Own, network::data_server};
 
 const KINDS: [&str; 4] = ["MESSAGE_RUSH", "REACTION_STORM", "VOCAL_TIME", "CUSTOM"];

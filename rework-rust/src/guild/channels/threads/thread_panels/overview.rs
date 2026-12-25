@@ -9,7 +9,7 @@ use base::{
     common::{database::whole_row::whole_row, web::response::Failure},
     discord::server_content::server::{self, kind},
 };
-use entities::{panel_thread as thread, thread_panel as panel};
+use entities_channels::{panel_thread as thread, thread_panel as panel};
 use guild_core::access::Own;
 
 #[derive(Serialize)]

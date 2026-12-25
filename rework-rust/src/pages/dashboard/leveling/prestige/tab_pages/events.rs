@@ -4,7 +4,7 @@ use runique::{http::request::Request as Page, prelude::*};
 
 use crate::answer::{Event, Overview};
 use guild_prestige::formulaires::RankingEvent;
-use pages_core::dashboard::shared::{
+use tools::{
     forms::form_choices::Choice,
     writing::translated_texts::{date_and_time, text, text_with},
 };

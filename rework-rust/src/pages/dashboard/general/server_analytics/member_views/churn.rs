@@ -8,10 +8,8 @@ use crate::{
     overview::Ask,
     tools::advanced,
 };
-use pages_core::dashboard::shared::{
-    people::shown_members::{MemberFiles, ShownMember},
-    writing::translated_texts::{text, text_with},
-};
+use ::tools::writing::translated_texts::{text, text_with};
+use dashboard_frame::people::shown_members::{MemberFiles, ShownMember};
 
 /// The tenures the bot counts the departures by, in its order, and their names.
 const TENURES: [(&str, &str, &str); 4] = [

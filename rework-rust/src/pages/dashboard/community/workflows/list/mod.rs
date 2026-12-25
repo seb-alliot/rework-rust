@@ -12,14 +12,15 @@ use chrono_tz::Tz;
 use runique::prelude::*;
 
 use catalog::catalog_text;
+use dashboard_frame::visit::member_visit::Visit;
 use guild_workflows::{self as workflows, executions};
-use pages_core::dashboard::shared::{
+use runs::{Journal, RUN_STATUSES, RUNS_PAGE, Runs, shown_run};
+use tools::{
     answers::route_answers::{query_in, read_answer},
     forms::form_choices::SelectOption,
-    page::{member_visit::Visit, page_links::query_of},
+    page::page_links::query_of,
     writing::translated_texts::{day_and_time, text, text_with},
 };
-use runs::{Journal, RUN_STATUSES, RUNS_PAGE, Runs, shown_run};
 
 pub use catalog::CATALOG;
 

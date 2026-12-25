@@ -3,11 +3,11 @@
 //! menu: this row only takes its settings.
 use runique::prelude::*;
 
+use dashboard_frame::visit::{member_visit::Visit, server_choices};
 use guild_core::notifications::feature_settings;
-use pages_core::dashboard::shared::{
+use tools::{
     answers::route_answers::read_answer,
-    forms::form_choices::{self, Choice, with_missing_choices},
-    page::member_visit::Visit,
+    forms::form_choices::{Choice, with_missing_choices},
     writing::translated_texts::{text, text_with},
 };
 
@@ -50,7 +50,7 @@ impl Settings {
     pub async fn ask(visit: &Visit) -> Option<Self> {
         let (answer, roles) = tokio::join!(
             read_answer::<Answer>(feature_settings::read(visit.engine(), visit.member.clone())),
-            form_choices::roles(visit),
+            server_choices::roles(visit),
         );
         let feature = answer?
             .features

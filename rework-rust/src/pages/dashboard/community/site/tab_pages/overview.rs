@@ -6,7 +6,7 @@ use runique::prelude::Serialize;
 
 use super::traffic::Traffic;
 use crate::saved::{PageSummary, SiteState, StaffProfile};
-use pages_core::dashboard::shared::{
+use tools::{
     page::page_links::link_to,
     writing::translated_texts::{date_and_time, number, text, text_with},
 };

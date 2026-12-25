@@ -10,14 +10,14 @@ use runique::{
 use super::{answer, answer_to_field, save_setting};
 use crate::{PATH, identity_writes};
 use base::common::web::response::Failure;
-use formulaires::regulation::{AcceptanceRole, CaptchaSettings};
+use dashboard_frame::visit::{
+    member_visit::{OwnVisit, Visit},
+    opened_page::OpenedPage,
+};
+use forms_regulation::{AcceptanceRole, CaptchaSettings};
 use guild_raid_protection::settings as raid_protection;
-use pages_core::dashboard::shared::{
+use tools::{
     forms::htmx_forms::{check_action, is_from_htmx, refused, why_refused, with_failure_message},
-    page::{
-        member_visit::{OwnVisit, Visit},
-        opened_page::OpenedPage,
-    },
     writing::translated_texts::text,
 };
 

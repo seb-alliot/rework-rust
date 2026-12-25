@@ -6,7 +6,7 @@ use crate::{
     safe_color,
 };
 use guild_prestige::formulaires::{RankingSettings, TierRoleLink};
-use pages_core::dashboard::shared::{
+use tools::{
     forms::form_choices::Choice,
     writing::translated_texts::{number, text, text_with},
 };

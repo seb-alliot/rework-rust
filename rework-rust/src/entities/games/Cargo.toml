@@ -1,0 +1,21 @@
+[package]
+name = "entities_games"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish = false
+
+[lib]
+path = "mod.rs"
+# Only declarations: nothing to test here.
+test = false
+doctest = false
+
+# What the code written by `model!` and `extend!` names.
+[dependencies]
+entities_servers.workspace = true
+
+runique.workspace = true
+serde.workspace = true
+chrono.workspace = true
+sea-orm.workspace = true

@@ -14,18 +14,18 @@ use crate::{
     drawing::chart_card::{Card, ChartCard, SERIES_NEUTRAL, relative_delta, written_number},
     overview::{Ask, read_annotations, read_legacy_of_bot},
 };
+use ::tools::{
+    answers::route_answers::{query_in, read_answer},
+    figures::tiles::TagJoins,
+    writing::translated_texts::{change_in, percent, text, text_with},
+};
 use arrivals::{
     Age, Bar, InviterRow, LinkRow, Tile, ages, kinds, link_row, quality, still_here_text,
 };
 use bot_answers::{Answer, TagAnswer};
+use dashboard_frame::people::shown_members::MemberFiles;
 use guild_analytics::headcount::members_overview;
 use metrics::metrics;
-use pages_core::dashboard::shared::{
-    answers::route_answers::{query_in, read_answer},
-    figures::tiles::TagJoins,
-    people::shown_members::MemberFiles,
-    writing::translated_texts::{change_in, percent, text, text_with},
-};
 
 /// What `components/analytics/members.html` shows.
 #[derive(Serialize)]

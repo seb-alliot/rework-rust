@@ -7,16 +7,16 @@ use runique::{
 use super::here;
 use crate::{PART, SIGNALS, cases::network_cases::ShownNote, saved::NetworkNote, signals_of};
 use base::common::web::response::Failure;
+use dashboard_frame::{
+    staff::answers::{answer_of_write, by_bot, encoded, named, sent_form_and_values},
+    visit::member_visit::{OwnVisit, render_page},
+};
 use guild_core::access::Own;
 use guild_wellbeing::{self as wellbeing, formulaires::NoteText};
-use pages_core::dashboard::{
-    shared::{
-        answers::route_answers::path_with,
-        forms::htmx_forms::{check_action, refused, with_failure_message},
-        page::member_visit::{OwnVisit, render_page},
-        writing::translated_texts::text,
-    },
-    staff::answers::{answer_of_write, by_bot, encoded, named, sent_form_and_values},
+use tools::{
+    answers::route_answers::path_with,
+    forms::htmx_forms::{check_action, refused, with_failure_message},
+    writing::translated_texts::text,
 };
 
 const NOTE: &str = "pages/dashboard/staff/_wellbeing_network_note.html";

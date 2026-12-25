@@ -16,15 +16,15 @@ use super::{
 };
 use crate::tab_pages::history::Asked;
 use base::common::web::response::Failure;
+use dashboard_frame::{
+    security::answers::from_bot,
+    visit::member_visit::{OwnVisit, Visit},
+};
 use form_shared::page_form::PageForm;
 use guild_moderation::{ban_appeals, formulaires::AppealSettings};
-use pages_core::dashboard::{
-    security::answers::from_bot,
-    shared::{
-        forms::htmx_forms::{check_action, check_token, why_refused},
-        page::member_visit::{OwnVisit, Visit},
-        writing::translated_texts::text,
-    },
+use tools::{
+    forms::htmx_forms::{check_action, check_token, why_refused},
+    writing::translated_texts::text,
 };
 
 async fn ask_bot(visit: &Visit, request: &Page, path: &str, body: &Value) -> Result<(), Failure> {

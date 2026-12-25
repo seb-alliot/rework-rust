@@ -16,7 +16,7 @@ use base::{
     cache,
     common::web::{response::Failure, sent_values::number},
 };
-use entities::{level_role_reward as reward, member_level};
+use entities_progression::{level_role_reward as reward, member_level};
 use guild_core::{access::InGuild, network::data_server};
 use sea_query::{ExprTrait, Func};
 

@@ -7,13 +7,10 @@ use runique::prelude::*;
 
 use super::Scale;
 use action_cards::{action, exempt, scope};
+use dashboard_frame::visit::{member_visit::Visit, server_choices};
 use defaults_and_presets::{PRESETS, Preset};
 use page_settings_cards::{self as settings_cards, Card, Config};
-use pages_core::dashboard::shared::{
-    forms::form_choices::{self, Choice},
-    page::member_visit::Visit,
-    writing::translated_texts::text,
-};
+use tools::{forms::form_choices::Choice, writing::translated_texts::text};
 
 pub use defaults_and_presets::{defaults, offer};
 pub use modules::load_modules;
@@ -35,9 +32,9 @@ impl Settings {
     /// `config`, with the places its fields offer.
     pub async fn load(visit: &Visit, config: &Config) -> Self {
         let (channels, places, roles) = tokio::join!(
-            form_choices::text_channels(visit),
-            form_choices::categories_and_channels(visit),
-            form_choices::roles(visit),
+            server_choices::text_channels(visit),
+            server_choices::categories_and_channels(visit),
+            server_choices::roles(visit),
         );
         Self::of(
             config,

@@ -10,9 +10,7 @@ use crate::{
     answers::Anomaly,
     drawing::time_series::{Aggregate, Step, trend_percent},
 };
-use pages_core::dashboard::shared::writing::translated_texts::{
-    change_in, short_day, text, text_with,
-};
+use ::tools::writing::translated_texts::{change_in, short_day, text, text_with};
 
 #[derive(Serialize)]
 pub(super) struct Fact {

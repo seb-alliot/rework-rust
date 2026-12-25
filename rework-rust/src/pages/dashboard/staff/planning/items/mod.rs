@@ -14,7 +14,7 @@ use super::{
     clock::Clock,
 };
 use coverage::coverage;
-use pages_core::dashboard::shared::writing::translated_texts::text;
+use tools::writing::translated_texts::text;
 
 pub use coverage::coverage_threshold;
 pub use layers::Layer;

@@ -6,7 +6,7 @@ use sea_orm::Condition;
 
 use super::sending::{FAILED, PENDING, SUCCESS};
 use base::common::writing::format::iso_date;
-use entities::outgoing_webhook_delivery::{Column, Entity, Model};
+use entities_channels::outgoing_webhook_delivery::{Column, Entity, Model};
 
 /// How long the bot keeps them, in days.
 pub const KEPT_DAYS: u32 = 30;

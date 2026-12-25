@@ -3,7 +3,7 @@ use chrono_tz::Tz;
 use runique::prelude::*;
 
 use super::{dates::day_or_dash, saved::ApiKey};
-use pages_core::dashboard::shared::writing::translated_texts::{text, text_with};
+use tools::writing::translated_texts::{text, text_with};
 
 /// The only right a key can hold.
 const RECRUITMENT: &str = "recruitment:forms";

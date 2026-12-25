@@ -5,7 +5,12 @@
 //! of them writes to someone on Discord.
 use runique::prelude::Serialize;
 use runique::prelude::serde_json::{Value, json};
-use runique::{prelude::*, translation::t, utils::aliases::ADb};
+use runique::{
+    axum::http::{HeaderName, header},
+    prelude::*,
+    translation::t,
+    utils::aliases::ADb,
+};
 
 use super::access::is_bot_admin;
 use base::{
@@ -15,7 +20,9 @@ use base::{
         writing::format::{is_row_id, iso_date},
     },
 };
-use entities::{feedback, feedback_message as message};
+use entities_kotbo_admin::{
+    feedback, feedback_attachment as attachment, feedback_message as message,
+};
 
 const STATUSES: [&str; 5] = ["NEW", "ACKNOWLEDGED", "PLANNED", "DONE", "DECLINED"];
 const KINDS: [&str; 4] = ["retour", "bloquage", "suggestion", "autre"];
@@ -111,11 +118,78 @@ pub async fn read_one(
         .filter(message::Column::FeedbackId.eq(id.as_str()))
         .order_by_asc(message::Column::CreatedAt)
         .limit(MOST_MESSAGES)
-        .all(db)
-        .await?;
+        .all(db);
+    // Their bytes stay in the database.
+    let attachments = attachment::Entity::find()
+        .select_only()
+        .columns([
+            attachment::Column::Id,
+            attachment::Column::FileName,
+            attachment::Column::SizeBytes,
+        ])
+        .filter(attachment::Column::FeedbackId.eq(id.as_str()))
+        .order_by_asc(attachment::Column::CreatedAt)
+        .into_tuple::<(String, String, i32)>()
+        .all(db);
+    let (messages, attachments) = tokio::try_join!(messages, attachments)?;
     let mut shown = report_as_json(&report);
+    shown["attachments"] = attachments
+        .into_iter()
+        .map(|(id, name, size)| json!({ "id": id, "fileName": name, "sizeBytes": size }))
+        .collect();
     shown["messages"] = messages.iter().map(shown_message).collect();
     Ok(Json(FeedbackAnswer { feedback: shown }).into_response())
+}
+
+#[derive(Deserialize)]
+pub struct AttachmentInPath {
+    id: String,
+    attachment_id: String,
+}
+
+/// `GET /api/feedback/{id}/attachments/{attachment_id}`: a file joined to a
+/// report, for those who read the report. Always downloaded, never shown: an
+/// HTML file must not run on the dashboard's origin.
+pub async fn download_attachment(
+    Extension(engine): Extension<AEngine>,
+    SignedIn(session): SignedIn,
+    Path(AttachmentInPath { id, attachment_id }): Path<AttachmentInPath>,
+) -> Result<Response, Failure> {
+    let db = &engine.db;
+    let missing = || {
+        Failure::refused(
+            StatusCode::NOT_FOUND,
+            &t("api.feedback_attachment_not_found"),
+        )
+    };
+    let author = feedback::Entity::find_by_id(id.as_str())
+        .select_only()
+        .column(feedback::Column::UserId)
+        .into_tuple::<String>()
+        .one(db);
+    let (author, is_admin) = tokio::try_join!(author, is_bot_admin(db, &session.user_id))?;
+    if !author.is_some_and(|author| is_admin || author == session.user_id) {
+        return Err(missing());
+    }
+    let file: Option<(String, Vec<u8>)> = attachment::Entity::find_by_id(attachment_id)
+        .select_only()
+        .columns([attachment::Column::FileName, attachment::Column::Data])
+        .filter(attachment::Column::FeedbackId.eq(id))
+        .into_tuple()
+        .one(db)
+        .await?;
+    let (name, bytes) = file.ok_or_else(missing)?;
+    let name = urlencoding::encode(&name);
+    let headers: [(HeaderName, String); 4] = [
+        (header::CONTENT_TYPE, "application/octet-stream".to_owned()),
+        (
+            header::CONTENT_DISPOSITION,
+            format!("attachment; filename*=UTF-8''{name}"),
+        ),
+        (header::X_CONTENT_TYPE_OPTIONS, "nosniff".to_owned()),
+        (header::CACHE_CONTROL, "private, no-store".to_owned()),
+    ];
+    Ok((headers, bytes).into_response())
 }
 
 #[derive(Deserialize)]

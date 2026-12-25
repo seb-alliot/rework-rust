@@ -20,30 +20,30 @@ use runique::{
 use answer::Answer;
 use base::common::web::response::Failure;
 use cards::Reader;
+use dashboard_frame::{
+    layout::page_frame,
+    people::shown_members::MemberFiles,
+    visit::{
+        member_visit::{Visit, render_page},
+        server_choices,
+    },
+};
 use decision::Decision;
 use guild_suggestions::overview as guild_overview;
 use history::History;
-use pages_core::dashboard::{
-    layout::page_frame,
-    shared::{
-        answers::route_answers::read_answer,
-        figures::measures::CountedTab,
-        forms::{
-            form_choices::{self, Choice},
-            htmx_forms::is_from_htmx,
-        },
-        page::{
-            list_pins::PinLists,
-            member_visit::{Visit, render_page},
-            page_links::{link_to, query_of},
-            side_status::StatusRow,
-        },
-        people::shown_members::MemberFiles,
-        writing::translated_texts::{Texts, date_and_time, number, text, text_with, texts},
-    },
-};
+use list_pins::PinLists;
 use queue::Queue;
 use settings::Settings;
+use tools::{
+    answers::route_answers::read_answer,
+    figures::measures::CountedTab,
+    forms::{form_choices::Choice, htmx_forms::is_from_htmx},
+    page::{
+        page_links::{link_to, query_of},
+        side_status::StatusRow,
+    },
+    writing::translated_texts::{Texts, date_and_time, number, text, text_with, texts},
+};
 
 pub use routes::routes;
 pub use voters::voters;
@@ -142,7 +142,7 @@ async fn show(
         page_frame::load(engine, &visit.member, PATH),
         visit.timezone(engine),
         read_answer::<Answer>(guild_overview::read(visit.engine(), visit.member.clone())),
-        form_choices::writable_channels(visit),
+        server_choices::writable_channels(visit),
     );
     let Some((shell, state)) = shell? else {
         return Ok(StatusCode::NOT_FOUND.into_response());

@@ -15,7 +15,7 @@ use base::{
     },
     discord::server_content::server::server,
 };
-use entities::{reputation_config as config, reputation_tier as tier};
+use entities_progression::{reputation_config as config, reputation_tier as tier};
 use guild_core::{
     access::Own,
     features::sections::{self, Sections},

@@ -15,7 +15,8 @@ use base::common::{
     database::db::{read_column, set_if_present},
     web::{request::JsonBody, response::Failure},
 };
-use entities::{economy_config::ActiveModel, guild};
+use entities_games::economy_config::ActiveModel;
+use entities_servers::guild;
 use guild_core::{access::InGuild, network::data_server, save};
 
 const WRONG: StatusCode = StatusCode::BAD_REQUEST;

@@ -11,7 +11,7 @@ use crate::{
     answer::{Candidates, Detail, ObjectiveState, ReportKind, Role, Summary},
     day_of,
 };
-use pages_core::dashboard::shared::{
+use tools::{
     page::page_links::link_to,
     writing::translated_texts::{text, text_with},
 };

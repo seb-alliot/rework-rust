@@ -17,10 +17,8 @@ use crate::{
     rounded,
 };
 use base::common::{database::db::now, writing::format::iso_date};
-use entities::{
-    bump_state,
-    pulse_snapshot::{Column, Entity, Model},
-};
+use entities_measures::pulse_snapshot::{Column, Entity, Model};
+use entities_progression::bump_state;
 use sea_query::{Asterisk, Func};
 
 /// Below, a rank among the others means nothing.

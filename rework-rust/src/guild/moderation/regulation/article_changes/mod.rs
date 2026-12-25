@@ -21,7 +21,7 @@ use base::{
         web::{request::JsonBody, response::Failure, sent_values::text},
     },
 };
-use entities::guild_regulation_article::{ActiveModel, Column, Entity, Model};
+use entities_servers::guild_regulation_article::{ActiveModel, Column, Entity, Model};
 use guild_core::{
     access::{InGuild, Own},
     features::{

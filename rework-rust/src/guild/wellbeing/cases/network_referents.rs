@@ -15,7 +15,7 @@ use base::{
     common::{web::response::Failure, writing::format::is_discord_id},
     discord::{people::identities, server_content::server},
 };
-use entities::{guild_network_member as network, wellbeing_case as case};
+use entities_support::{guild_network_member as network, wellbeing_case as case};
 use guild_core::access::InGuild;
 
 /// The size asked for a picture nobody sees here.

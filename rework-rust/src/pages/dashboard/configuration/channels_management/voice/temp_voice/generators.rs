@@ -11,12 +11,13 @@ use crate::{
     choice_cards::{Described, cards},
     rows::{RowState, Which, keys},
 };
-use pages_core::dashboard::shared::{
+use dashboard_frame::visit::{member_visit::Visit, server_choices};
+use tools::{
     forms::{
-        form_choices::{self, Choice, with_missing_choices},
+        form_choices::{Choice, with_missing_choices},
         shown_choices::ChoiceCard,
     },
-    page::{member_visit::Visit, page_links::link_to},
+    page::page_links::link_to,
     writing::translated_texts::{text, text_with},
 };
 
@@ -79,9 +80,9 @@ pub fn generators_address(visit: &Visit) -> String {
 pub async fn one_generator(visit: &Visit, which: Which) -> Option<(GeneratorCard, Generators)> {
     let (answer, places, voices, roles) = tokio::join!(
         answer::ask(visit),
-        form_choices::places(visit),
-        form_choices::voice_channels(visit),
-        form_choices::roles(visit),
+        server_choices::places(visit),
+        server_choices::voice_channels(visit),
+        server_choices::roles(visit),
     );
     let mut all = generators(
         generators_address(visit),

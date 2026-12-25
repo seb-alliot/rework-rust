@@ -4,7 +4,7 @@
 use runique::prelude::*;
 
 use base::common::web::sent_values::cut_text;
-use entities::community_site;
+use entities_websites::community_site;
 use form_shared::{leave_labels_to_page, name_field_as};
 
 const LONGEST_REASON: usize = 500;

@@ -5,7 +5,7 @@ use runique::prelude::*;
 
 use super::labels;
 use crate::saved::{CaseHeader, Customization, Status};
-use pages_core::dashboard::shared::writing::translated_texts::{day, number, text, text_with};
+use tools::writing::translated_texts::{day, number, text, text_with};
 
 /// A request to erase a case from the bin is to make again after this long, as
 /// the bot counts it.

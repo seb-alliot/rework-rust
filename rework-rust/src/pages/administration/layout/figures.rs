@@ -3,7 +3,7 @@
 use chrono_tz::Tz;
 use runique::{prelude::*, translation::current_lang};
 
-use pages_core::dashboard::shared::{
+use tools::{
     figures::{charts::spark, measures::Change},
     people::initial_avatars::DISCORD_IMAGES,
     writing::{

@@ -4,9 +4,10 @@ use runique::prelude::{serde_json::to_string, *};
 
 use super::texts::TEXTS;
 use base::common::web::response::Failure;
+use dashboard_frame::visit::member_visit::Visit;
 use guild_preferences::layout_presets;
-use pages_core::dashboard::shared::{
-    page::{member_visit::Visit, page_links::link_to},
+use tools::{
+    page::page_links::link_to,
     writing::translated_texts::{Texts, text_with, texts},
 };
 

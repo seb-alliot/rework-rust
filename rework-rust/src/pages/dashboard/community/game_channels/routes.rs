@@ -4,7 +4,7 @@ use runique::prelude::*;
 use super::{
     add_riddle, change_riddle, fun, remove_riddle, restart, save_settings, switch_given_riddles,
 };
-use pages_core::not_found::page;
+use dashboard_frame::not_found::page;
 
 pub fn routes() -> Routes {
     urlpatterns! {

@@ -15,10 +15,11 @@ use base::common::{
     database::db::{now, read_column},
     web::response::Failure,
 };
-use entities::{
-    aegis_config, auto_mod_config, guild, guild_log_event_config as event_setting,
-    raid_protection_config, spam_detection_config, tag_automod_config,
+use entities_protection::{
+    aegis_config, auto_mod_config, raid_protection_config, spam_detection_config,
+    tag_automod_config,
 };
+use entities_servers::{guild, guild_log_event_config as event_setting};
 use guild_core::{
     access::InGuild,
     features::sections::{self, Sections},

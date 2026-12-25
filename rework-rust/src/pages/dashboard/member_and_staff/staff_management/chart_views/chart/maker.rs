@@ -8,7 +8,7 @@ use super::{
     schema::{Schema, SchemaMember, SchemaPole, in_order, parent_in},
 };
 use crate::staff_management::{Staff, Tab, address, grades_and_poles::organisation::PoleLook};
-use pages_core::dashboard::shared::{
+use tools::{
     forms::menu_items::MenuItem,
     writing::translated_texts::{text, text_with},
 };

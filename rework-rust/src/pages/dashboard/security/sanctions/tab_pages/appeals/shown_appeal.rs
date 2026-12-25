@@ -3,10 +3,8 @@ use chrono_tz::Tz;
 use runique::prelude::{serde_json::Value, *};
 
 use super::bot_answers::{Appeal, Detail};
-use pages_core::dashboard::shared::{
-    people::shown_members::MemberFiles,
-    writing::translated_texts::{date_and_time, text, text_with},
-};
+use dashboard_frame::people::shown_members::MemberFiles;
+use tools::writing::translated_texts::{date_and_time, text, text_with};
 
 #[derive(Serialize)]
 pub(super) struct ShownAppeal {

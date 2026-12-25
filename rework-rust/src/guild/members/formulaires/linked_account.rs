@@ -3,7 +3,7 @@
 use runique::{prelude::*, translation::t};
 
 use super::pair::{FIRST, SECOND, sort};
-use entities::linked_account;
+use entities_sanctions::linked_account;
 use form_shared::{leave_labels_to_page, name_field_as};
 
 /// The reason kept when none is given.

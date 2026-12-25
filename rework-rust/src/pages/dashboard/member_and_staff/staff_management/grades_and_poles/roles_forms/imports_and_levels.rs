@@ -3,7 +3,7 @@ use runique::prelude::{serde_json::Value, *};
 
 use super::grades_and_poles::GREY;
 use crate::staff_management::{grades_and_poles::roles::Known, team::clearances::Level};
-use pages_core::dashboard::shared::{
+use tools::{
     forms::form_choices::Color,
     writing::translated_texts::{text, text_with},
 };

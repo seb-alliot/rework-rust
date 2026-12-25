@@ -9,7 +9,7 @@ use super::{
     labels,
 };
 use crate::saved::{Customization, TeamMember};
-use pages_core::dashboard::shared::writing::translated_texts::text_with;
+use tools::writing::translated_texts::text_with;
 
 /// As `wb_new_case` of `components/wellbeing/new_case.html` takes it.
 #[derive(Serialize)]

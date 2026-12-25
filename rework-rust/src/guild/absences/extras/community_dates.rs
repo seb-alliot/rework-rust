@@ -7,10 +7,11 @@ use base::{
     common::{web::sent_values::date_in, writing::format::iso_date},
     discord::server_content::scheduled_events,
 };
-use entities::{
+use entities_community_life::{
     event::{self, EventStatus, EventType},
-    giveaway, lottery, tournament, tournament_entrant as entrant,
+    giveaway, tournament, tournament_entrant as entrant,
 };
+use entities_games::lottery;
 use sea_query::Func;
 
 /// Discord's own numbers.

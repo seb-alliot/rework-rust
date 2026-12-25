@@ -2,7 +2,7 @@
 //! ranked mode.
 use runique::prelude::*;
 
-use pages_core::dashboard::shared::{
+use tools::{
     page::page_links::link_to,
     writing::translated_texts::{number, text_with},
 };

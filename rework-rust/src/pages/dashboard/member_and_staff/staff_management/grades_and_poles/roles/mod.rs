@@ -8,13 +8,13 @@ use runique::prelude::*;
 
 use super::organisation::Organisation;
 use crate::staff_management::{Staff, Tab, address};
-use pages_core::dashboard::shared::{
-    forms::form_choices::Choice,
-    people::shown_members::MemberFiles,
-    writing::translated_texts::{text, text_with},
-};
+use dashboard_frame::people::shown_members::MemberFiles;
 use poles::{GradeRow, Ladder, PoleCard, Step};
 use settings::Settings;
+use tools::{
+    forms::form_choices::Choice,
+    writing::translated_texts::{text, text_with},
+};
 
 /// As `components/staff/roles.html` takes it.
 #[derive(Serialize)]

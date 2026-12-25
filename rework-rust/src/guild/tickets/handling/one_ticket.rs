@@ -4,7 +4,7 @@ use runique::prelude::serde_json::{Value, json};
 use runique::{prelude::*, translation::t, utils::aliases::ADb};
 
 use base::common::{web::response::Failure, writing::format::iso_date};
-use entities::ticket::{Column, Entity, Model};
+use entities_support::ticket::{Column, Entity, Model};
 
 #[derive(Deserialize)]
 pub struct TicketInPath {

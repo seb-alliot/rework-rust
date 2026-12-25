@@ -6,7 +6,7 @@ use runique::{
 };
 
 use base::common::{web::sent_values::cut_text, writing::languages::AVAILABLE};
-use entities::banned_word;
+use entities_protection::banned_word;
 use form_shared::{leave_labels_to_page, refuse};
 
 /// The families of words, the usual one first.

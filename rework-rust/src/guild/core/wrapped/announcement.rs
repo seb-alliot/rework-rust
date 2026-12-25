@@ -11,7 +11,7 @@ use base::{
     auth::signed_in::SignedIn,
     common::web::{request::GuildInPath, response::Failure},
 };
-use entities::wrapped_announcement::{Column, Entity};
+use entities_wrapped_recaps::wrapped_announcement::{Column, Entity};
 
 /// After this many failures the bot stops trying.
 const LAST_ATTEMPT: i32 = 3;

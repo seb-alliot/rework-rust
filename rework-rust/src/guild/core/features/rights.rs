@@ -4,7 +4,7 @@ use runique::{prelude::*, utils::aliases::ADb};
 use super::Feature;
 use crate::{access::Access, modules, network::data_server};
 use base::discord::server_content::server::{Member, Server};
-use entities::{
+use entities_settings::{
     dashboard_feature_role_access as role_rule, dashboard_feature_user_access as user_grant,
 };
 

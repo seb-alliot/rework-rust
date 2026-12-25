@@ -19,7 +19,7 @@ use crate::{
 };
 use bot_answers::{Category, Channel, Fleet, Server};
 use measures::{drawn, metrics};
-use pages_core::dashboard::shared::{
+use tools::{
     figures::measures::{MetricTab, PageTab},
     page::page_links::query_of,
     writing::translated_texts::{Texts, text, text_with, texts},

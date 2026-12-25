@@ -5,7 +5,7 @@ use runique::prelude::*;
 
 use super::SiteMember;
 use base::common::web::response::Failure;
-use entities::site_asset::{Column, Entity, Model};
+use entities_websites::site_asset::{Column, Entity, Model};
 
 const MOST_IMAGES: u64 = 500;
 /// Where the site serves its images (`SITE_ASSET_PATH_PREFIX` of the bot).

@@ -3,11 +3,11 @@
 use runique::prelude::*;
 
 use crate::{drawing::chart_card::written_number, overview::Ask};
-use guild_analytics as analytics;
-use pages_core::dashboard::shared::{
+use ::tools::{
     answers::route_answers::{query_in, read_answer},
     writing::translated_texts::text,
 };
+use guild_analytics as analytics;
 
 /// What the bot answers for the activity.
 #[derive(Deserialize, Default)]

@@ -10,7 +10,7 @@ use runique::{
 };
 
 use base::common::web::sent_values::cut_text;
-use entities::simulation_scenario;
+use entities_team::simulation_scenario;
 use form_shared::{leave_labels_to_page, refuse};
 
 const LONGEST_TITLE: usize = 120;

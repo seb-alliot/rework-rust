@@ -8,7 +8,7 @@ use super::{
     color_or_usual, matches, signed,
 };
 use crate::server::Face;
-use pages_core::dashboard::shared::writing::translated_texts::{text, text_with};
+use tools::writing::translated_texts::{text, text_with};
 
 const MEMBERS_SHOWN: usize = 10;
 

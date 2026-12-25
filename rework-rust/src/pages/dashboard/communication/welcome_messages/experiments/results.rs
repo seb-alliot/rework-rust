@@ -3,7 +3,7 @@ use runique::prelude::*;
 
 use super::NONE;
 use crate::answer::{Experiment, MetricResult, Results};
-use pages_core::dashboard::shared::writing::translated_texts::{decimal, text, text_with};
+use tools::writing::translated_texts::{decimal, text, text_with};
 
 /// What a version is measured on, in the order of the table, with its text.
 pub(super) const METRICS: [(&str, &str); 4] = [

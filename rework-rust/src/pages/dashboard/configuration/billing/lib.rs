@@ -24,17 +24,15 @@ use self::{
 };
 use after_payment::{Grown, Thanks, grown, thanks};
 use base::common::web::response::Failure;
-use formulaires::billing::{PlanCheckout, SubscriptionTransfer};
-use guild_core::user::views::Reachable;
-use pages_core::dashboard::{
+use dashboard_frame::{
     layout::page_frame,
-    shared::{
-        page::{
-            member_visit::{Visit, render_page},
-            page_links::link_to,
-        },
-        writing::translated_texts::{Texts, decimal, number, text, text_with, texts},
-    },
+    visit::member_visit::{Visit, render_page},
+};
+use forms_billing::{PlanCheckout, SubscriptionTransfer};
+use guild_core::user::views::Reachable;
+use tools::{
+    page::page_links::link_to,
+    writing::translated_texts::{Texts, decimal, number, text, text_with, texts},
 };
 
 pub use self::payment_pages::{buy_plan, open_owned_portal, open_portal, transfer};

@@ -17,7 +17,7 @@ use base::{
     },
     discord::server_content::server,
 };
-use entities::{community_site as site, site_page::SitePageKind};
+use entities_websites::{community_site as site, site_page::SitePageKind};
 use guild_core::{
     access::{self, Access, InGuild},
     features::sections::Sections,

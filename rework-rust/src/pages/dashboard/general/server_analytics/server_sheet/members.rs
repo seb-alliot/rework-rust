@@ -7,7 +7,7 @@ use super::{
     day_bars,
 };
 use crate::drawing::{chart_card::written_number, parts::share_of};
-use pages_core::dashboard::shared::{
+use ::tools::{
     figures::{charts::Chart, measures::Figure},
     writing::translated_texts::{decimal, percent, text, text_with},
 };

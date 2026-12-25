@@ -13,10 +13,8 @@ use base::common::{
     web::{response::Failure, sent_values::cut_text},
     writing::format::is_discord_id,
 };
-use entities::{
-    discord_external_guild::{Column, Entity, Model},
-    member_profile as profile,
-};
+use entities_measures::discord_external_guild::{Column, Entity, Model};
+use entities_servers::member_profile as profile;
 use guild_core::{access::Own, network::data_server};
 
 const MOST_SERVERS: usize = 20;

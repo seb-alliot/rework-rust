@@ -9,7 +9,7 @@ use base::{
     common::web::response::Failure,
     discord::{people::presence_status::PresenceStatus, server_content::server},
 };
-use entities::member_profile::{Column, Entity};
+use entities_servers::member_profile::{Column, Entity};
 use guild_core::{access::InGuild, network::data_server};
 
 /// Only humans are counted, except in `total_members` and `bots_count`.

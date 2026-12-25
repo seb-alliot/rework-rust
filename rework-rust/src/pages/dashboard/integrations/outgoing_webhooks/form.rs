@@ -3,7 +3,7 @@ use runique::prelude::*;
 
 use super::bot_answers::{Event, Webhook};
 use guild_outgoing_webhooks::LONGEST_NAME;
-use pages_core::dashboard::shared::writing::translated_texts::text;
+use tools::writing::translated_texts::text;
 
 /// The groups of the catalog.
 const CATEGORIES: [(&str, &str); 5] = [

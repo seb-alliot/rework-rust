@@ -3,7 +3,7 @@ use chrono_tz::Tz;
 use runique::prelude::*;
 
 use super::saved::{Article, filled};
-use pages_core::dashboard::shared::{
+use tools::{
     page::page_links::query_of,
     writing::translated_texts::{date_and_time, text},
 };

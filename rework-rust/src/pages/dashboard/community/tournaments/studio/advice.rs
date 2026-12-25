@@ -12,7 +12,7 @@ use crate::{
         state::Guide,
     },
 };
-use pages_core::dashboard::shared::writing::translated_texts::{text, text_with};
+use tools::writing::translated_texts::{text, text_with};
 
 /// A setting that falls badly, and what solves it.
 #[derive(Serialize)]

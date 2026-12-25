@@ -23,7 +23,7 @@ use base::common::{
         sent_values::{cut_text, length},
     },
 };
-use entities::acquisition_event;
+use entities_measures::acquisition_event;
 
 /// A visit tells three or four steps; a tab left open tells none.
 static TOLD: LazyLock<RateLimiter> = LazyLock::new(|| rate_limiter(30, 60));

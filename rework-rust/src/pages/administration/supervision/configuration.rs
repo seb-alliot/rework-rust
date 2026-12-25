@@ -10,7 +10,7 @@ use crate::layout::{
 };
 use base::common::web::response::Failure;
 use kotbo_administration::supervision::{bot_errors, maintenance};
-use pages_core::dashboard::shared::{
+use tools::{
     answers::route_answers::{query_in, read_long_answer_or_say},
     page::page_links::query_of,
     writing::{

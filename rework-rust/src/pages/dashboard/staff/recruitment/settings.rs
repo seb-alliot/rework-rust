@@ -4,14 +4,14 @@ use runique::prelude::serde_json::Value as Json;
 use runique::prelude::*;
 
 use super::MODULE;
+use base::discord::server_content::channel_lists as channels;
 use base::discord::server_content::server;
-use guild_channels as channels;
-use pages_core::dashboard::shared::{
-    answers::route_answers::read_state,
-    forms::form_choices::{self, Choice, with_missing_choices},
-    page::member_visit::Visit,
+use dashboard_frame::{
     people::role_rights::RoleRights,
+    visit::{member_visit::Visit, server_choices},
 };
+use state_answer::read_state;
+use tools::forms::form_choices::{Choice, with_missing_choices};
 
 /// What `/state` says of the recruitment.
 #[derive(Default, Deserialize)]
@@ -36,7 +36,7 @@ impl Settings {
     pub async fn ask(visit: &Visit) -> Self {
         let (saved, channels, server, rights) = tokio::join!(
             read_state::<Saved>(visit),
-            form_choices::writable_channels(visit),
+            server_choices::writable_channels(visit),
             server::server(visit.guild_id()),
             RoleRights::ask(visit, MODULE),
         );

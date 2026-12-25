@@ -7,17 +7,15 @@ use super::{
     texts::TEXTS,
 };
 use base::common::web::response::Failure;
-use formulaires::custom_bot::{ACTIVITIES, BIO_MAX, BotProfile, BotToken, STATUSES};
-use pages_core::dashboard::{
+use dashboard_frame::{
     layout::page_frame,
-    shared::{
-        forms::htmx_forms::is_from_htmx,
-        page::{
-            member_visit::{Visit, render_page},
-            page_links::link_to,
-        },
-        writing::translated_texts::{Texts, text, text_with, texts},
-    },
+    visit::member_visit::{Visit, render_page},
+};
+use forms_custom_bot::{ACTIVITIES, BIO_MAX, BotProfile, BotToken, STATUSES};
+use tools::{
+    forms::htmx_forms::is_from_htmx,
+    page::page_links::link_to,
+    writing::translated_texts::{Texts, text, text_with, texts},
 };
 
 /// The bot takes a few seconds to connect, and writes its error only then: how

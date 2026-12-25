@@ -9,18 +9,16 @@ use runique::{http::request::Request as Page, prelude::*};
 
 use base::common::web::response::Failure;
 use campaign::{Answer, Campaign, Card, Step};
-use guild_campaigns as campaigns;
-use pages_core::dashboard::{
+use dashboard_frame::{
     layout::page_frame,
-    shared::{
-        answers::route_answers::read_answer,
-        forms::htmx_forms::is_from_htmx,
-        page::{
-            member_visit::{Visit, render_page},
-            page_links::link_to,
-        },
-        writing::translated_texts::{Texts, texts},
-    },
+    visit::member_visit::{Visit, render_page},
+};
+use guild_campaigns as campaigns;
+use tools::{
+    answers::route_answers::read_answer,
+    forms::htmx_forms::is_from_htmx,
+    page::page_links::link_to,
+    writing::translated_texts::{Texts, texts},
 };
 use window::{StepFields, WINDOW_TEXTS, show_window};
 

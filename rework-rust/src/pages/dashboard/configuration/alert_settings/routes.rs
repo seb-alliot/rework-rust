@@ -2,7 +2,7 @@
 use runique::prelude::*;
 
 use super::{alert_settings, reset_settings, save_settings};
-use pages_core::not_found::page;
+use dashboard_frame::not_found::page;
 
 pub fn routes() -> Routes {
     urlpatterns! {

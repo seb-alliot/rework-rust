@@ -10,7 +10,8 @@ use crate::{
     reading::periods::{day_of_key, days_long},
     rounded,
 };
-use entities::{member_daily_stat as stat, member_profile as profile};
+use entities_measures::member_daily_stat as stat;
+use entities_servers::member_profile as profile;
 
 const LEAVING_DAYS: i64 = 90;
 const ARRIVAL_DAYS: i64 = 30;

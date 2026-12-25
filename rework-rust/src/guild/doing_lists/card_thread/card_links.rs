@@ -22,7 +22,7 @@ use base::{
     bot::told::live_updates,
     common::web::{request::JsonBody, response::Failure},
 };
-use entities::{doing_list_item as card, doing_list_item_link as link};
+use entities_team::{doing_list_item as card, doing_list_item_link as link};
 use guild_core::access::{InGuild, Own};
 
 const MOST_LINKS: u64 = 50;

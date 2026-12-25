@@ -11,22 +11,22 @@ use runique::{
 
 use super::{Asked, Saved, shield::switched, show};
 use base::common::web::response::Failure;
-use formulaires::security::ShieldPanel;
+use dashboard_frame::{
+    security::answers::from_bot,
+    visit::member_visit::{OwnVisit, Visit},
+};
+use forms_shield_panel::ShieldPanel;
 use guild_raid_protection::reports;
 use page_settings_cards::setting_text;
-use pages_core::dashboard::{
-    security::answers::from_bot,
-    shared::{
-        forms::htmx_forms::{
-            check_action, check_token, is_from_htmx, moved_to, refused, why_refused,
-            with_failure_message,
-        },
-        page::member_visit::{OwnVisit, Visit},
-        writing::translated_texts::{text, text_with},
+use tools::{
+    forms::htmx_forms::{
+        check_action, check_token, is_from_htmx, moved_to, refused, why_refused,
+        with_failure_message,
     },
+    writing::translated_texts::{text, text_with},
 };
 
-pub(super) use pages_core::dashboard::shared::forms::htmx_forms::sent_field;
+pub(super) use tools::forms::htmx_forms::sent_field;
 
 /// `POST /security/anti-raid/shield/level`
 pub async fn set_shield_level(

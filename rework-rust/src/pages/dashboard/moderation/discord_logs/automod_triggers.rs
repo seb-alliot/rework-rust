@@ -3,11 +3,12 @@ use chrono_tz::Tz;
 use runique::prelude::*;
 
 use super::Tab;
+use dashboard_frame::visit::member_visit::Visit;
 use guild_automod::discord_triggers;
-use pages_core::dashboard::shared::{
+use tools::{
     answers::route_answers::{query_in, read_answer},
     figures::tiles::BarShare,
-    page::{filter_links::FilterLink, member_visit::Visit, page_links::link_to},
+    page::{filter_links::FilterLink, page_links::link_to},
     writing::translated_texts::{day_and_time, number, text, text_with},
 };
 

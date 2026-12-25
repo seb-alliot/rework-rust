@@ -3,7 +3,7 @@ use runique::prelude::*;
 
 use super::{CAPTCHA, bot_answers::Answer, planned_rows::Row};
 use page_channels_management::choice_cards::Described;
-use pages_core::dashboard::shared::{
+use tools::{
     forms::shown_choices::ChoiceCard,
     writing::translated_texts::{text, text_with},
 };

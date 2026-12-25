@@ -11,11 +11,9 @@ use super::{
     filtered,
 };
 use base::common::web::response::Failure;
+use dashboard_frame::visit::member_visit::Visit;
 use guild_outgoing_webhooks::log;
-use pages_core::dashboard::shared::{
-    page::member_visit::Visit,
-    writing::translated_texts::{day_and_time, number, text, text_with},
-};
+use tools::writing::translated_texts::{day_and_time, number, text, text_with};
 
 /// How a delivery ended: the word in the database, its text, its tone.
 pub(super) const OUTCOMES: [(&str, &str, &str); 3] = [

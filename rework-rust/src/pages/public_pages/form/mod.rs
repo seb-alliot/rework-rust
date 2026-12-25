@@ -8,7 +8,7 @@ use runique::{axum::extract::Request, prelude::*};
 use super::{Visitor, is_plain, rendered};
 use base::auth::signed_in::SignedIn;
 use frontend::{is_preview_crawler, serve_link_preview};
-use pages_core::dashboard::shared::writing::translated_texts::{Texts, texts};
+use tools::writing::translated_texts::{Texts, texts};
 
 const TEMPLATE: &str = "pages/public_form.html";
 

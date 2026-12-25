@@ -6,10 +6,11 @@ use chrono_tz::Tz;
 use runique::prelude::*;
 
 use super::history::Asked;
+use dashboard_frame::visit::member_visit::Visit;
 use guild_moderation::admin_lock;
-use pages_core::dashboard::shared::{
+use tools::{
     answers::route_answers::{query_in, read_answer},
-    page::{filter_links::FilterLink, member_visit::Visit},
+    page::filter_links::FilterLink,
     writing::translated_texts::{date_and_time, text, text_with},
 };
 

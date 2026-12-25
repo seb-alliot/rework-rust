@@ -14,11 +14,14 @@ use base::{
         server_content::server::{self, Server},
     },
 };
-use entities::{
-    aegis_config, aegis_hourly_stat as tone, boost_event, guild,
-    guild_boost_snapshot as boosts_of_day, member_jail as jail, pulse_snapshot as pulse_of_day,
-    raid_protection_config, staff_role, tag_wave, vision_review,
+use entities_measures::pulse_snapshot as pulse_of_day;
+use entities_progression::{boost_event, guild_boost_snapshot as boosts_of_day};
+use entities_protection::{
+    aegis_config, aegis_hourly_stat as tone, member_jail as jail, raid_protection_config, tag_wave,
+    vision_review,
 };
+use entities_servers::guild;
+use entities_team::staff_role;
 
 fn count() -> FunctionCall {
     Func::count(Expr::col(Asterisk))

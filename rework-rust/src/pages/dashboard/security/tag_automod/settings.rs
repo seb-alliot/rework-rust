@@ -1,7 +1,7 @@
 //! What the buttons of the page write at once: its templates and the presets of a wave.
 use runique::prelude::*;
 
-use entities::tag_automod_config::ActiveModel;
+use entities_protection::tag_automod_config::ActiveModel;
 use guild_automod::formulaires::tag_sanctions::MILDEST_ACTION;
 
 const JAIL: &str = "JAIL";

@@ -4,17 +4,15 @@ use runique::{http::request::Request as Page, prelude::*};
 use super::{Done, NEW, answer};
 use crate::macros;
 use base::common::web::{request::JsonBody, response::Failure};
+use dashboard_frame::{
+    staff::answers::{answer_of_write, named},
+    visit::member_visit::Visit,
+};
 use guild_tickets::{
     self as tickets,
     formulaires::{MacroDetails, Signature},
 };
-use pages_core::dashboard::{
-    shared::{
-        answers::route_answers::path_with, forms::htmx_forms::check_action,
-        page::member_visit::Visit,
-    },
-    staff::answers::{answer_of_write, named},
-};
+use tools::{answers::route_answers::path_with, forms::htmx_forms::check_action};
 
 /// `POST /tickets/macros/{macro_id}`: `new` for one more.
 pub async fn save_macro(

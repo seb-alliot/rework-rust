@@ -7,7 +7,7 @@ use sea_orm::{DatabaseTransaction, TransactionTrait};
 use super::case_record::{add_events, complete_case, locked, mark_case_active};
 use crate::{CLOSED, Cell, formulaires::ReporterReply, refused, sealed};
 use base::common::web::{request::JsonBody, response::Failure, sent_values::text};
-use entities::{wellbeing_case as case, wellbeing_reporter_message as message};
+use entities_support::{wellbeing_case as case, wellbeing_reporter_message as message};
 use form_shared::sent_columns::checked;
 use guild_core::access::{InGuild, Own};
 

@@ -17,7 +17,7 @@ use base::common::{
     web::{response::Failure, sent_values::whole_in},
     writing::format::is_discord_id,
 };
-use entities::reputation_config::{self, ActiveModel};
+use entities_progression::reputation_config::{self, ActiveModel};
 use form_shared::{
     leave_labels_to_page, name_field_as,
     role_tier_lines::{MOST_TIERS, add_tier_lines, tiers_sent},

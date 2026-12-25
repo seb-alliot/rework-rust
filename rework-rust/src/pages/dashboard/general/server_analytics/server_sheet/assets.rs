@@ -3,9 +3,7 @@ use runique::prelude::*;
 
 use super::opened_server::Opened;
 use crate::{drawing::chart_card::written_number, server_sheet::answer::Asset};
-use pages_core::dashboard::shared::{
-    people::initial_avatars::DISCORD_IMAGES, writing::translated_texts::text_with,
-};
+use ::tools::{people::initial_avatars::DISCORD_IMAGES, writing::translated_texts::text_with};
 
 #[derive(Serialize)]
 pub(super) struct AssetsTab {

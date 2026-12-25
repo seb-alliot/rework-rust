@@ -6,21 +6,19 @@ use runique::{
 
 use super::{Content, HIGHEST_THRESHOLD, TAB, is_pending_only, settings_parts::THRESHOLDS, show};
 use base::common::web::response::Failure;
-use formulaires::security::{Kind, Setting};
-use guild_raid_protection::spam::spam_settings;
-use page_settings_cards::read_sent;
-use pages_core::dashboard::{
+use dashboard_frame::{
     security::{
         answers::{from_bot, show_page_again},
         filter_tabs::filter_page,
     },
-    shared::{
-        forms::htmx_forms::{
-            check_action, is_from_htmx, refused, saved_form, with_failure_message,
-        },
-        page::member_visit::{OwnVisit, Visit},
-        writing::translated_texts::text,
-    },
+    visit::member_visit::{OwnVisit, Visit},
+};
+use forms_settings_cards::{Kind, Setting};
+use guild_raid_protection::spam::spam_settings;
+use page_settings_cards::read_sent;
+use tools::{
+    forms::htmx_forms::{check_action, is_from_htmx, refused, saved_form, with_failure_message},
+    writing::translated_texts::text,
 };
 
 /// `POST /security/filters/behavioral`

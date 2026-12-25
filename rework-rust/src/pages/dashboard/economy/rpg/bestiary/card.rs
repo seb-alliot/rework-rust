@@ -3,7 +3,7 @@ use runique::prelude::*;
 
 use super::{Monster, title_name};
 use crate::{Known, quests::points_label, titles::Title};
-use pages_core::dashboard::shared::{
+use tools::{
     discord::discord_text::{Piece, pieces},
     writing::translated_texts::{day, number, text, text_with},
 };

@@ -15,8 +15,8 @@ use self::{
 use crate::layout::{console::Console, figures::Tile, visit::Visit};
 use bot_health::{HealthCard, MEASURES, WINDOWS};
 use main_figures::tiles;
-use pages_core::dashboard::shared::writing::translated_texts::{Texts, number, texts};
 use server_finder::{Done, Finder, Offer, Sent, offers};
+use tools::writing::translated_texts::{Texts, number, texts};
 
 pub(crate) use bot_health::uptime;
 

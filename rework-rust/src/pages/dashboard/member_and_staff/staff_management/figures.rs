@@ -2,7 +2,7 @@
 use runique::prelude::*;
 
 use super::{Staff, Tab, link_of, polls};
-use pages_core::dashboard::shared::writing::translated_texts::{number, text, text_with};
+use tools::writing::translated_texts::{number, text, text_with};
 
 #[derive(Serialize)]
 pub struct Figure {

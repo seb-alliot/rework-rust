@@ -10,21 +10,19 @@ use super::{
     texts::TEXTS,
 };
 use base::common::web::response::Failure;
-use guild_automod::{emoji_bans, formulaires::EmojiBan};
-use guild_core::access::Own;
-use pages_core::dashboard::{
+use dashboard_frame::{
     layout::page_frame,
     security::filter_tabs::{FILTERS, filter_page, filter_tabs},
-    shared::{
-        answers::route_answers::read_answer,
-        figures::measures::PageTab,
-        forms::htmx_forms::is_from_htmx,
-        page::{
-            member_visit::{Visit, render_page},
-            page_links::link_to,
-        },
-        writing::translated_texts::{Texts, text, text_with, texts},
-    },
+    visit::member_visit::{Visit, render_page},
+};
+use guild_automod::{emoji_bans, formulaires::EmojiBan};
+use guild_core::access::Own;
+use tools::{
+    answers::route_answers::read_answer,
+    figures::measures::PageTab,
+    forms::htmx_forms::is_from_htmx,
+    page::page_links::link_to,
+    writing::translated_texts::{Texts, text, text_with, texts},
 };
 
 /// What `pages/dashboard/security/emoji_bans.html` shows.

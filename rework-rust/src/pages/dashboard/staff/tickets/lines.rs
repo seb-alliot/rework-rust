@@ -14,15 +14,13 @@ use super::{
     texts,
 };
 use base::common::web::response::Failure;
+use dashboard_frame::visit::member_visit::{Visit, render_page};
 use guild_tickets::formulaires::{
     KINDS, MOST_PROFILES, MOST_QUESTIONS, PROFILES, QUESTIONS, TicketKind, places_in,
 };
-use pages_core::dashboard::shared::{
+use tools::{
     forms::htmx_forms::check_token,
-    page::{
-        member_visit::{Visit, render_page},
-        page_links::link_to,
-    },
+    page::page_links::link_to,
     writing::translated_texts::{Texts, texts as translated},
 };
 

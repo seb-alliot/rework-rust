@@ -1,7 +1,7 @@
 //! The messages given as examples, with what the rule found in them.
 use runique::prelude::*;
 
-use pages_core::dashboard::shared::writing::local_dates::LocalDate;
+use tools::writing::local_dates::LocalDate;
 
 #[derive(Serialize)]
 pub(super) struct ShownSample {

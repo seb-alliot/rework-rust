@@ -5,16 +5,16 @@ use runique::{
 
 use super::{Asked, MODULE, State, commands::command_form, show};
 use base::{cache::shared_with_bot::forget_server_at_once, common::web::response::Failure};
-use formulaires::command_access::CommandSwitches;
+use dashboard_frame::visit::member_visit::OwnVisit;
+use forms_command_access::CommandSwitches;
 use guild_core::{
     features::sections::{self, Sections},
     journal,
 };
 use guild_economy::command_rules::Rule;
-use pages_core::dashboard::shared::{
-    answers::route_answers::read_state,
+use state_answer::read_state;
+use tools::{
     forms::htmx_forms::{is_from_htmx, refused, saved_form, why_refused},
-    page::member_visit::OwnVisit,
     writing::translated_texts::text,
 };
 

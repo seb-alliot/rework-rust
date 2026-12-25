@@ -8,7 +8,7 @@ use kotbo_administration::{
     moderation::community_sites,
     supervision::{audit_log, bot_errors},
 };
-use pages_core::dashboard::shared::answers::route_answers::{query_in, read_answer};
+use tools::answers::route_answers::{query_in, read_answer};
 
 /// The bot as it is now.
 #[derive(Clone, Default, Deserialize)]

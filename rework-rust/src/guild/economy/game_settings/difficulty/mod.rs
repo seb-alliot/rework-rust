@@ -20,7 +20,7 @@ use super::{
 use crate::{creatures::bestiary::Bestiary, enter, record_write, refused};
 use base::common::web::{request::JsonBody, response::Failure};
 use drop_chances::{names_giving_elsewhere, rescaled_drops};
-use entities::{
+use entities_games::{
     economy_config as config, rpg_item as item,
     rpg_monster::{ActiveModel, Entity},
 };

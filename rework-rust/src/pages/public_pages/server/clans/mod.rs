@@ -16,7 +16,7 @@ use runique::prelude::*;
 use self::answer::Person;
 use super::safe_color;
 use base::common::writing::format::without_accents;
-use pages_core::dashboard::shared::{
+use tools::{
     figures::measures::PageTab,
     page::page_links::query_of,
     writing::translated_texts::{Texts, decimal, text, text_with},

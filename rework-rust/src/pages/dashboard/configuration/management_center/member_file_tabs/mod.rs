@@ -5,12 +5,12 @@ mod saved_layouts;
 use runique::prelude::*;
 
 use super::{Asked, Section, member_file_writes::sent_to};
-use pages_core::dashboard::shared::{
-    forms::form_choices::{self, Choice, SelectOption, with_missing_choices},
-    page::member_visit::Visit,
+use dashboard_frame::visit::{member_visit::Visit, server_choices};
+use saved_layouts::tabs_of;
+use tools::{
+    forms::form_choices::{Choice, SelectOption, with_missing_choices},
     writing::translated_texts::{text, text_with},
 };
-use saved_layouts::tabs_of;
 
 pub(super) use saved_layouts::LayoutRule;
 pub use saved_layouts::Layouts;
@@ -115,7 +115,7 @@ impl MemberFileTabs {
     pub async fn of(visit: &Visit, layouts: Layouts, asked: &Asked) -> Option<Self> {
         let saved = layouts.rules?;
         let id = visit.guild_id();
-        let roles = form_choices::roles(visit).await.unwrap_or_default();
+        let roles = server_choices::roles(visit).await.unwrap_or_default();
         let address =
             |rule: usize| Section::FicheMembre.opening(id, &[("rule", &rule.to_string())]);
 

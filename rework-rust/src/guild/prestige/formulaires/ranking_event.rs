@@ -4,7 +4,7 @@ use chrono::TimeDelta;
 use runique::{prelude::*, translation::t};
 
 use base::common::{database::db::now, web::sent_values::cut_text, writing::format::iso_date};
-use entities::ranked_event::{self, RankedEventStatus};
+use entities_progression::ranked_event::{self, RankedEventStatus};
 use form_shared::{leave_labels_to_page, name_field_as, refuse, sent_in_camel_case};
 
 const KINDS: [&str; 4] = ["MESSAGE_RUSH", "REACTION_STORM", "VOCAL_TIME", "CUSTOM"];

@@ -20,9 +20,10 @@ use runique::{
 
 use super::PATH;
 use base::common::web::response::Failure;
-use pages_core::dashboard::shared::{
+use dashboard_frame::visit::member_visit::Visit;
+use tools::{
     forms::htmx_forms::{is_from_htmx, leaving_for, refused, telling_script},
-    page::{member_visit::Visit, page_links::link_to},
+    page::page_links::link_to,
     writing::translated_texts::text,
 };
 

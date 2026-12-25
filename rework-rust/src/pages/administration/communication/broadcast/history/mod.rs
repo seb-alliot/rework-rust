@@ -6,7 +6,7 @@ use runique::prelude::*;
 
 use super::{PATH, answers::Log};
 use crate::layout::figures::ZONE;
-use pages_core::dashboard::shared::{
+use tools::{
     page::page_links::query_of,
     writing::{
         local_dates::{LocalDate, Written},

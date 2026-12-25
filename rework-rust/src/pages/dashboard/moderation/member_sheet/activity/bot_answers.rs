@@ -3,7 +3,7 @@ use runique::prelude::*;
 
 use super::Chip;
 use crate::climate::Climate;
-use pages_core::dashboard::shared::writing::translated_texts::text_with;
+use tools::writing::translated_texts::text_with;
 
 #[derive(Default, Deserialize)]
 #[serde(default)]

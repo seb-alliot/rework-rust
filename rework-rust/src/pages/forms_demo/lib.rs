@@ -15,19 +15,17 @@ use runique::{
 };
 
 use form_shared::{name_field_as, refuse_saying};
-use formulaires::{
-    administration::{
-        AchievementGrant, BrandServer, FeedbackReply, GlobalAdmin, GlobalBan, ServerPlan,
-        SubscriptionMove,
-    },
-    channels_management::{RenamedChannel, RenamedOpenChannel},
-    linked_channels::MemberSettings,
-    network::{AttachedServer, NetworkName},
-    nicknames::BannedWord,
-    security::ShieldPanel,
-    server_settings::{BotLanguage, TimeZone},
-    updates::{Feedback, NewsChannel},
+use forms_administration::{
+    AchievementGrant, BrandServer, FeedbackReply, GlobalAdmin, GlobalBan, ServerPlan,
+    SubscriptionMove,
 };
+use forms_channels_management::{RenamedChannel, RenamedOpenChannel};
+use forms_linked_channels::MemberSettings;
+use forms_network::{AttachedServer, NetworkName};
+use forms_nicknames::BannedWord;
+use forms_server_settings::{BotLanguage, TimeZone};
+use forms_shield_panel::ShieldPanel;
+use forms_updates::{Feedback, NewsChannel};
 use guild_analytics::formulaires::ChartNote;
 use guild_doing_lists::formulaires::{CardComment, NewCard};
 use guild_members::formulaires::{LinkedAccount, ModeratorNote};

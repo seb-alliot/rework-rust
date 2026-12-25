@@ -9,7 +9,7 @@ use base::common::{
     database::{db::now, whole_row::whole_row},
     web::response::Failure,
 };
-use entities::admin_audit_log::{Column, Entity};
+use entities_kotbo_admin::admin_audit_log::{Column, Entity};
 
 const USUAL_PAGE: f64 = 50.0;
 const LARGEST_PAGE: f64 = 200.0;

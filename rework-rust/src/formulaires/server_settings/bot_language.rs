@@ -2,7 +2,7 @@
 //! speaks. The bot's route (`dashboard/general.ts`).
 use runique::prelude::*;
 
-use entities::guild;
+use entities_servers::guild;
 use form_shared::leave_labels_to_page;
 
 /// Empty is that of the Discord server.

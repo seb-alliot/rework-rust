@@ -9,7 +9,7 @@ use super::{
 };
 use crate::deletion::Deletion;
 use guild_economy::adventure::adventure_events;
-use pages_core::dashboard::shared::{
+use tools::{
     answers::route_answers::read_answer,
     discord::{
         discord_text::{Piece, pieces},

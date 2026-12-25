@@ -3,8 +3,9 @@ use runique::prelude::*;
 
 use super::saved::ClanTower;
 use crate::{Known, figures::Figure, tower::rules::Way};
-use pages_core::dashboard::shared::{
-    forms::form_choices::{self, Choice, SelectOption, with_missing_choices},
+use dashboard_frame::visit::server_choices;
+use tools::{
+    forms::form_choices::{Choice, SelectOption, with_missing_choices},
     writing::translated_texts::{text, text_with},
 };
 
@@ -48,7 +49,7 @@ pub struct ClanRewards {
 impl ClanRules {
     pub async fn of(clan: &ClanTower, known: &Known<'_>) -> Self {
         let settings = &clan.settings;
-        let channels = form_choices::writable_channels(known.visit).await;
+        let channels = server_choices::writable_channels(known.visit).await;
         let channel = &settings.announce_channel_id;
         Self {
             is_missing_clans: !clan.clans_enabled,

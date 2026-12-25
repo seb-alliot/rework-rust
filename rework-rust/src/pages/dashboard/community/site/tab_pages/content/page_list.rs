@@ -5,7 +5,7 @@ use runique::prelude::Serialize;
 
 use super::Asked;
 use crate::saved::{PageSummary, SiteState};
-use pages_core::dashboard::shared::{
+use tools::{
     page::page_links::link_to,
     writing::translated_texts::{date_and_time, day, text, text_with},
 };

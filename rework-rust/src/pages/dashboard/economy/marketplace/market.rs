@@ -3,7 +3,7 @@ use chrono_tz::Tz;
 use runique::prelude::*;
 
 use super::{Answer, HISTORY, Listing, PATH, Person};
-use pages_core::dashboard::shared::{
+use tools::{
     figures::measures::PageTab,
     page::page_links::link_to,
     writing::translated_texts::{day, number, text, text_with},

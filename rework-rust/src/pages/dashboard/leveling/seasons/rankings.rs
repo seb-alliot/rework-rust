@@ -7,7 +7,7 @@ use crate::{
     prizes::Prizes,
     standings::{Leaderboards, Standing},
 };
-use pages_core::dashboard::shared::{
+use tools::{
     figures::{
         charts::{Chart, Kind, Plot, Series},
         measures::MetricTab,

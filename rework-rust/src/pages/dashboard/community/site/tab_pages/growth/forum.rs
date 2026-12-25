@@ -5,9 +5,7 @@ use runique::prelude::Serialize;
 use super::{Asked, moved};
 use crate::saved::{CatalogRole, ForumAnswer, ForumCategory, ForumPost};
 use base::common::writing::format::without_accents;
-use pages_core::dashboard::shared::writing::translated_texts::{
-    date_and_time, number, text, text_with,
-};
+use tools::writing::translated_texts::{date_and_time, number, text, text_with};
 
 /// A message of the forum is shown up to that many characters.
 const EXCERPT: usize = 240;

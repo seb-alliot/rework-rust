@@ -8,10 +8,11 @@ use crate::{
     answer::Overview,
     ladder_curve::{Curve, GAIN_STEPS, PACE_STEPS, STEEPNESS_STEPS, Values},
 };
+use dashboard_frame::visit::member_visit::Visit;
 use guild_prestige::formulaires::RankingPreset;
-use pages_core::dashboard::shared::{
+use tools::{
     forms::form_choices::Choice,
-    page::{member_visit::Visit, page_links::link_to},
+    page::page_links::link_to,
     writing::translated_texts::{number, text, text_with},
 };
 

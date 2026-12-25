@@ -7,7 +7,7 @@ use base::common::{
     web::{page_cursor, request::non_empty, response::Failure, sent_values::length},
     writing::format::is_discord_id,
 };
-use entities::suggestion::{Column, Entity};
+use entities_community_life::suggestion::{Column, Entity};
 use guild_core::{access::InGuild, features::sections::Sections, network::data_server};
 
 const PAGE: usize = 25;

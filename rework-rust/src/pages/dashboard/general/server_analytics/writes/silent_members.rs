@@ -5,18 +5,18 @@ use runique::{
 };
 
 use super::{Said, answer, own_address};
+use ::tools::{
+    forms::htmx_forms::{check_action, why_refused},
+    writing::translated_texts::{text, text_with},
+};
 use base::common::web::{request::JsonBody, response::Failure};
+use dashboard_frame::{
+    communication::answers::{ask_bot, written_by},
+    visit::member_visit::OwnVisit,
+};
 use form_shared::page_form::PageForm;
 use guild_analytics::formulaires::SilentMembersCleanup;
 use guild_members::{directory::ghost_members, formulaires::GhostMembersSettings};
-use pages_core::dashboard::{
-    communication::answers::{ask_bot, written_by},
-    shared::{
-        forms::htmx_forms::{check_action, why_refused},
-        page::member_visit::OwnVisit,
-        writing::translated_texts::{text, text_with},
-    },
-};
 
 /// `POST /analytics/ghosts/save`
 pub async fn save_silent_members(

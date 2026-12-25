@@ -4,8 +4,11 @@ use runique::{http::request::Request as Page, prelude::*};
 
 use crate::{answer::Overview, ladder_curve::GAIN_STEPS, steps::step_of};
 use guild_prestige::formulaires::RankingSettings;
-use pages_core::dashboard::shared::writing::translated_texts::{Texts, number, text, texts};
-use pages_core::dashboard::shared::{figures::tiles::Stat, forms::shown_choices::Slider};
+use tools::{
+    figures::tiles::Stat,
+    forms::shown_choices::Slider,
+    writing::translated_texts::{Texts, number, text, texts},
+};
 
 /// The notches of the streaks: bonus of a day and its ceiling, in percent, days
 /// of absence forgiven, freezes given each week, freezes kept at most.

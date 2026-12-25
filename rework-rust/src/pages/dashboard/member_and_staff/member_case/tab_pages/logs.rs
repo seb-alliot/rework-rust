@@ -4,8 +4,9 @@ use runique::prelude::*;
 
 use crate::member_case::{Case, said};
 use base::common::writing::format::name_sort_key;
+use dashboard_frame::visit::server_choices;
 use page_journal_table::details::{Details, Names};
-use pages_core::dashboard::shared::{
+use tools::{
     forms::form_choices,
     writing::local_dates::{LocalDate, Written},
 };
@@ -37,8 +38,8 @@ impl LogsTab {
     pub async fn of(case: &Case<'_>) -> Self {
         let logs = &case.file.logs;
         let (channels, roles) = tokio::join!(
-            form_choices::writable_channels(case.visit),
-            form_choices::roles(case.visit),
+            server_choices::writable_channels(case.visit),
+            server_choices::roles(case.visit),
         );
         let by_id = |places: Option<Vec<form_choices::Choice>>, sign: char| {
             let places = places.unwrap_or_default().into_iter();

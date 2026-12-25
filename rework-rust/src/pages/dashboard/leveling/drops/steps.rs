@@ -3,7 +3,7 @@ use runique::prelude::serde_json::{Value as Json, json};
 use runique::prelude::*;
 
 use super::rules::{ACTIVITY_STEPS, JACKPOT_STEPS};
-use pages_core::dashboard::shared::writing::translated_texts::text;
+use tools::writing::translated_texts::text;
 
 /// As `components/forms/step_slider.html` takes it.
 #[derive(Serialize)]

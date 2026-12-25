@@ -11,10 +11,10 @@ use super::{
     navigation::{Links, reward_part, reward_parts},
 };
 use crate::{Known, prizes::Fact, titles};
+use dashboard_frame::visit::server_choices;
 use form::Form;
-use pages_core::dashboard::shared::{
+use tools::{
     discord::discord_text::{Piece, pieces},
-    forms::form_choices,
     writing::translated_texts::{number, text, text_with},
 };
 
@@ -67,7 +67,7 @@ impl Rewards {
     pub async fn of(kind: Kind, tower: &Tower, known: &Known<'_>) -> Self {
         let (titles, roles) = tokio::join!(
             titles::saved_titles(known.visit),
-            form_choices::roles(known.visit)
+            server_choices::roles(known.visit)
         );
         let roles = roles.unwrap_or_default();
         let address = reward_part(known.address, kind.part());

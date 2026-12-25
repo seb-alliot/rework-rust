@@ -3,7 +3,7 @@
 use runique::prelude::*;
 
 use crate::layout::{console::Console, visit::Visit};
-use pages_core::dashboard::shared::{
+use tools::{
     forms::form_choices::{Choice, with_missing_choices},
     writing::translated_texts::{Texts, number, text, text_with, texts},
 };

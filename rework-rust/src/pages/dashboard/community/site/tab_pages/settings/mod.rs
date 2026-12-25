@@ -8,7 +8,7 @@ use runique::prelude::{Serialize, serde_json::Value};
 
 use crate::saved::{CatalogAnswer, Site, SiteState};
 use automatic::{Auto, Picked, announce_channels, auto, roles};
-use pages_core::dashboard::shared::writing::translated_texts::{number, text, text_with};
+use tools::writing::translated_texts::{number, text, text_with};
 
 /// What `components/site/settings.html` shows.
 #[derive(Serialize)]

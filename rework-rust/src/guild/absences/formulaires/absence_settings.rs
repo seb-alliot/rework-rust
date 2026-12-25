@@ -8,7 +8,7 @@ use runique::prelude::{
     *,
 };
 
-use entities::dashboard_feature_config;
+use entities_settings::dashboard_feature_config;
 use form_shared::{leave_labels_to_page, refuse, sent_in_camel_case};
 
 const LEVELS: &str = "managerRoleLevels";

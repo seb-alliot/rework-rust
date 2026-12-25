@@ -2,7 +2,7 @@
 use runique::prelude::*;
 
 use crate::details::{Author, Details, Names};
-use pages_core::dashboard::shared::writing::translated_texts::text;
+use tools::writing::translated_texts::text;
 
 /// What the bot writes for what it did by itself.
 pub(super) const AUTOMATIC: &str = "Automatique";

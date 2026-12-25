@@ -13,15 +13,15 @@ use base::{
     bot::relay::Refusal,
     common::web::{request::JsonBody, response::Failure},
 };
+use dashboard_frame::visit::member_visit::{Visit, render_page};
 use guild_clans::{
     changes, debts,
     formulaires::{ClanDetails, DebtClearing, HandGivenPoints},
 };
 use guild_core::access::Own;
-use pages_core::dashboard::shared::{
+use tools::{
     answers::route_answers::{path_with, query_in, read_answer_or_why},
     forms::htmx_forms::{check_action, is_from_htmx, refused, why_refused, with_failure_message},
-    page::member_visit::{Visit, render_page},
     writing::translated_texts::{Texts, number, text, text_with, texts},
 };
 

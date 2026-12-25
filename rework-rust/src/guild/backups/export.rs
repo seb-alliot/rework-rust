@@ -6,7 +6,7 @@ use runique::{axum::http::header, prelude::*};
 
 use super::{BackupInPath, enter, find_backup, note};
 use base::common::{database::db::now, web::response::Failure, writing::format::iso_date};
-use entities::server_backup::Model;
+use entities_settings::server_backup::Model;
 use guild_core::access::InGuild;
 
 /// The version of the file's form, which the import checks.

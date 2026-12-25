@@ -6,11 +6,9 @@ use runique::prelude::serde_json::{self, json};
 use runique::prelude::*;
 
 use crate::staff_management::answer::Member;
+use dashboard_frame::visit::member_visit::Visit;
 use guild_staff::{self as staff, organisation::poles};
-use pages_core::dashboard::shared::{
-    answers::route_answers::read_answer,
-    page::{icon_names::known_icon, member_visit::Visit},
-};
+use tools::{answers::route_answers::read_answer, page::icon_names::known_icon};
 
 /// `/staff/roles`.
 #[derive(Deserialize)]

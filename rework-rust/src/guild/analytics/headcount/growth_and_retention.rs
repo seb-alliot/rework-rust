@@ -9,7 +9,7 @@ use crate::{
     rounded,
 };
 use base::common::web::response::Failure;
-use entities::guild_daily_stat::{Column, Entity};
+use entities_measures::guild_daily_stat::{Column, Entity};
 use guild_core::access::InGuild;
 
 const USUAL_DAYS: i64 = 90;

@@ -6,7 +6,7 @@ use crate::{
     layout::figures::voice,
     servers::server_sheet::{Picked, answer::Day},
 };
-use pages_core::dashboard::shared::{
+use tools::{
     figures::{
         charts::{self, Chart, Layer},
         measures::PageTab,

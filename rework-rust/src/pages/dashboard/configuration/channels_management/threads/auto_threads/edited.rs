@@ -7,8 +7,8 @@ use super::{
     saved::Config,
 };
 use crate::choice_cards::{Described, cards};
-use formulaires::channels_management::LONGEST_RULE;
-use pages_core::dashboard::shared::{
+use forms_channels_management::LONGEST_RULE;
+use tools::{
     forms::{
         form_choices::{Choice, SelectOption, with_missing_choices},
         shown_choices::ChoiceCard,

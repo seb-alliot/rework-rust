@@ -10,14 +10,14 @@ use runique::{
 use super::{show_failure, show_page_again};
 use crate::Asked;
 use base::common::web::response::Failure;
+use dashboard_frame::visit::member_visit::Visit;
 use guild_outgoing_webhooks as hooks;
-use pages_core::dashboard::shared::{
+use tools::{
     answers::{
         refusal_texts,
         route_answers::{path_of, path_with, read_answer_or_why, read_long_answer_or_say},
     },
     forms::htmx_forms::check_action,
-    page::member_visit::Visit,
     writing::translated_texts::text_with,
 };
 

@@ -3,12 +3,14 @@ use chrono::{DateTime, Utc};
 use chrono_tz::Tz;
 use runique::prelude::*;
 
+use dashboard_frame::{
+    people::shown_members::{MemberFiles, ShownMember},
+    visit::member_visit::Visit,
+};
 use guild_core::access::Own;
 use guild_members::double_accounts;
-use pages_core::dashboard::shared::{
+use tools::{
     answers::route_answers::{query_in, read_answer},
-    page::member_visit::Visit,
-    people::shown_members::{MemberFiles, ShownMember},
     writing::translated_texts::{day, text, text_with},
 };
 

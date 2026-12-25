@@ -15,7 +15,7 @@ use base::common::{
     database::db::create_or_change,
     web::{request::JsonBody, response::Failure},
 };
-use entities::rpg_fish_book_reward::{ActiveModel, Column, Entity};
+use entities_games::rpg_fish_book_reward::{ActiveModel, Column, Entity};
 use guild_core::{access::InGuild, network::data_server};
 
 const WRONG: StatusCode = StatusCode::BAD_REQUEST;

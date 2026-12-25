@@ -17,21 +17,19 @@ use runique::{
 
 use base::common::web::response::Failure;
 use bot_answers::Answer;
+use dashboard_frame::{
+    layout::page_frame::{self, Shell},
+    visit::member_visit::{Visit, render_page},
+};
 use deliveries::{OUTCOMES, Sent};
 use form::Form;
 use guild_outgoing_webhooks as hooks;
 use opened_webhook::{CHECK_OF_SIGNATURE, Open, Row};
 use page_texts::{TEXTS, WINDOW_TEXTS};
-use pages_core::dashboard::{
-    layout::page_frame::{self, Shell},
-    shared::{
-        forms::htmx_forms::is_from_htmx,
-        page::{
-            member_visit::{Visit, render_page},
-            page_links::link_to,
-        },
-        writing::translated_texts::{Texts, text, text_with, texts},
-    },
+use tools::{
+    forms::htmx_forms::is_from_htmx,
+    page::page_links::link_to,
+    writing::translated_texts::{Texts, text, text_with, texts},
 };
 
 pub use routes::routes;

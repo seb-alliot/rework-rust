@@ -5,16 +5,16 @@ use runique::prelude::*;
 
 use super::{Opened, answer::Message};
 use crate::drawing::{chart_card::written_number, sheet_parts::Person};
-use pages_core::dashboard::shared::{
-    discord::{
-        discord_conversation::ShownMessage,
-        logged_messages::{Logged, entities, mentioned},
-    },
-    forms::form_choices::{self, Identity},
+use ::tools::{
+    discord::discord_conversation::ShownMessage,
     writing::{
         local_dates::{DatedText, LocalDate},
         translated_texts::{text, text_with},
     },
+};
+use named_members::{
+    Identity,
+    logged_messages::{Logged, entities, mentioned},
 };
 
 /// The longest a message is shown, and a pinned one.
@@ -222,7 +222,7 @@ async fn messages(opened: &Opened<'_>, messages: &[Message], are_deleted: bool) 
         .collect();
     let (names, known) = tokio::join!(
         mentioned(opened.visit, &texts),
-        form_choices::members(opened.visit, &authors),
+        named_members::members(opened.visit, &authors),
     );
     let entities = entities(names);
     messages

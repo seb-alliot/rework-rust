@@ -18,18 +18,16 @@ use base::{
     cache::shared_with_bot::forget_server_at_once,
     common::web::{request::JsonBody, response::Failure},
 };
-use entities::dashboard_settings;
-use formulaires::server_settings::AlertSettings;
+use dashboard_frame::visit::member_visit::{Visit, render_page};
+use entities_settings::dashboard_settings;
+use forms_server_settings::AlertSettings;
 use guild_core::journal;
 use guild_settings as settings;
 use guild_state::runtime;
-use pages_core::dashboard::shared::{
+use tools::{
     answers::route_answers::read_long_answer_or_say,
     forms::htmx_forms::{check_action, is_from_htmx, refused, saved_form},
-    page::{
-        member_visit::{Visit, render_page},
-        page_links::link_to,
-    },
+    page::page_links::link_to,
     writing::translated_texts::text,
 };
 

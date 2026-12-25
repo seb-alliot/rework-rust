@@ -6,9 +6,10 @@ use runique::prelude::*;
 
 use super::{clan::ClanTower, leaderboards::floor, settings::Settings};
 use crate::{Known, figures::Figure};
+use dashboard_frame::visit::server_choices;
 use difficulty::{INHERITED, More, OF_TITLES};
-use pages_core::dashboard::shared::{
-    forms::form_choices::{self, Choice, with_missing_choices},
+use tools::{
+    forms::form_choices::{Choice, with_missing_choices},
     writing::translated_texts::{number, text, text_with},
 };
 
@@ -147,7 +148,7 @@ impl Reset {
 
 impl Rules {
     pub async fn of(settings: &Settings, clan: Option<&ClanTower>, known: &Known<'_>) -> Self {
-        let channels = form_choices::writable_channels(known.visit).await;
+        let channels = server_choices::writable_channels(known.visit).await;
         let channel = &settings.announce_channel_id;
         let compressed = settings.is_compressed();
         Self {

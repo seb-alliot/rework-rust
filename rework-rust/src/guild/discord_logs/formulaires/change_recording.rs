@@ -8,7 +8,7 @@ use runique::{
     translation::t,
 };
 
-use entities::audit_logger_config;
+use entities_measures::audit_logger_config;
 use form_shared::once_each;
 
 const DAYS: &str = "retention_days";

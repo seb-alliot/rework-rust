@@ -15,7 +15,7 @@ use runique::prelude::serde_json::{Value, json};
 use runique::{prelude::*, utils::aliases::ADb};
 
 use super::{Servers, linked_accounts};
-use entities::guild;
+use entities_servers::guild;
 
 /// The days covered unless asked otherwise, and the fewest and most of them.
 const USUAL_DAYS: f64 = 90.0;

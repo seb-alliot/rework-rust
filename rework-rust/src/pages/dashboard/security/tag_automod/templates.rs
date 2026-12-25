@@ -1,7 +1,7 @@
 //! The rules ready to use.
 use runique::prelude::*;
 
-use pages_core::dashboard::shared::writing::translated_texts::text;
+use tools::writing::translated_texts::text;
 
 /// The lists kept by Kotbo, as `@kotbo/shared` names them.
 pub(super) const PRESET_CATEGORIES: [(&str, &str, &str); 4] = [

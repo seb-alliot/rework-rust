@@ -18,7 +18,7 @@ use base::common::{
     web::sent_values::{clamped, cut_text, length, number, text},
     writing::format::is_discord_id,
 };
-use entities::rpg_monster::{self, ActiveModel};
+use entities_games::rpg_monster::{self, ActiveModel};
 use form_shared::page_form::{
     Field, List, PageForm,
     Sent::{Json, Number, Percent, Toggle, Words, WordsOrNull},

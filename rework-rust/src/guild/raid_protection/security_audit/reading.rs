@@ -13,10 +13,12 @@ use base::{
         server_content::server::{self, Member, Server},
     },
 };
-use entities::{
-    auto_mod_config as auto_mod, dc_detection_sample as sample, guild, member_profile as profile,
-    member_report as report, raid_protection_config as protection, sanction,
+use entities_protection::{
+    auto_mod_config as auto_mod, dc_detection_sample as sample, member_report as report,
+    raid_protection_config as protection,
 };
+use entities_sanctions::sanction;
+use entities_servers::{guild, member_profile as profile};
 use guild_core::network::data_server;
 
 /// An administrator who did nothing for this long is dormant.

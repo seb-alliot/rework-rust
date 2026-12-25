@@ -12,13 +12,14 @@ use super::{
     answer::{Candidates, Detail, PeriodAnswer, Role, Status},
     mentor_text, status_badge,
 };
+use dashboard_frame::visit::member_visit::Visit;
 use followed::{absences, edit_form, logbook, missions, objectives, readiness, reports, voice};
 use guild_tutoring::{self as tutoring, tutoring_sheet};
 use page_parts::{AbsenceRow, EditForm, Logbook, Missions, Ready, ReportRow, Step};
-use pages_core::dashboard::shared::{
+use tools::{
     answers::route_answers::{path_with, read_answer},
     forms::menu_items::MenuItem,
-    page::{member_visit::Visit, page_links::link_to},
+    page::page_links::link_to,
     writing::translated_texts::{text, text_with},
 };
 

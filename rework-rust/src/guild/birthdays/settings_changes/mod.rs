@@ -26,7 +26,7 @@ use base::{
     },
     discord::{rights::bot_rights, server_content::server},
 };
-use entities::birthday_config as config;
+use entities_community_life::birthday_config as config;
 use form_shared::{camel_case, save_in_row};
 use guild_core::{access::InGuild, features::sections::Sections, journal, network::data_server};
 use sent_settings::{CALENDAR_CHANNEL, changes_in, check, leaves_a_calendar};

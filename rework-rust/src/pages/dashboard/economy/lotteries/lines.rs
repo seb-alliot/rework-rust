@@ -9,18 +9,18 @@ use super::{
     labels::Labels,
 };
 use base::common::web::response::Failure;
+use dashboard_frame::{
+    people::assignable_roles::AssignableRoles,
+    visit::member_visit::{Visit, render_page},
+};
 use form_shared::page_form::{free_line, line_start};
 use guild_lotteries::{
     formulaires::{MOST_OFFERS, MOST_PRIZES, OFFERS, PRIZES},
     listing,
 };
-use pages_core::dashboard::shared::{
+use tools::{
     answers::route_answers::read_answer,
-    page::{
-        member_visit::{Visit, render_page},
-        page_links::link_to,
-    },
-    people::assignable_roles::AssignableRoles,
+    page::page_links::link_to,
     writing::translated_texts::{Texts, texts},
 };
 

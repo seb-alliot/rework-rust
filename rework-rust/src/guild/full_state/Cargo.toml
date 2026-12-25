@@ -1,0 +1,21 @@
+[package]
+name = "guild_full_state"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish = false
+
+[lib]
+path = "lib.rs"
+doctest = false
+
+[dependencies]
+base.workspace = true
+entities_servers.workspace = true
+guild_core.workspace = true
+guild_moderation.workspace = true
+guild_staff.workspace = true
+guild_state.workspace = true
+
+runique.workspace = true
+serde.workspace = true

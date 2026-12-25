@@ -1,5 +1,5 @@
 {# A whole number the bot always needs. `limits`: a `Limits` of
-   `pages/dashboard/shared/number_limits.rs`. `counts_over`: in a
+   `pages/tools/forms/number_limits.rs`. `counts_over`: in a
    `folded_guards`, the value it is said to be set over. #}
 {% component ranged_number(id: string, name: string, label: string, value: integer, limits, counts_over: string = "") %}
 {% <field id={id} label={label} hint={limits.hint}> %}

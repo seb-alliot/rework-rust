@@ -8,10 +8,11 @@ use sea_orm::{Condition, JoinType, RelationDef};
 use sea_query::{Func, Order};
 
 use base::{cache::wellbeing_team, common::database::db::now};
-use entities::{
-    guild, member_daily_stat as day, member_level as level, season_baseline as opening,
-    season_snapshot as archived,
+use entities_measures::member_daily_stat as day;
+use entities_progression::{
+    member_level as level, season_baseline as opening, season_snapshot as archived,
 };
+use entities_servers::guild;
 
 /// The members shown of a season.
 pub(crate) const SHOWN: u64 = 20;

@@ -7,7 +7,7 @@ use base::common::{
     web::{request::non_empty, response::Failure},
     writing::format::iso_date,
 };
-use entities::{drop, rpg_item as item};
+use entities_games::{drop, rpg_item as item};
 use guild_core::{
     access::InGuild,
     features::sections::{self, Sections},

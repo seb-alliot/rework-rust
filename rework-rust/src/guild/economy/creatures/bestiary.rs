@@ -25,7 +25,7 @@ use base::{
     },
     discord::people::present_members::{Known, known_members},
 };
-use entities::{
+use entities_games::{
     rpg_battle as battle,
     rpg_monster::{Column, Entity, Model},
     rpg_monster_first_kill as first_kill,

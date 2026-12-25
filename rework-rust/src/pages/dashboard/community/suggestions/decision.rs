@@ -2,7 +2,7 @@
 use runique::prelude::*;
 
 use crate::answer::Status;
-use pages_core::dashboard::shared::writing::translated_texts::{text, text_with};
+use tools::writing::translated_texts::{text, text_with};
 
 /// The longest answer to a suggestion.
 const LONGEST_RESPONSE: u32 = 1000;

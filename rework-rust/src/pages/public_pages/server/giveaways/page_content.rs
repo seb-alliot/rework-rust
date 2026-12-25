@@ -4,7 +4,7 @@ use runique::prelude::*;
 use super::{TEXTS, bot_answers::Answer, clock_texts, not_found_notice, notice_of};
 use crate::server::{Face, Notice, Server, texts_with_frame};
 use base::bot::relay::Refusal;
-use pages_core::dashboard::shared::{
+use tools::{
     answers::refusal_texts,
     writing::{
         local_dates::{DatedText, LocalDate},

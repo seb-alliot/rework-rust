@@ -2,7 +2,7 @@
 //! opens it again (`administration::moderation::community_sites::decide_report`).
 use runique::prelude::*;
 
-use entities::site_report;
+use entities_websites::site_report;
 use form_shared::leave_labels_to_page;
 
 #[form(schema = site_report, fields = [status])]

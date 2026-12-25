@@ -1,6 +1,6 @@
 //! The names of the notches of the simple settings.
 
-use pages_core::dashboard::shared::writing::translated_texts::text;
+use tools::writing::translated_texts::text;
 
 /// The five texts `{name}_1` to `{name}_5`.
 pub fn names(name: &str) -> Vec<String> {

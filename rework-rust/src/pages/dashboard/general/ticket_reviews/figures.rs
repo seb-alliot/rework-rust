@@ -7,7 +7,7 @@ use super::{
     bot_answers::{Share, StaffTotals, Trend},
     feed::{name_of, name_of_rating},
 };
-use pages_core::dashboard::shared::{
+use tools::{
     figures::{
         charts::{Chart, Kind, Plot, Series},
         measures::{Change, MetricTab},

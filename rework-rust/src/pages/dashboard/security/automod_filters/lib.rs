@@ -14,28 +14,29 @@ use runique::{
 
 use self::cards::{Offered, Tab};
 use base::common::web::response::Failure;
-use formulaires::security::CardSettings;
-use guild_automod as automod;
-use page_settings_cards::{self as settings_cards, Config, read_sent};
-use pages_core::dashboard::{
+use dashboard_frame::{
     layout::page_frame,
     security::{
         answers::{blank, from_bot, show_page_again},
         filter_tabs::{FILTERS, filter_page, filter_tabs},
     },
-    shared::{
-        answers::route_answers::read_answer,
-        figures::measures::PageTab,
-        forms::{
-            form_choices::{self, with_missing_choices},
-            htmx_forms::{is_from_htmx, refused, saved_form, saying_failed},
-        },
-        page::{
-            member_visit::{OwnVisit, Visit, render_page},
-            page_links::link_to,
-        },
-        writing::translated_texts::{Texts, text, texts},
+    visit::{
+        member_visit::{OwnVisit, Visit, render_page},
+        server_choices,
     },
+};
+use forms_settings_cards::CardSettings;
+use guild_automod as automod;
+use page_settings_cards::{self as settings_cards, Config, read_sent};
+use tools::{
+    answers::route_answers::read_answer,
+    figures::measures::PageTab,
+    forms::{
+        form_choices::with_missing_choices,
+        htmx_forms::{is_from_htmx, refused, saved_form, saying_failed},
+    },
+    page::page_links::link_to,
+    writing::translated_texts::{Texts, text, texts},
 };
 
 const TEMPLATE: &str = "pages/dashboard/security/automod_filters.html";
@@ -171,9 +172,9 @@ async fn show(
 async fn tab_shown(visit: &Visit, tab: &str) -> Option<Tab> {
     let (answer, channels, places, roles) = tokio::join!(
         read_answer::<Answer>(automod::filters::read(visit.engine(), visit.member.clone())),
-        form_choices::text_channels(visit),
-        form_choices::categories_and_channels(visit),
-        form_choices::roles(visit),
+        server_choices::text_channels(visit),
+        server_choices::categories_and_channels(visit),
+        server_choices::roles(visit),
     );
     let Answer { config, is_owner } = answer?;
     let id = visit.guild_id();

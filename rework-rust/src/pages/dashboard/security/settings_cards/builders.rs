@@ -4,7 +4,7 @@ use super::{
     values::{Config, is_on, listed, setting_text, whole_number_in},
     visibility::When,
 };
-use pages_core::dashboard::shared::{forms::form_choices::Choice, writing::translated_texts::text};
+use tools::{forms::form_choices::Choice, writing::translated_texts::text};
 
 /// The values the bot takes, with their label: a text, or what is written the
 /// same in every language.

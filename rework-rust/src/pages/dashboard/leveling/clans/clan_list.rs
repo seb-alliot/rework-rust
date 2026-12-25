@@ -9,10 +9,10 @@ use super::{
     next_season, season_badge, version_of,
 };
 use base::settings::SETTINGS;
+use dashboard_frame::visit::member_visit::Visit;
 use guild_clans::formulaires::{ClanDetails, ClansSettings, Rebalancing};
-use pages_core::dashboard::shared::{
+use tools::{
     forms::form_choices::{Choice, with_missing_choices},
-    page::member_visit::Visit,
     writing::translated_texts::{number, text, text_with},
 };
 

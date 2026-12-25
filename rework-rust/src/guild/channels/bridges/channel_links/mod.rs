@@ -30,7 +30,7 @@ use base::{
         server_content::server::{self, Channel, kind},
     },
 };
-use entities::{channel_link_group as group, channel_link_group_member as linked};
+use entities_channels::{channel_link_group as group, channel_link_group_member as linked};
 use guild_core::{access::InGuild, user::guilds};
 use missing_permissions::Seen;
 use traffic::{Traffic, shown_member, traffic_of};

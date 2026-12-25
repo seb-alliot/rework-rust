@@ -2,9 +2,9 @@
 use runique::prelude::*;
 
 use super::{SavedRule, SavedRules};
-use pages_core::dashboard::shared::{
-    forms::form_choices::{self, Choice},
-    page::member_visit::Visit,
+use dashboard_frame::visit::{member_visit::Visit, server_choices};
+use tools::{
+    forms::form_choices::Choice,
     writing::translated_texts::{text, text_with},
 };
 
@@ -53,7 +53,7 @@ pub(super) struct Rule {
 
 /// The channels and the categories a rule can be for, as `(id, name)`.
 pub(super) async fn targets(visit: &Visit) -> Vec<(String, String)> {
-    let targets = form_choices::categories_and_channels(visit).await;
+    let targets = server_choices::categories_and_channels(visit).await;
     let targets = targets.unwrap_or_default().into_iter();
     targets.map(|Choice { id, name }| (id, name)).collect()
 }

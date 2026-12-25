@@ -1,0 +1,20 @@
+[package]
+name = "forms_notification_preference"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish = false
+
+[lib]
+path = "lib.rs"
+doctest = false
+
+[dependencies]
+entities_settings.workspace = true
+form_shared.workspace = true
+notification_categories.workspace = true
+
+runique.workspace = true
+serde.workspace = true
+chrono.workspace = true
+sea-orm.workspace = true

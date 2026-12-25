@@ -16,7 +16,7 @@ pub use routes::routes;
 use runique::prelude::*;
 
 use base::auth::session::Session;
-use pages_core::rendered;
+use dashboard_frame::rendered;
 
 /// Whoever fills a page in, as the session knows them.
 #[derive(Serialize)]

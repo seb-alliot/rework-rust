@@ -12,13 +12,14 @@ use runique::prelude::{
 use super::{PATH, Rights};
 use bot_answers::{Answer, Config, Macro, SignatureAnswer};
 use cards::Card;
+use dashboard_frame::visit::{member_visit::Visit, server_choices};
 use editor::{Editor, LONGEST_NAME, VARIABLES};
 use guild_tickets as tickets;
-use pages_core::dashboard::shared::{
+use tools::{
     answers::route_answers::read_answer,
     discord::emojis::Emojis,
-    forms::form_choices::{self, Choice},
-    page::{member_visit::Visit, page_links::link_to},
+    forms::form_choices::Choice,
+    page::page_links::link_to,
     writing::translated_texts::{text, text_with},
 };
 
@@ -93,7 +94,7 @@ pub async fn load(
             visit.engine(),
             visit.member.clone()
         )),
-        form_choices::roles(visit),
+        server_choices::roles(visit),
     );
     let macros = answer?.macros;
     let signature = signature.unwrap_or_default();

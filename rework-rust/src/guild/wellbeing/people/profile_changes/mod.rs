@@ -17,7 +17,7 @@ use base::common::{
     web::{request::JsonBody, response::Failure},
     writing::format::{is_discord_id, strings_in},
 };
-use entities::wellbeing_profile as profile;
+use entities_support::wellbeing_profile as profile;
 use form_shared::sent_columns::checked;
 use guild_core::access::{InGuild, Own};
 

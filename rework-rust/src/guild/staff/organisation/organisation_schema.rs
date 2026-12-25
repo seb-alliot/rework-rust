@@ -7,8 +7,9 @@ use runique::{prelude::*, utils::aliases::ADb};
 use super::grades_from_discord;
 use crate::enter;
 use base::common::web::response::Failure;
-use entities::{
-    guild, staff_hierarchy as pole, staff_member, staff_member_hierarchy_grade as pole_grade,
+use entities_servers::guild;
+use entities_team::{
+    staff_hierarchy as pole, staff_member, staff_member_hierarchy_grade as pole_grade,
     staff_role as grade,
 };
 use guild_core::{access::InGuild, network::data_server};

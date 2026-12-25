@@ -5,7 +5,7 @@ use runique::prelude::serde_json::Value as Json;
 use runique::prelude::*;
 
 use super::{Rights, kinds::link_label, saved::Event};
-use pages_core::dashboard::shared::writing::translated_texts::{day_and_time, text, text_with};
+use tools::writing::translated_texts::{day_and_time, text, text_with};
 
 const COMMENT: &str = "comment";
 

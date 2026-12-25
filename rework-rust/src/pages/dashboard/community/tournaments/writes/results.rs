@@ -7,15 +7,13 @@ use runique::{
 
 use super::{answer_here, id_in, named, tournament_path};
 use base::common::web::response::Failure;
-use guild_tournaments::formulaires::{LobbyPlaces, MatchSchedule};
-use page_planning::clock::Clock;
-use pages_core::dashboard::{
+use dashboard_frame::{
     community::bot_deeds::ask_bot,
-    shared::{
-        forms::htmx_forms::{check_action, why_refused},
-        page::member_visit::{OwnVisit, Visit},
-    },
+    visit::member_visit::{OwnVisit, Visit},
 };
+use guild_tournaments::formulaires::{LobbyPlaces, MatchSchedule};
+use tools::forms::htmx_forms::{check_action, why_refused};
+use tools::writing::clock::Clock;
 
 /// `POST /tournaments/{tournament_id}/results/{phase}/{stage}/{round}/{position}/{deed}`:
 /// `score` for a duel, `places` for a lobby, `clear`.

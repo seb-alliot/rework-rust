@@ -7,7 +7,7 @@ use base::common::{
     web::sent_values::{number, text},
     writing::format::strings_in,
 };
-use entities::guild::ActiveModel;
+use entities_servers::guild::ActiveModel;
 
 /// What the page sent, read field by field.
 pub(super) struct Sent(pub(super) Value);

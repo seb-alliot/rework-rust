@@ -4,7 +4,7 @@
 //! field gives one back as it was typed.
 use runique::prelude::*;
 
-use entities::white_label_instance;
+use entities_servers::white_label_instance;
 use form_shared::{leave_labels_to_page, sent_in_camel_case};
 
 /// In the order the journal names them.

@@ -18,7 +18,8 @@ use base::{
         server_content::server,
     },
 };
-use entities::{guild, ticket_web_message as written_elsewhere, transcript};
+use entities_servers::guild;
+use entities_support::{ticket_web_message as written_elsewhere, transcript};
 use guild_core::access::InGuild;
 
 const PICTURE: u16 = 128;

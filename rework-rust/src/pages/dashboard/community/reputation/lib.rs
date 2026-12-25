@@ -21,27 +21,27 @@ use runique::{
 
 use answer::Answer;
 use base::common::web::response::Failure;
+use dashboard_frame::{
+    layout::page_frame,
+    people::shown_members::MemberFiles,
+    visit::member_visit::{Visit, render_page},
+};
 use guild_reputation::overview as guild_overview;
 use history::History;
 use overview::Overview;
-use pages_core::dashboard::{
-    layout::page_frame,
-    shared::{
-        answers::route_answers::{query_in, read_answer},
-        discord::emojis::Emojis,
-        figures::measures::PageTab,
-        forms::htmx_forms::is_from_htmx,
-        page::{
-            member_visit::{Visit, render_page},
-            page_links::{link_to, query_of},
-            side_status::StatusRow,
-        },
-        people::shown_members::MemberFiles,
-        writing::translated_texts::{Texts, date_and_time, number, text, text_with, texts},
-    },
-};
 use settings::Settings;
 use tiers::Tiers;
+use tools::{
+    answers::route_answers::{query_in, read_answer},
+    discord::emojis::Emojis,
+    figures::measures::PageTab,
+    forms::htmx_forms::is_from_htmx,
+    page::{
+        page_links::{link_to, query_of},
+        side_status::StatusRow,
+    },
+    writing::translated_texts::{Texts, date_and_time, number, text, text_with, texts},
+};
 
 pub use adjustment::Adjustment;
 pub use routes::routes;

@@ -11,7 +11,7 @@ use base::common::{
     web::{request::JsonBody, response::Failure},
     writing::format::iso_date,
 };
-use entities::acquisition_alert_state::{ActiveModel, Column, Entity, Model};
+use entities_measures::acquisition_alert_state::{ActiveModel, Column, Entity, Model};
 
 /// The thresholds share a table with the alerts sent, under their own keys.
 const PREFIX: &str = "threshold:";

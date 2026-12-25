@@ -14,16 +14,15 @@ use base::{
     bot::relay::Refusal,
     common::web::{request::JsonBody, response::Failure},
 };
-use formulaires::{
-    bot_migration::TickedProposals,
-    server_settings::{BotLanguage, TimeZone},
-};
+use dashboard_frame::visit::member_visit::Visit;
+use forms_bot_migration::TickedProposals;
+use forms_server_settings::{BotLanguage, TimeZone};
 use guild_core::timezone;
 use guild_onboarding as saved_setup;
-use pages_core::dashboard::shared::{
+use tools::{
     answers::{refusal_texts, route_answers::read_answer_or_why},
     forms::htmx_forms::{accepted, check_action, leaving_for, saying_partly, with_failure_message},
-    page::{member_visit::Visit, page_links::home_of},
+    page::page_links::home_of,
     writing::translated_texts::text_with,
 };
 

@@ -3,7 +3,7 @@ use chrono::{Days, Local};
 use runique::prelude::serde_json::{Value, json};
 use runique::{prelude::*, utils::aliases::ADb};
 
-use entities::guild_daily_stat::{self, Model as Day};
+use entities_measures::guild_daily_stat::{self, Model as Day};
 
 /// The days of the trends, today included.
 const TREND_DAYS: u64 = 7;

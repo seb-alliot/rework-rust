@@ -9,10 +9,11 @@ use super::{
     objectives::{OBJECTIVES, Template},
 };
 use choices::{ADDED, ObjectiveGroup, PlaceField, choice, keeping_all, objectives, windows};
+use dashboard_frame::visit::server_choices::Places;
 use form_shared::page_form::line_start;
 use guild_quests::{formulaires as quests, formulaires::REWARDS};
-use pages_core::dashboard::shared::{
-    forms::form_choices::{Choice, Places, SelectOption, with_missing_choices},
+use tools::{
+    forms::form_choices::{Choice, SelectOption, with_missing_choices},
     writing::translated_texts::text,
 };
 

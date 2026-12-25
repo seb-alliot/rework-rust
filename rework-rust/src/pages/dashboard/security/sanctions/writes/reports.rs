@@ -10,16 +10,13 @@ use crate::{
     saved::{Report, Saved},
 };
 use base::common::web::response::Failure;
-use guild_moderation::written_reports::report_changes;
-use pages_core::dashboard::{
+use dashboard_frame::{
     security::answers::from_bot,
-    shared::{
-        answers::route_answers::read_state,
-        forms::htmx_forms::check_token,
-        page::member_visit::{OwnVisit, Visit},
-        writing::translated_texts::text,
-    },
+    visit::member_visit::{OwnVisit, Visit},
 };
+use guild_moderation::written_reports::report_changes;
+use state_answer::read_state;
+use tools::{forms::htmx_forms::check_token, writing::translated_texts::text};
 
 /// `POST /security/sanctions/list/{sanction_id}/report`: the bot writes it, and
 /// announces it on the staff server. It checks who may.

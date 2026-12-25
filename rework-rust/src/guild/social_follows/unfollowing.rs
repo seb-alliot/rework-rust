@@ -6,7 +6,7 @@ use runique::prelude::*;
 
 use super::{Service, enter, record_write};
 use base::common::web::response::Failure;
-use entities::{
+use entities_channels::{
     github_repo_follow as github, hugging_face_follow as hugging_face,
     twitch_channel_follow as twitch, youtube_channel_follow as youtube,
 };

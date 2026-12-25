@@ -6,8 +6,10 @@ mod relations;
 
 use runique::prelude::*;
 
-use pages_core::dashboard::shared::figures::tiles::KpiTile;
-use pages_core::dashboard::shared::writing::translated_texts::{decimal, number, text_with};
+use tools::{
+    figures::tiles::KpiTile,
+    writing::translated_texts::{decimal, number, text_with},
+};
 
 pub use bot_answers::{Answer, Statistics, Summary};
 pub use relations::{Curve, Relations, RiskCard};

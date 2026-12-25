@@ -13,14 +13,15 @@ use runique::{
 
 use base::common::web::response::Failure;
 use bot_answers::{Answer, Checks};
-use formulaires::custom_bot::BotProfile;
+use dashboard_frame::visit::member_visit::Visit;
+use forms_custom_bot::BotProfile;
 use page_content::{identity_fingerprint, show};
-use pages_core::dashboard::shared::{
+use profile_writes::{change_bot, connect_bot, save_profile};
+use tools::{
     forms::htmx_forms::{is_from_htmx, saying_failed, with_failure_message},
-    page::{member_visit::Visit, page_links::link_to},
+    page::page_links::link_to,
     writing::translated_texts::text,
 };
-use profile_writes::{change_bot, connect_bot, save_profile};
 
 pub use routes::routes;
 

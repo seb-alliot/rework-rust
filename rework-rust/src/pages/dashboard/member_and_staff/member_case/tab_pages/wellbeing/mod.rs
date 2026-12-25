@@ -10,11 +10,9 @@ use runique::{http::request::Request as Page, prelude::*};
 use crate::member_case::{Case, PATH, WELLBEING};
 use base::common::writing::format::is_discord_id;
 use bot_answers::{Cases, Note};
+use dashboard_frame::visit::member_visit::Visit;
 use opened_part::{Content, asks_to_sign_in};
-use pages_core::dashboard::shared::{
-    page::{member_visit::Visit, page_links::link_to},
-    writing::local_dates::LocalDate,
-};
+use tools::{page::page_links::link_to, writing::local_dates::LocalDate};
 
 pub use opened_part::{add_note, open_case, open_notes};
 

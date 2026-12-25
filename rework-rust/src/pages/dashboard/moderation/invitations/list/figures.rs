@@ -7,9 +7,7 @@ use runique::prelude::*;
 
 use super::sources_tab::Source;
 use crate::saved::{Invite, Listed};
-use pages_core::dashboard::shared::writing::translated_texts::{
-    day, decimal, number, text, text_with,
-};
+use tools::writing::translated_texts::{day, decimal, number, text, text_with};
 
 /// An invitation without arrivals for longer sleeps.
 pub(super) const DORMANT_DAYS: i64 = 30;

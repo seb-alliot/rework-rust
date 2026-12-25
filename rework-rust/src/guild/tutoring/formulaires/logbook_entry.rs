@@ -4,7 +4,7 @@ use runique::prelude::serde_json::{Value, json};
 use runique::{prelude::*, translation::t};
 
 use base::common::web::sent_values::cut_text;
-use entities::tutoring_log;
+use entities_team::tutoring_log;
 use form_shared::{leave_labels_to_page, settings_parts::field_text};
 
 const LONGEST_ENTRY: usize = 4000;

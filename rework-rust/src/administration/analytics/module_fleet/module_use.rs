@@ -3,7 +3,7 @@ use runique::{prelude::*, utils::aliases::ADb};
 use sea_orm::FromQueryResult;
 
 use crate::analytics::UtcDays;
-use entities::{
+use entities_measures::{
     module_activation_stat as activation, module_performance_stat as performance,
     module_usage_stat as usage,
 };

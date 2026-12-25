@@ -11,7 +11,7 @@ use runique::prelude::{
 use base::common::{
     database::db::set_if_present, scheduling::time_zones, web::request::keep_sent_null,
 };
-use entities::dashboard_user_settings::{self, ActiveModel};
+use entities_settings::dashboard_user_settings::{self, ActiveModel};
 use form_shared::{leave_labels_to_page, sent_in_camel_case};
 
 /// `custom_theme` goes with them, as JSON.

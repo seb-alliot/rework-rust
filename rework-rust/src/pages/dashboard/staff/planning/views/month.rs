@@ -7,7 +7,7 @@ use crate::{
     address::View,
     clock::{long_day, short_weekday},
 };
-use pages_core::dashboard::shared::writing::translated_texts::text_with;
+use tools::writing::translated_texts::text_with;
 
 /// What a day of the month lists before `+3`.
 const MOST_IN_MONTH: usize = 4;

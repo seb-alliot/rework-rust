@@ -15,7 +15,7 @@ use base::common::{
     database::{db::now, whole_row::whole_row},
     web::{request::JsonBody, response::Failure, sent_values::number},
 };
-use entities::{
+use entities_games::{
     rpg_inventory_item as owned, rpg_item as item, rpg_item_instance as copy,
     rpg_profile::{Column, Entity, Model},
 };
