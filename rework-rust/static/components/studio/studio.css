@@ -6,7 +6,13 @@
 .studio-tool__scroller { display: grid; flex: 1; align-content: start; gap: 0.75rem; min-height: 0; padding-right: 0.25rem; overflow-y: auto; }
 .studio-tool__side { display: grid; align-content: start; gap: 1rem; min-width: 0; min-height: 0; padding-right: 0.25rem; overflow-y: auto; }
 
+/* A page of the studio: its settings, then what they give; `--sides`: their widths. */
+.studio-sides { display: grid; gap: 1rem; }
+.studio-sides > * { min-width: 0; }
+@media (min-width: 1024px) { .studio-sides { grid-template-columns: var(--sides, repeat(2, minmax(0, 1fr))); } }
+
 .studio-fields { display: grid; gap: 0.75rem; min-width: 0; }
+.studio-fields input[type="range"] { width: 100%; margin: 0; accent-color: var(--primary-color); }
 .studio-fields--apart { padding-top: 1rem; border-top: 1px solid var(--outline-variant); }
 .studio-field { display: grid; align-content: start; gap: 0.25rem; min-width: 0; font-size: 0.875rem; }
 .studio-field small { color: var(--on-surface-variant); font-size: 0.75rem; }

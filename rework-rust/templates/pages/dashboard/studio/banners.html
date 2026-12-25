@@ -1,0 +1,86 @@
+{# `studio`: a `BannersPage` of `pages/dashboard/studio/banners/lib.rs`. #}
+{% extends "layouts/dashboard.html" %}
+{% block title %}
+    {{ studio.text.banner_title }} · {{ shell.guild.name }}
+{% endblock title %}
+{% block styles %}
+    <link rel="stylesheet"
+          href='{% static "components/feedback/empty_state.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/forms/color_picker.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/forms/image_picker.css" %}'>
+    <link rel="stylesheet" href='{% static "components/studio/studio.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "css/pages/dashboard/studio/banners.css" %}'>
+{% endblock styles %}
+{% block content %}
+    {% set text = studio.text %}
+    {{ <page_header title={text.banner_title} description={text.banner_desc} /> }}
+    {% if studio.is_off %}
+        {{ <module_off title={text.mp_module_off_title} action={text.nav_modules} modules={studio.modules} /> }}
+    {% else %}
+        <div class="studio-sides banners"
+             data-banners
+             data-embed-builder="{{ studio.embed_builder }}"
+             data-failed="{{ text.studio_render_failed }}"
+             data-models="{{ studio.models | json_encode }}">
+            {% <section_card title={text.banner_settings}> %}
+            <div class="studio-fields">
+                {{ <segmented name="template" label={text.banner_template} options={studio.models} value="announce" stretch={true} path="template" /> }}
+                {{ <segmented name="size" label={text.banner_format} options={studio.sizes} value="embed" stretch={true} path="size" /> }}
+                <label class="studio-field">
+                    <span>{{ text.banner_label_title }}</span>
+                    <input class="input" type="text" maxlength="60" data-path="title">
+                </label>
+                <label class="studio-field">
+                    <span>{{ text.banner_label_subtitle }}</span>
+                    <input class="input" type="text" maxlength="100" data-path="subtitle">
+                </label>
+                <div>{{ <segmented name="align" label={text.banner_align} options={studio.alignments} value="center" path="align" /> }}</div>
+                <div class="banners__colors">
+                    {{ <studio_color_field path="from" label={text.banner_color_from} text={text} /> }}
+                    {{ <studio_color_field path="to" label={text.banner_color_to} text={text} /> }}
+                    {{ <studio_color_field path="textColor" label={text.studio_text_color} text={text} /> }}
+                </div>
+                <div data-background>
+                    {{ <image_picker
+                        id="banner-background"
+                        name="background"
+                        file="background-file"
+                        label={text.studio_label_background}
+                        link_label={text.studio_label_background}
+                        text={text}
+                        shape="banner"
+                        allows_link={false}
+                    /> }}
+                </div>
+                <div data-shown-when="image" hidden>
+                    {{ <studio_range path="shade" label={text.banner_shade} least="0" most="90" /> }}
+                </div>
+            </div>
+            {% </section_card> %}
+            <div class="banners__side">
+                {% <section_card title={text.studio_preview}> %}
+                <img class="banners__preview" alt="" data-preview>
+                <p class="banners__size" data-dimensions></p>
+                <div class="banners__buttons">
+                    <button class="btn btn-primary btn-md" type="button" data-uses>{{ <icon name="send" size={15} /> }}{{ text.banner_use_in_message }}</button>
+                    <button class="btn btn-secondary btn-md" type="button" data-downloads>{{ <icon name="download" size={15} /> }}{{ text.banner_download }}</button>
+                </div>
+                {% </section_card> %}
+            </div>
+        </div>
+        {{ <color_window text={text} /> }}
+    {% endif %}
+{% endblock content %}
+{% block scripts %}
+    {% if not studio.is_off %}
+        <script {% csp %}
+                type="module"
+                src='{% static "components/forms/image_picker.js" %}'></script>
+        <script {% csp %}
+                type="module"
+                src='{% static "js/pages/dashboard/studio/banners.js" %}'></script>
+    {% endif %}
+{% endblock scripts %}

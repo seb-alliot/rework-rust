@@ -1,0 +1,11 @@
+//! The address this crate answers.
+use runique::prelude::*;
+
+use super::posters;
+use dashboard_frame::not_found::page;
+
+pub fn routes() -> Routes {
+    urlpatterns! {
+        "/dashboard/{guild_id}/posters" => page(posters), name = "server_posters",
+    }
+}

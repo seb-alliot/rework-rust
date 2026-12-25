@@ -1,0 +1,9 @@
+/* The names of the channels, as `ChannelNames.svelte`. */
+.channel-names { --sides: minmax(0, 1fr) minmax(0, 1.5fr); }
+.channel-names__buttons { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.75rem; }
+.channel-names__buttons--first { margin: 0 0 0.5rem; }
+.channel-names__list { max-height: 24rem; margin: 0; padding: 0; overflow-y: auto; font-size: 0.875rem; list-style: none; }
+.channel-names__list label { display: flex; align-items: center; gap: 0.5rem; padding: 0.25rem 0; }
+.channel-names__list span, .channel-names__list b { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.channel-names__list span { color: var(--on-surface-variant); }
+.channel-names__list b { color: var(--on-surface); font-weight: 500; }

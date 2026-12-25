@@ -1,11 +1,18 @@
 //! `POST /dashboard/{guild_id}/embed-builder/send`: a message and its embed, which the
 //! bot sends or puts in place of one of its own.
-use runique::prelude::{
-    serde_json::{Map, Value, json},
-    *,
+use base64::{Engine, engine::general_purpose::STANDARD};
+use runique::{
+    prelude::{
+        serde_json::{Map, Value, json},
+        *,
+    },
+    translation::t,
 };
 
-use form_shared::settings_parts::{ON, field_text, ids_sent, several_ids, toggle};
+use form_shared::{
+    refuse_saying,
+    settings_parts::{ON, field_text, ids_sent, several_ids, toggle},
+};
 
 /// The fields of the embed, by their number, in the order they are written.
 const ORDER: &str = "field";
@@ -33,6 +40,15 @@ const SHOWN: [&str; 6] = [
     "thumbnailUrl",
 ];
 const TIMESTAMP: &str = "timestamp";
+const IMAGE: &str = "imageUrl";
+/// A banner of the studio, in place of the address of an image.
+const BANNER: &str = "banner";
+/// How an image itself starts, where the bot reads its address.
+const IMAGE_ITSELF: &str = "data:";
+/// What the bot takes.
+const LARGEST_BANNER_MB: u64 = 8;
+/// The largest size `/banners` draws.
+const WIDEST_BANNER: (u32, u32) = (1920, 1080);
 
 #[derive(Serialize, Debug, Clone)]
 #[serde(transparent)]
@@ -133,7 +149,40 @@ impl FormAccess for BuiltMessage {
         }
         toggle(form, TIMESTAMP);
         several_ids(form, ORDER);
+        // After `imageUrl`, which it fills once it is checked.
+        form.field(
+            &MediaField::image(BANNER)
+                .allowed_extensions(vec!["png"])
+                .max_files(1)
+                .max_size(FileSize::mb(LARGEST_BANNER_MB))
+                .max_dimensions(WIDEST_BANNER.0, WIDEST_BANNER.1),
+        );
     }
 }
 
-impl RuniqueForm for BuiltMessage {}
+#[async_trait]
+impl RuniqueForm for BuiltMessage {
+    async fn clean_field(&mut self, name: &str) -> bool {
+        let sent = field_text(&self.form, name).to_string();
+        let unreadable = || t("dashboard.imgp_unreadable").into_owned();
+        match name {
+            // An image comes as a file, whose field checks it.
+            IMAGE if sent.starts_with(IMAGE_ITSELF) => {
+                refuse_saying(&mut self.form, name, unreadable())
+            }
+            // Read while it waits: the form isn't saved, and the file goes with the request.
+            BANNER if !sent.is_empty() => match tokio::fs::read(&sent).await {
+                Ok(image) => {
+                    let image = format!("data:image/png;base64,{}", STANDARD.encode(image));
+                    self.add_value(IMAGE, &image);
+                    true
+                }
+                Err(error) => {
+                    tracing::warn!(%error, "bannière d'un message illisible");
+                    refuse_saying(&mut self.form, name, unreadable())
+                }
+            },
+            _ => true,
+        }
+    }
+}

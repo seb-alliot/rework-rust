@@ -1,8 +1,9 @@
 {# An exclusive choice. Native radios keep it keyboard-accessible and submit
    the selected value with a form. `options`: `{value, label, icon, title}`.
    `unsent`: it only changes what the form shows. `slides`: the mark slides to the choice,
-   as `LogSegmented.svelte`, up to eight of them. #}
-{% component segmented(name: string, label: string, options, value: string, stretch: bool = false, disabled: bool = false, unsent: bool = false, slides: bool = false) %}
+   as `LogSegmented.svelte`, up to eight of them. `path`: what it holds for
+   `components/studio/bound_fields.js`. #}
+{% component segmented(name: string, label: string, options, value: string, stretch: bool = false, disabled: bool = false, unsent: bool = false, slides: bool = false, path: string = "") %}
 <fieldset class="segmented{% if stretch %} segmented--stretch{% endif %}{% if slides %} segmented--sliding{% endif %}"
           {% if slides %}data-style="--n: {{ options | length }};"{% endif %}
           {% if disabled %}disabled{% endif %}>
@@ -16,6 +17,7 @@
                    value="{{ option.value }}"
                    {% if option.value == value %}checked{% endif %}
                    {% if unsent %}data-unsent{% endif %}
+                   {% if path %}data-path="{{ path }}"{% endif %}
                    {% if option.title %}title="{{ option.title }}"{% endif %}>
             {% if option.icon %}{{ <icon name={option.icon} size={13} /> }}{% endif %}
             <span>{{ option.label }}</span>

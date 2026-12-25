@@ -1,0 +1,13 @@
+{# `names.channels`: the `Choice`s of `pages/dashboard/studio/channel_names/lib.rs`, drawn
+   again once they are renamed. #}
+<ul class="channel-names__list" id="channel-names-list">
+    {% for channel in names.channels %}
+        <li>
+            <label>
+                <input type="checkbox" value="{{ channel.id }}" autocomplete="off">
+                <span data-name>{{ channel.name }}</span>
+                <b data-next></b>
+            </label>
+        </li>
+    {% endfor %}
+</ul>

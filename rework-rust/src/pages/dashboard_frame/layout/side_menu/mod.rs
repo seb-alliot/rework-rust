@@ -7,7 +7,7 @@ use runique::prelude::{HashMap, Serialize};
 use crate::layout::page_frame::Overview;
 use declared_pages::{
     ADMINISTRATION, BILLING, COMMUNICATION, COMMUNITY, CONFIG, ECONOMY, GENERAL, INTEGRATIONS,
-    LEVELING, MODERATION, Page, Plan, SECURITY, SETUP, STAFF, TICKET_REVIEWS, TUTORING,
+    LEVELING, MODERATION, Page, Plan, SECURITY, SETUP, STAFF, STUDIO, TICKET_REVIEWS, TUTORING,
 };
 use guild_core::modules::{self, plan::FREE};
 use tools::{
@@ -35,6 +35,7 @@ pub fn declared() -> impl Iterator<Item = Declared> {
         COMMUNITY,
         COMMUNICATION,
         STAFF,
+        STUDIO,
         CONFIG,
         INTEGRATIONS,
         &[BILLING, ADMINISTRATION],
@@ -152,6 +153,7 @@ impl Reader<'_> {
                     COMMUNICATION,
                 ),
                 staff(),
+                ("studio", "nav_group_studio", "palette", STUDIO),
             ]);
         }
         if self.is_admin {
@@ -218,6 +220,7 @@ impl Reader<'_> {
         pages
             .iter()
             .filter(|page| page.feature.is_none_or(|feature| self.may_view(feature)))
+            .filter(|page| !page.is_admin_only || self.is_admin)
             .filter(|page| keeps(page))
             .map(|page| self.shown(page))
             .collect()

@@ -1,0 +1,6 @@
+{# What to say while a part takes long to come, as `LoadingHint.svelte`: nothing at
+   first, then a text of each step in turn. `steps`: a list of `[milliseconds, texts]`,
+   one of the texts being picked by `loading_hint.js`. #}
+{% component loading_hint(steps) %}
+<p class="loading-hint" role="status" data-loading-hint="{{ steps | json_encode }}"></p>
+{% endcomponent loading_hint %}

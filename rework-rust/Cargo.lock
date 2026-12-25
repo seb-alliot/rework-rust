@@ -2353,6 +2353,7 @@ dependencies = [
 name = "forms_embed_builder"
 version = "0.1.0"
 dependencies = [
+ "base64 0.23.1",
  "form_shared",
  "runique",
  "serde",
@@ -2510,6 +2511,15 @@ dependencies = [
  "form_shared",
  "runique",
  "sea-orm",
+ "serde",
+]
+
+[[package]]
+name = "forms_studio"
+version = "0.1.0"
+dependencies = [
+ "form_shared",
+ "runique",
  "serde",
 ]
 
@@ -5755,6 +5765,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "page_banners"
+version = "0.1.0"
+dependencies = [
+ "base_web",
+ "chrono",
+ "dashboard_frame",
+ "runique",
+ "sea-orm",
+ "serde",
+ "tools",
+]
+
+[[package]]
 name = "page_behavioral_filter"
 version = "0.1.0"
 dependencies = [
@@ -5849,6 +5872,21 @@ dependencies = [
  "forms_channels_management",
  "guild_channels",
  "guild_core",
+ "runique",
+ "sea-orm",
+ "serde",
+ "tools",
+]
+
+[[package]]
+name = "page_channel_names"
+version = "0.1.0"
+dependencies = [
+ "base_discord",
+ "base_web",
+ "chrono",
+ "dashboard_frame",
+ "forms_studio",
  "runique",
  "sea-orm",
  "serde",
@@ -6667,6 +6705,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "page_posters"
+version = "0.1.0"
+dependencies = [
+ "base_web",
+ "chrono",
+ "dashboard_frame",
+ "runique",
+ "sea-orm",
+ "serde",
+ "tools",
+]
+
+[[package]]
 name = "page_prestige"
 version = "0.1.0"
 dependencies = [
@@ -6834,6 +6885,22 @@ dependencies = [
  "serde",
  "tools",
  "urlencoding",
+]
+
+[[package]]
+name = "page_role_colors"
+version = "0.1.0"
+dependencies = [
+ "base_discord",
+ "base_web",
+ "base_writing",
+ "chrono",
+ "dashboard_frame",
+ "forms_studio",
+ "runique",
+ "sea-orm",
+ "serde",
+ "tools",
 ]
 
 [[package]]
@@ -8276,12 +8343,14 @@ dependencies = [
  "page_anti_raid",
  "page_automod_filters",
  "page_automod_simulator",
+ "page_banners",
  "page_behavioral_filter",
  "page_billing",
  "page_birthdays",
  "page_bot_identity",
  "page_bot_migration",
  "page_channel_health",
+ "page_channel_names",
  "page_channels_management",
  "page_clans",
  "page_command_access",
@@ -8320,6 +8389,7 @@ dependencies = [
  "page_outgoing_webhooks",
  "page_overview",
  "page_planning",
+ "page_posters",
  "page_prestige",
  "page_profile",
  "page_public_pages",
@@ -8329,6 +8399,7 @@ dependencies = [
  "page_recruitment",
  "page_regulation",
  "page_reputation",
+ "page_role_colors",
  "page_rpg",
  "page_sanctions",
  "page_scheduled_tasks",

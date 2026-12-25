@@ -1,21 +1,9 @@
 {# The events of a month in an image, to share: `poster.js` draws it. `poster`: a
-   `Poster` of `pages/dashboard/staff/planning/mod.rs`. #}
-{% component plan_poster(poster, zone: string, text) %}
-{% set footer -%}
-    <button class="btn btn-ghost" type="button" data-closes>{{ text.event_poster_close }}</button>
-    <button class="btn btn-primary" type="button" data-downloads>
-        {{ <icon name="download" size={15} /> }}{{ text.event_poster_download }}
-    </button>
-{%- endset %}
+   `Poster` of `pages/dashboard/staff/planning/mod.rs`, or of
+   `pages/dashboard/studio/posters/lib.rs`, whose page has the fields alone, with the
+   button `[data-downloads]` between their tags. #}
+{% component plan_poster_fields(poster, zone: string, text) %}
 {% set said = {"title": text.event_poster_default_title, "file": text.event_poster_file, "failed": text.event_poster_error} %}
-{% <modal
-    id="plan-poster"
-    title={text.event_poster_title}
-    description={text.event_poster_desc}
-    close_label={text.planning_close_aria}
-    size="lg"
-    footer={footer}
-> %}
 <div class="stack"
      data-poster
      data-month="{{ poster.month }}"
@@ -45,7 +33,7 @@
     <input class="input" id="poster-title" name="title" maxlength="80">
     {% </field> %}
     {% if poster.has_giveaways %}
-        <label class="plan-choice">
+        <label class="plan-poster__choice">
             <input type="checkbox" name="giveaways">
             <span>{{ text.event_poster_giveaways }}</span>
         </label>
@@ -74,12 +62,31 @@
             hint=""
         /> }}
     </div>
-    <p class="plan-details__note" data-not-remembered hidden>{{ text.event_poster_not_remembered }}</p>
+    <p class="plan-poster__note" data-not-remembered hidden>{{ text.event_poster_not_remembered }}</p>
     {% <field
         id="poster-css"
         label={text.event_poster_css}
         hint={text.event_poster_css_hint}
     > %}<textarea class="input plan-poster__css" id="poster-css" name="css" rows="6" spellcheck="false" aria-describedby="poster-css-help" placeholder=".event.server_event { background: #e11d48; }"></textarea>{% </field> %}
+    {% if body %}{{ body }}{% endif %}
 </div>
+{% endcomponent plan_poster_fields %}
+{# The same in a window of the planning. #}
+{% component plan_poster(poster, zone: string, text) %}
+{% set footer -%}
+    <button class="btn btn-ghost" type="button" data-closes>{{ text.event_poster_close }}</button>
+    <button class="btn btn-primary" type="button" data-downloads>
+        {{ <icon name="download" size={15} /> }}{{ text.event_poster_download }}
+    </button>
+{%- endset %}
+{% <modal
+    id="plan-poster"
+    title={text.event_poster_title}
+    description={text.event_poster_desc}
+    close_label={text.planning_close_aria}
+    size="lg"
+    footer={footer}
+> %}
+{{ <plan_poster_fields poster={poster} zone={zone} text={text} /> }}
 {% </modal> %}
 {% endcomponent plan_poster %}

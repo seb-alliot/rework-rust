@@ -1,6 +1,7 @@
 // The message being written: its fields, what Discord will show of it, the
 // models kept in this browser. The server has the bot send the form.
 import { markdownOf } from 'kotbo/markdown';
+import { takeBanner } from 'kotbo/pending-banner';
 
 const page = document.querySelector('[data-embed-builder]');
 const form = page.querySelector('[data-embed-form]');
@@ -127,6 +128,25 @@ function embedShown(embed) {
   return shown;
 }
 
+// ── The banner of the studio: shown from `imageUrl`, sent as a file ─────────────
+const bannerFile = form.querySelector('[data-banner-file]');
+const mayWrite = !form.elements.imageUrl.disabled;
+let attached = '';
+
+function attach(address) {
+  const isAttached = address.startsWith('data:');
+  form.elements.imageUrl.hidden = isAttached;
+  form.elements.imageUrl.disabled = isAttached || !mayWrite;
+  form.querySelector('[data-attached-banner]').hidden = !isAttached;
+  bannerFile.disabled = !isAttached;
+  if (!isAttached || address === attached) return;
+  attached = address;
+  const content = Uint8Array.from(atob(address.split(',')[1]), (letter) => letter.charCodeAt(0));
+  const sent = new DataTransfer();
+  sent.items.add(new File([content], 'banner.png', { type: 'image/png' }));
+  bannerFile.files = sent.files;
+}
+
 function draw() {
   const embed = written();
   const text = content.value.trim() ? content.value : '';
@@ -140,6 +160,7 @@ function draw() {
   const adds = form.querySelector('[data-adds-field]');
   if (!adds.title) adds.disabled = embed.fields.length >= Number(texts.mostFields);
   if (/^#[0-9a-f]{6}$/i.test(embed.color)) picker.value = embed.color.toLowerCase();
+  attach(embed.imageUrl);
   if (!sends) return;
   sends.textContent = messageId().value.trim() ? texts.edit : texts.publish;
   sends.disabled = !channelId.value;
@@ -155,6 +176,10 @@ picker.addEventListener('input', () => {
 });
 form.querySelector('[data-adds-field]').addEventListener('click', () => {
   addField();
+  draw();
+});
+form.querySelector('[data-removes-banner]').addEventListener('click', () => {
+  form.elements.imageUrl.value = '';
   draw();
 });
 fieldRows.addEventListener('click', ({ target }) => {
@@ -238,3 +263,9 @@ modelRows.addEventListener('click', ({ target }) => {
 
 listModels();
 draw();
+// The banner made on `/banners`, to be sent in this message.
+const banner = await takeBanner(texts.guild);
+if (banner) {
+  form.elements.imageUrl.value = banner;
+  draw();
+}

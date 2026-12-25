@@ -101,6 +101,7 @@ forms_server_modules = { path = "src/formulaires/server_modules" }
 forms_server_settings = { path = "src/formulaires/server_settings" }
 forms_settings_cards = { path = "src/formulaires/security/settings_cards" }
 forms_shield_panel = { path = "src/formulaires/security/shield_panel" }
+forms_studio = { path = "src/formulaires/studio" }
 forms_updates = { path = "src/formulaires/updates" }
 forms_user = { path = "src/formulaires/user" }
 forms_welcome_messages = { path = "src/formulaires/welcome_messages" }
@@ -182,12 +183,14 @@ page_alert_settings = { path = "src/pages/dashboard/configuration/alert_settings
 page_anti_raid = { path = "src/pages/dashboard/security/anti_raid" }
 page_automod_filters = { path = "src/pages/dashboard/security/automod_filters" }
 page_automod_simulator = { path = "src/pages/dashboard/security/automod_simulator" }
+page_banners = { path = "src/pages/dashboard/studio/banners" }
 page_behavioral_filter = { path = "src/pages/dashboard/security/behavioral_filter" }
 page_billing = { path = "src/pages/dashboard/configuration/billing" }
 page_birthdays = { path = "src/pages/dashboard/community/birthdays" }
 page_bot_identity = { path = "src/pages/dashboard/configuration/bot_identity" }
 page_bot_migration = { path = "src/pages/dashboard/configuration/bot_migration" }
 page_channel_health = { path = "src/pages/dashboard/configuration/channel_health" }
+page_channel_names = { path = "src/pages/dashboard/studio/channel_names" }
 page_channels_management = { path = "src/pages/dashboard/configuration/channels_management" }
 page_clans = { path = "src/pages/dashboard/leveling/clans" }
 page_command_access = { path = "src/pages/dashboard/configuration/command_access" }
@@ -228,6 +231,7 @@ page_onboarding = { path = "src/pages/dashboard/onboarding" }
 page_outgoing_webhooks = { path = "src/pages/dashboard/integrations/outgoing_webhooks" }
 page_overview = { path = "src/pages/dashboard/security/overview" }
 page_planning = { path = "src/pages/dashboard/staff/planning" }
+page_posters = { path = "src/pages/dashboard/studio/posters" }
 page_prestige = { path = "src/pages/dashboard/leveling/prestige" }
 page_profile = { path = "src/pages/dashboard/general/profile" }
 page_public_pages = { path = "src/pages/dashboard/configuration/public_pages" }
@@ -237,6 +241,7 @@ page_reaction_roles = { path = "src/pages/dashboard/community/reaction_roles" }
 page_recruitment = { path = "src/pages/dashboard/staff/recruitment" }
 page_regulation = { path = "src/pages/dashboard/communication/regulation" }
 page_reputation = { path = "src/pages/dashboard/community/reputation" }
+page_role_colors = { path = "src/pages/dashboard/studio/role_colors" }
 page_rpg = { path = "src/pages/dashboard/economy/rpg" }
 page_sanctions = { path = "src/pages/dashboard/security/sanctions" }
 page_scheduled_tasks = { path = "src/pages/dashboard/configuration/scheduled_tasks" }
@@ -374,12 +379,14 @@ page_alert_settings.workspace = true
 page_anti_raid.workspace = true
 page_automod_filters.workspace = true
 page_automod_simulator.workspace = true
+page_banners.workspace = true
 page_behavioral_filter.workspace = true
 page_billing.workspace = true
 page_birthdays.workspace = true
 page_bot_identity.workspace = true
 page_bot_migration.workspace = true
 page_channel_health.workspace = true
+page_channel_names.workspace = true
 page_channels_management.workspace = true
 page_clans.workspace = true
 page_command_access.workspace = true
@@ -418,6 +425,7 @@ page_onboarding.workspace = true
 page_outgoing_webhooks.workspace = true
 page_overview.workspace = true
 page_planning.workspace = true
+page_posters.workspace = true
 page_prestige.workspace = true
 page_profile.workspace = true
 page_public_pages.workspace = true
@@ -427,6 +435,7 @@ page_reaction_roles.workspace = true
 page_recruitment.workspace = true
 page_regulation.workspace = true
 page_reputation.workspace = true
+page_role_colors.workspace = true
 page_rpg.workspace = true
 page_sanctions.workspace = true
 page_scheduled_tasks.workspace = true

@@ -1,0 +1,43 @@
+{# `hierarchy`: a `RoleHierarchyPart` of
+   `pages/dashboard/security/overview/role_hierarchy.rs`. #}
+{% set text = hierarchy.text %}
+{% set shown = hierarchy.shown %}
+{% set refresh -%}
+    <button class="btn btn-ghost btn-sm"
+            type="button"
+            hx-get="{{ hierarchy.address }}"
+            hx-target="closest .sax-hierarchy"
+            hx-swap="outerHTML show:none">{{ <icon name="refresh-cw" size={15} /> }}{{ text.common_refresh }}</button>
+{%- endset %}
+<div class="sax-hierarchy" data-page-part>
+    {% <section_card title={text.rhx_title} description={text.rhx_desc} icon="layers" actions={refresh}> %}
+    <div class="stack">
+        {% if hierarchy.failure %}
+            {{ <callout text={hierarchy.failure} title={text.rhx_load_failed} level="danger" /> }}
+        {% elif shown %}
+            {% if shown.missing %}{{ <callout text={shown.missing} title={text.rhx_missing_title} level="warning" /> }}{% endif %}
+            {% if shown.bot %}<p class="sax-hierarchy__said">{{ shown.bot }}</p>{% endif %}
+            {% if shown.blocked %}
+                <ul class="sax-roles">
+                    {% for role in shown.blocked %}
+                        <li>
+                            <span class="sax-roles__color"
+                                  aria-hidden="true"
+                                  {% if role.color %}data-style="--role: {{ role.color }};"{% endif %}></span>
+                            <span class="sax-roles__name">@{{ role.name }}</span>
+                            <span class="sax-roles__members">{{ role.members }}</span>
+                            <span class="sax-roles__why">
+                                {% for reason in role.reasons %}<span class="sax-chip">{{ reason }}</span>{% endfor %}
+                                {% if role.blocks_sanctions %}<span class="sax-roles__blocks">{{ text.rhx_blocks_sanctions }}</span>{% endif %}
+                            </span>
+                        </li>
+                    {% endfor %}
+                </ul>
+                <p class="sax-hierarchy__hint">{{ text.rhx_fix_hint }}</p>
+            {% else %}
+                <p>{{ text.rhx_all_reachable }}</p>
+            {% endif %}
+        {% endif %}
+    </div>
+    {% </section_card> %}
+</div>

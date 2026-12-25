@@ -1,0 +1,5 @@
+/* `components/feedback/loading_hint.html`. */
+.loading-hint { color: var(--on-surface-variant); font-size: 0.75rem; }
+.loading-hint:not(:empty) { margin-top: 0.5rem; animation: loading-hint 0.5s ease-in-out; }
+@keyframes loading-hint { from { opacity: 0; transform: translateY(4px); } }
+@media (prefers-reduced-motion: reduce) { .loading-hint:not(:empty) { animation: none; } }

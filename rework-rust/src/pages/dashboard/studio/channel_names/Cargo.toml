@@ -1,0 +1,22 @@
+[package]
+name = "page_channel_names"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish = false
+
+[lib]
+path = "lib.rs"
+doctest = false
+
+[dependencies]
+base_discord.workspace = true
+base_web.workspace = true
+dashboard_frame.workspace = true
+forms_studio.workspace = true
+tools.workspace = true
+
+runique.workspace = true
+serde.workspace = true
+chrono.workspace = true
+sea-orm.workspace = true

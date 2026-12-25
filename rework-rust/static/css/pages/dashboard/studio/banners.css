@@ -1,0 +1,8 @@
+/* The maker of banners, as `Banners.svelte`. */
+.banners { --sides: minmax(0, 1fr) minmax(0, 1.3fr); }
+.banners__colors { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.75rem; }
+.banners__side { align-self: start; }
+@media (min-width: 1024px) { .banners__side { position: sticky; top: 1rem; } }
+.banners__preview { display: block; width: 100%; border-radius: 0.375rem; }
+.banners__size { margin-top: 0.5rem; color: var(--on-surface-variant); font-size: 0.75rem; }
+.banners__buttons { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.75rem; }

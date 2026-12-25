@@ -42,7 +42,7 @@
     <h3 class="eb__title">{{ <icon name="pencil" size={20} /> }}{{ text.embed_builder_editor_title }}</h3>
 
     {# Only the field of the message comes back: the draft stays as it is written. #}
-    <form class="eb__form" id="eb-form" method="post" action="{{ builder.address }}/send" novalidate data-embed-form hx-post="{{ builder.address }}/send" hx-target="#msgId" hx-swap="outerHTML show:none" hx-sync="this:drop" hx-disabled-elt="find [data-sends]" data-asks-bot>
+    <form class="eb__form" id="eb-form" method="post" action="{{ builder.address }}/send" enctype="multipart/form-data" novalidate data-embed-form hx-post="{{ builder.address }}/send" hx-encoding="multipart/form-data" hx-target="#msgId" hx-swap="outerHTML show:none" hx-sync="this:drop" hx-disabled-elt="find [data-sends]" data-asks-bot>
       <input type="hidden" name="runique_form" value="built_message">
       {% csrf %}
       <div class="eb__pair">
@@ -117,7 +117,9 @@
         {% <field
             id="embedImage"
             label={text.embed_builder_image_label}
-        > %}<input class="input" id="embedImage" type="url" name="imageUrl" placeholder="https://example.com/banner.png"{% if locked %} disabled{% endif %}>{% </field> %}
+        > %}<input class="input" id="embedImage" type="url" name="imageUrl" placeholder="https://example.com/banner.png"{% if locked %} disabled{% endif %}>
+        <input type="file" name="banner" accept="image/png" hidden disabled data-banner-file>
+        <div class="eb__attached" hidden data-attached-banner><span>{{ text.banner_attached }}</span><button type="button" data-removes-banner>{{ text.banner_remove }}</button></div>{% </field> %}
       </div>
 
       <div class="eb__group">

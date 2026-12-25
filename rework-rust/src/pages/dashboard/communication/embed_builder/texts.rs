@@ -1,6 +1,8 @@
 //! The texts the templates read.
 pub const TEXTS: &[&str] = &[
     "a11y_hex_color",
+    "banner_attached",
+    "banner_remove",
     "common_reason_no_permission",
     "common_reason_pick_channel",
     "embed_builder_add_field_btn",

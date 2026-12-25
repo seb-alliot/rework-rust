@@ -1,0 +1,40 @@
+{# `posters`: a `PostersPage` of `pages/dashboard/studio/posters/lib.rs`. #}
+{% extends "layouts/dashboard.html" %}
+{% block title %}
+    {{ posters.text.event_poster_title }} · {{ shell.guild.name }}
+{% endblock title %}
+{% block styles %}
+    <link rel="stylesheet"
+          href='{% static "components/feedback/callout.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/feedback/empty_state.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/forms/image_file.css" %}'>
+    <link rel="stylesheet" href='{% static "components/forms/save_bar.css" %}'>
+    <link rel="stylesheet" href='{% static "components/planning/poster.css" %}'>
+{% endblock styles %}
+{% block content %}
+    {% set text = posters.text %}
+    {{ <page_header title={text.event_poster_title} description={text.event_poster_desc} /> }}
+    {% if posters.is_off %}
+        {{ <module_off title={text.mp_module_off_title} action={text.nav_modules} modules={posters.modules} /> }}
+    {% else %}
+        {% <section_card title={text.studio_preview}> %}
+        {% <plan_poster_fields poster={posters.poster} zone={posters.zone} text={text}> %}
+        <div class="form-buttons">
+            <button class="btn btn-primary" type="button" disabled data-downloads>{{ <icon name="download" size={15} /> }}{{ text.event_poster_download }}</button>
+        </div>
+        {% </plan_poster_fields> %}
+        {% </section_card> %}
+    {% endif %}
+{% endblock content %}
+{% block scripts %}
+    {% if not posters.is_off %}
+        <script {% csp %}
+                type="module"
+                src='{% static "components/forms/image_file.js" %}'></script>
+        <script {% csp %}
+                type="module"
+                src='{% static "js/pages/dashboard/staff/planning/poster.js" %}'></script>
+    {% endif %}
+{% endblock scripts %}

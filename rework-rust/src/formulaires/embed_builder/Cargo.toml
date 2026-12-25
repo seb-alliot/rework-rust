@@ -14,3 +14,4 @@ form_shared.workspace = true
 
 runique.workspace = true
 serde.workspace = true
+base64.workspace = true

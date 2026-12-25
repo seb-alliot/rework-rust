@@ -37,7 +37,9 @@ const { zone, reads } = part.dataset;
 const texts = JSON.parse(part.dataset.texts);
 const field = (name) => part.querySelector(`[name="${name}"]`);
 const preview = part.querySelector('img.plan-poster__preview');
-const save = document.querySelector('#plan-poster [data-downloads]');
+// In a window of the planning, or on a page of its own.
+const dialog = part.closest('dialog');
+const save = (dialog ?? part).querySelector('[data-downloads]');
 const key = `kotbo.eventPoster.${document.body.dataset.guild}`;
 
 let month;
@@ -135,6 +137,7 @@ function keep() {
 
 async function read() {
   const asked = ++turn;
+  save.disabled = true;
   show();
   const days = daysOf(month);
   const span = new URLSearchParams({
@@ -145,6 +148,7 @@ async function read() {
   if (asked !== turn) return;
   items = found?.items ?? [];
   part.querySelector('[data-poster-failed]').hidden = Boolean(found);
+  save.disabled = !found;
   show();
 }
 
@@ -182,13 +186,16 @@ function restore() {
   }
 }
 
-// It opens on the month of the planning, then turns by itself.
-document.addEventListener('click', ({ target }) => {
-  if (target.closest('[data-opens="plan-poster"]')) {
-    month = part.dataset.month;
-    read();
-  }
-});
+/** It opens on the month of the planning, then turns by itself. */
+function open() {
+  month = part.dataset.month;
+  read();
+}
+if (dialog) {
+  document.addEventListener('click', ({ target }) => {
+    if (target.closest('[data-opens="plan-poster"]')) open();
+  });
+}
 part.addEventListener('click', ({ target }) => {
   const turns = target.closest('[data-turns]')?.dataset.turns;
   if (!turns) return;
@@ -213,3 +220,4 @@ save.addEventListener('click', async () => {
   save.disabled = false;
 });
 restore();
+if (!dialog) open();

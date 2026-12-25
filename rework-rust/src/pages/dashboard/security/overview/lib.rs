@@ -2,8 +2,10 @@
 //! what it found, as `SecurityAudit.svelte`. The filters are those of the
 //! address: `?severity=`, `?category=`, `?resolved=1`; its fixes send them too.
 mod report;
+mod role_hierarchy;
 mod routes;
 mod shown_report;
+mod texts;
 
 use runique::{
     axum::extract::rejection::QueryRejection,
@@ -42,44 +44,7 @@ const TEMPLATE: &str = "pages/dashboard/security/overview.html";
 const PARTS: &str = "pages/dashboard/security/_overview.html";
 
 const PATH: &str = "/security";
-
 const MODULE: &str = "raid_protection";
-
-const TEXTS: &[&str] = &[
-    "common_cancel",
-    "common_close",
-    "common_retry",
-    "mp_module_off_title",
-    "nav_modules",
-    "sax_all",
-    "sax_admins",
-    "sax_apply",
-    "sax_bots",
-    "sax_bulk_desc",
-    "sax_bulk_title",
-    "sax_by_category",
-    "sax_by_category_desc",
-    "sax_confirmation",
-    "sax_degraded",
-    "sax_degraded_desc",
-    "sax_desc",
-    "sax_empty_filter",
-    "sax_empty_filter_desc",
-    "sax_enable_all",
-    "sax_findings",
-    "sax_members",
-    "common_refresh",
-    "sax_risky_desc",
-    "sax_show_all",
-    "sax_show_resolved",
-    "sax_stat_critical",
-    "sax_stat_info",
-    "sax_stat_ok",
-    "sax_stat_warning",
-    "sax_title",
-    "sax_unavailable",
-    "sax_webhooks",
-];
 
 /// What the address asks, or what a fix sent.
 #[derive(Default, Deserialize, Serialize)]
@@ -286,7 +251,7 @@ async fn show(
         here: link_to(id, PATH),
         asked,
         shown,
-        text: texts(TEXTS),
+        text: texts(texts::TEXTS),
     };
     let (template, shell) = if is_from_htmx(&request.headers) {
         (PARTS, None)

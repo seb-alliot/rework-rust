@@ -12,6 +12,8 @@ pub(super) struct Page {
     pub(super) plan: Option<Plan>,
     /// Opened from another page: only the search palette lists it.
     pub(super) is_hidden: bool,
+    /// For an administrator only, whatever `feature` lets others do.
+    pub(super) is_admin_only: bool,
 }
 
 #[derive(Clone, Copy, PartialEq, Serialize)]
@@ -31,6 +33,7 @@ pub(super) const fn page(name: &'static str, icon: &'static str, path: &'static 
         feature: None,
         plan: None,
         is_hidden: false,
+        is_admin_only: false,
     }
 }
 
@@ -45,6 +48,13 @@ impl Page {
     const fn with_plan(self, plan: Plan) -> Self {
         Self {
             plan: Some(plan),
+            ..self
+        }
+    }
+
+    const fn admin_only(self) -> Self {
+        Self {
+            is_admin_only: true,
             ..self
         }
     }
@@ -151,7 +161,6 @@ pub(super) const COMMUNITY: &[Page] = &[
 pub(super) const COMMUNICATION: &[Page] = &[
     page("nav_announcements", "megaphone", "/announcement").of("welcome_goodbye"),
     page("nav_campaigns", "send", "/campaigns").of("campaigns"),
-    page("nav_embeds", "file-plus", "/embed-builder").of("embed_builder"),
     page("nav_regulation", "book", "/regulation").of("regulation"),
     page("nav_news", "rss", "/news").of("news"),
     page("nav_social_networks", "share-2", "/social-networks").of("social_networks"),
@@ -200,6 +209,25 @@ pub(super) const INTEGRATIONS: &[Page] = &[
         .with_plan(Plan::Plus),
     page("nav_channel_links", "link", "/channel-links").of("channel_links"),
     page("nav_staff_servers", "shield", "/staff-server").of("staff_server"),
+];
+
+/// What makes something to share, without the settings of a module.
+pub(super) const STUDIO: &[Page] = &[
+    page("nav_studio", "palette", "/studio")
+        .of("settings")
+        .admin_only(),
+    page("nav_stickers", "sticker", "/stickers")
+        .of("settings")
+        .admin_only(),
+    page("nav_posters", "camera", "/posters").of("absences"),
+    page("nav_role_colors", "pipette", "/role-colors")
+        .of("settings")
+        .admin_only(),
+    page("nav_channel_names", "type", "/channel-names")
+        .of("settings")
+        .admin_only(),
+    page("nav_embeds", "file-plus", "/embed-builder").of("embed_builder"),
+    page("nav_banners", "image", "/banners").of("embed_builder"),
 ];
 
 pub(super) const BILLING: Page = page("nav_billing", "credit-card", "/billing");

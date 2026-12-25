@@ -5,8 +5,9 @@
    `shape`: `avatar` or `banner`. `text`: `imgp_import`, `imgp_link`,
    `imgp_remove`, `imgp_hint`, `imgp_too_large`, `imgp_unsupported`,
    `imgp_unreadable`; `link_label` already says which image. `form`: the id of
-   the form it belongs to, when it is outside it. `image_picker.js` reads the file. #}
-{% component image_picker(id: string, name: string, file: string, label: string, link_label: string, text, value: string = "", shape: string = "avatar", hint: string = "", form: string = "") %}
+   the form it belongs to, when it is outside it. Without `allows_link`, a file only.
+   `image_picker.js` reads the file. #}
+{% component image_picker(id: string, name: string, file: string, label: string, link_label: string, text, value: string = "", shape: string = "avatar", hint: string = "", form: string = "", allows_link: bool = true) %}
 <div class="image-picker"
      data-image-picker
      data-shape="{{ shape }}"
@@ -32,6 +33,7 @@
                 <button class="btn btn-ghost btn-sm"
                         type="button"
                         aria-expanded="false"
+                        {% if not allows_link %}hidden{% endif %}
                         data-shows-link>
                     {{ <icon name="link" size={14} /> }}{{ text.imgp_link }}
                 </button>
