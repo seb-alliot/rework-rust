@@ -8,8 +8,8 @@ use runique::{
 };
 
 use super::{
-    Then, answer, clock_of, move_by_bot, named, plan, planning_of, sent, set_status_by_bot,
-    tell_bot,
+    Then, answer, clock_of, move_by_bot, named, plan, planning_of, rename_by_bot, sent,
+    set_status_by_bot, tell_bot,
 };
 use base_web::response::Failure;
 use dashboard_frame::{
@@ -108,4 +108,13 @@ pub async fn move_meeting(
     request: Page,
 ) -> Result<Response, Failure> {
     move_by_bot(engine, visit, request, "meetings").await
+}
+
+/// `POST /planning/meetings/{item_id}/title`.
+pub async fn rename_meeting(
+    engine: Extension<AEngine>,
+    visit: OwnVisit,
+    request: Page,
+) -> Result<Response, Failure> {
+    rename_by_bot(engine, visit, request, "meetings").await
 }

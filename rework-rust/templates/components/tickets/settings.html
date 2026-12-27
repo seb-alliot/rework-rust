@@ -128,6 +128,27 @@ previews and what is still missing. #}
                 {{ text.e1_tickets_field_choices_radio_hint }}
             </p>
         </div>
+        {# The script offers the lists asked before, and their answers. #}
+        <div class="tkc-grid2" data-condition hidden>
+            <div class="field">
+                <label class="field__label" for="{{ key }}-condition">{{ text.tkbr_condition }}</label>
+                <select class="input" id="{{ key }}-condition" name="{{ n }}showIfField">
+                    <option value="">{{ text.tkbr_always }}</option>
+                    {% if question.show_if_field %}
+                        <option value="{{ question.show_if_field }}" selected></option>
+                    {% endif %}
+                </select>
+            </div>
+            <div class="field" data-condition-answer hidden>
+                <label class="field__label" for="{{ key }}-answer">{{ text.tkbr_value }}</label>
+                <select class="input" id="{{ key }}-answer" name="{{ n }}showIfValue">
+                    <option value="">{{ text.tkbr_pick }}</option>
+                    {% if question.show_if_value %}
+                        <option value="{{ question.show_if_value }}" selected>{{ question.show_if_value }}</option>
+                    {% endif %}
+                </select>
+            </div>
+        </div>
         <p class="tkc-info"
            data-when="{{ n }}style"
            data-is="SELECT RADIO FILE"
@@ -148,6 +169,11 @@ previews and what is still missing. #}
     <fieldset class="tk-unboxed tkc-type__inner">
         <input type="hidden" name="ticketTypes" value="{{ kind.at }}">
         <input type="hidden" name="{{ n }}id" value="{{ v.id }}">
+        {# Switched from the section of the web form. #}
+        <input type="checkbox"
+               name="{{ n }}webEnabled"
+               hidden
+               {% if v.webEnabled %}checked{% endif %}>
         <button class="tkc-type__main"
                 type="button"
                 data-opens="{{ k }}-editor"
@@ -478,7 +504,7 @@ previews and what is still missing. #}
                                     <div>
                                         <button class="btn btn-primary"
                                                 type="submit"
-                                                form="ticket-deeds"
+                                                form="ticket-config"
                                                 formaction="{{ here }}/config/panel"
                                                 name="typeId"
                                                 value="{{ v.id }}">
@@ -663,6 +689,14 @@ previews and what is still missing. #}
      id="ticket-settings"
      data-texts="{{ s.script_texts }}"
      data-tab="{{ s.tab }}">
+    {# What Enter does in a field: the first button of a form, else the one of the panel. #}
+    <button type="submit"
+            form="ticket-config"
+            hidden
+            {% if not s.may_save %}disabled{% endif %}></button>
+    {{ <ticket_connection_form name="ai-key" form="ticket_ai_key" here={here} /> }}
+    {{ <ticket_connection_form name="github" form="ticket_repository" here={here} /> }}
+    {{ <ticket_connection_form name="storage" form="ticket_storage" here={here} /> }}
     <section class="tkc-status" aria-label="{{ text.tkc2_status_label }}">
         <div class="tkc-status__main">
             <div class="tkc-status__head">
@@ -698,7 +732,7 @@ previews and what is still missing. #}
             </button>
             <button class="btn btn-primary btn-sm"
                     type="submit"
-                    form="ticket-deeds"
+                    form="ticket-config"
                     formaction="{{ here }}/config/panel"
                     data-confirms-label="{{ text.e1_tickets_confirm_panel_btn }}"
                     data-confirms="{{ text.e1_tickets_confirm_panel_title }}&#10;&#10;{{ text.e1_tickets_confirm_panel_desc }}"
@@ -764,6 +798,7 @@ previews and what is still missing. #}
                       action="{{ here }}/config/save"
                       hx-post="{{ here }}/config/save"
                       hx-disabled-elt="find button[type=submit]"
+                      data-asks-bot
                       data-guards
                       novalidate>
                     <input type="hidden" name="runique_form" value="ticket_config">
@@ -911,6 +946,11 @@ previews and what is still missing. #}
                                 label={text.e1_tickets_autoclaim_label}
                                 checked={v.ticketAutoClaimOnReply}
                             /> }}{% </settings_row> %}
+                            {% <settings_row label={text.tkaa_label} description={text.tkaa_desc}> %}{{ <toggle
+                                name="ticketAutoAssignEnabled"
+                                label={text.tkaa_label}
+                                checked={v.ticketAutoAssignEnabled}
+                            /> }}{% </settings_row> %}
                             {% </list_group> %}
                             {% <list_group title={text.tickets_reply_profiles} footer={text.tickets_reply_profiles_hint}> %}
                             <div class="tkc-profiles" data-rows data-most="10">
@@ -967,6 +1007,14 @@ previews and what is still missing. #}
                                 placeholder={text.e1_tickets_approval_channel_ph}
                                 text={text}
                             /> }}{% </settings_row> %}
+                            {% <settings_row label={text.tkap_required_label} description={text.tkap_required_desc} label_for="tkc-approvals-required"> %}
+                            <select class="input tkc-w40" id="tkc-approvals-required" name="ticketApprovalsRequired">
+                                {% for option in s.approvals %}
+                                    <option value="{{ option.value }}"
+                                            {% if option.value == v.ticketApprovalsRequired %}selected{% endif %}>{{ option.label }}</option>
+                                {% endfor %}
+                            </select>
+                            {% </settings_row> %}
                         </div>
                         {% </list_group> %}
                     </section>
@@ -1117,6 +1165,22 @@ previews and what is still missing. #}
                             placeholder={text.th_sla_none_placeholder}
                         /> }}
                         {% </list_group> %}
+                        <div data-sla-alerts hidden>
+                            {% <list_group title={text.tksla_group}> %}
+                            {% <settings_row label={text.tksla_enable} description={text.tksla_enable_desc}> %}{{ <toggle
+                                name="ticketSlaAlertsEnabled"
+                                label={text.tksla_enable}
+                                checked={v.ticketSlaAlertsEnabled}
+                            /> }}{% </settings_row> %}
+                            <div data-when="ticketSlaAlertsEnabled" data-is="on" data-stays-sent>
+                                {% <settings_row label={text.tksla_escalate} description={text.tksla_escalate_desc}> %}{{ <toggle
+                                    name="ticketSlaEscalatePriority"
+                                    label={text.tksla_escalate}
+                                    checked={v.ticketSlaEscalatePriority}
+                                /> }}{% </settings_row> %}
+                            </div>
+                            {% </list_group> %}
+                        </div>
                     </section>
                     <section class="tkc-section"
                              data-section="inactivity"
@@ -1146,6 +1210,24 @@ previews and what is still missing. #}
                                 label_for="tkc-inactivity-message"
                                 stacked={true}
                             > %}<textarea class="input" id="tkc-inactivity-message" name="ticketInactivityMessage" rows="3" placeholder="{{ s.inactivity_placeholder }}">{{ v.ticketInactivityMessage }}</textarea>{% </settings_row> %}
+                        </div>
+                        {% <settings_row label={text.tkr_close_enable} description={text.tkr_close_desc}> %}{{ <toggle
+                            name="ticketInactivityCloseEnabled"
+                            label={text.tkr_close_enable}
+                            checked={v.ticketInactivityCloseEnabled}
+                        /> }}{% </settings_row> %}
+                        <div data-when="ticketInactivityCloseEnabled"
+                             data-is="on"
+                             data-stays-sent>
+                            {{ <tkc_number
+                                id="tkc-inactivity-close-hours"
+                                name="ticketInactivityCloseHours"
+                                label={text.tkr_close_delay}
+                                value={v.ticketInactivityCloseHours}
+                                min={1}
+                                max={168}
+                                unit={text.tkc2_unit_h}
+                            /> }}
                         </div>
                         {% </list_group> %}
                         {% <list_group title={text.tkc2_group_staff_reminder}> %}
@@ -1194,9 +1276,119 @@ previews and what is still missing. #}
                         {% </list_group> %}
                     </section>
                     <section class="tkc-section"
+                             data-section="hours"
+                             {% if s.section != "hours" %}hidden{% endif %}>
+                        {{ <tkc_head title={text.tkh_section_title} description={text.tkh_section_desc} badge="hours" /> }}
+                        {% <list_group title={text.tkh_group_days}> %}
+                        {% for day in s.days %}
+                            {% <settings_row label={day.name}> %}
+                            <span class="tkc-day">
+                                <span class="tkc-day__times"
+                                      data-when="{{ day.field }}_open"
+                                      data-is="on"
+                                      data-stays-sent>
+                                    <input class="input"
+                                           type="time"
+                                           name="{{ day.field }}_from"
+                                           value="{{ day.from }}"
+                                           aria-label="{{ day.opens }}">
+                                    <input class="input"
+                                           type="time"
+                                           name="{{ day.field }}_to"
+                                           value="{{ day.to }}"
+                                           aria-label="{{ day.closes }}">
+                                </span>
+                                <input class="toggle"
+                                       type="checkbox"
+                                       role="switch"
+                                       name="{{ day.field }}_open"
+                                       aria-label="{{ day.switch }}"
+                                       data-opens-day
+                                       {% if day.is_open %}checked{% endif %}>
+                            </span>
+                            {% </settings_row> %}
+                        {% endfor %}
+                        {% </list_group> %}
+                        <div data-out-of-hours hidden>
+                            {% <list_group title={text.tkh_group_outside}> %}
+                            {% <settings_row label={text.tkh_mode_label} description={text.tkh_mode_desc} label_for="tkc-hours-mode"> %}
+                            <select class="input tkc-w64" id="tkc-hours-mode" name="ticketOutOfHoursMode">
+                                {% for option in s.out_of_hours_modes %}
+                                    <option value="{{ option.value }}"
+                                            {% if option.value == v.ticketOutOfHoursMode %}selected{% endif %}>{{ option.label }}</option>
+                                {% endfor %}
+                            </select>
+                            {% </settings_row> %}
+                            {% <settings_row
+                                label={text.tkh_message_label}
+                                description={s.hours_message_hint}
+                                label_for="tkc-hours-message"
+                                stacked={true}
+                            > %}<textarea class="input" id="tkc-hours-message" name="ticketOutOfHoursMessage" rows="4" placeholder="{{ s.hours_message_placeholder }}">{{ v.ticketOutOfHoursMessage }}</textarea>{% </settings_row> %}
+                            {% </list_group> %}
+                        </div>
+                    </section>
+                    <section class="tkc-section"
+                             data-section="ai"
+                             {% if s.section != "ai" %}hidden{% endif %}>
+                        {{ <tkc_head title={text.tkai_section_title} description={text.tkai_section_desc} badge="ai" /> }}
+                        {% <list_group> %}
+                        {% <settings_row label={text.tkai_enable} description={text.tkai_enable_desc}> %}{{ <toggle
+                            name="ticketAiEnabled"
+                            label={text.tkai_enable}
+                            checked={v.ticketAiEnabled}
+                        /> }}{% </settings_row> %}
+                        {% </list_group> %}
+                        <div class="tkc-connection"
+                             id="ticket-ai-key"
+                             hx-get="{{ here }}/config/connections/ai-key"
+                             hx-trigger="intersect once"
+                             hx-target="this"
+                             hx-swap="outerHTML show:none"
+                             data-has-key="{{ s.has_ai_key }}"
+                             data-page-part></div>
+                        {% <list_group title={text.tkai_auto_group}> %}
+                        <div data-auto-reply>
+                            {% <settings_row
+                                label={text.tkai_auto_enable}
+                                description={text.tkai_auto_enable_desc if s.has_ai_key else text.tkai_auto_needs_key}
+                            > %}{{ <toggle
+                                name="ticketAiAutoReplyEnabled"
+                                label={text.tkai_auto_enable}
+                                checked={v.ticketAiAutoReplyEnabled}
+                                disabled={not s.has_ai_key}
+                            /> }}{% </settings_row> %}
+                        </div>
+                        {% </list_group> %}
+                    </section>
+                    <section class="tkc-section"
+                             data-section="kb"
+                             {% if s.section != "kb" %}hidden{% endif %}>
+                        {{ <tkc_head title={text.kbl_section_title} description={text.kbl_section_desc} badge="kb" /> }}
+                        {% <list_group> %}
+                        {% <settings_row label={text.kbl_suggest_enable} description={text.kbl_suggest_desc}> %}{{ <toggle
+                            name="ticketKbSuggestEnabled"
+                            label={text.kbl_suggest_enable}
+                            checked={v.ticketKbSuggestEnabled}
+                        /> }}{% </settings_row> %}
+                        {% </list_group> %}
+                    </section>
+                    <section class="tkc-section"
                              data-section="embed"
                              {% if s.section != "embed" %}hidden{% endif %}>
                         {{ <tkc_head title={text.e1_tickets_sec_embed_title} description={text.e1_tickets_sec_embed_desc} /> }}
+                        <div class="tkc-templates">
+                            <span>{{ text.tkh_tpl_label }}</span>
+                            {% for template in s.panel_templates %}
+                                <button class="btn btn-secondary btn-sm"
+                                        type="button"
+                                        data-panel-template
+                                        data-title="{{ template.title }}"
+                                        data-description="{{ template.description }}"
+                                        data-button="{{ template.button }}"
+                                        data-colour="{{ template.colour }}">{{ template.label }}</button>
+                            {% endfor %}
+                        </div>
                         <div class="tkc-with-preview">
                             <div class="tkc-card">
                                 <div class="tkc-grid2">
@@ -1292,6 +1484,17 @@ previews and what is still missing. #}
                                        data-when="ticketEmbedType"
                                        data-is="DROPDOWN"
                                        data-stays-sent>{{ text.e1_tickets_interaction_dropdown_desc }}</p>
+                                </div>
+                                <div class="tkc-between">
+                                    <div>
+                                        <span class="tkc-label">{{ text.tkp_show_types }}</span>
+                                        <p class="field__hint">{{ text.tkp_show_types_desc }}</p>
+                                    </div>
+                                    {{ <toggle
+                                        name="ticketPanelShowTypes"
+                                        label={text.tkp_show_types}
+                                        checked={v.ticketPanelShowTypes}
+                                    /> }}
                                 </div>
                             </div>
                             {{ <tkc_preview name="panel" label={text.tk_preview} /> }}
@@ -1527,6 +1730,55 @@ previews and what is still missing. #}
                         {% </list_group> %}
                     </section>
                     <section class="tkc-section"
+                             data-section="storage"
+                             {% if s.section != "storage" %}hidden{% endif %}>
+                        {{ <tkc_head title={text.tks_section_title} description={text.tks_section_desc} /> }}
+                        {% <list_group title={text.tkt_group_range}> %}
+                        {% <settings_row label={text.tkt_end_label} description={text.tkt_end_desc} stacked={true}> %}{{ <segmented
+                            name="ticketTranscriptEnd"
+                            label={text.tkt_end_label}
+                            options={s.transcript_ends}
+                            value={v.ticketTranscriptEnd}
+                        /> }}{% </settings_row> %}
+                        {% <settings_row label={text.tkt_skip_closed} description={text.tkt_skip_closed_desc}> %}{{ <toggle
+                            name="ticketTranscriptSkipClosed"
+                            label={text.tkt_skip_closed}
+                            checked={v.ticketTranscriptSkipClosed}
+                        /> }}{% </settings_row> %}
+                        {% </list_group> %}
+                        {% <list_group title={text.tkt_group_dm} footer={text.tkt_dm_footer}> %}
+                        {% <settings_row label={text.tkt_dm_opener} description={text.tkt_dm_opener_desc}> %}{{ <toggle
+                            name="ticketTranscriptDmOpener"
+                            label={text.tkt_dm_opener}
+                            checked={v.ticketTranscriptDmOpener}
+                        /> }}{% </settings_row> %}
+                        {% <settings_row label={text.tkt_dm_staff} description={text.tkt_dm_staff_desc}> %}{{ <toggle
+                            name="ticketTranscriptDmStaff"
+                            label={text.tkt_dm_staff}
+                            checked={v.ticketTranscriptDmStaff}
+                        /> }}{% </settings_row> %}
+                        {% </list_group> %}
+                        <div class="tkc-connection"
+                             id="ticket-storage"
+                             hx-get="{{ here }}/config/connections/storage"
+                             hx-trigger="intersect once"
+                             hx-target="this"
+                             hx-swap="outerHTML show:none"
+                             data-page-part></div>
+                    </section>
+                    <section class="tkc-section"
+                             data-section="github"
+                             {% if s.section != "github" %}hidden{% endif %}>
+                        {{ <tkc_head title={text.tkgh_section_title} description={text.tkgh_section_desc} /> }}
+                        <div class="tkc-connection"
+                             id="ticket-github"
+                             hx-get="{{ here }}/config/connections/github"
+                             hx-trigger="intersect once"
+                             hx-target="this"
+                             hx-swap="outerHTML show:none"
+                             data-page-part></div>
+                    </section>
+                    <section class="tkc-section"
                              data-section="external"
                              {% if s.section != "external" %}hidden{% endif %}>
                         {{ <tkc_head title={text.tkc2_external_title} description={text.tkc2_external_desc} badge="external" /> }}
@@ -1564,6 +1816,15 @@ previews and what is still missing. #}
                             /> }}
                         </div>
                         {% </list_group> %}
+                        <div data-when="ticketWebFormEnabled" data-is="on" data-stays-sent>
+                            {% <list_group title={text.tkc2_web_types}> %}
+                            {# A line by kind of ticket, saved or not: drawn by the script. #}
+                            <div data-web-types></div>
+                            <template data-web-type>
+                                {% <settings_row label="-" description="-"> %}<input class="toggle" type="checkbox" role="switch">{% </settings_row> %}
+                            </template>
+                            {% </list_group> %}
+                        </div>
                         {% <list_group title={text.tkc2_group_email}> %}
                         {% <settings_row
                             label={text.tkc2_email_enable}

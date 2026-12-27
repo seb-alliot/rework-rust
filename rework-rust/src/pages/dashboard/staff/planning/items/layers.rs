@@ -15,6 +15,7 @@ pub enum Layer {
     Giveaway,
     Tournament,
     Lottery,
+    XpBoost,
     Schedule,
     TestingEnd,
     SanctionEnd,
@@ -40,12 +41,13 @@ impl Layer {
     ];
 
     /// Those of the rest of the server, only read here.
-    pub const SERVER: [Self; 8] = [
+    pub const SERVER: [Self; 9] = [
         Self::Reminder,
         Self::ServerEvent,
         Self::Giveaway,
         Self::Tournament,
         Self::Lottery,
+        Self::XpBoost,
         Self::Schedule,
         Self::TestingEnd,
         Self::SanctionEnd,
@@ -122,6 +124,12 @@ impl Layer {
                 "planning_type_lottery",
                 "planning_cal_lotteries",
             ),
+            Self::XpBoost => (
+                "xp_boost",
+                "zap",
+                "planning_type_xp_boost",
+                "planning_cal_xp_boosts",
+            ),
             Self::Schedule => (
                 "schedule",
                 "send",
@@ -156,6 +164,7 @@ impl Layer {
             Self::Giveaway => Some("giveaways"),
             Self::Tournament => Some("tournaments"),
             Self::Lottery => Some("lottery"),
+            Self::XpBoost => Some("leveling"),
             Self::TestingEnd => Some("tutoring"),
             Self::SanctionEnd => Some("sanctions"),
             _ => None,
@@ -179,7 +188,9 @@ impl Layer {
     /// How long it is drawn when nothing says when it ends.
     pub(super) fn usual_length(self) -> TimeDelta {
         match self {
-            Self::Meeting | Self::ServerEvent | Self::Tournament => TimeDelta::hours(1),
+            Self::Meeting | Self::Task | Self::ServerEvent | Self::Tournament => {
+                TimeDelta::hours(1)
+            }
             _ => TimeDelta::minutes(30),
         }
     }

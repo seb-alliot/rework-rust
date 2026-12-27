@@ -6,6 +6,8 @@ pub mod case_file;
 mod climate;
 mod dates;
 mod identity;
+mod key_dates;
+mod messages;
 mod routes;
 mod texts;
 mod timeline;
@@ -20,6 +22,7 @@ use self::{
     case_file::{CaseFile, LinkedAccount},
     climate::ClimateCard,
     identity::{Attributes, Identity},
+    key_dates::ShownDate,
     timeline::Timeline,
 };
 use base_web::response::Failure;
@@ -47,11 +50,14 @@ const TIMELINE_PART: &str = "pages/dashboard/moderation/member_sheet_timeline.ht
 const PATH: &str = "/members";
 const SUMMARY: &str = "summary";
 const TIMELINE: &str = "timeline";
+const MESSAGES: &str = "messages";
 const RELATIONS: &str = "relations";
 const PROFILE: &str = "profile";
-const SECTIONS: [(&str, &str); 4] = [
+const SECTIONS: [(&str, &str); 5] = [
     (SUMMARY, "mcm_tab_summary"),
     (TIMELINE, "mp_timeline_title"),
+    // For who moderates: what the members wrote.
+    (MESSAGES, "mp_messages"),
     (RELATIONS, "fiche_tab_relations"),
     (PROFILE, "fiche_group_profile"),
 ];
@@ -97,8 +103,10 @@ struct Sheet {
     risk: Option<RiskCard>,
     signals: Vec<Chip>,
     sections: Vec<PageTab>,
-    /// One of the four, by the section.
+    /// One of the five, by the section.
     summary: Option<SummarySection>,
+    /// Where their messages are looked for.
+    messages: Option<String>,
     timeline: Option<Timeline>,
     relations: Option<RelationsSection>,
     attributes: Option<Attributes>,
@@ -107,6 +115,7 @@ struct Sheet {
 #[derive(Serialize)]
 struct SummarySection {
     tiles: Vec<KpiTile>,
+    key_dates: Vec<ShownDate>,
     curve: Option<Curve>,
     climate: Option<ClimateCard>,
 }
@@ -151,8 +160,12 @@ pub async fn member_sheet(
         return Ok(visit.show_part(TIMELINE_PART, "sheet", &part).await);
     }
 
-    let section = SECTIONS
+    let reads_messages = visit.member.access.can_moderate();
+    let sections = SECTIONS
         .iter()
+        .filter(|(id, _)| *id != MESSAGES || reads_messages);
+    let section = sections
+        .clone()
         .map(|(id, _)| *id)
         .find(|id| asked.section.as_deref() == Some(*id))
         .unwrap_or(SUMMARY);
@@ -210,8 +223,7 @@ pub async fn member_sheet(
                     .as_ref()
                     .map(Summary::chips)
                     .unwrap_or_default(),
-                sections: SECTIONS
-                    .iter()
+                sections: sections
                     .map(|(id, label)| PageTab {
                         label: text(label),
                         icon: "",
@@ -220,6 +232,7 @@ pub async fn member_sheet(
                     })
                     .collect(),
                 timeline,
+                messages: (section == MESSAGES).then(|| format!("{here}/messages")),
                 relations: (section == RELATIONS).then(|| RelationsSection {
                     talks: statistics
                         .as_ref()
@@ -235,6 +248,11 @@ pub async fn member_sheet(
                     curve: statistics
                         .as_ref()
                         .map(|known| known.curve(asked.curve, &here)),
+                    key_dates: answer
+                        .summary
+                        .as_ref()
+                        .map(|summary| summary.key_dates(&zone))
+                        .unwrap_or_default(),
                     tiles: tiles(answer.summary, statistics.as_ref(), recorded),
                     climate: climate.map(|climate| climate.card(&zone)),
                 }),

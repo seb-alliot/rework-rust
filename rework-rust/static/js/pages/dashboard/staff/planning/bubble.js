@@ -17,6 +17,8 @@ export function keepWaiting(part) {
 
 let turn = 0;
 let whenClosed;
+/** The address of what it shows. */
+let shown;
 
 /** What the server draws at `address`, or nothing once the page moves there. */
 async function partOf(address) {
@@ -70,6 +72,7 @@ export async function openBubble(address, anchor, closed) {
     return;
   }
   whenClosed = closed;
+  shown = address;
   bubble.showPopover();
   if (anchor.isConnected) placeBy(anchor);
   (bubble.querySelector('form :is(input, select):not([type="hidden"])') ?? bubble).focus({ preventScroll: true });
@@ -81,6 +84,12 @@ const closeBubble = () => { if (bubble.matches(':popover-open')) bubble.hidePopo
 export function closeWritten() {
   closeBubble();
   for (const dialog of dialogs.querySelectorAll('dialog[open]')) dialog.close();
+}
+
+/** Shows the same item as it is now; `stays` names the button that changed it. */
+export async function fillAgain(stays) {
+  if (!bubble.matches(':popover-open') || !await fill(shown)) return;
+  bubble.querySelector(`[data-stays="${stays}"]`)?.focus({ preventScroll: true });
 }
 
 /** Asks what goes with the meeting `address` shows, before it is deleted. */

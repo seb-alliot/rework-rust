@@ -5,12 +5,15 @@
    `{value, when, counts, voters, is_best, answer, next, is_chosen}`: `value` its instant,
    `when` and `counts` (`dpoll_counts` filled) written, `voters` the names of who can,
    `answer` and `next` being `yes`, `maybe` or `no`; `people`, a list of `{id, name}`, the
-   reader left out; `tomorrow`, the time proposed first. `token`: what `set token` captured
+   reader left out; `tomorrow`, the time proposed first, on the server's clock as the ones
+   added are. `token`: what `set token` captured
    of the csrf tag. #}
 {% component plan_date_polls(polls, text, token = "") %}
 <div class="plan-polls"
      id="date-polls"
      hx-target="this"
+     hx-select="unset"
+     hx-select-oob="unset"
      hx-swap="outerHTML show:none"
      data-page-part
      data-date-polls>
@@ -29,6 +32,7 @@
 {% endcomponent plan_date_polls %}
 {% component plan_date_poll(poll, text, token = "") %}
 <form class="plan-poll" method="post" action="{{ poll.address }}/votes" hx-post="{{ poll.address }}/votes">
+    <input type="hidden" name="runique_form" value="date_poll_answer">
     {{ token }}
     <header>
         <h3>{{ poll.title }}</h3>
@@ -82,11 +86,12 @@
       data-too-few="{{ text.dpoll_min_slots }}"
       data-new
       hidden>
+    <input type="hidden" name="runique_form" value="new_date_poll">
     {{ token }}
     <input class="input" name="title" maxlength="100" required placeholder="{{ text.dpoll_field_title }}" aria-label="{{ text.dpoll_field_title }}">
     <div class="plan-poll-new__row">
         {{ <segmented name="kind" label={text.dpoll_field_kind} options={kinds} value="MEETING" /> }}
-        <label>{{ text.dpoll_field_duration }}<input class="input" type="number" name="duration" min="15" max="480" step="15" value="60"></label>
+        <label>{{ text.dpoll_field_duration }}<input class="input" type="number" name="durationMin" min="15" max="480" step="15" value="60"></label>
     </div>
     <div class="plan-poll-new__part">
         <p>{{ text.dpoll_slots }}</p>
@@ -102,7 +107,7 @@
         <legend>{{ text.dpoll_invitees }}</legend>
         <div class="plan-poll-new__people">
             {% for person in polls.people %}
-                <label><input type="checkbox" name="invitees" value="{{ person.id }}">{{ person.name }}</label>
+                <label><input type="checkbox" name="inviteeIds" value="{{ person.id }}">{{ person.name }}</label>
             {% endfor %}
         </div>
     </fieldset>

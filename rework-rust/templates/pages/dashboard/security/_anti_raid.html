@@ -36,7 +36,7 @@
                   hx-post="{{ raid.address }}"
                   hx-target="this"
                   hx-select="#raid-settings"
-                  {% if content.shield %}hx-select-oob="#raid-now"{% endif %}
+                  {% if content.shield %}hx-select-oob="#raid-now"{% elif raid.tab == "vision" %}hx-select-oob="#raid-filter-off"{% endif %}
                   hx-swap="outerHTML show:none"
                   hx-disabled-elt="find .save-bar button[type=submit]"
                   data-saved="{{ text.ba_config_saved }}"
@@ -53,7 +53,7 @@
                                 /> }}{{ text.arx_scam_simulate }}</a>
                             {%- endset %}
                             {{ <settings_card card={card} actions={simulate} /> }}
-                        {% elif raid.tab == "jail" %}
+                        {% elif raid.tab == "jail" and loop.first %}
                             {% set provision -%}
                                 <button class="btn btn-secondary btn-sm"
                                         type="submit"
@@ -69,6 +69,41 @@
                     {% endfor %}
                 </fieldset>
                 {{ <save_bar label={text.common_save} refused={text.common_reason_no_permission} may_save={content.may_manage} /> }}
+            </form>
+        {% endif %}
+        {% if content.transparency %}
+            <div class="stack" id="raid-transparency" data-page-part>
+                <form class="stack"
+                      method="post"
+                      action="{{ raid.page }}/transparency/settings"
+                      hx-post="{{ raid.page }}/transparency/settings"
+                      hx-target="#raid-transparency"
+                      hx-select="#raid-transparency"
+                      hx-swap="outerHTML show:none"
+                      hx-disabled-elt="find .save-bar button[type=submit]">
+                    {% form.cards_form.runique_form %}{% form.cards_form.csrf_token %}
+                    <fieldset class="stack settings-form"
+                              {% if not content.may_manage %}disabled{% endif %}>
+                        {{ <settings_card card={content.transparency} /> }}
+                    </fieldset>
+                    {{ <save_bar label={text.common_save} refused={text.common_reason_no_permission} may_save={content.may_manage} /> }}
+                </form>
+            </div>
+        {% endif %}
+        {% if content.invitation %}
+            <form class="stack"
+                  method="post"
+                  action="{{ raid.page }}/invites/create"
+                  hx-post="{{ raid.page }}/invites/create"
+                  hx-swap="none"
+                  hx-disabled-elt="find .save-bar button[type=submit]"
+                  data-asks-bot>
+                {% form.cards_form.runique_form %}{% form.cards_form.csrf_token %}
+                <fieldset class="stack settings-form"
+                          {% if not content.may_manage %}disabled{% endif %}>
+                    {{ <settings_card card={content.invitation} /> }}
+                </fieldset>
+                {{ <save_bar label={text.arx_invite_create_submit} refused={text.common_reason_no_permission} may_save={content.may_manage} /> }}
             </form>
         {% endif %}
         {% if raid.tab == "jail" %}
@@ -98,6 +133,13 @@
             {% elif content.vision_failed %}
                 {% <section_card> %}{{ <empty_state title={text.vis_load_error} icon="image-off" /> }}{% </section_card> %}
             {% endif %}
+        {% endif %}
+        {% if raid.tab == "vision" %}
+            <div id="raid-filter-off">
+                {% if content.filter_off %}
+                    {{ <disabled_filter_banner title={content.filter_off} form="raid-settings" name="visionEnabled" value="on" text={text} may_manage={content.may_manage} /> }}
+                {% endif %}
+            </div>
         {% endif %}
         {% if content.queues %}
             {{ <raid_queues queues={content.queues} page={raid.page} text={text} here={raid.here} may_manage={content.may_manage} /> }}

@@ -11,12 +11,12 @@ use tools::{
 /// Older than that, a date says more than "45 days ago".
 const RECENT_DAYS: i64 = 30;
 
-/// `/members/search`, as `guild::members::search` answers it.
+/// `/members/search`, as `guild_members::directory::search` answers it.
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub(super) struct Answer {
     pub(super) members: Vec<Member>,
-    total_found: i64,
+    pub(super) total_found: i64,
     total_pages: u32,
     on_server_count: i64,
     left_count: i64,
@@ -35,6 +35,82 @@ pub(super) struct Member {
     message_count: i64,
     is_on_server: bool,
     presence_status: Option<String>,
+    guild_joined_at: Option<DateTime<Utc>>,
+    /// Nothing for who has none.
+    #[serde(default)]
+    moderation: Moderation,
+}
+
+#[derive(Default, Deserialize)]
+#[serde(default, rename_all = "camelCase")]
+struct Moderation {
+    active_sanctions: i64,
+    recent_warns: i64,
+    has_note: bool,
+}
+
+/// What the script keeps of a member picked, and writes in the file it exports.
+#[derive(Serialize)]
+struct Picked {
+    id: String,
+    username: Option<String>,
+    name: Option<String>,
+    joined: Option<DateTime<Utc>>,
+    seen: Option<DateTime<Utc>>,
+    messages: i64,
+}
+
+/// What the moderation has to say of them, without opening their sheet.
+#[derive(Serialize)]
+struct Mark {
+    icon: &'static str,
+    tone: &'static str,
+    short: String,
+    label: String,
+}
+
+impl Moderation {
+    fn marks(&self) -> Vec<Mark> {
+        let counted = |count: i64, icon, tone, short: &str, label: &str| {
+            let count = count.to_string();
+            Mark {
+                icon,
+                tone,
+                short: text_with(short, &[("count", &count)]),
+                label: text_with(label, &[("count", &count)]),
+            }
+        };
+        let mut marks = Vec::new();
+        if self.active_sanctions > 0 {
+            let (short, label) = ("mb_marker_active_short", "mb_marker_active");
+            marks.push(counted(
+                self.active_sanctions,
+                "gavel",
+                "danger",
+                short,
+                label,
+            ));
+        }
+        if self.recent_warns > 0 {
+            let (short, label) = ("mb_marker_warns_short", "mb_marker_warns");
+            marks.push(counted(
+                self.recent_warns,
+                "alert-triangle",
+                "warning",
+                short,
+                label,
+            ));
+        }
+        if self.has_note {
+            marks.push(Mark {
+                icon: "file-text",
+                tone: "neutral",
+                short: String::new(),
+                label: text("mb_marker_note"),
+            });
+        }
+        marks
+    }
 }
 
 #[derive(Serialize)]
@@ -59,6 +135,8 @@ pub(super) struct Card {
     last_seen: String,
     messages: String,
     href: String,
+    marks: Vec<Mark>,
+    picked: Picked,
 }
 
 impl Found {
@@ -105,7 +183,17 @@ impl Card {
             Some(at) if (Utc::now() - at).num_days() < RECENT_DAYS => ago(at),
             Some(at) => day(at, zone),
         };
+        let picked = Picked {
+            id: member.id.clone(),
+            username: member.username.clone(),
+            name: member.display_name.clone(),
+            joined: member.guild_joined_at,
+            seen: member.last_seen_at,
+            messages: member.message_count,
+        };
         Self {
+            marks: member.moderation.marks(),
+            picked,
             name: member
                 .display_name
                 .filter(|name| !name.is_empty())

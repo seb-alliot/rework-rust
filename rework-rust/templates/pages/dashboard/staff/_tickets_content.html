@@ -22,7 +22,7 @@
             {% elif tickets.reviews %}
                 {{ <ticket_reviews reviews={tickets.reviews} text={tickets.reviews.text} here={here ~ "/satisfaction"} /> }}
             {% elif tickets.macros %}
-                {{ <ticket_macros macros={tickets.macros} here={here} lang={lang} text={text} /> }}
+                {{ <ticket_library macros={tickets.macros} here={here} lang={lang} text={text} /> }}
             {% elif tickets.blacklist %}
                 {{ <ticket_blacklist blacklist={tickets.blacklist} here={here} text={text} /> }}
             {% elif tickets.transcripts %}

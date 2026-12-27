@@ -1,11 +1,13 @@
 {# A native list: `options` are `SelectOption`s of `pages/tools/forms/form_choices.rs`.
-   `form`: the id of its form, when it isn't in it. #}
-{% component options(id: string, name: string, label: string, options, hint: string = "", form: string = "") %}
+   `form`: the id of its form, when it isn't in it.
+   `channels`: they are the server's channels (`server_channels.js`). #}
+{% component options(id: string, name: string, label: string, options, hint: string = "", form: string = "", channels: bool = false) %}
 {% <field id={id} label={label} hint={hint}> %}
 <select class="input"
         id="{{ id }}"
         name="{{ name }}"
         {% if form %}form="{{ form }}"{% endif %}
+        {% if channels %}data-channel-list{% endif %}
         {% if hint %}aria-describedby="{{ id }}-help"{% endif %}>
     {% for option in options %}
         <option value="{{ option.value }}"{% if option.picked %} selected{% endif %}>{{ option.label }}</option>

@@ -16,7 +16,6 @@ use dashboard_frame::{
     visit::member_visit::{OwnVisit, Visit},
 };
 use forms_shield_panel::ShieldPanel;
-use guild_raid_protection::reports;
 use page_settings_cards::setting_text;
 use tools::{
     forms::htmx_forms::{
@@ -137,25 +136,23 @@ async fn provision(visit: &Visit, request: &Page) -> Result<String, Failure> {
     Ok(text_with("ar_jail_role_ready", &[("count", &count)]))
 }
 
-/// `POST /security/anti-raid/reports/{report_id}`
+/// `POST /security/anti-raid/reports/{report_id}`: the bot closes the message of the
+/// staff and tells who reported.
 pub async fn decide_report(
     Extension(engine): Extension<AEngine>,
     OwnVisit(visit): OwnVisit,
     request: Page,
 ) -> Result<Response, Failure> {
-    reports::check_write(&engine.db, &visit.member).await?;
     let is_resolved = sent_field(&request, "resolved") == "true";
-    let report_id = request.get_path("report_id").unwrap_or_default();
-    let decided = match check_action(&request).await {
-        Ok(()) => reports::decide(&engine, &visit.member, report_id, is_resolved).await,
-        Err(why) => Err(why),
-    };
+    let path = format!("/reports/{}/decision", id_in_path(&request, "report_id"));
+    let body = json!({ "resolved": is_resolved });
+    let answered = tell_bot(&visit, &request, Method::POST, &path, &body).await;
     let said = if is_resolved {
         "ar_report_resolved"
     } else {
         "ar_report_rejected"
     };
-    let done = decided.map(|()| text(said));
+    let done = answered.map(|_| text(said));
     answer(&engine, &visit, request, "queues", done).await
 }
 

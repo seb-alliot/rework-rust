@@ -19,9 +19,9 @@ use crate::{
     tower::floors,
 };
 use base_database::db::now;
+use base_scheduling::calendar::instant_of;
 use base_writing::sent_values::cut_text;
 use entities_games::rpg_clan_tower_config::Model;
-use guild_analytics::kept::report_schedules::instant_of;
 
 fn number_within(number: i32, limits: RangeInclusive<i32>) -> i32 {
     Ord::clamp(number, *limits.start(), *limits.end())

@@ -1,6 +1,6 @@
 //! `GET /absences/planning-extras`: what the server already dated, shown in
 //! the planning beside the meetings and the absences: events, giveaways,
-//! tournaments, lotteries, planned tasks, ends of tutorings and of sanctions,
+//! tournaments, lotteries, XP boosts, planned tasks, ends of tutorings and of sanctions,
 //! and the member's own reminders. Each one leads to its page.
 mod community_dates;
 mod staff_dates;
@@ -20,7 +20,7 @@ use runique::{
 use super::ABSENCES;
 use base_web::response::Failure;
 use base_writing::sent_values::date_in;
-use community_dates::{events, giveaways, lotteries, tournaments};
+use community_dates::{events, giveaways, lotteries, tournaments, xp_boosts};
 use entities_community_life::tournament;
 use entities_games::lottery;
 use entities_team::{staff_meeting as meeting, staff_member};
@@ -123,19 +123,31 @@ pub async fn read(
         list_if_open(sees("giveaways"), giveaways(period)),
         list_if_open(sees_tournaments, tournaments(period)),
         list_if_open(sees_lotteries, lotteries(period)),
+        list_if_open(sees("leveling"), xp_boosts(period)),
         list_if_open(is_admin, tasks(period)),
         list_if_open(sees("tutoring"), tutorings(period)),
         list_if_open(sees("sanctions"), sanctions(period)),
         absences(period),
     )?;
-    let (reminders, events, giveaways, tournaments, lotteries, tasks, tutorings, sanctions, away) =
-        lists;
+    let (
+        reminders,
+        events,
+        giveaways,
+        tournaments,
+        lotteries,
+        boosts,
+        tasks,
+        tutorings,
+        sanctions,
+        away,
+    ) = lists;
     let items: Vec<Value> = [
         reminders,
         events,
         giveaways,
         tournaments,
         lotteries,
+        boosts,
         tasks,
         tutorings,
         sanctions,

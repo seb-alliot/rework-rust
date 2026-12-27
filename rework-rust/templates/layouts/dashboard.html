@@ -44,6 +44,8 @@
         <link rel="stylesheet"
               href='{% static "components/forms/field.css" %}'>
         <link rel="stylesheet"
+              href='{% static "components/forms/channel_select.css" %}'>
+        <link rel="stylesheet"
               href='{% static "components/feedback/feedback_dialog.css" %}'>
         {% if messages %}
             <link rel="stylesheet" href='{% static "components/feedback/callout.css" %}'>
@@ -83,6 +85,7 @@
                 {% endblock content %}
             </main>
         </div>
+        {{ <channel_select_parts text={shell.text} /> }}
         {{ <notices text={shell.text} /> }}
         {{ <command_palette text={shell.text} /> }}
         {{ <wrapped_invite text={shell.text} guild_name={shell.guild.name} /> }}
@@ -104,6 +107,9 @@
         <script {% csp %}
                 type="module"
                 src='{% static "js/shared/declared_actions.js" %}'></script>
+        <script {% csp %}
+                type="module"
+                src='{% static "components/forms/server_channels.js" %}'></script>
         <script {% csp %} src='{% runique_static "js/htmx.min.js" %}' defer></script>
         <script {% csp %}
                 type="module"

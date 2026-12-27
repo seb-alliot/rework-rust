@@ -37,8 +37,8 @@ pub async fn state(db: &ADb, guild_id: &str) -> Result<Value, DbErr> {
 }
 
 /// The recording columns of a server: enabled, days kept, ignored channels,
-/// status.
-type Saved = (bool, i32, Option<Vec<String>>, Option<Value>);
+/// status, deleted messages remembered.
+type Saved = (bool, i32, Option<Vec<String>>, Option<Value>, bool);
 
 async fn settings(db: &ADb, guild_id: &str) -> Result<Value, DbErr> {
     let saved: Option<Saved> = guild::Entity::find()
@@ -48,23 +48,26 @@ async fn settings(db: &ADb, guild_id: &str) -> Result<Value, DbErr> {
             guild::Column::MessageLoggingRetentionDays,
             guild::Column::MessageLoggingIgnoredChannels,
             guild::Column::MessageLoggingStatus,
+            guild::Column::MessageCacheEnabled,
         ])
         .filter(guild::Column::Id.eq(guild_id))
         .into_tuple()
         .one(db)
         .await?;
-    let (enabled, days, ignored, status) = saved.unwrap_or((false, USUAL_DAYS, None, None));
+    let (enabled, days, ignored, status, remembers) =
+        saved.unwrap_or((false, USUAL_DAYS, None, None, false));
     Ok(json!({
         "enabled": enabled,
         "retentionDays": days,
         "ignoredChannels": ignored.unwrap_or_default(),
         "status": status,
+        "cacheEnabled": remembers,
     }))
 }
 
 /// `PATCH /message-logs/config`. Turned on, the recording starts with the
 /// messages already on Discord, which only the bot can read: it then takes the
-/// whole request.
+/// whole request. So it does when it must forget the messages it remembers.
 pub async fn save_settings(
     Extension(engine): Extension<AEngine>,
     Own(member): Own,
@@ -82,7 +85,9 @@ pub async fn save_settings(
         Ok(JsonBody(sent)) => sent,
         Err(refusal) => return Ok(refusal),
     };
-    if sent.get("enabled") == Some(&Value::Bool(true)) {
+    let is_for_bot = sent.get("enabled") == Some(&Value::Bool(true))
+        || sent.get("cacheEnabled") == Some(&Value::Bool(false));
+    if is_for_bot {
         let request = http::Request::from_parts(parts, Body::from(body));
         return Ok(forward_to_bot(request).await);
     }
@@ -106,13 +111,14 @@ pub async fn turn_off(engine: &AEngine, guild_id: &str) -> Result<(), DbErr> {
 /// Changes the fields sent, and gives the settings back.
 async fn change(db: &ADb, guild_id: &str, sent: &Value) -> Result<Value, Failure> {
     let enabled = sent.get("enabled").and_then(Value::as_bool);
+    let remembers = sent.get("cacheEnabled").and_then(Value::as_bool);
     let days = sent.get("retentionDays").and_then(Value::as_f64);
     let days = days.map(|days| days.floor().clamp(0.0, MOST_DAYS) as i32);
     let ignored = sent
         .get("ignoredChannels")
         .filter(|channels| channels.is_array())
         .map(|channels| strings_in(channels).map(str::to_string).collect::<Vec<_>>());
-    if enabled.is_none() && days.is_none() && ignored.is_none() {
+    if enabled.is_none() && remembers.is_none() && days.is_none() && ignored.is_none() {
         return Err(Failure::refused(
             StatusCode::BAD_REQUEST,
             &t("api.no_valid_field"),
@@ -120,6 +126,7 @@ async fn change(db: &ADb, guild_id: &str, sent: &Value) -> Result<Value, Failure
     }
     let changes = guild::ActiveModel {
         message_logging_enabled: set_if_present(enabled),
+        message_cache_enabled: set_if_present(remembers),
         message_logging_retention_days: set_if_present(days),
         message_logging_ignored_channels: set_if_present(ignored.map(Some)),
         ..Default::default()

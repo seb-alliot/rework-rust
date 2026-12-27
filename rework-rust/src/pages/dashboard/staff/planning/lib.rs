@@ -10,6 +10,7 @@ mod items;
 mod rights;
 mod routes;
 mod side;
+mod team_times;
 mod texts;
 mod toolbar;
 mod views;
@@ -45,11 +46,13 @@ use tools::{
 pub use routes::routes;
 use tools::writing::clock;
 pub use writes::{
-    add_absence, add_call, add_meeting, add_pin, add_reminder, add_reminder_about,
+    add_absence, add_call, add_date_poll, add_meeting, add_pin, add_reminder, add_reminder_about,
     add_server_event, add_task, answer_meeting, change_approval, change_call_rights,
-    change_meeting, excuse_from_meeting, move_call, move_meeting, move_task, remove_absence,
-    remove_call, remove_meeting, remove_pin, remove_reminder, remove_task, set_absence_status,
-    set_meeting_status, set_task_status, undate_task,
+    change_meeting, change_task_field, close_date_poll, excuse_from_meeting, move_call,
+    move_meeting, move_task, remove_absence, remove_call, remove_date_poll, remove_meeting,
+    remove_pin, remove_reminder, remove_task, rename_call, rename_meeting, save_availability,
+    set_absence_status, set_meeting_status, set_task_length, set_task_status, team_availability,
+    undate_task, vote_on_date,
 };
 
 const TEMPLATE: &str = "pages/dashboard/staff/planning.html";

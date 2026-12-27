@@ -89,6 +89,9 @@
         {% set tab = page.content.tab %}
         <script {% csp %}
                 type="module"
+                src='{% static "components/actions/copy.js" %}'></script>
+        <script {% csp %}
+                type="module"
                 src='{% static "js/shared/local_dates.js" %}'></script>
         <script {% csp %}
                 type="module"

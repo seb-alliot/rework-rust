@@ -12,6 +12,7 @@ pub mod security_audit;
 mod sent_values;
 pub mod settings;
 pub mod spam;
+pub mod transparency;
 
 pub use routes::routes;
 use runique::utils::aliases::ADb;

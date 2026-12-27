@@ -4,13 +4,14 @@ use std::collections::HashSet;
 use chrono::NaiveDate;
 use runique::prelude::*;
 
+use super::windows::{Poster, Windows};
 use crate::{
     HIDDEN_AT_FIRST, REQUESTS,
     address::{Address, Asked, View},
     answer::{Calendar, Extras, Grades, Person, Superiors, Task},
     clock::Clock,
     details::{self, Details},
-    forms::{CallsForm, Choices, Edited, New},
+    forms::{Choices, Edited, New},
     items::{self, Item, Layer},
     rights::Rights,
     side::{Invite, Side, Today},
@@ -42,17 +43,9 @@ pub(crate) struct Content {
     pub(crate) new: Option<New>,
     edited: Option<Edited>,
     pub(crate) share: Option<Share>,
-    pub(crate) calls: Option<CallsForm>,
+    #[serde(flatten)]
+    windows: Windows,
     poster: Option<Poster>,
-}
-
-/// The month in an image: `poster.js` draws it.
-#[derive(Serialize)]
-struct Poster {
-    /// `2026-12`
-    month: String,
-    reads: String,
-    has_giveaways: bool,
 }
 
 /// What the page is made from.
@@ -83,7 +76,7 @@ pub(crate) struct Planning<'a> {
 }
 
 impl<'a> Planning<'a> {
-    pub(crate) fn content(mut self, superiors: Superiors, calls: Option<CallsForm>) -> Content {
+    pub(super) fn content(mut self, superiors: Superiors, windows: Windows) -> Content {
         let channels = std::mem::take(&mut self.channels);
         let hidden: HashSet<&str> = self
             .asked
@@ -188,7 +181,7 @@ impl<'a> Planning<'a> {
                 recap: today.recap(),
                 exports: format!("{}/absences/export", self.api),
             }),
-            calls,
+            windows,
             poster: self.may_see(Layer::ServerEvent).then(|| Poster {
                 month: self.address.day.format("%Y-%m").to_string(),
                 reads: format!("{}/absences/planning-extras", self.api),
@@ -261,7 +254,8 @@ impl<'a> Planning<'a> {
             clock: self.clock,
             rights: &self.rights,
             me: self.me.map(|me| me.id.as_str()),
-            staff_count: self.staff.len(),
+            staff: self.staff,
+            step: self.asked.step(),
             channels,
             sees_members: self.rights.settings || self.state.may_view("members"),
             lists: self.lists.as_ref(),

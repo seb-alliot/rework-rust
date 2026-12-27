@@ -2,7 +2,10 @@
 use runique::prelude::{serde_json::Value, *};
 use sea_orm::ActiveValue;
 
-use crate::{formulaires::TicketSettings, setup::ticket_types};
+use crate::{
+    formulaires::{TicketSettings, support_hours},
+    setup::ticket_types,
+};
 use base_writing::{
     format::strings_in,
     sent_values::{number, text},
@@ -223,6 +226,46 @@ pub(super) fn with_limits(sent: &Sent, changes: ActiveModel) -> ActiveModel {
         }),
         ticket_sla_resolution_hours: sent.if_sent("ticketSlaResolutionHours", |_| {
             sent.objective("ticketSlaResolutionHours", "ticket_sla_resolution_hours")
+        }),
+        ..changes
+    }
+}
+
+/// What the bot does by itself, and what it keeps of a ticket: added later, each is left
+/// as it is when it isn't sent.
+pub(super) fn with_automations(sent: &Sent, changes: ActiveModel) -> ActiveModel {
+    let is_on = |on: &Value| *on == Value::Bool(true);
+    let is_not_off = |on: &Value| *on != Value::Bool(false);
+    ActiveModel {
+        ticket_auto_assign_enabled: sent.if_sent("ticketAutoAssignEnabled", is_on),
+        ticket_inactivity_close_enabled: sent.if_sent("ticketInactivityCloseEnabled", is_on),
+        ticket_ai_enabled: sent.if_sent("ticketAiEnabled", is_on),
+        ticket_kb_suggest_enabled: sent.if_sent("ticketKbSuggestEnabled", is_on),
+        ticket_transcript_skip_closed: sent.if_sent("ticketTranscriptSkipClosed", is_on),
+        ticket_sla_alerts_enabled: sent.if_sent("ticketSlaAlertsEnabled", is_on),
+        ticket_transcript_dm_opener: sent.if_sent("ticketTranscriptDmOpener", is_not_off),
+        ticket_transcript_dm_staff: sent.if_sent("ticketTranscriptDmStaff", is_not_off),
+        ticket_sla_escalate_priority: sent.if_sent("ticketSlaEscalatePriority", is_not_off),
+        ticket_panel_show_types: Set(sent.get("ticketPanelShowTypes").is_none_or(is_not_off)),
+        ticket_ai_auto_reply_enabled: sent.if_sent("ticketAiAutoReplyEnabled", is_on),
+        ticket_support_hours: sent.if_sent("ticketSupportHours", support_hours),
+        ticket_inactivity_close_hours: sent.if_sent("ticketInactivityCloseHours", |_| {
+            sent.within(
+                "ticketInactivityCloseHours",
+                "ticket_inactivity_close_hours",
+            )
+        }),
+        ticket_approvals_required: sent.if_sent("ticketApprovalsRequired", |_| {
+            sent.within("ticketApprovalsRequired", "ticket_approvals_required")
+        }),
+        ticket_out_of_hours_mode: sent.if_sent("ticketOutOfHoursMode", |_| {
+            sent.one_of("ticketOutOfHoursMode", "ticket_out_of_hours_mode")
+        }),
+        ticket_transcript_end: sent.if_sent("ticketTranscriptEnd", |_| {
+            sent.one_of("ticketTranscriptEnd", "ticket_transcript_end")
+        }),
+        ticket_out_of_hours_message: sent.if_sent("ticketOutOfHoursMessage", |_| {
+            sent.short("ticketOutOfHoursMessage", "ticket_out_of_hours_message")
         }),
         ..changes
     }

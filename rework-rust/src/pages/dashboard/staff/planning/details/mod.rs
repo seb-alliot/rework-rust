@@ -2,6 +2,7 @@
 //! can be done with it.
 mod absences_and_tasks;
 mod badges;
+mod extras;
 mod meetings_and_calls;
 mod reminders;
 
@@ -10,20 +11,19 @@ use runique::prelude::*;
 use super::{
     Rights,
     address::Address,
-    answer::{Extra, Task},
+    answer::{Person, Task},
     clock::{Clock, duration, long_day},
     items::{Item, Layer, Source, coverage_threshold},
     views::{Answer, Face},
 };
-use absences_and_tasks::Step;
+use absences_and_tasks::{Done, Length, Step, TaskFields};
 use badges::Badge;
 use list_pins::{PinLists, Pins};
 use meetings_and_calls::Presences;
 use reminders::Reminders;
 use tools::{
     discord::discord_text::{Piece, pieces_naming},
-    forms::form_choices::{Choice, channel_name},
-    page::page_links::link_to,
+    forms::form_choices::Choice,
     writing::translated_texts::{text, text_with},
 };
 
@@ -50,8 +50,14 @@ pub struct Details {
     answer_text: String,
     presences: Option<Presences>,
     steps: Vec<Step>,
-    /// A task with no day: the address its day is written to.
-    places: Option<String>,
+    /// The box of a task.
+    done: Option<Done>,
+    /// Where its title is written, for who may change it.
+    renames: Option<String>,
+    /// How long a task takes.
+    length: Option<Length>,
+    /// The rest of a task, changed in its sheet.
+    fields: Option<TaskFields>,
     reminders: Option<Reminders>,
     note: Option<String>,
     links: Vec<Link>,
@@ -90,7 +96,9 @@ pub struct Reader<'a> {
     pub clock: Clock,
     pub rights: &'a Rights,
     pub me: Option<&'a str>,
-    pub staff_count: usize,
+    pub staff: &'a [&'a Person],
+    /// How many minutes a task is made longer by.
+    pub step: i64,
     pub channels: &'a [Choice],
     pub sees_members: bool,
     /// `None` when the member can't see the doing lists.
@@ -130,7 +138,7 @@ impl Reader<'_> {
                 ..details
             },
             Source::Coverage(names) => {
-                let count = coverage_threshold(self.staff_count).to_string();
+                let count = coverage_threshold(self.staff.len()).to_string();
                 Details {
                     note: Some(text_with("planning_coverage_desc", &[("count", &count)])),
                     names: names.clone(),
@@ -178,153 +186,6 @@ impl Reader<'_> {
         description
             .filter(|words| !words.trim().is_empty())
             .map_or_else(Vec::new, |words| pieces_naming(words, &names))
-    }
-
-    fn extra(&self, layer: Layer, extra: &Extra, details: Details) -> Details {
-        if layer == Layer::Reminder {
-            return Details {
-                description: self.described(extra.description.as_ref()),
-                note: Some(text("planning_reminder_private")),
-                removal: Some(Removal {
-                    label: text("planning_reminder_delete"),
-                    ..self.removal("reminders", &extra.id)
-                }),
-                ..details
-            };
-        }
-        let channel = extra
-            .words("channelId")
-            .map(|id| channel_name(id, self.channels));
-        let count = |key: &str| extra.count(key).unwrap_or_default().to_string();
-        let status = extra.words("status").unwrap_or_default();
-        let (mut badges, mut lines, mut facts) = (Vec::new(), Vec::new(), Vec::new());
-        match layer {
-            Layer::ServerEvent => {
-                badges.extend(match status {
-                    "SCHEDULED" => Some(Badge::of("planning_event_status_scheduled", "primary")),
-                    "ACTIVE" => Some(Badge::of("planning_event_status_active", "warning")),
-                    "COMPLETED" => Some(Badge::of("planning_event_status_completed", "success")),
-                    _ => None,
-                });
-                if let Some(interested) = extra.count("interested") {
-                    let count = interested.to_string();
-                    facts.push(text_with("planning_event_interested", &[("count", &count)]));
-                }
-                let place = extra.words("location").map(str::to_owned).or(channel);
-                lines.extend(place.map(|text| Fact {
-                    icon: "map-pin",
-                    text,
-                }));
-            }
-            Layer::Giveaway => {
-                badges.push(if extra.is("ended") {
-                    Badge::of("planning_giveaway_ended", "success")
-                } else {
-                    Badge::of("planning_giveaway_ends", "primary")
-                });
-                facts.push(text_with(
-                    "planning_giveaway_participants",
-                    &[
-                        ("count", &count("participants")),
-                        ("winners", &count("winnerCount")),
-                    ],
-                ));
-            }
-            Layer::Tournament => {
-                badges.extend(match status {
-                    "DRAFT" => Some(Badge::of("trn_status_draft", "neutral")),
-                    "REGISTRATION" => Some(Badge::of("trn_status_registration", "success")),
-                    "RUNNING" => Some(Badge::of("trn_status_running", "primary")),
-                    "FINISHED" => Some(Badge::of("trn_status_finished", "warning")),
-                    _ => None,
-                });
-                facts.push(text_with(
-                    "planning_tournament_entrants",
-                    &[("count", &count("entrants"))],
-                ));
-            }
-            Layer::Lottery => {
-                badges.push(match status {
-                    "DRAWN" => Badge::of("lot_status_drawn", "success"),
-                    "DRAFT" => Badge::of("lot_status_draft", "neutral"),
-                    _ => Badge::of("planning_giveaway_ends", "primary"),
-                });
-                facts.push(text_with(
-                    "planning_lottery_tickets",
-                    &[("count", &count("tickets"))],
-                ));
-            }
-            Layer::Schedule => {
-                let kind = match extra.words("taskType").unwrap_or_default() {
-                    "SEND_MESSAGE" => text("planning_schedule_type_send_message"),
-                    "CHANNEL_RESET" => text("planning_schedule_type_channel_reset"),
-                    "SERVER_BACKUP" => text("planning_schedule_type_server_backup"),
-                    "DATA_EXPORT" => text("planning_schedule_type_data_export"),
-                    other => other.to_owned(),
-                };
-                badges.push(Badge {
-                    label: kind,
-                    tone: "neutral",
-                });
-                facts.extend(channel.map(|name| {
-                    // The text has its own `#`.
-                    let name = name.trim_start_matches('#');
-                    text_with("planning_schedule_in_channel", &[("channel", name)])
-                }));
-            }
-            Layer::TestingEnd => {
-                let mut words = text("planning_testing_end_desc");
-                if let Some(grade) = extra.words("targetGrade") {
-                    let target = text_with("planning_testing_target", &[("grade", grade)]);
-                    words = format!("{words} · {target}");
-                }
-                facts.push(words);
-                facts.extend(
-                    extra
-                        .words("mentor")
-                        .map(|name| text_with("planning_testing_mentor", &[("name", name)])),
-                );
-            }
-            Layer::SanctionEnd => {
-                badges.push(if extra.words("sanctionType") == Some("TEMP_BAN") {
-                    Badge::of("planning_sanction_tempban", "danger")
-                } else {
-                    Badge::of("planning_sanction_timeout", "danger")
-                });
-                facts.push(text("planning_sanction_end_desc"));
-            }
-            _ => {}
-        }
-        lines.extend(facts.into_iter().map(|text| Fact { icon: "info", text }));
-        let page = match layer {
-            Layer::ServerEvent => "planning_extra_open_events",
-            Layer::Giveaway => "planning_extra_open_giveaways",
-            Layer::Tournament => "planning_extra_open_tournaments",
-            Layer::Lottery => "planning_extra_open_lotteries",
-            Layer::Schedule => "planning_extra_open_schedules",
-            Layer::TestingEnd => "planning_extra_open_tutoring",
-            _ => "planning_extra_open_sanctions",
-        };
-        let mut links = vec![Link {
-            label: text(page),
-            icon: "arrow-right",
-            href: link_to(self.guild_id, &extra.href),
-            is_outside: false,
-        }];
-        links.extend(extra.external_url.clone().map(|href| Link {
-            label: text("planning_extra_discord"),
-            icon: "external-link",
-            href,
-            is_outside: true,
-        }));
-        Details {
-            badges,
-            lines,
-            description: self.described(extra.description.as_ref()),
-            note: Some(text("planning_extra_readonly")),
-            links,
-            ..details
-        }
     }
 
     fn removal(&self, kind: &str, id: &str) -> Removal {

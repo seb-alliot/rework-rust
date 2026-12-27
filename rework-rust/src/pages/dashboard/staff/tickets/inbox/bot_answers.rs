@@ -1,6 +1,6 @@
 //! What the bot answers about the tickets: the list, the ticket opened, who may
 //! take it, the member who wrote it.
-use runique::prelude::*;
+use runique::prelude::{serde_json::Value, *};
 
 use dashboard_frame::visit::member_visit::Visit;
 use guild_tickets as tickets;
@@ -36,6 +36,7 @@ pub(super) struct PageConfig {
     pub(super) ticket_allow_overclaim: Option<bool>,
     pub(super) ticket_overclaim_permission: Option<String>,
     pub(super) ticket_reply_profiles: Option<Vec<ReplyProfile>>,
+    pub(super) ticket_types: Value,
 }
 
 #[derive(Deserialize, Default)]
@@ -60,6 +61,7 @@ pub(super) struct Row {
     pub(super) transcript_id: Option<String>,
     pub(super) created_at: Option<DateTime<Utc>>,
     pub(super) ticket_type_label: Option<String>,
+    pub(super) ticket_type_id: Option<String>,
     pub(super) priority: Option<String>,
     pub(super) tags: Vec<String>,
     pub(super) last_member_message_at: Option<DateTime<Utc>>,

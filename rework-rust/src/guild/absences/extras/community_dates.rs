@@ -1,4 +1,5 @@
-//! What the members take part in: events, giveaways, tournaments, lotteries.
+//! What the members take part in: events, giveaways, tournaments, lotteries,
+//! XP boosts.
 use runique::prelude::{serde_json::json, *};
 use sea_orm::Condition;
 
@@ -10,7 +11,10 @@ use entities_community_life::{
     giveaway, tournament, tournament_entrant as entrant,
 };
 use entities_games::lottery;
+use entities_progression::xp_boost as boost;
 use sea_query::Func;
+
+const MOST_BOOSTS: u64 = 100;
 
 /// Discord's own numbers.
 const EVENT_ACTIVE: i64 = 2;
@@ -246,6 +250,35 @@ pub(super) async fn lotteries(period: Period<'_>) -> Items {
             "description": non_empty_text(&lottery.description),
             "href": "/lotteries",
             "meta": { "status": lottery.status, "tickets": lottery.ticket_count },
+        })
+    });
+    Ok(shown.collect())
+}
+
+/// The boosts of the whole server: the one of a birthday is its member's own.
+/// Without a name, the title is left empty: the page makes one of its
+/// multiplier, in its language.
+pub(super) async fn xp_boosts(period: Period<'_>) -> Items {
+    let boosts = boost::Entity::find()
+        .filter(boost::Column::GuildId.eq(period.data_id))
+        .filter(boost::Column::UserId.is_null())
+        .filter(boost::Column::StartsAt.lte(period.end))
+        .filter(boost::Column::EndsAt.gte(period.start))
+        .limit(MOST_BOOSTS)
+        .all(period.db)
+        .await?;
+    let shown = boosts.iter().map(|boost| {
+        json!({
+            "kind": "xp_boost",
+            "id": boost.id,
+            "title": boost.label.as_deref().unwrap_or_default(),
+            "start": iso_date(&boost.starts_at),
+            "end": iso_date(&boost.ends_at),
+            "href": "/leveling/gains",
+            "meta": {
+                "multiplier": boost.multiplier,
+                "channelId": boost.announce_channel_id,
+            },
         })
     });
     Ok(shown.collect())

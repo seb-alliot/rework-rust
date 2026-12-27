@@ -70,8 +70,8 @@ pub(super) fn new_token() -> Result<String, Failure> {
     Ok(format!("tkt_{}", hex(&bytes)))
 }
 
-/// The type asked for, unless it is kept for some roles: nobody knows which
-/// roles a visitor has.
+/// The type asked for, unless the web form leaves it out or it is kept for some roles:
+/// nobody knows which roles a visitor has.
 fn open_type<'a>(types: Option<&'a Value>, asked: &str) -> Option<&'a Value> {
     let named = types?
         .as_array()?
@@ -80,7 +80,8 @@ fn open_type<'a>(types: Option<&'a Value>, asked: &str) -> Option<&'a Value> {
     let is_kept = named
         .get("openerRoleIds")
         .is_some_and(|roles| strings_in(roles).any(|role| !role.trim().is_empty()));
-    (!is_kept).then_some(named)
+    let is_offered = named.get("webEnabled") != Some(&Value::Bool(false));
+    (is_offered && !is_kept).then_some(named)
 }
 
 /// `POST /api/public/tickets/{guild_id}`: a ticket from the web form.

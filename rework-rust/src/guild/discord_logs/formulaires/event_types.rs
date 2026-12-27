@@ -1,14 +1,33 @@
 //! Every event the server's journals can publish, as `@kotbo/shared` lists
 //! them: an event missing here has no line in the settings.
-pub const EVENT_TYPES: [&str; 41] = [
+pub const EVENT_TYPES: [&str; 60] = [
+    "channel_lifecycle",
+    "webhook_update",
+    "role_lifecycle",
+    "role_reorder",
+    "server_update",
+    "integration_update",
+    "bot_update",
+    "automod_rule_update",
+    "scheduled_event",
+    "scheduled_event_user",
     "message_delete",
     "message_edit",
     "message_bulk_delete",
+    "message_pin",
     "member_join",
     "member_leave",
     "member_roles_update",
     "member_tag_update",
     "member_timeout",
+    "member_nickname",
+    "member_avatar",
+    "member_boost",
+    "member_prune",
+    "emoji_update",
+    "sticker_update",
+    "soundboard_update",
+    "reaction_update",
     "moderation_kick",
     "moderation_ban",
     "moderation_unban",
@@ -18,8 +37,7 @@ pub const EVENT_TYPES: [&str; 41] = [
     "voice_move",
     "voice_moderation",
     "voice_panel",
-    "channel_lifecycle",
-    "role_lifecycle",
+    "stage_update",
     "automod_sanction",
     "automod_native_alert",
     "automod_ghost_ping",
@@ -41,5 +59,29 @@ pub const EVENT_TYPES: [&str; 41] = [
     "security_ban_hygiene",
     "alt_detection",
     "alt_validation",
+    "alt_sanction",
     "verification_warn_threshold",
 ];
+
+/// Turned off until the server asks for them: they would drown its channel.
+const QUIET: [&str; 1] = ["reaction_update"];
+
+/// The families the events are sorted in, each with its channel if wanted.
+pub const FAMILIES: [&str; 11] = [
+    "channels",
+    "roles",
+    "server",
+    "members",
+    "messages",
+    "voice",
+    "emojis",
+    "moderation",
+    "automod",
+    "security",
+    "accounts",
+];
+
+/// Whether the events `kind` are published until a server says otherwise.
+pub fn is_usually_published(kind: &str) -> bool {
+    !QUIET.contains(&kind)
+}

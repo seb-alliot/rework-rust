@@ -30,6 +30,8 @@
 .review-list__top small:last-child { margin-left: auto; }
 .review-list__comment { margin: 0.375rem 0 0; font-size: 0.8125rem; line-height: 1.45; overflow-wrap: anywhere; white-space: pre-wrap; }
 .review-list a { display: inline-flex; align-items: center; gap: 0.25rem; margin-top: 0.375rem; color: var(--on-surface-variant); font-size: 0.75rem; font-weight: 600; text-decoration: none; }
+.review-list__removal { margin-left: 0.75rem; padding: 0; border: 0; background: none; color: var(--on-surface-variant); font: inherit; font-size: 0.75rem; font-weight: 600; cursor: pointer; }
+.review-list__removal:hover { color: var(--error-color); }
 .review-list a:hover { color: var(--primary-color); }
 .review-pages { display: flex; align-items: center; justify-content: center; gap: 0.75rem; padding: 1rem; border-top: 1px solid var(--outline-variant); font-size: 0.8125rem; }
 .review-list .review-list__top a { margin-top: 0; color: inherit; font-size: inherit; font-weight: inherit; }

@@ -9,10 +9,11 @@ use super::{
     properties::{Side, side_of},
     wording::{status_label, tone_of},
 };
-use crate::PATH;
+use crate::{PATH, macros::types_of};
 use dashboard_frame::visit::member_visit::Visit;
 use tools::{
     discord::discord_conversation::ShownMessage,
+    forms::form_choices::Choice,
     page::page_links::link_to,
     writing::translated_texts::{day, text, text_with},
 };
@@ -32,6 +33,8 @@ pub(super) struct Opened {
     claims: bool,
     overclaims: bool,
     closes: bool,
+    /// The other kinds of tickets it may go on as.
+    transfers: Vec<Choice>,
     /// Closed or archived, with a channel still there.
     reopens: bool,
     deletes: bool,
@@ -112,6 +115,12 @@ pub(super) async fn open(
                 "e1_tickets_mode_thread"
             })
         });
+    let is_direct = detail.mode.as_deref() == Some("DM");
+    let mut transfers = config
+        .filter(|_| is_active && !is_direct)
+        .map(|config| types_of(&config.ticket_types))
+        .unwrap_or_default();
+    transfers.retain(|kind| ticket.ticket_type_id.as_ref() != Some(&kind.id));
     let title = title_of(ticket);
     let restore = (ticket.transcript_id.is_some() && is_done).then(|| restore_of(&detail));
     let messages = conversation.shown(zone);
@@ -139,6 +148,7 @@ pub(super) async fn open(
         claims: status == "OPEN",
         overclaims,
         closes: is_active,
+        transfers,
         reopens: is_done && has_channel,
         // Written from the web or by e-mail, it never had a channel.
         deletes: is_done && (has_channel || !matches!(detail.source.as_str(), "" | "DISCORD")),

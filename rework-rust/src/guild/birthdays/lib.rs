@@ -19,6 +19,7 @@ use base_discord::{
     server_content::server::{self, Server},
 };
 use base_discord_people::identities;
+use base_scheduling::calendar::next_celebration;
 use base_web::response::Failure;
 use entities_community_life::{birthday_config as config, member_birthday as birthday};
 use entities_games::rpg_item as item;
@@ -92,27 +93,6 @@ fn role_manageable(
     Some(bot?.can_give(server?, role_id))
 }
 
-/// The day a birthday is celebrated in `year`: the 29th of February becomes
-/// the 1st of March when there is none.
-fn celebrated(day: i32, month: i32, year: i32) -> Option<NaiveDate> {
-    let (day, month) = (u32::try_from(day).ok()?, u32::try_from(month).ok()?);
-    NaiveDate::from_ymd_opt(year, month, day).or_else(|| {
-        let is_leap_day = (day, month) == (29, 2);
-        NaiveDate::from_ymd_opt(year, 3, 1).filter(|_| is_leap_day)
-    })
-}
-
-/// How many days before it is celebrated again, 0 today.
-fn days_until(day: i32, month: i32, today: NaiveDate) -> Option<i64> {
-    let this_year = celebrated(day, month, today.year())?;
-    let next = if this_year < today {
-        celebrated(day, month, today.year() + 1)?
-    } else {
-        this_year
-    };
-    Some((next - today).num_days())
-}
-
 /// The months to read for the next days. A leap day may be celebrated in
 /// March.
 fn months_ahead(today: NaiveDate) -> Vec<i32> {
@@ -146,7 +126,8 @@ async fn upcoming(
     let mut soon: Vec<(String, i32, i32, i64)> = saved
         .into_iter()
         .filter_map(|(user_id, day, month)| {
-            let in_days = days_until(day, month, today).filter(|days| *days < DAYS_AHEAD)?;
+            let next = next_celebration(day, month, today)?;
+            let in_days = Some((next - today).num_days()).filter(|days| *days < DAYS_AHEAD)?;
             Some((user_id, day, month, in_days))
         })
         .collect();

@@ -1,8 +1,12 @@
 //! What the bot answers about the activity of a member.
+use chrono_tz::Tz;
 use runique::prelude::*;
 
 use super::Chip;
-use crate::climate::Climate;
+use crate::{
+    climate::Climate,
+    key_dates::{KeyDate, ShownDate},
+};
 use tools::writing::translated_texts::text_with;
 
 #[derive(Default, Deserialize)]
@@ -23,6 +27,8 @@ pub struct Summary {
     pub(super) support: Support,
     pub(super) community: Community,
     signals: Vec<Signal>,
+    #[serde(rename = "keyDates")]
+    key_dates: Vec<KeyDate>,
 }
 
 #[derive(Deserialize)]
@@ -154,6 +160,10 @@ pub(super) struct Standing {
 }
 
 impl Summary {
+    pub fn key_dates(&self, zone: &Tz) -> Vec<ShownDate> {
+        self.key_dates.iter().map(|date| date.shown(zone)).collect()
+    }
+
     pub fn chips(&self) -> Vec<Chip> {
         self.signals
             .iter()

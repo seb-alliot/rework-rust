@@ -4,16 +4,20 @@
 //! The page of the filter writes them with `change`.
 mod answers;
 
+use answers::settings_as_json;
 pub use answers::{ListedHistogram, ShownSpamPage, ShownSpamSettings};
 use runique::prelude::serde_json::{Map, Value, json};
-use runique::{prelude::*, translation::t, utils::aliases::ADb};
+use runique::{
+    prelude::*,
+    translation::{t, tf},
+    utils::aliases::ADb,
+};
 use sea_orm::Condition;
 
 use crate::{Doing, enter};
 use base_cache::shared_with_bot::forget_server_at_once;
 use base_database::{db::now, whole_row::changed_row};
 use base_web::response::Failure;
-use base_writing::format::iso_date;
 use entities_protection::{
     spam_detection_config as settings, spam_detection_sample as sample,
     spam_signal_weight as signal_weight,
@@ -31,6 +35,7 @@ const MOST_DAYS: f64 = 90.0;
 const MOST_SAMPLES: u64 = 20_000;
 /// The samples the staff has to judge before the weights can be tuned.
 const JUDGED_SAMPLES_TO_TUNE: usize = 25;
+const LONGEST_PUBLIC_MESSAGE: usize = 500;
 /// A score goes from 0 to 100: ten ranges of ten points.
 const SCORE_RANGES: usize = 10;
 
@@ -89,10 +94,13 @@ pub async fn check_write(db: &ADb, member: &InGuild) -> Result<(), Failure> {
 pub async fn change(
     engine: &AEngine,
     member: &InGuild,
-    sent: &Map<String, Value>,
+    mut sent: Map<String, Value>,
 ) -> Result<(), Failure> {
+    if let Some(message) = sent.get_mut("publicMessage") {
+        *message = public_message(message)?;
+    }
     let row = of_server(&engine.db, &member.guild_id).await?;
-    let changed = changed_row(&row, sent)?;
+    let changed = changed_row(&row, &sent)?;
     // A harder sanction must not come before a softer one.
     let thresholds = [
         &changed.log_threshold,
@@ -124,6 +132,19 @@ pub async fn change(
     )
     .await;
     Ok(())
+}
+
+/// The message posted when someone is punished; null for that of the bot.
+fn public_message(sent: &Value) -> Result<Value, Failure> {
+    let message = sent.as_str().unwrap_or_default().trim();
+    if message.encode_utf16().count() > LONGEST_PUBLIC_MESSAGE {
+        let why = tf(
+            "api.spam_public_message_too_long",
+            &[LONGEST_PUBLIC_MESSAGE],
+        );
+        return Err(Failure::refused(StatusCode::BAD_REQUEST, &why));
+    }
+    Ok(json!(Some(message).filter(|message| !message.is_empty())))
 }
 
 /// The settings of the server, the usual ones the first time they are changed.
@@ -251,32 +272,4 @@ async fn weights(db: &ADb, data_id: &str) -> HashMap<String, f64> {
         weights.insert(signal.clone(), *weight);
     }
     weights
-}
-
-fn settings_as_json(settings: &settings::Model) -> ShownSpamSettings<'_> {
-    ShownSpamSettings {
-        guild_id: &settings.guild_id,
-        enabled: settings.enabled,
-        shadow_mode: settings.shadow_mode,
-        log_threshold: settings.log_threshold,
-        delete_threshold: settings.delete_threshold,
-        timeout_threshold: settings.timeout_threshold,
-        ban_threshold: settings.ban_threshold,
-        timeout_minutes: settings.timeout_minutes,
-        alert_channel_id: settings.alert_channel_id.as_deref(),
-        bypass_role_ids: settings.bypass_role_ids.as_deref().unwrap_or_default(),
-        bypass_channel_ids: settings.bypass_channel_ids.as_deref().unwrap_or_default(),
-        typing_signal_enabled: settings.typing_signal_enabled,
-        paste_signal_enabled: settings.paste_signal_enabled,
-        cross_channel_enabled: settings.cross_channel_enabled,
-        duplicate_enabled: settings.duplicate_enabled,
-        cadence_enabled: settings.cadence_enabled,
-        content_enabled: settings.content_enabled,
-        trust_enabled: settings.trust_enabled,
-        window_seconds: settings.window_seconds,
-        cross_channel_threshold: settings.cross_channel_threshold,
-        duplicate_similarity: settings.duplicate_similarity,
-        created_at: iso_date(&settings.created_at),
-        updated_at: iso_date(&settings.updated_at),
-    }
 }

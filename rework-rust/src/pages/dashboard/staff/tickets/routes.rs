@@ -2,10 +2,11 @@
 use runique::prelude::*;
 
 use super::{
-    act_on_ticket, add_ban, answer_member, assign, change_priority, change_tags, close, copy_kind,
-    copy_macro, lift_ban, lock, new_kind, new_profile, new_question, pin, reject, remove_macro,
-    remove_transcript, rename, save_config, save_macro, save_signature, send_panel, set_up,
-    switch_macro, tickets, unarchive, unlock, unpin,
+    act_on_ticket, add_ban, answer_member, assign, change_priority, change_tags, close, connection,
+    copy_article, copy_kind, copy_macro, lift_ban, lock, new_kind, new_profile, new_question, pin,
+    reject, remove_article, remove_connection, remove_macro, remove_transcript, rename,
+    save_article, save_config, save_connection, save_macro, save_signature, send_panel, set_up,
+    switch_article, switch_macro, test_connection, tickets, transfer, unarchive, unlock, unpin,
 };
 use dashboard_frame::not_found::page;
 
@@ -17,6 +18,7 @@ pub fn routes() -> Routes {
         "/dashboard/{guild_id}/tickets/inbox/{ticket_id}/assign" => post(assign), name = "server_tickets_assign",
         "/dashboard/{guild_id}/tickets/inbox/{ticket_id}/close" => post(close), name = "server_tickets_close",
         "/dashboard/{guild_id}/tickets/inbox/{ticket_id}/reject" => post(reject), name = "server_tickets_reject",
+        "/dashboard/{guild_id}/tickets/inbox/{ticket_id}/transfer" => post(transfer), name = "server_tickets_transfer",
         "/dashboard/{guild_id}/tickets/inbox/{ticket_id}/priority" => post(change_priority), name = "server_tickets_change_priority",
         "/dashboard/{guild_id}/tickets/inbox/{ticket_id}/tags" => post(change_tags), name = "server_tickets_change_tags",
         "/dashboard/{guild_id}/tickets/inbox/{ticket_id}/lock" => post(lock), name = "server_tickets_lock",
@@ -26,6 +28,10 @@ pub fn routes() -> Routes {
         "/dashboard/{guild_id}/tickets/inbox/{ticket_id}/pins/{list_id}" => post(pin), name = "server_tickets_pin",
         "/dashboard/{guild_id}/tickets/inbox/{ticket_id}/pins/{list_id}/{pin_id}/remove" => post(unpin), name = "server_tickets_unpin",
         "/dashboard/{guild_id}/tickets/inbox/{ticket_id}/{deed}" => post(act_on_ticket), name = "server_ticket_action",
+        "/dashboard/{guild_id}/tickets/articles/{article_id}" => post(save_article), name = "server_tickets_save_article",
+        "/dashboard/{guild_id}/tickets/articles/{article_id}/switch/{state}" => post(switch_article), name = "server_tickets_switch_article",
+        "/dashboard/{guild_id}/tickets/articles/{article_id}/copy" => post(copy_article), name = "server_tickets_copy_article",
+        "/dashboard/{guild_id}/tickets/articles/{article_id}/delete" => post(remove_article), name = "server_tickets_remove_article",
         "/dashboard/{guild_id}/tickets/macros/signature/save" => post(save_signature), name = "server_tickets_save_signature",
         "/dashboard/{guild_id}/tickets/macros/{macro_id}" => post(save_macro), name = "server_tickets_save_macro",
         "/dashboard/{guild_id}/tickets/macros/{macro_id}/switch/{state}" => post(switch_macro), name = "server_tickets_switch_macro",
@@ -37,6 +43,10 @@ pub fn routes() -> Routes {
         "/dashboard/{guild_id}/tickets/config/save" => post(save_config), name = "server_tickets_save_config",
         "/dashboard/{guild_id}/tickets/config/panel" => post(send_panel), name = "server_tickets_send_panel",
         "/dashboard/{guild_id}/tickets/config/setup" => post(set_up), name = "server_tickets_first_setup",
+        "/dashboard/{guild_id}/tickets/config/connections/{connection}" => page(connection), name = "server_tickets_connection",
+        "/dashboard/{guild_id}/tickets/config/connections/{connection}/save" => post(save_connection), name = "server_tickets_save_connection",
+        "/dashboard/{guild_id}/tickets/config/connections/{connection}/delete" => post(remove_connection), name = "server_tickets_remove_connection",
+        "/dashboard/{guild_id}/tickets/config/connections/{connection}/test" => post(test_connection), name = "server_tickets_test_connection",
         "/dashboard/{guild_id}/tickets/config/types/{at}/copy" => post(copy_kind), name = "server_tickets_copy_kind",
         "/dashboard/{guild_id}/tickets/config/types/line" => page(new_kind), name = "server_tickets_new_kind",
         "/dashboard/{guild_id}/tickets/config/types/{at}/questions/line" => page(new_question), name = "server_tickets_new_question",

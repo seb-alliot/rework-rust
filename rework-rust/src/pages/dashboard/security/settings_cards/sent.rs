@@ -87,6 +87,11 @@ fn add_row(settings: &mut Vec<Setting>, row: &Row, sent: &StrMap) {
 }
 
 fn add_field(settings: &mut Vec<Setting>, field: &Field, sent: &StrMap) {
+    if let Field::Number { when, .. } | Field::Choice { when, .. } = field
+        && !is_shown(when, sent)
+    {
+        return;
+    }
     let (name, kind) = match field {
         Field::Number { name, min, max, .. } | Field::Range { name, min, max, .. } => (
             name,
@@ -106,12 +111,8 @@ fn add_field(settings: &mut Vec<Setting>, field: &Field, sent: &StrMap) {
             name,
             options,
             sent: written,
-            when,
             ..
         } => {
-            if !is_shown(when, sent) {
-                return;
-            }
             let written = match *written {
                 "or_null" => Written::OrNull,
                 "number" => Written::Number,
@@ -156,6 +157,6 @@ fn add(settings: &mut Vec<Setting>, name: &str, kind: Kind) {
 fn is_shown(when: &Option<When>, sent: &StrMap) -> bool {
     when.as_ref().is_none_or(|when| {
         let value = sent.get(when.field).map_or("", String::as_str);
-        when.is.split(' ').any(|is| is == value)
+        when.holds(value)
     })
 }

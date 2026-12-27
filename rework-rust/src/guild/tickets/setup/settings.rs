@@ -9,8 +9,11 @@ use base_writing::format::merged;
 use entities_servers::guild;
 use guild_core::access::InGuild;
 
-/// The settings as the page reads them.
-pub(crate) fn settings_as_json(server: &guild::Model) -> Value {
+/// The settings as the page reads them. The secret of the mail relay is only for those
+/// who may change them.
+pub(crate) fn settings_as_json(server: &guild::Model, member: &InGuild) -> Value {
+    let secret = server.ticket_inbound_email_secret.as_deref();
+    let secret = secret.filter(|_| member.access.can_manage_settings());
     merged([
         json!({
             "ticketReplyProfiles": server.ticket_reply_profiles,
@@ -90,7 +93,26 @@ pub(crate) fn settings_as_json(server: &guild::Model) -> Value {
             "ticketWebSlug": server.ticket_web_slug,
             "ticketInboundEmailEnabled": server.ticket_inbound_email_enabled,
             "ticketInboundEmailAddress": server.ticket_inbound_email_address,
-            "ticketInboundEmailSecret": server.ticket_inbound_email_secret,
+            "ticketInboundEmailSecret": secret,
+        }),
+        json!({
+            "ticketAutoAssignEnabled": server.ticket_auto_assign_enabled,
+            "ticketInactivityCloseEnabled": server.ticket_inactivity_close_enabled,
+            "ticketInactivityCloseHours": server.ticket_inactivity_close_hours,
+            "ticketSupportHours": server.ticket_support_hours,
+            "ticketOutOfHoursMode": server.ticket_out_of_hours_mode,
+            "ticketOutOfHoursMessage": server.ticket_out_of_hours_message,
+            "ticketAiEnabled": server.ticket_ai_enabled,
+            "ticketAiAutoReplyEnabled": server.ticket_ai_auto_reply_enabled,
+            "ticketKbSuggestEnabled": server.ticket_kb_suggest_enabled,
+            "ticketApprovalsRequired": server.ticket_approvals_required,
+            "ticketTranscriptEnd": server.ticket_transcript_end,
+            "ticketTranscriptSkipClosed": server.ticket_transcript_skip_closed,
+            "ticketTranscriptDmOpener": server.ticket_transcript_dm_opener,
+            "ticketTranscriptDmStaff": server.ticket_transcript_dm_staff,
+            "ticketPanelShowTypes": server.ticket_panel_show_types,
+            "ticketSlaAlertsEnabled": server.ticket_sla_alerts_enabled,
+            "ticketSlaEscalatePriority": server.ticket_sla_escalate_priority,
         }),
     ])
 }
@@ -105,6 +127,8 @@ pub async fn read(
     let server = guild::Entity::find_by_id(member.guild_id.clone())
         .one(db)
         .await?;
-    let settings = server.as_ref().map_or_else(|| json!({}), settings_as_json);
+    let settings = server
+        .as_ref()
+        .map_or_else(|| json!({}), |server| settings_as_json(server, &member));
     Ok(Json(settings).into_response())
 }

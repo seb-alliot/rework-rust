@@ -15,7 +15,10 @@ use base_cache::shared_with_bot::forget_server_at_once;
 use base_database::db::now;
 use base_discord::server_content::channels;
 use base_web::{request::JsonBody, response::Failure};
-use base_writing::{format::iso_date, sent_values::date};
+use base_writing::{
+    format::iso_date,
+    sent_values::{date, is_truthy},
+};
 use entities_team::{
     staff_call as call, staff_meeting as meeting, staff_reminder as reminder, staff_task as task,
 };
@@ -49,6 +52,9 @@ pub struct CreatedReminder {
     pub reminder: Value,
 }
 
+/// How often a reminder comes back.
+pub const REPEATS: [&str; 3] = ["daily", "weekly", "monthly"];
+
 /// `POST /reminders`
 pub async fn create(
     Extension(engine): Extension<AEngine>,
@@ -63,6 +69,15 @@ pub async fn create(
     };
     let Some(time) = date(time).filter(|time| *time > now()) else {
         return Err(refused("api.reminder_time_invalid"));
+    };
+
+    let repeat = body.get("repeat").filter(|repeat| is_truthy(repeat));
+    let repeat = match repeat {
+        None => None,
+        Some(sent) => {
+            let known = REPEATS.into_iter().find(|repeat| sent == repeat);
+            Some(known.ok_or_else(|| refused("api.reminder_repeat_invalid"))?)
+        }
     };
 
     // The channel and what the reminder is about must be this server's: it
@@ -86,6 +101,9 @@ pub async fn create(
         channel_id: Set(channel_id.map(String::from)),
         message: Set(message.to_string()),
         target_time: Set(time),
+        repeat: Set(repeat.map(String::from)),
+        // The next ones are counted from the first.
+        repeat_from: Set(repeat.and(Some(time))),
         task_id: Set(about.task_id.map(String::from)),
         call_id: Set(about.call_id.map(String::from)),
         meeting_id: Set(about.meeting_id.map(String::from)),
@@ -199,6 +217,8 @@ pub fn reminder_as_json(reminder: &reminder::Model) -> Value {
         "message": reminder.message,
         "targetTime": iso_date(&reminder.target_time),
         "fired": reminder.fired,
+        "repeat": reminder.repeat,
+        "repeatFrom": reminder.repeat_from.as_ref().map(iso_date),
         "createdAt": iso_date(&reminder.created_at),
         "updatedAt": iso_date(&reminder.updated_at),
         "taskId": reminder.task_id,

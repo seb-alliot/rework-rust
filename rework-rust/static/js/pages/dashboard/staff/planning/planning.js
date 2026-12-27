@@ -3,19 +3,20 @@
 // loaded whole only for its dialogs.
 import { followChanges } from 'kotbo/live';
 import { isDragging, drawGhost, followPointer, slotAt, writtenAt } from 'kotbo/planning-drag';
-import { askRemoval, closeWritten, keepWaiting, openBubble } from 'kotbo/planning-bubble';
+import { askRemoval, closeWritten, fillAgain, keepWaiting, openBubble } from 'kotbo/planning-bubble';
 import { draftOf, fillDraft, prepareForms, saveDraft, sendForm, takeDraft, withDates } from 'kotbo/planning-forms';
 import { applyComputedStyles } from 'kotbo/styles';
-import { isWaiting, runLater } from 'kotbo/undo';
+import { putOff, showInvite, stored } from 'kotbo/planning-invite';
+import 'kotbo/planning-fields';
+import { isWaiting } from 'kotbo/undo';
 
-const MINUTE = 60_000;
 const SLOT = 30;
 const FIRST_HOUR_SEEN = 8;
 const RETRY = 2000;
 const SWIPE = 70;
-const KEPT = ['view', 'who', 'hide', 'colors', 'weekend'];
+const KEPT = ['view', 'who', 'hide', 'colors', 'weekend', 'step'];
 /** What opens over the page: these addresses load it whole. */
-const OPENS = ['new', 'open', 'edit', 'share', 'calls'];
+const OPENS = ['new', 'open', 'edit', 'share', 'calls', 'polls', 'availability'];
 /** What has a whole sheet, and not only a bubble. */
 const WITH_SHEET = /^(meeting|absence|call|task):/;
 const REASONS = ['planning_updated', 'meetings_updated', 'absence_decided', 'events_updated', 'notifications_updated'];
@@ -23,21 +24,12 @@ const REASONS = ['planning_updated', 'meetings_updated', 'absence_decided', 'eve
 const { lang } = document.documentElement;
 const phone = matchMedia('(max-width: 640px)');
 const viewKey = () => `kotbo.planning.${phone.matches ? 'phone.' : ''}${document.body.dataset.guild}`;
-const LATER_KEY = 'kotbo.planning.snoozed';
 const SCROLL_KEY = 'kotbo.planning.scroll';
 
 let page = document.querySelector('.plan');
 const { zone } = page.dataset;
 const texts = JSON.parse(page.dataset.texts);
 document.body.dataset.undoLabel = texts.cancel;
-
-function stored(storage, key) {
-  try {
-    return JSON.parse(storage.getItem(key)) ?? {};
-  } catch {
-    return {};
-  }
-}
 
 /* The view, the people and the layers are those of the last visit. */
 function remember(query) {
@@ -101,39 +93,6 @@ function prepareDisplay() {
   });
   display.addEventListener('toggle', ({ newState }) => {
     if (newState === 'closed' && display.isConnected && picksOf() !== applied) display.requestSubmit();
-  });
-}
-
-/* The meeting of today without an answer, unless it was put off. */
-const inviteOf = () => page.querySelector('[data-plan-invite]');
-function showInvite() {
-  const invite = inviteOf();
-  if (!invite) return;
-  const now = Date.now();
-  invite.hidden = now >= Date.parse(invite.dataset.starts) || (stored(localStorage, LATER_KEY)[invite.dataset.planInvite] ?? 0) > now;
-}
-setInterval(showInvite, MINUTE / 2);
-
-function putOff(later) {
-  const { planInvite: id, starts, laterText } = inviteOf().dataset;
-  const reminders = document.getElementById('plan-reminds').getAttribute('hx-post');
-  const startsAt = Date.parse(starts);
-  const now = Date.now();
-  const wanted = later === 'before' ? startsAt - 15 * MINUTE : now + Number(later) * MINUTE;
-  // Never once it has begun.
-  const at = Math.max(now + MINUTE, Math.min(wanted, startsAt - MINUTE));
-  const waiting = Object.entries(stored(localStorage, LATER_KEY)).filter(([, until]) => until > now);
-  const keep = (until) => {
-    localStorage.setItem(LATER_KEY, JSON.stringify(Object.fromEntries([...waiting, ...until])));
-    showInvite();
-  };
-  runLater({
-    text: laterText.replace('{time}', new Intl.DateTimeFormat(lang, { hour: '2-digit', minute: '2-digit', timeZone: zone }).format(at)),
-    apply: () => keep([[id, at]]),
-    async commit() {
-      if (!await sendForm('plan-reminds', reminders, { targetTime: new Date(at).toISOString() })) throw new Error(reminders);
-    },
-    revert: () => keep([]),
   });
 }
 
@@ -256,7 +215,7 @@ document.addEventListener('click', (event) => {
   const { target } = event;
   if (!target.closest('.plan') || event.ctrlKey || event.metaKey || event.shiftKey) return;
   const later = target.closest('[data-later]')?.dataset.later;
-  if (later) return putOff(later);
+  if (later) return putOff(later, zone);
   if (target.closest('[data-disarms]')) return arm();
   const arms = target.closest('[data-arms]');
   if (arms) {
@@ -313,7 +272,10 @@ document.addEventListener('htmx:afterSwap', ({ target }) => {
 });
 document.addEventListener('htmx:afterRequest', ({ target, detail }) => {
   if (!detail.successful || !target.closest?.('#planning')) return;
-  closeWritten();
+  // What the bubble shows changed, and it isn't done with.
+  const stays = detail.requestConfig.triggeringEvent?.submitter?.dataset.stays;
+  if (stays) fillAgain(stays);
+  else if (!('stays' in target.dataset)) closeWritten();
   // The buttons that waited are sent.
   if (target.id === 'plan-deeds') for (const button of target.querySelectorAll('button:not([aria-busy])')) button.remove();
 });

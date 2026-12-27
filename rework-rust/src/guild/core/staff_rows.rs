@@ -152,6 +152,7 @@ pub fn task(task: &task::Model) -> Value {
         "status": task.status.db_value(),
         "priority": task.priority.db_value(),
         "dueDate": date(task.due_date),
+        "durationMinutes": task.duration_minutes,
         "assigneeId": task.assignee_id,
         "creatorId": task.creator_id,
         "createdAt": iso_date(&task.created_at),

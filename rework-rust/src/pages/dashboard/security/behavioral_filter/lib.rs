@@ -1,9 +1,9 @@
 //! `/dashboard/{guild_id}/security/filters/behavioral`: the behavioral detection
-//! of spam (`/raid-protection/spam`), as `AntiSpamPanel.svelte`: its settings,
-//! what its thresholds would have done over 14 days, and the detections to judge.
+//! of spam (`/raid-protection/spam`), as `AntiSpamPanel.svelte`: a menu with a
+//! screen by kind of spam, what follows, and the detections to judge.
+mod panel;
 mod review;
 mod routes;
-mod settings_parts;
 mod texts;
 mod tiers;
 mod writes;
@@ -14,7 +14,10 @@ use runique::{
     prelude::{serde_json::Value, *},
 };
 
-use self::review::{Review, Sample};
+use self::{
+    panel::{Offered, Panel, defaults, whole_number_in},
+    review::{Review, Sample},
+};
 use base_web::response::Failure;
 use dashboard_frame::{
     layout::page_frame,
@@ -30,9 +33,7 @@ use dashboard_frame::{
 use forms_settings_cards::CardSettings;
 use guild_core::access::Own;
 use guild_raid_protection::spam::{spam_samples, spam_settings};
-use page_settings_cards::{self as settings_cards, Card, Config};
-use settings_parts::{activation, defaults, exemptions, signals, whole_number_in};
-use tiers::{Tiers, tiers};
+use page_settings_cards::Config;
 use tools::{
     answers::route_answers::{query_in, read_answer},
     figures::measures::PageTab,
@@ -55,9 +56,6 @@ const MODULE: &str = "raid_protection";
 
 /// The days the thresholds are measured on.
 const DAYS: u32 = 14;
-
-/// Never reached: a score goes up to 100.
-const HIGHEST_THRESHOLD: i64 = 101;
 
 /// `?shown=1` with no `pending`: every detection, not only those to judge.
 #[derive(Deserialize, Default)]
@@ -97,7 +95,7 @@ struct Stats {
     #[serde(default)]
     histogram: Vec<Band>,
     #[serde(default)]
-    signals: Vec<SignalUse>,
+    pending_decision: u64,
     #[serde(default)]
     labels_needed: u64,
 }
@@ -107,14 +105,6 @@ struct Band {
     from: i64,
     to: i64,
     count: u64,
-}
-
-#[derive(Deserialize)]
-struct SignalUse {
-    #[serde(rename = "type")]
-    kind: String,
-    count: u64,
-    weight: f64,
 }
 
 /// `/raid-protection/spam/samples`.
@@ -140,10 +130,7 @@ struct BehavioralPage {
 
 #[derive(Serialize)]
 struct Content {
-    activation: Card,
-    tiers: Tiers,
-    signals: Card,
-    exemptions: Card,
+    panel: Panel,
     review: Review,
 }
 
@@ -164,7 +151,7 @@ async fn show(
     mut request: Page,
     pending_only: bool,
 ) -> Result<Response, Failure> {
-    let (shell, content) = tokio::join!(
+    let (shell, mut content) = tokio::join!(
         page_frame::load(engine, &visit.member, FILTERS),
         Content::of(visit, pending_only, true),
     );
@@ -173,6 +160,9 @@ async fn show(
     };
     let id = visit.guild_id();
     let may_manage = visit.member.access.can_manage_settings() || state.may_configure(MODULE);
+    if let Some(content) = &mut content {
+        content.panel.may_manage = may_manage;
+    }
     let page = BehavioralPage {
         is_off: state.is_off(MODULE),
         modules: link_to(id, "/modules"),
@@ -241,24 +231,21 @@ impl Content {
             .map(str::to_string);
         let channels = with_missing_choices(channels.unwrap_or_default(), &[&alert], "");
         let stats = answer.stats;
-        let mut activation = activation(&config, &channels);
-        settings_cards::settle_visible_parts(std::slice::from_mut(&mut activation), &config);
+        let review = Review::of(
+            samples.map(|answer| answer.samples).unwrap_or_default(),
+            pending_only,
+            stats.as_ref().map_or(0, |stats| stats.labels_needed),
+            &config,
+            &channels,
+        );
+        let offered = Offered {
+            channels,
+            roles: roles.unwrap_or_default(),
+            places: places.unwrap_or_default(),
+        };
         Some(Self {
-            activation,
-            tiers: tiers(&config, stats.as_ref()),
-            signals: signals(&config, stats.as_ref()),
-            exemptions: exemptions(
-                &config,
-                places.as_deref().unwrap_or_default(),
-                roles.as_deref().unwrap_or_default(),
-            ),
-            review: Review::of(
-                samples.map(|answer| answer.samples).unwrap_or_default(),
-                pending_only,
-                stats.as_ref().map_or(0, |stats| stats.labels_needed),
-                &config,
-                &channels,
-            ),
+            panel: Panel::of(visit.guild_id(), config, offered, stats.as_ref()),
+            review,
         })
     }
 }

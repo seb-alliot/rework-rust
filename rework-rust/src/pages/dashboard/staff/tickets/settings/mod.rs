@@ -3,8 +3,12 @@
 //! value of each field it isn't sent: the form sends them all.
 mod choices;
 mod fields;
+mod labels;
 mod navigation;
+mod panel_templates;
 mod questions;
+mod saved_values;
+mod support_hours;
 mod ticket_kinds;
 
 use runique::prelude::{
@@ -14,14 +18,19 @@ use runique::prelude::{
 
 use super::{PATH, Rights};
 use base_settings::SETTINGS;
-use choices::{
-    Lists, Offered, StaffAnswer, StaffServer, is_gone, options, picked_choices, string, strings,
-};
+use choices::{Lists, Offered, StaffAnswer, StaffServer, options, string};
 use dashboard_frame::visit::{member_visit::Visit, server_choices};
-use fields::{NAMED, NUMBERS, SPACES, SWITCHES, TEXTS, TYPES};
+use fields::{SPACES, TYPES};
 use guild_staff_server as staff_server;
 use guild_tickets as tickets;
-use navigation::{NavItem, Space, script_texts};
+use labels::{
+    ANSWER_STYLES, BUTTON_STYLES, KIND_TABS, LOAD_MODES, MODES, OUT_OF_HOURS_MODES, OVERCLAIM,
+    REMINDER_TARGETS, TRANSCRIPT_ENDS, approvals, embed_types,
+};
+use navigation::{NavItem, Space, script_texts, spaces_of};
+use panel_templates::{PanelTemplate, panel_templates};
+use saved_values::{named_picks, profiles_of, saved_values};
+use support_hours::{Day, days_of};
 use ticket_kinds::kinds_of;
 use tools::{
     answers::route_answers::read_answer,
@@ -33,55 +42,6 @@ use tools::{
 
 pub use questions::Question;
 pub use ticket_kinds::{Kind, Profile};
-
-type Labels = &'static [(&'static str, &'static str)];
-
-const OVERCLAIM: Labels = &[
-    ("ANY", "e1_tickets_overclaim_any"),
-    ("SUPERIOR_OR_EQUAL", "e1_tickets_overclaim_superior"),
-];
-
-const REMINDER_TARGETS: Labels = &[
-    ("TICKET", "e1_tickets_staff_reminder_target_ticket"),
-    ("DASHBOARD", "e1_tickets_staff_reminder_target_dashboard"),
-    ("CHANNEL", "e1_tickets_staff_reminder_target_channel"),
-];
-
-const LOAD_MODES: Labels = &[
-    ("OFF", "tq_load_off"),
-    ("WARN", "tq_load_warn"),
-    ("BLOCK", "tq_load_block"),
-];
-
-const BUTTON_STYLES: Labels = &[
-    ("PRIMARY", "e1_tickets_style_primary"),
-    ("SECONDARY", "e1_tickets_style_secondary"),
-    ("SUCCESS", "e1_tickets_style_success"),
-    ("DANGER", "e1_tickets_style_danger"),
-];
-
-const MODES: Labels = &[
-    ("", "e1_tickets_mode_default"),
-    ("CHANNEL", "e1_tickets_mode_channel_opt"),
-    ("DM", "e1_tickets_mode_dm_opt"),
-    ("THREAD", "e1_tickets_mode_thread_opt"),
-];
-
-const ANSWER_STYLES: Labels = &[
-    ("SHORT", "e1_tickets_answer_short"),
-    ("PARAGRAPH", "e1_tickets_answer_paragraph"),
-    ("SELECT", "e1_tickets_answer_select"),
-    ("RADIO", "e1_tickets_answer_radio"),
-    ("FILE", "e1_tickets_answer_file"),
-];
-
-const KIND_TABS: Labels = &[
-    ("general", "tkc2_type_tab_general"),
-    ("access", "tkc2_type_tab_access"),
-    ("message", "tkc2_type_tab_message"),
-    ("form", "tkc2_type_tab_form"),
-    ("rules", "tkc2_type_tab_rules"),
-];
 
 #[derive(Default, Deserialize)]
 pub struct Asked {
@@ -103,6 +63,10 @@ pub struct Settings {
     kinds: Vec<Kind>,
     profiles: Vec<Profile>,
     staff_server: Option<StaffServer>,
+    days: Vec<Day>,
+    /// The server gave its key of AI: the automatic answer needs it.
+    has_ai_key: bool,
+    panel_templates: Vec<PanelTemplate>,
     spaces: Vec<Space>,
     types_item: NavItem,
     section: &'static str,
@@ -122,6 +86,8 @@ pub struct Settings {
     welcome_desc_placeholder: String,
     welcome_footer_placeholder: String,
     inactivity_placeholder: String,
+    hours_message_hint: String,
+    hours_message_placeholder: String,
     overclaim: Vec<Offered>,
     reminder_targets: Vec<Offered>,
     load_modes: Vec<Offered>,
@@ -130,11 +96,15 @@ pub struct Settings {
     modes: Vec<Offered>,
     answer_styles: Vec<Offered>,
     kind_tabs: Vec<Offered>,
+    approvals: Vec<Offered>,
+    out_of_hours_modes: Vec<Offered>,
+    transcript_ends: Vec<Offered>,
 }
 
 /// `None` when the bot doesn't answer.
 pub async fn load(visit: &Visit, rights: &Rights, asked: Asked) -> Option<Settings> {
-    let (config, staff, places, roles) = tokio::join!(
+    let Extension(engine) = visit.engine();
+    let (config, staff, places, roles, has_ai_key) = tokio::join!(
         read_answer::<Map<String, Value>>(tickets::setup::settings::read(
             visit.engine(),
             visit.member.clone()
@@ -145,6 +115,7 @@ pub async fn load(visit: &Visit, rights: &Rights, asked: Asked) -> Option<Settin
         )),
         server_choices::places(visit),
         server_choices::roles(visit),
+        tickets::setup::change_settings::has_ai_key(&engine.db, visit.guild_id()),
     );
     let config = config?;
     let staff = staff.unwrap_or_default();
@@ -179,6 +150,11 @@ pub async fn load(visit: &Visit, rights: &Rights, asked: Asked) -> Option<Settin
         .map(|server| server.categories.as_slice());
     let kinds = kinds_of(&config, &lists, staff_categories);
     let profiles = profiles_of(&config);
+    let has_ai_key = has_ai_key.unwrap_or_default();
+    if !has_ai_key {
+        values.insert("ticketAiAutoReplyEnabled".into(), Value::from(false));
+    }
+    let left = [("next", "{next}"), ("relative", "{relative}")];
     let slug = string(&config, "ticketWebSlug");
     let origin = &SETTINGS.dashboard_origin;
     let support = if slug.is_empty() { id } else { slug.as_str() };
@@ -193,6 +169,9 @@ pub async fn load(visit: &Visit, rights: &Rights, asked: Asked) -> Option<Settin
         kinds,
         profiles,
         staff_server,
+        days: days_of(&config),
+        has_ai_key,
+        panel_templates: panel_templates(),
         spaces,
         types_item: NavItem {
             id: TYPES,
@@ -224,6 +203,8 @@ pub async fn load(visit: &Visit, rights: &Rights, asked: Asked) -> Option<Settin
             &[("ticket_id", "{ticket_id}")],
         ),
         inactivity_placeholder: text_with("e1_tickets_inactivity_ph", &[("user", "{user}")]),
+        hours_message_hint: text_with("tkh_message_desc", &left),
+        hours_message_placeholder: text_with("tkh_message_ph", &left),
         overclaim: options(OVERCLAIM),
         reminder_targets: options(REMINDER_TARGETS),
         load_modes: options(LOAD_MODES),
@@ -232,6 +213,9 @@ pub async fn load(visit: &Visit, rights: &Rights, asked: Asked) -> Option<Settin
         modes: options(MODES),
         answer_styles: options(ANSWER_STYLES),
         kind_tabs: options(KIND_TABS),
+        approvals: approvals(),
+        out_of_hours_modes: options(OUT_OF_HOURS_MODES),
+        transcript_ends: options(TRANSCRIPT_ENDS),
     })
 }
 
@@ -246,133 +230,4 @@ fn section_of(asked: Option<&str>) -> &'static str {
                 .find(|id| *id == asked)
         })
         .unwrap_or("channels")
-}
-
-/// The texts, switches and numbers saved, or what they are at first.
-fn saved_values(config: &Map<String, Value>) -> Map<String, Value> {
-    let mut values = Map::new();
-    for name in TEXTS {
-        values.insert(name.into(), Value::from(string(config, name)));
-    }
-    for (name, usual) in NAMED {
-        let saved = string(config, name);
-        values.insert(
-            name.into(),
-            Value::from(if saved.is_empty() {
-                usual.to_string()
-            } else {
-                saved
-            }),
-        );
-    }
-    let embed_type = if string(config, "ticketEmbedType") == "DROPDOWN" {
-        "DROPDOWN"
-    } else {
-        "BUTTONS"
-    };
-    values.insert("ticketEmbedType".into(), Value::from(embed_type));
-    for (name, usual) in SWITCHES {
-        let on = config.get(name).and_then(Value::as_bool).unwrap_or(usual);
-        values.insert(name.into(), Value::from(on));
-    }
-    for (name, usual) in NUMBERS {
-        let saved = config.get(name).and_then(Value::as_f64);
-        let shown = saved
-            .map(|number| number.to_string())
-            .or(usual.map(|number| number.to_string()))
-            .unwrap_or_default();
-        values.insert(name.into(), Value::from(shown));
-    }
-    values
-}
-
-/// The choices picked in each list, and the fields whose choice is gone.
-fn named_picks(
-    config: &Map<String, Value>,
-    lists: &Lists<'_>,
-    values: &mut Map<String, Value>,
-) -> (HashMap<&'static str, Vec<Choice>>, Vec<&'static str>) {
-    let mut picks = HashMap::new();
-    let mut missing = Vec::new();
-    for (name, list) in [
-        ("ticketCategoryId", lists.categories),
-        ("ticketChannelId", lists.channels),
-        ("ticketLogChannelId", lists.channels),
-        ("ticketDmRelayChannelId", lists.channels),
-        ("ticketStaffRoleId", lists.roles),
-        ("ticketApprovalChannelId", lists.channels),
-        ("ticketSatisfactionLogChannelId", lists.channels),
-        ("ticketArchiveCategoryId", lists.categories),
-    ] {
-        let saved = string(config, name);
-        if is_gone(&saved, list) {
-            missing.push(name);
-        }
-        picks.insert(name, picked_choices(&[saved], list));
-    }
-    for name in [
-        "ticketStaffRoleIds",
-        "ticketSupervisorRoleIds",
-        "ticketPingRoleIds",
-        "ticketQuotaStaffLoadBypassRoleIds",
-    ] {
-        let ids = strings(config, name);
-        picks.insert(name, picked_choices(&ids, lists.roles));
-        values.insert(name.into(), Value::from(ids));
-    }
-    (picks, missing)
-}
-
-fn profiles_of(config: &Map<String, Value>) -> Vec<Profile> {
-    config
-        .get("ticketReplyProfiles")
-        .and_then(Value::as_array)
-        .map(Vec::as_slice)
-        .unwrap_or_default()
-        .iter()
-        .filter_map(Value::as_object)
-        .enumerate()
-        .map(|(at, profile)| Profile {
-            at,
-            id: string(profile, "id"),
-            name: string(profile, "name"),
-            avatar_url: string(profile, "avatarUrl"),
-        })
-        .collect()
-}
-
-fn spaces_of(tab: &str, section: &str) -> Vec<Space> {
-    SPACES
-        .iter()
-        .map(|&(key, label, items)| Space {
-            key,
-            label: text(label),
-            is_current: items.iter().any(|(each, ..)| *each == section),
-            items: items
-                .iter()
-                .map(|&(each, icon, label)| NavItem {
-                    id: each,
-                    icon,
-                    label: text(label),
-                    href: format!("{tab}?section={each}"),
-                    active: each == section,
-                })
-                .collect(),
-        })
-        .collect()
-}
-
-fn embed_types() -> Vec<Offered> {
-    vec![
-        Offered {
-            value: "BUTTONS",
-            label: text("e1_tickets_interaction_buttons"),
-            title: text("e1_tickets_interaction_buttons_desc"),
-        },
-        Offered {
-            value: "DROPDOWN",
-            label: text("e1_tickets_interaction_dropdown"),
-            title: text("e1_tickets_interaction_dropdown_desc"),
-        },
-    ]
 }

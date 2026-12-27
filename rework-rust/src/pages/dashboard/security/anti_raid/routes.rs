@@ -2,9 +2,10 @@
 use runique::prelude::*;
 
 use super::{
-    anti_raid, change_image, change_list, create_list, create_shield_status, decide_invite,
-    decide_report, judge_image, provision_jail, publish_shield_panel, quarantine, save_settings,
-    set_shield_level, switch_emergency,
+    anti_raid, change_image, change_list, create_invitation, create_list, create_public_channel,
+    create_shield_status, decide_invite, decide_report, judge_image, provision_jail,
+    publish_shield_panel, quarantine, save_settings, save_transparency, set_shield_level,
+    switch_emergency,
 };
 use dashboard_frame::not_found::page;
 
@@ -17,6 +18,9 @@ pub fn routes() -> Routes {
         "/dashboard/{guild_id}/security/anti-raid/shield/status" => post(create_shield_status), name = "server_anti_raid_shield_status",
         "/dashboard/{guild_id}/security/anti-raid/emergency/{control}" => post(switch_emergency), name = "server_anti_raid_emergency",
         "/dashboard/{guild_id}/security/anti-raid/jail/provision" => post(provision_jail), name = "server_anti_raid_jail_provision",
+        "/dashboard/{guild_id}/security/anti-raid/transparency/settings" => post(save_transparency), name = "server_anti_raid_transparency",
+        "/dashboard/{guild_id}/security/anti-raid/transparency/channel/{target}" => post(create_public_channel), name = "server_anti_raid_public_channel",
+        "/dashboard/{guild_id}/security/anti-raid/invites/create" => post(create_invitation), name = "server_anti_raid_invitation",
         "/dashboard/{guild_id}/security/anti-raid/reports/{report_id}" => post(decide_report), name = "server_anti_raid_report",
         "/dashboard/{guild_id}/security/anti-raid/invite-requests/{request_id}" => post(decide_invite), name = "server_anti_raid_invite_request",
         "/dashboard/{guild_id}/security/anti-raid/lineage/{user_id}/quarantine" => post(quarantine), name = "server_anti_raid_quarantine",

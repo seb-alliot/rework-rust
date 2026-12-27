@@ -6,6 +6,7 @@ use super::{
     Asked, MODULE, PARTS, PATH, TABS, TEMPLATE,
     page_answers::{TabAnswers, read_tab, read_waiting},
     saved_settings::Saved,
+    settings, settings_apart,
     texts::TEXTS,
 };
 use crate::{
@@ -22,12 +23,12 @@ use dashboard_frame::{
 use forms_settings_cards::CardSettings;
 use forms_shield_panel::ShieldPanel;
 use named_members::Identity;
-use page_settings_cards::{Card, setting_text};
+use page_settings_cards::{Card, is_on, setting_text};
 use tools::{
     figures::measures::CountedTab,
     forms::htmx_forms::is_from_htmx,
     page::page_links::link_to,
-    writing::translated_texts::{Texts, text, texts},
+    writing::translated_texts::{Texts, text, text_with, texts},
 };
 
 /// What `pages/dashboard/security/anti_raid.html` shows.
@@ -58,6 +59,11 @@ struct Content {
     may_manage: bool,
     /// The settings of the tab, saved together.
     cards: Vec<Card>,
+    /// `scams` and `invites`: the cards that have a form of their own.
+    transparency: Option<Card>,
+    invitation: Option<Card>,
+    /// `vision`: what to say of the filter while it is off.
+    filter_off: String,
     shield: Option<Shield>,
     emergency: Option<Emergency>,
     queues: Option<Queues>,
@@ -96,6 +102,10 @@ pub(super) async fn show(
         blocks,
         images,
     } = read_tab(visit, tab, &user, list.as_deref()).await;
+    let transparency = match &settings {
+        Some(settings) if tab == "scams" => settings_apart::transparency(visit, settings).await,
+        _ => None,
+    };
     let Some((shell, state)) = shell? else {
         return Ok(StatusCode::NOT_FOUND.into_response());
     };
@@ -128,15 +138,15 @@ pub(super) async fn show(
     );
     let waiting = queues.waiting();
 
-    let content = settings.map(|settings| {
-        let cards = settings.cards(tab);
-        let config = &settings.answer.config;
+    let content = settings.map(|saved| {
+        let cards = saved.cards(tab);
+        let config = &saved.answer.config;
         let is_detection = tab == "detection";
-        let stats = settings.answer.report_stats.as_ref();
+        let stats = saved.answer.report_stats.as_ref();
         let waiting = Waiting {
             reports: stats.map_or(0, |stats| stats.pending),
-            invites: settings.answer.pending_invites,
-            scam_images: settings.answer.scam_image_count,
+            invites: saved.answer.pending_invites,
+            scam_images: saved.answer.scam_image_count,
         };
         let jailed = if tab == "jail" {
             jailed_shown(jails, &names, &zone)
@@ -146,13 +156,20 @@ pub(super) async fn show(
         Content {
             may_manage,
             cards,
-            shield: is_detection.then(|| Shield::of(config, &settings.channels)),
+            transparency,
+            invitation: (tab == "invites").then(|| settings::invitation(&saved.places())),
+            filter_off: if is_vision && !is_on(config, "visionEnabled") {
+                text_with("dfb_title", &[("name", &text("dfb_name_vision"))])
+            } else {
+                String::new()
+            },
+            shield: is_detection.then(|| Shield::of(config, &saved.channels)),
             emergency: is_detection.then(|| Emergency::of(config, waiting)),
             queues: (tab == "queues").then_some(queues),
             vision_failed: is_vision && overview.is_none(),
             vision: overview.map(|overview| {
                 let opened = list.clone().map(|list| (list, images));
-                Panel::of(overview, blocks, opened, &here, &settings.offered)
+                Panel::of(overview, blocks, opened, &here, &saved.offered)
             }),
             upload_batch: UPLOAD_BATCH,
             jailed,
@@ -177,6 +194,7 @@ pub(super) async fn show(
         acting: match tab {
             "detection" => "#raid-now",
             "vision" => "#raid-vision",
+            "scams" => "#raid-transparency",
             _ => "#anti-raid",
         },
         user,

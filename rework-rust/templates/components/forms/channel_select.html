@@ -50,3 +50,22 @@
     </template>
 </div>
 {% endcomponent channel_select %}
+{# What `server_channels.js` says and draws in the lists of channels it takes over. #}
+{% component channel_select_parts(text) %}
+<template id="channel-select-parts"
+          data-unknown="{{ text.lg_unknown_channel }}"
+          data-not-picked="{{ text.lgs_ch_none_selected }}"
+          data-remove="{{ text.lgs_ch_remove }}"
+          data-add="{{ text.lgs_ch_add }}"
+          data-search="{{ text.lgs_ch_search }}"
+          data-no-result="{{ text.lgs_ch_empty }}"
+          data-uncategorized="{{ text.lgs_ch_uncategorized }}"
+          data-voice="{{ text.lgs_ch_voice }}"
+          data-none="{{ text.common_none }}"
+          data-pick="{{ text.lg_select_channel_ph }}">
+    <span data-icon="x">{{ <icon name="x" size={13} /> }}</span>
+    <span data-icon="plus">{{ <icon name="plus" size={13} /> }}</span>
+    <span data-icon="chevron-down">{{ <icon name="chevron-down" size={16} /> }}</span>
+    <span data-icon="search">{{ <icon name="search" size={15} /> }}</span>
+</template>
+{% endcomponent channel_select_parts %}

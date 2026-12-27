@@ -1,5 +1,6 @@
 //! What the page shows of the week: the views, what is opened and the side.
 mod shown_planning;
+mod windows;
 
 use std::collections::HashSet;
 
@@ -14,6 +15,7 @@ use crate::{
     answer::{AbsenceConfig, CalendarLink, Calls, Extras, Grades, Person, Staff, Superiors, Tasks},
     clock::Clock,
     forms::CallsForm,
+    team_times::{availability, date_polls},
     views::days_shown,
 };
 use dashboard_frame::{
@@ -30,6 +32,7 @@ use tools::{
 };
 
 pub(super) use shown_planning::{Content, Planning};
+use windows::Windows;
 
 /// `None` when the bot doesn't give the calendar.
 pub(super) async fn content(
@@ -181,7 +184,19 @@ pub(super) async fn content(
             address,
         ))
     };
-    let (channels, calls_form) = tokio::join!(channels, calls_form);
+    let polls = answer_if_needed(asked.polls.is_some(), async {
+        Some(date_polls::shown(visit, address, &clock, staff).await)
+    });
+    let availability = answer_if_needed(asked.availability.is_some(), async {
+        Some(availability::shown(visit, address, &clock, staff).await)
+    });
+    let (channels, calls_form, polls, availability) =
+        tokio::join!(channels, calls_form, polls, availability);
+    let windows = Windows {
+        calls: calls_form,
+        polls,
+        availability,
+    };
 
     let calendar = calendar?;
     let (around, extras) = (around.unwrap_or_default(), extras.unwrap_or_default());
@@ -212,7 +227,7 @@ pub(super) async fn content(
         link: link.map(|link| link.path),
         lists,
     };
-    Some(planning.content(superiors.unwrap_or_default(), calls_form))
+    Some(planning.content(superiors.unwrap_or_default(), windows))
 }
 
 /// Those picked in the address; without any, the member alone.

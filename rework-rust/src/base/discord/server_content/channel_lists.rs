@@ -4,12 +4,13 @@ use runique::prelude::serde_json::{Value, json};
 use super::server::{Channel, Server, kind};
 use base_writing::format::name_sort_key;
 
-/// Those the bot may write in, with their kind.
+/// Those the bot may write in, with their kind and their category.
 pub fn writable(server: &Server) -> Vec<Value> {
     sorted(server, is_writable)
         .map(|channel| {
             let mut item = channel_as_json(channel);
             item["type"] = kind_name(channel.kind).into();
+            item["parentId"] = channel.parent_id().into();
             item
         })
         .collect()
@@ -17,7 +18,11 @@ pub fn writable(server: &Server) -> Vec<Value> {
 
 pub fn voice(server: &Server) -> Vec<Value> {
     sorted(server, |kind| matches!(kind, kind::VOICE | kind::STAGE))
-        .map(channel_as_json)
+        .map(|channel| {
+            let mut item = channel_as_json(channel);
+            item["parentId"] = channel.parent_id().into();
+            item
+        })
         .collect()
 }
 

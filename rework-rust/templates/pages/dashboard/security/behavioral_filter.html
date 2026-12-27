@@ -1,10 +1,12 @@
-{# `behavioral`: a `BehavioralPage` of `pages/dashboard/security/behavioral_filter/mod.rs`. #}
+{# `behavioral`: a `BehavioralPage` of `pages/dashboard/security/behavioral_filter/lib.rs`. #}
 {% extends "layouts/dashboard.html" %}
 {% block title %}
     {{ behavioral.text.am_page_title }} · {{ shell.guild.name }}
 {% endblock title %}
 {% block styles %}
     <link rel="stylesheet" href='{% static "components/actions/tabs.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/data/list_row.css" %}'>
     <link rel="stylesheet"
           href='{% static "components/feedback/callout.css" %}'>
     <link rel="stylesheet"
@@ -13,7 +15,11 @@
     <link rel="stylesheet" href='{% static "components/forms/save_bar.css" %}'>
     <link rel="stylesheet" href='{% static "components/forms/toggle.css" %}'>
     <link rel="stylesheet"
+          href='{% static "components/layout/list_group.css" %}'>
+    <link rel="stylesheet"
           href='{% static "components/layout/section_card.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/security/antispam.css" %}'>
     <link rel="stylesheet"
           href='{% static "components/security/settings_cards.css" %}'>
     <link rel="stylesheet"
@@ -44,12 +50,6 @@
     {% if behavioral.content %}
         <script {% csp %}
                 type="module"
-                src='{% static "components/forms/dependent_fields.js" %}'></script>
-        <script {% csp %}
-                type="module"
-                src='{% static "components/security/settings_cards.js" %}'></script>
-        <script {% csp %}
-                type="module"
-                src='{% static "js/pages/dashboard/security/behavioral_filter.js" %}'></script>
+                src='{% static "components/security/antispam.js" %}'></script>
     {% endif %}
 {% endblock scripts %}

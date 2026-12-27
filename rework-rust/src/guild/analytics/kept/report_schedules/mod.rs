@@ -4,7 +4,6 @@
 mod answers;
 
 pub use answers::{SchedulesAnswer, ShownSchedule};
-use chrono::{Datelike, NaiveDate, NaiveTime, Offset, TimeDelta, TimeZone};
 use chrono_tz::Tz;
 use runique::prelude::serde_json::{Value, json};
 use runique::{
@@ -19,6 +18,7 @@ use crate::{
     is_on_free_plan, paid_plan_only, rounded,
 };
 use base_cache::shared_with_bot::forget_server_at_once;
+use base_scheduling::calendar::Rhythm;
 use base_web::{request::JsonBody, response::Failure};
 use base_writing::{format::iso_date, sent_values::number};
 use entities_measures::analytics_report_schedule::{ActiveModel, Column, Entity, Model};
@@ -27,8 +27,6 @@ use guild_core::access::{InGuild, Own};
 use guild_members::member_file::member_profile::reading_zone;
 
 const MOST_PER_SERVER: u64 = 10;
-/// The days looked ahead for the next sending: two months.
-const DAYS_AHEAD: i64 = 62;
 
 #[derive(Deserialize)]
 pub struct ScheduleInPath {
@@ -67,32 +65,15 @@ fn schedule_in(body: &Value) -> Result<Schedule, &'static str> {
     })
 }
 
-/// The instant the clocks of `zone` show `hour` on `day`. The offset is read
-/// again at the instant found: on the day the clocks change, the morning
-/// hasn't the evening's.
-pub fn instant_of(zone: Tz, day: NaiveDate, hour: i32) -> NaiveDateTime {
-    let on_the_clock = day.and_time(NaiveTime::MIN) + TimeDelta::hours(i64::from(hour));
-    let ahead = |at: NaiveDateTime| {
-        let seconds = zone.offset_from_utc_datetime(&at).fix().local_minus_utc();
-        TimeDelta::seconds(i64::from(seconds))
-    };
-    let guess = on_the_clock - ahead(on_the_clock);
-    on_the_clock - ahead(guess)
-}
-
 /// The next sending after `now`, at the hour of the server's time zone.
 fn next_sending(schedule: &Schedule, zone: Tz, now: NaiveDateTime) -> NaiveDateTime {
-    let today = zone.from_utc_datetime(&now).date_naive();
-    (0..=DAYS_AHEAD)
-        .map(|days| today + TimeDelta::days(days))
-        .filter(|day| match schedule.frequency {
-            Frequency::Monthly => day.day() as i32 == schedule.month_day,
-            Frequency::Weekly => day.weekday().num_days_from_sunday() as i32 == schedule.weekday,
-        })
-        .map(|day| instant_of(zone, day, schedule.hour))
-        .find(|instant| *instant > now)
-        // Checked settings always find a day: a week later, as the bot does.
-        .unwrap_or(now + TimeDelta::days(7))
+    Rhythm {
+        is_monthly: matches!(schedule.frequency, Frequency::Monthly),
+        weekday: schedule.weekday,
+        month_day: schedule.month_day,
+        hour: schedule.hour,
+    }
+    .next_after(now, zone)
 }
 
 fn wrong_field(field: &str) -> Failure {

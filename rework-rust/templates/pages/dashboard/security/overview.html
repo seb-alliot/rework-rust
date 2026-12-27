@@ -27,7 +27,11 @@
              aria-busy="true">
             {% <section_card title={overview.text.rhx_title} description={overview.text.rhx_desc} icon="layers"> %}
             {% set text = overview.text %}
-            {% set steps = [[3000, [text.d6_hint_config_3s_1, text.d6_hint_config_3s_2]], [8000, [text.d6_hint_config_8s_1, text.d6_hint_config_8s_2]], [15000, [text.d6_hint_config_15s_1]]] %}
+            {% set steps = [
+                [3000, text.d6_hint_config_3s_1, text.d6_hint_config_3s_2],
+                [8000, text.d6_hint_config_8s_1, text.d6_hint_config_8s_2],
+                [15000, text.d6_hint_config_15s_1]
+            ] %}
             {{ <loading_hint steps={steps} /> }}
             {% </section_card> %}
         </div>

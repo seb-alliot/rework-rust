@@ -18,15 +18,20 @@ pub fn label_of(label: &str) -> String {
     }
 }
 
+/// The text `help`, nothing for a setting without any.
+fn help_text(help: &str) -> String {
+    if help.is_empty() {
+        String::new()
+    } else {
+        text(help)
+    }
+}
+
 pub fn switch(config: &Config, name: &'static str, label: &str, help: &str) -> Row {
     Row::Switch {
         name,
         label: label_of(label),
-        help: if help.is_empty() {
-            String::new()
-        } else {
-            text(help)
-        },
+        help: help_text(help),
         on: is_on(config, name),
         badge: String::new(),
         when: None,
@@ -48,11 +53,7 @@ pub fn several_choices_field(
         options: options.to_vec(),
         values: listed(config, name),
         placeholder: text(placeholder),
-        help: if help.is_empty() {
-            String::new()
-        } else {
-            text(help)
-        },
+        help: help_text(help),
     }
 }
 
@@ -68,11 +69,7 @@ pub fn ids(
         label: text(label),
         values: listed(config, name),
         placeholder: label_of(placeholder),
-        help: if help.is_empty() {
-            String::new()
-        } else {
-            text(help)
-        },
+        help: help_text(help),
         add: text("common_add"),
         removes: text("common_delete"),
     }
@@ -110,12 +107,29 @@ pub fn number(
         value: whole_number_in(config, name),
         min,
         max,
-        help: if help.is_empty() {
-            String::new()
-        } else {
-            text(help)
-        },
+        help: help_text(help),
+        when: None,
     }
+}
+
+/// A number among `values`; the empty one is null.
+pub fn number_choice(
+    config: &Config,
+    name: &'static str,
+    label: &str,
+    values: Labels,
+    help: &str,
+) -> Field {
+    let saved = whole_number_in(config, name).map(|number| number.to_string());
+    let saved = saved.unwrap_or_default();
+    let mut field = choice(config, name, label, values, help);
+    if let Field::Choice { options, sent, .. } = &mut field {
+        for option in options {
+            option.picked = option.value == saved;
+        }
+        *sent = "number";
+    }
+    field
 }
 
 /// A choice among `values`; an unknown saved value stays picked.
@@ -151,13 +165,10 @@ pub fn choice(
         name,
         label: text(label),
         options,
-        help: if help.is_empty() {
-            String::new()
-        } else {
-            text(help)
-        },
+        help: help_text(help),
         helps: Vec::new(),
         sent: "text",
+        button: None,
         when: None,
     }
 }
@@ -195,13 +206,10 @@ pub fn single_choice_field(
         name,
         label: text(label),
         options,
-        help: if help.is_empty() {
-            String::new()
-        } else {
-            text(help)
-        },
+        help: help_text(help),
         helps: Vec::new(),
         sent: "or_null",
+        button: None,
         when: None,
     }
 }
@@ -211,11 +219,7 @@ pub fn message(config: &Config, name: &'static str, label: &str, help: &str) -> 
         name,
         label: text(label),
         value: setting_text(config, name),
-        help: if help.is_empty() {
-            String::new()
-        } else {
-            text(help)
-        },
+        help: help_text(help),
     }
 }
 
@@ -232,11 +236,7 @@ pub fn lines(
         label: text(label),
         value: listed(config, name).join("\n"),
         placeholder: label_of(placeholder),
-        help: if help.is_empty() {
-            String::new()
-        } else {
-            text(help)
-        },
+        help: help_text(help),
         lowercase: false,
     }
 }
@@ -254,6 +254,17 @@ pub fn lowercase_lines(
         *lowercase = true;
     }
     field
+}
+
+/// The values of a list to tick, with their label.
+pub fn ticks(config: &Config, name: &'static str, values: Labels) -> Vec<Chip> {
+    let ticked = listed(config, name);
+    let chips = values.iter().map(|(value, label)| Chip {
+        id: String::from(*value),
+        name: label_of(label),
+        is_on: ticked.iter().any(|ticked| ticked == value),
+    });
+    chips.collect()
 }
 
 pub fn chips(config: &Config, name: &'static str, roles: &[Choice]) -> Vec<Chip> {

@@ -545,7 +545,7 @@
                             <label class="field__label" for="alertChannelId">{{ text.tam_alert_channel }}</label>
                             <select class="input"
                                     id="alertChannelId"
-                                    name="alertChannelId"
+                                    name="alertChannelId" data-channel-list
                                     aria-describedby="alertChannelId-hint">
                                 {% for channel in content.channels %}
                                     <option value="{{ channel.value }}"

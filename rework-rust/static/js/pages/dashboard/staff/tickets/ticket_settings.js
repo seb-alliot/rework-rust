@@ -3,6 +3,7 @@
 // their window, and the messages as Discord will show them. The usual value is put
 // back for each field that isn't sent: every field is sent, shown or not. The server
 // draws the lines added, and all of it once it is saved.
+import { isEdited } from 'kotbo/actions';
 import { markdownOf } from 'kotbo/markdown';
 import { notices } from 'kotbo/notices';
 
@@ -80,6 +81,9 @@ function drawBadges() {
     quotas: quotas > 1 ? fill(texts.activeMany, { count: quotas }) : quotas === 1 ? texts.activeOne : '',
     sla: Number(value('ticketSlaFirstResponseMinutes')) || Number(value('ticketSlaResolutionHours')) ? active : '',
     inactivity: value('ticketInactivityEnabled') || value('ticketStaffReminderEnabled') ? active : '',
+    hours: openDays().length ? active : '',
+    ai: value('ticketAiEnabled') || (hasKey() && value('ticketAiAutoReplyEnabled')) ? active : '',
+    kb: value('ticketKbSuggestEnabled') ? active : '',
     recording: value('ticketRecordingNoticeEnabled') ? active : '',
     satisfaction: value('ticketSatisfactionCommentEnabled') || value('ticketSatisfactionLogChannelId') ? active : '',
     archive: value('ticketArchiveCategoryId') || value('ticketHistoryPanelEnabled') ? active : '',
@@ -161,10 +165,13 @@ function welcome(kind) {
   };
 }
 
+/** The kind as the panel lists it. */
+const kindLine = (row) => `${fieldOf(row, 'emoji').value || '📩'} **${fieldOf(row, 'label').value}** - ${fieldOf(row, 'description').value}`;
+
 function drawPreviews() {
   drawPreview(form.querySelector('[data-preview="panel"]'), {
     title: value('ticketEmbedTitle') || texts.embedTitle,
-    body: value('ticketEmbedDesc') || texts.embedDesc,
+    body: (value('ticketEmbedDesc') || texts.embedDesc) + (value('ticketPanelShowTypes') ? `\n\n${kindRows().map(kindLine).join('\n')}` : ''),
     color: value('ticketEmbedColor'),
     footer: value('ticketEmbedFooter'),
     image: value('ticketEmbedImage'),
@@ -230,8 +237,82 @@ function drawKind(row, at) {
   drawPreview(row.querySelector('[data-preview="kind"]'), welcome(row));
 }
 
+// ─── A question asked after some answers only ───────────────────────────────
+const inQuestion = (question, name) => question.querySelector(`[name$="_${name}"]`);
+const choicesIn = (question) => inQuestion(question, 'choices').value.split(',').map((choice) => choice.trim()).filter(Boolean);
+const LISTS = ['SELECT', 'RADIO'];
+
+/** Offers `choices` in `select`, `[value, text]` each, without changing what is picked. */
+function offer(select, choices) {
+  const shown = [...select.options].map((option) => `${option.value}\n${option.text}`).join('\n');
+  if (shown === choices.map(([wanted, text]) => `${wanted}\n${text}`).join('\n')) return;
+  const picked = select.value;
+  select.replaceChildren(...choices.map(([wanted, text]) => new Option(text, wanted, false, wanted === picked)));
+}
+
+/** Only an answer picked in a list asked before can decide of a question. */
+function drawConditions(row) {
+  const before = [];
+  for (const question of questionsOf(row)) {
+    const style = inQuestion(question, 'style').value;
+    const asked = inQuestion(question, 'showIfField');
+    const answer = inQuestion(question, 'showIfValue');
+    const other = before.find((each) => inQuestion(each, 'id').value === asked.value);
+    // Without it, the question would never be asked again.
+    if (asked.value && !other) asked.value = answer.value = '';
+    offer(asked, [['', texts.always], ...before.map((each) => [inQuestion(each, 'id').value, fill(texts.whenAnswer, { question: inQuestion(each, 'label').value })])]);
+    const choices = other ? choicesIn(other) : [];
+    if (answer.value && !choices.includes(answer.value)) choices.push(answer.value);
+    offer(answer, [['', texts.pickAnswer], ...choices.map((choice) => [choice, choice])]);
+    question.querySelector('[data-condition]').hidden = !before.length || ![...LISTS, 'FILE'].includes(style);
+    question.querySelector('[data-condition-answer]').hidden = !other;
+    if (LISTS.includes(style)) before.push(question);
+  }
+}
+
+// ─── What depends on several fields ─────────────────────────────────────────
+const openDays = () => [...form.querySelectorAll('[data-opens-day]:checked')];
+const hasKey = () => document.getElementById('ticket-ai-key').dataset.hasKey === 'true';
+
+function drawDependents() {
+  form.querySelector('[data-sla-alerts]').hidden = !Number(value('ticketSlaFirstResponseMinutes')) && !Number(value('ticketSlaResolutionHours'));
+  form.querySelector('[data-out-of-hours]').hidden = !openDays().length;
+  const reply = form.querySelector('[data-auto-reply]');
+  const toggle = reply.querySelector('.toggle');
+  toggle.disabled = !hasKey();
+  // The bot turns it off with the key.
+  if (toggle.disabled) toggle.checked = false;
+  reply.querySelector('.settings-row__description').textContent = toggle.disabled ? texts.autoNeedsKey : texts.autoReply;
+}
+
+/** The kinds the web form offers, as they are written now. */
+function drawWebKinds() {
+  const list = form.querySelector('[data-web-types]');
+  const rows = kindRows();
+  const template = form.querySelector('template[data-web-type]').content;
+  while (list.children.length > rows.length) list.lastElementChild.remove();
+  while (list.children.length < rows.length) list.append(template.firstElementChild.cloneNode(true));
+  rows.forEach((row, at) => {
+    const line = list.children[at];
+    const label = fieldOf(row, 'label').value;
+    // Kept for some roles, it is never offered to a visitor nobody knows.
+    const isKept = fieldOf(row, 'openerRoleIds').selectedOptions.length > 0;
+    line.querySelector('.settings-row__label').textContent = label;
+    const description = line.querySelector('.settings-row__description');
+    description.textContent = isKept ? texts.webRestricted : '';
+    description.hidden = !isKept;
+    const toggle = line.querySelector('.toggle');
+    toggle.setAttribute('aria-label', label);
+    toggle.disabled = isKept;
+    toggle.checked = !isKept && fieldOf(row, 'webEnabled').checked;
+  });
+}
+
 function drawAll() {
   kindRows().forEach(drawKind);
+  kindRows().forEach(drawConditions);
+  drawDependents();
+  drawWebKinds();
   drawBadges();
   drawStatus();
   drawPreviews();
@@ -292,10 +373,18 @@ function welcomeLine(line) {
   form.dispatchEvent(new Event('input', { bubbles: true }));
 }
 
+/** `cloneNode` forgets what is picked in the lists. */
+function copied(question) {
+  const copy = question.cloneNode(true);
+  const lists = question.querySelectorAll('select');
+  copy.querySelectorAll('select').forEach((select, at) => { select.value = lists[at].value; });
+  return copy;
+}
+
 function snapshot(row) {
   return {
     values: fieldsOf(row).map((field) => [field, read(field)]),
-    questions: questionsOf(row).map((question) => question.cloneNode(true)),
+    questions: questionsOf(row).map(copied),
   };
 }
 
@@ -334,6 +423,10 @@ document.addEventListener('close', ({ target }) => {
 
 // ─── The rest of the form ───────────────────────────────────────────────────
 function edited({ target }) {
+  const web = target.closest('[data-web-types] > *');
+  if (web) fieldOf(kindRows()[[...web.parentElement.children].indexOf(web)], 'webEnabled').checked = target.checked;
+  // A time taken away leaves the one there was: a day is closed by its switch.
+  if (target.type === 'time' && target.value) target.dataset.last = target.value;
   if (target.matches('[data-avatar]')) {
     const avatar = target.closest('.tkc-profile').querySelector('.tkc-profile__avatar');
     avatar.replaceChildren(...(isAddress(target.value) ? [Object.assign(document.createElement('img'), { src: target.value.trim(), alt: '' })] : []));
@@ -342,6 +435,9 @@ function edited({ target }) {
 }
 
 function picked({ target }) {
+  if (target.type === 'time' && !target.value) target.value = target.dataset.last ?? target.defaultValue;
+  // Another question, another answer.
+  if (target.name?.endsWith('_showIfField')) inQuestion(target.closest('.tkc-question'), 'showIfValue').value = '';
   if (target.matches('.tkc-editor .segmented__input')) showTab(target.closest('dialog'), target.value);
   // A reference picked again: the warning was of the one saved.
   if (target.localName === 'select') target.closest('.settings-row__control, .field')?.querySelector('[data-missing]')?.setAttribute('hidden', '');
@@ -362,6 +458,18 @@ document.addEventListener('submit', (event) => {
   }
 }, true);
 
+/** Fills the fields of the panel; nothing is saved yet. */
+function startPanel(event) {
+  const template = event.target.closest('[data-panel-template]')?.dataset;
+  if (!template) return;
+  for (const [name, wanted] of [['Title', template.title], ['Desc', template.description], ['ButtonText', template.button], ['Color', template.colour]]) put(form.elements.namedItem(`ticketEmbed${name}`), wanted);
+}
+
+// The panel is sent from what is saved: the page is only saved first with edits.
+document.addEventListener('htmx:configRequest', ({ target, detail }) => {
+  if (target === form && detail.path.endsWith('/config/panel') && !isEdited(form)) detail.parameters.unchanged = 'on';
+});
+
 /** The page as it opens, or as the server drew it again. */
 function dress() {
   root = document.getElementById('ticket-settings');
@@ -370,6 +478,7 @@ function dress() {
   kinds = form.querySelector('[data-kinds]');
   texts = JSON.parse(root.dataset.texts);
   root.addEventListener('click', browse);
+  root.addEventListener('click', startPanel);
   form.addEventListener('input', edited);
   form.addEventListener('change', picked);
   kinds.addEventListener('click', pressInKinds);
@@ -387,4 +496,5 @@ dress();
 document.addEventListener('kotbo:added', ({ target }) => {
   if (target.querySelector('#ticket-settings')) dress();
   else if (form.contains(target) && target.matches('[data-row]')) welcomeLine(target);
+  else if (target.id === 'ticket-ai-key') drawAll();
 });

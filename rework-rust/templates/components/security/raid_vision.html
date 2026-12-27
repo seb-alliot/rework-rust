@@ -118,7 +118,7 @@
                     <fieldset class="sc-fields sc-fields--3 vision-list__settings"
                               {% if not may_manage %}disabled{% endif %}>
                         {% <field id="list-channel" label={text.arx_vision_review_channel}> %}
-                        <select class="input" id="list-channel" name="reviewChannelId">
+                        <select class="input" id="list-channel" name="reviewChannelId" data-channel-list>
                             {% for option in list.channels %}
                                 <option value="{{ option.value }}"{% if option.picked %} selected{% endif %}>{{ option.label }}</option>
                             {% endfor %}

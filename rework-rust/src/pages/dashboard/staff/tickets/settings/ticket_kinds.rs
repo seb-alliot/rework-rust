@@ -7,7 +7,7 @@ use runique::prelude::{
 use super::{
     Settings,
     choices::{Lists, is_gone, picked_choices, string, strings},
-    questions::Question,
+    questions::{Question, questions_of},
 };
 use base_security::crypto::{hex, random_bytes};
 use tools::{
@@ -210,15 +210,10 @@ impl Kind {
                 Value::from(saved.get(name) == Some(&Value::Bool(true))),
             );
         }
-        put(
-            "formEnabled",
-            Value::from(
-                saved
-                    .get("formEnabled")
-                    .and_then(Value::as_bool)
-                    .unwrap_or(true),
-            ),
-        );
+        for name in ["formEnabled", "webEnabled"] {
+            let is_on = saved.get(name).and_then(Value::as_bool).unwrap_or(true);
+            put(name, Value::from(is_on));
+        }
         // Sent as JSON: `null` follows the server.
         for name in ["lockUntilClaim", "requireApproval"] {
             let shown = match saved.get(name) {
@@ -266,38 +261,7 @@ impl Kind {
             picks.insert(name, picked_choices(&ids, lists.roles));
             values.insert(name.into(), Value::from(ids));
         }
-        let questions = saved
-            .get("formCustomFields")
-            .and_then(Value::as_array)
-            .map(Vec::as_slice)
-            .unwrap_or_default()
-            .iter()
-            .filter_map(Value::as_object)
-            .enumerate()
-            .map(|(number, field)| {
-                let id = string(field, "id").trim().to_string();
-                let style = string(field, "style");
-                Question {
-                    at: number,
-                    // An empty one would be twice in the form of Discord, which
-                    // then refuses it whole.
-                    id: if id.is_empty() {
-                        format!("field_{}_{}", at + 1, number + 1)
-                    } else {
-                        id
-                    },
-                    label: string(field, "label"),
-                    placeholder: string(field, "placeholder"),
-                    style: if style.is_empty() {
-                        "SHORT".to_string()
-                    } else {
-                        style
-                    },
-                    required: field.get("required") != Some(&Value::Bool(false)),
-                    choices: strings(field, "choices").join(", "),
-                }
-            })
-            .collect();
+        let questions = questions_of(at, saved);
         Self {
             at,
             is_new: false,

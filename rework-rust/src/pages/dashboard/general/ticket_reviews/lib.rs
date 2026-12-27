@@ -5,6 +5,7 @@ mod asked;
 mod bot_answers;
 mod feed;
 mod figures;
+mod removal;
 mod routes;
 
 use runique::{
@@ -44,6 +45,7 @@ const PAGE_SIZE: u32 = 15;
 const HIGHEST: f64 = 5.0;
 
 pub const TEXTS: &[&str] = &[
+    "common_delete",
     "e1_tickets_err_load_satisfaction",
     "e1_tickets_sat_by_staff",
     "e1_tickets_sat_empty",
@@ -62,6 +64,10 @@ pub const TEXTS: &[&str] = &[
     "tks2_intro",
     "tks2_no_match",
     "tks2_reset",
+    "tks2_review_delete",
+    "tks2_review_delete_desc",
+    "tks2_review_delete_title",
+    "tks2_review_request_delete",
     "tks2_search_aria",
     "tks2_search_ph",
     "tks2_trend_label",
@@ -87,6 +93,8 @@ pub struct ReviewsPage {
     content: Option<Content>,
     /// The address without any filter.
     here: String,
+    /// The reader deletes the reviews.
+    deletes: bool,
     text: Texts,
 }
 
@@ -151,10 +159,12 @@ pub async fn load(
             .await
         }),
     );
+    let deletes = visit.member.access.can_manage_settings();
     let links = Links {
         asked: &asked,
         guild_id: visit.guild_id(),
         path,
+        deletes,
         files,
     };
     links.page(overall, trend.as_ref(), found)

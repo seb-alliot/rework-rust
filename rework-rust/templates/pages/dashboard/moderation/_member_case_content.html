@@ -20,7 +20,13 @@
                     {% endif %}
                 {% endif %}
             {% endfor %}
-            {% if content.is_suspected %}{{ <callout text={text.mcm_dc_desc} title={text.mcm_dc_title} level="danger" /> }}{% endif %}
+            {% if content.is_suspected and content.suspicion %}
+                {% <callout text={text.mcm_dc_desc} title={text.mcm_dc_title} level="danger"> %}
+                {{ <button label={text.mcm_dc_open_report} href={content.suspicion} icon="shield-alert" size="sm" /> }}
+                {% </callout> %}
+            {% elif content.is_suspected %}
+                {{ <callout text={text.mcm_dc_desc} title={text.mcm_dc_title} level="danger" /> }}
+            {% endif %}
             {% if content.summary %}
                 {{ <case_summary summary={content.summary} curve={content.curve} here={page.here} text={text} /> }}
             {% elif content.identity %}

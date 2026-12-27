@@ -2,6 +2,7 @@
 //! (`components/security/settings_cards.html`): each field reads its value in
 //! the config the bot answers, by its name. `sent` reads what they send.
 mod builders;
+mod captcha_parts;
 mod sent;
 mod values;
 mod visibility;
@@ -13,11 +14,12 @@ use visibility::When;
 
 pub use builders::{
     Labels, chips, choice, fields, ids, label_of, lines, lowercase_lines, message, note, number,
-    several_choices_field, single_choice_field, switch,
+    number_choice, several_choices_field, single_choice_field, switch, ticks,
 };
+pub use captcha_parts::{captcha_reminder_days, open_messages_warning};
 pub use sent::read_sent;
 pub use values::{Config, is_on, listed, setting_text, whole_number_in};
-pub use visibility::{settle_visible_parts, shown_when};
+pub use visibility::{settle_visible_parts, shown_over, shown_when};
 
 /// A card of settings. `switch`: the setting that turns it on, in its header,
 /// `when_on` being shown only while it is; `test`: the address of the simulator
@@ -135,6 +137,7 @@ pub enum Row {
         name: &'static str,
         labels: Vec<Label>,
         chips: Vec<Chip>,
+        help: String,
         warning: Option<Label>,
         when: Option<When>,
     },
@@ -172,6 +175,7 @@ pub enum Field {
         min: i64,
         max: i64,
         help: String,
+        when: Option<When>,
     },
     /// `sent`: `text`, `or_null` (an empty one is null) or `number`. `helps`:
     /// the help, by the value picked.
@@ -192,6 +196,8 @@ pub enum Field {
         help: String,
         helps: Vec<Label>,
         sent: &'static str,
+        /// What does something about it at once.
+        button: Option<FieldButton>,
         when: Option<When>,
     },
     Text {
@@ -238,6 +244,14 @@ pub enum Field {
         add: String,
         removes: String,
     },
+}
+
+/// A button under a field, which sends the form of the id `form` to `address`.
+#[derive(Serialize)]
+pub struct FieldButton {
+    pub label: String,
+    pub form: &'static str,
+    pub address: String,
 }
 
 #[derive(Serialize)]

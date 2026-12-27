@@ -1,8 +1,12 @@
 //! What the bot answers about the staff's calendar.
+mod settings;
+
 use runique::prelude::serde_json;
 use runique::prelude::*;
 
-use tools::writing::translated_texts::text;
+use tools::writing::translated_texts::{decimal, text, text_with};
+
+pub use settings::{AbsenceConfig, CalendarLink, CallRights, Calls, Superior, Superiors};
 
 /// `/absences/calendar-data`
 #[derive(Default, Deserialize)]
@@ -113,6 +117,7 @@ pub struct Task {
     pub title: String,
     pub description: Option<String>,
     pub due_date: Option<DateTime<Utc>>,
+    pub duration_minutes: Option<i64>,
     pub priority: String,
     pub status: String,
     pub assignee_id: String,
@@ -190,62 +195,6 @@ pub struct Tasks {
     pub tasks: Vec<Task>,
 }
 
-/// `/absences/superiors`
-#[derive(Default, Deserialize)]
-pub struct Superiors {
-    pub superiors: Vec<Superior>,
-}
-
-#[derive(Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct Superior {
-    pub user_id: String,
-    pub display_name: String,
-    pub grade: Option<String>,
-    pub reason: String,
-}
-
-/// `/calls/config`
-#[derive(Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct Calls {
-    pub config: CallRights,
-    pub can_create: bool,
-}
-
-#[derive(Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct CallRights {
-    pub mode: String,
-    #[serde(default)]
-    pub allowed_role_ids: Vec<String>,
-    #[serde(default)]
-    pub allowed_user_ids: Vec<String>,
-}
-
-/// `/absences/config`
-#[derive(Deserialize)]
-pub struct AbsenceConfig {
-    config: Option<AbsenceSettings>,
-}
-
-#[derive(Deserialize)]
-struct AbsenceSettings {
-    metadata: Option<AbsenceMetadata>,
-}
-
-#[derive(Deserialize)]
-#[serde(rename_all = "camelCase")]
-struct AbsenceMetadata {
-    require_approval: Option<bool>,
-}
-
-/// `/absences/ical-link`
-#[derive(Deserialize)]
-pub struct CalendarLink {
-    pub path: String,
-}
-
 impl Person {
     pub fn name(&self) -> String {
         [&self.display_name, &self.username]
@@ -266,17 +215,13 @@ pub fn name_of(person: Option<&Person>) -> String {
     person.map_or_else(|| text("planning_member_fallback"), Person::name)
 }
 
-impl AbsenceConfig {
-    pub fn requires_approval(&self) -> bool {
-        self.config
-            .as_ref()
-            .and_then(|config| config.metadata.as_ref())
-            .and_then(|metadata| metadata.require_approval)
-            .unwrap_or(false)
-    }
-}
-
 impl Extra {
+    /// `Boost d'XP x1,5`
+    pub fn boost_title(&self) -> String {
+        let multiplier = decimal(self.decimal("multiplier").unwrap_or(1.0), 2);
+        text_with("planning_xp_boost_title", &[("multiplier", &multiplier)])
+    }
+
     pub fn words(&self, key: &str) -> Option<&str> {
         self.meta
             .get(key)
@@ -286,6 +231,10 @@ impl Extra {
 
     pub fn count(&self, key: &str) -> Option<i64> {
         self.meta.get(key).and_then(serde_json::Value::as_i64)
+    }
+
+    pub fn decimal(&self, key: &str) -> Option<f64> {
+        self.meta.get(key).and_then(serde_json::Value::as_f64)
     }
 
     pub fn is(&self, key: &str) -> bool {

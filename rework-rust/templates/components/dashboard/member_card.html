@@ -1,7 +1,8 @@
 {# A member of the server. `member`: a `Card` of `pages/dashboard/moderation/member_list.rs`. #}
 {% component member_card(member, text) %}
 <a class="member-card{% if member.has_left %} member-card--left{% endif %}"
-   href="{{ member.href }}">
+   href="{{ member.href }}"
+   data-member="{{ member.picked | json_encode }}">
     <span class="member-card__avatar member-card__avatar--{{ member.status }}">
         {% if member.avatar_url %}
             <img src="{{ member.avatar_url }}"
@@ -21,9 +22,21 @@
         <small>@{{ member.username }}</small>
     </span>
     {{ <icon name="chevron-right" size={16} /> }}
+    <span class="member-card__check" aria-hidden="true">{{ <icon name="check" size={12} /> }}</span>
     <span class="member-card__facts">
         <span><small>{{ text.mb_col_activity }}</small>{{ member.last_seen }}</span>
         <span><small>{{ text.mb_col_messages }}</small>{{ member.messages }}</span>
     </span>
+    {% if member.marks %}
+        <span class="member-card__marks" role="list" aria-label="{{ text.mb_markers_label }}">
+            {% for mark in member.marks %}
+                <span class="member-mark member-mark--{{ mark.tone }}" role="listitem" title="{{ mark.label }}">
+                    {{ <icon name={mark.icon} size={11} /> }}
+                    {% if mark.short %}<span aria-hidden="true">{{ mark.short }}</span>{% endif %}
+                    <span class="sr-only">{{ mark.label }}</span>
+                </span>
+            {% endfor %}
+        </span>
+    {% endif %}
 </a>
 {% endcomponent member_card %}

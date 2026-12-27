@@ -181,6 +181,22 @@ pub fn day_of_month(day: NaiveDate) -> String {
     }
 }
 
+/// `demain`, `dans 3 jours`: a day to come.
+pub fn days_from_now(days: i64) -> String {
+    match (language(), days) {
+        (0, 1) => "demain".to_owned(),
+        (0, 2) => "après-demain".to_owned(),
+        (0, _) => format!("dans {days} jours"),
+        (_, 1) => "tomorrow".to_owned(),
+        _ => format!("in {days} days"),
+    }
+}
+
+/// `lundi`, or `Monday`. `from_monday`: 0 for Monday.
+pub fn weekday_name(from_monday: usize) -> &'static str {
+    WEEKDAYS[language()][from_monday % 7]
+}
+
 /// `Lundi 21 décembre`, or `Monday, December 21`
 pub fn long_day(day: NaiveDate) -> String {
     let name = WEEKDAYS[language()][day.weekday().num_days_from_monday() as usize];
@@ -203,6 +219,11 @@ pub fn duration(start: &DateTime<Utc>, end: &DateTime<Utc>) -> String {
     if !(1..MINUTES_PER_DAY).contains(&minutes) {
         return String::new();
     }
+    length(minutes)
+}
+
+/// `45 min`, `1 h 30`, `24 h`.
+pub fn length(minutes: i64) -> String {
     match (minutes / 60, minutes % 60) {
         (0, rest) => format!("{rest} min"),
         (hours, 0) => format!("{hours} h"),

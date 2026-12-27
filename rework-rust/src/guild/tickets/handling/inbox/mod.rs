@@ -145,7 +145,7 @@ pub async fn read(
         .collect();
     let mut answer = json!({
         "tickets": tickets,
-        "config": server.as_ref().map_or_else(|| json!({}), settings::settings_as_json),
+        "config": server.as_ref().map_or_else(|| json!({}), |server| settings::settings_as_json(server, &member)),
         "pagination": {
             "limit": limit,
             "offset": offset,

@@ -16,7 +16,7 @@ use form_shared::{
 
 #[form(
     schema = staff_reminder,
-    fields = [message, target_time, channel_id, task_id, call_id, meeting_id]
+    fields = [message, target_time, repeat, channel_id, task_id, call_id, meeting_id]
 )]
 pub struct NewReminder;
 
@@ -28,6 +28,7 @@ impl NewReminder {
         json!({
             "message": field_text(&self.form, "message"),
             "targetTime": instant(field_text(&self.form, "target_time")),
+            "repeat": field_text(&self.form, "repeat"),
             "channelId": id_sent(&self.form, "channel_id"),
             "taskId": id_sent(&self.form, "task_id"),
             "callId": id_sent(&self.form, "call_id"),

@@ -7,6 +7,7 @@
      hx-target="this"
      hx-swap="outerHTML show:none">
 {% <page_header title={text.schedules_title} description={text.schedules_description}> %}
+{{ <button label={text.schedules_open_planning} href={schedules.planning} variant="ghost" size="sm" icon="calendar" /> }}
 {% if schedules.may_manage and schedules.tasks and not schedules.editor %}
     <div hx-boost="true">{{ <button label={text.schedules_btn_new} href={schedules.address ~ "?new=1"} variant="primary" icon="plus" /> }}</div>
 {% endif %}
@@ -37,9 +38,50 @@
                 </div>
                 <fieldset class="settings-form"
                           data-when="kind"
+                          data-is="LAUNCH_GIVEAWAY"
+                          {% if editor.kind != "LAUNCH_GIVEAWAY" %}hidden disabled{% endif %}>
+                    {% if editor.has_templates %}
+                        {% <field id="id_task_details-giveaway_template" label={text.schedules_form_giveaway_template}> %}<div class="searchable-select bare-fields">{% form.task_form.giveaway_template %}</div>{% </field> %}
+                    {% else %}
+                        <div class="field">
+                            <span class="field__label">{{ text.schedules_form_giveaway_template }}</span>
+                            <p class="{% if editor.lacks_template %}field__error{% else %}field__hint{% endif %}">
+                                {{ text.schedules_no_templates }} <a href="{{ schedules.giveaways }}">{{ text.schedules_no_templates_link }}</a>
+                            </p>
+                        </div>
+                    {% endif %}
+                </fieldset>
+                <fieldset class="settings-form stack"
+                          data-when="kind"
+                          data-is="LAUNCH_XP_BOOST"
+                          {% if editor.kind != "LAUNCH_XP_BOOST" %}hidden disabled{% endif %}>
+                    <div class="field-pair">
+                        {% <field id="id_task_details-xp_boost_multiplier" label={text.schedules_xp_boost_multiplier}> %}<div class="bare-fields">{% form.task_form.xp_boost_multiplier %}</div>{% </field> %}
+                        {% <field id="id_task_details-xp_boost_hours" label={text.schedules_xp_boost_hours}> %}<div class="bare-fields">{% form.task_form.xp_boost_hours %}</div>{% </field> %}
+                    </div>
+                    <p class="field__hint">{{ text.schedules_xp_boost_hint }}</p>
+                </fieldset>
+                <fieldset class="settings-form"
+                          data-when="kind"
                           data-is="{{ editor.kinds_with_channel }}"
-                          {% if not editor.needs_channel %}hidden disabled{% endif %}>
-                    {% <field id="id_task_details-target_id" label={text.schedules_form_target_channel} required={true}> %}<div class="searchable-select bare-fields">{% form.task_form.target_id %}</div>{% </field> %}
+                          {% if not editor.has_channel %}hidden disabled{% endif %}>
+                    {% <field id="id_task_details-target_id" label={text.schedules_form_target_channel}> %}<div class="searchable-select bare-fields">{% form.task_form.target_id %}</div>{% </field> %}
+                    <p class="field__hint" data-when="kind" data-is="LAUNCH_GIVEAWAY" {% if editor.kind != "LAUNCH_GIVEAWAY" %}hidden{% endif %}>{{ text.schedules_giveaway_channel_hint }}</p>
+                    <p class="field__hint" data-when="kind" data-is="CHANNEL_LOCK" {% if editor.kind != "CHANNEL_LOCK" %}hidden{% endif %}>{{ text.schedules_lock_hint }}</p>
+                    <p class="field__hint" data-when="kind" data-is="CHANNEL_UNLOCK" {% if editor.kind != "CHANNEL_UNLOCK" %}hidden{% endif %}>{{ text.schedules_unlock_hint }}</p>
+                    <p class="field__hint" data-when="kind" data-is="LAUNCH_XP_BOOST" {% if editor.kind != "LAUNCH_XP_BOOST" %}hidden{% endif %}>{{ text.schedules_xp_boost_channel_hint }}</p>
+                </fieldset>
+                <fieldset class="settings-form"
+                          data-when="kind"
+                          data-is="CHANNEL_LOCK"
+                          {% if editor.kind != "CHANNEL_LOCK" %}hidden disabled{% endif %}>
+                    {% <field id="id_task_details-lock_notice" label={text.schedules_notice_label} hint={text.schedules_notice_hint}> %}<div class="bare-fields">{% form.task_form.lock_notice %}</div>{% </field> %}
+                </fieldset>
+                <fieldset class="settings-form"
+                          data-when="kind"
+                          data-is="CHANNEL_UNLOCK"
+                          {% if editor.kind != "CHANNEL_UNLOCK" %}hidden disabled{% endif %}>
+                    {% <field id="id_task_details-unlock_notice" label={text.schedules_notice_label} hint={text.schedules_notice_hint}> %}<div class="bare-fields">{% form.task_form.unlock_notice %}</div>{% </field> %}
                 </fieldset>
                 <fieldset class="settings-form stack"
                           data-when="kind"
@@ -110,6 +152,16 @@
                                 <li>
                                     {{ <icon name="clock" size={14} /> }}<span>{{ task.frequency }}</span>
                                 </li>
+                                {% if task.template %}
+                                    <li>
+                                        {{ <icon name="sparkles" size={14} /> }}<span>{{ task.template }}</span>
+                                    </li>
+                                {% endif %}
+                                {% if task.boost %}
+                                    <li>
+                                        {{ <icon name="zap" size={14} /> }}<span>{{ task.boost }}</span>
+                                    </li>
+                                {% endif %}
                                 {% if task.channel %}
                                     <li>
                                         {{ <icon name="hash" size={14} /> }}<span>{{ task.channel }}</span>

@@ -81,6 +81,7 @@ page_form!(
         ("panelTitle", Words),
         ("panelDesc", Words),
         ("formEnabled", Toggle),
+        ("webEnabled", Toggle),
         ("lockUntilClaim", Json),
         ("requireApproval", Json),
         ("quotaOpenMax", Number),
@@ -98,6 +99,8 @@ page_form!(
             ("style", Words),
             ("required", Toggle),
             ("choices", Words),
+            ("showIfField", Words),
+            ("showIfValue", Words),
         ],
         lists: &[],
     }],
@@ -118,6 +121,12 @@ impl TicketKind {
             let choices = written.unwrap_or_default().split(',').map(str::trim);
             let choices: Vec<_> = choices.filter(|choice| !choice.is_empty()).collect();
             question["choices"] = json!(choices);
+            // Without the answer it waits for, a question is asked to everyone.
+            let asked = question["showIfField"].as_str().unwrap_or_default();
+            let answer = question["showIfValue"].as_str().unwrap_or_default();
+            let is_set = !asked.is_empty() && !answer.is_empty();
+            let show_if = is_set.then(|| json!({ "fieldId": asked, "equals": [answer] }));
+            question["showIf"] = json!(show_if);
         }
         kind
     }

@@ -1,0 +1,71 @@
+{# What is done to the members picked in the list, by
+   `js/pages/dashboard/moderation/members/member_list.js`: it stays as the pages of the
+   list change. `members`: a `MembersPage` of `pages/dashboard/moderation/member_list`. #}
+{% component member_selection(members, text, @csrf_token: string) %}
+<form class="member-selection"
+      id="member-selection"
+      method="post"
+      hx-post="{{ members.address }}/roles/add"
+      hx-target="this"
+      hx-swap="none"
+      hx-sync="this:drop"
+      hx-preserve="true"
+      aria-label="{{ text.mb_select_mode }}"
+      data-most="{{ members.most_picked }}"
+      data-too-many="{{ members.too_many_picked }}"
+      data-asks-bot
+      hidden>
+    <input type="hidden" name="runique_form" value="bulk_role">
+    {% csrf %}
+    <input type="hidden" id="picked-members" name="userIds" value="[]">
+    <span class="member-selection__count"
+          aria-live="polite"
+          data-count
+          data-one="{{ text.mb_selected_one }}"
+          data-many="{{ text.mb_selected }}">{{ text.mb_select_hint }}</span>
+    <button class="btn btn-ghost btn-sm" type="button" data-picks-page>{{ text.mb_select_page }}</button>
+    <button class="btn btn-ghost btn-sm" type="button" data-picks-none data-when-picked hidden>{{ text.mb_select_clear }}</button>
+    <div class="member-selection__deeds" data-when-picked hidden>
+        {% if members.may_change_roles %}
+            <select class="input" name="roleId" aria-label="{{ text.mb_bulk_role_ph }}">
+                <option value="">{{ text.mb_bulk_role_ph }}</option>
+                {% for role in members.roles %}<option value="{{ role.id }}">{{ role.name }}</option>{% endfor %}
+            </select>
+            <button class="btn btn-primary btn-sm"
+                    type="submit"
+                    formaction="{{ members.address }}/roles/add"
+                    data-question="{{ text.mb_bulk_confirm_add }}&#10;{{ text.mb_bulk_confirm_desc }}"
+                    data-confirms=""
+                    data-confirms-label="{{ text.mb_bulk_add }}"
+                    disabled>{{ <icon name="plus" size={15} /> }}{{ text.mb_bulk_add }}</button>
+            <button class="btn btn-ghost btn-sm"
+                    type="submit"
+                    formaction="{{ members.address }}/roles/remove"
+                    data-question="{{ text.mb_bulk_confirm_remove }}&#10;{{ text.mb_bulk_confirm_desc }}"
+                    data-confirms=""
+                    data-confirms-label="{{ text.mb_bulk_remove }}"
+                    data-confirms-tone="warning"
+                    disabled>{{ <icon name="minus" size={15} /> }}{{ text.mb_bulk_remove }}</button>
+        {% endif %}
+        <button class="btn btn-ghost btn-sm"
+                type="button"
+                title="{{ text.mb_cmp_need_two }}"
+                data-need-two="{{ text.mb_cmp_need_two }}"
+                data-compares
+                data-opens="member-comparison-window"
+                aria-haspopup="dialog"
+                hx-get="{{ members.address }}/comparison"
+                hx-include="#picked-members"
+                hx-target="#member-comparison"
+                hx-swap="innerHTML"
+                disabled>{{ <icon name="git-compare" size={15} /> }}{{ text.mb_cmp_action }}</button>
+        <button class="btn btn-ghost btn-sm"
+                type="button"
+                data-exports-picked="csv"
+                data-columns="{{ members.picked_columns | json_encode }}">{{ <icon name="download" size={15} /> }}CSV</button>
+        <button class="btn btn-ghost btn-sm"
+                type="button"
+                data-exports-picked="json">{{ <icon name="download" size={15} /> }}JSON</button>
+    </div>
+</form>
+{% endcomponent member_selection %}

@@ -35,7 +35,7 @@
         </label>
         <label class="field campaign-step__channel">
             <span class="field__label">{{ text.camp_channel }}</span>
-            <select class="input" name="step_{{ step.at }}_channelId">
+            <select class="input" name="step_{{ step.at }}_channelId" data-channel-list>
                 <option value="">{{ text.camp_choose }}</option>
                 {% for channel in form.channels %}
                     <option value="{{ channel.id }}"

@@ -150,7 +150,12 @@ impl<'a> Item<'a> {
             title: task.title.clone(),
             who: None,
             start: at,
-            end: end_of(Layer::Task, at, None),
+            end: end_of(
+                Layer::Task,
+                at,
+                task.duration_minutes
+                    .map(|minutes| at + TimeDelta::minutes(minutes)),
+            ),
             is_whole_day: false,
             owners: vec![&task.assignee_id],
             source: Source::Task(task),
@@ -180,7 +185,11 @@ impl<'a> Item<'a> {
         Some(Self {
             layer,
             id: extra.id.clone(),
-            title: extra.title.clone(),
+            title: if layer == Layer::XpBoost && extra.title.is_empty() {
+                extra.boost_title()
+            } else {
+                extra.title.clone()
+            },
             who: None,
             start: extra.start,
             end: end_of(layer, extra.start, extra.end),

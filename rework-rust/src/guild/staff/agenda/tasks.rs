@@ -1,6 +1,8 @@
 //! `/api/dashboard/guilds/{guild_id}/tasks`: what the staff was given to do.
 //!
 //! Giving a task stays with the bot: it tells the one in charge on Discord.
+use std::ops::RangeInclusive;
+
 use runique::prelude::serde_json::{Value, json};
 use runique::prelude::*;
 
@@ -13,6 +15,9 @@ use guild_core::{
     access::InGuild, network::data_server, staff_rows as rows, staff_rows::staff_by_id,
 };
 use guild_doing_lists::planning_tasks;
+
+/// How long the planning may draw a task, in minutes.
+const LENGTHS: RangeInclusive<i32> = 15..=1440;
 
 #[derive(Default, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -91,6 +96,9 @@ fn changes_in(sent: &Value) -> Option<task::ActiveModel> {
             None => None,
         });
     }
+    if let Some(minutes) = sent.get("durationMinutes") {
+        changes.duration_minutes = Set(Some(i32::try_from(minutes.as_i64()?).ok()?));
+    }
     if let Some(assignee_id) = of("assigneeId") {
         changes.assignee_id = Set(assignee_id.as_str()?.to_string());
     }
@@ -98,7 +106,7 @@ fn changes_in(sent: &Value) -> Option<task::ActiveModel> {
 }
 
 /// `PATCH /tasks/{task_id}`: `{ title?, description?, status?, priority?,
-/// dueDate?, assigneeId? }`. The card of a list the task belongs to follows.
+/// dueDate?, durationMinutes?, assigneeId? }`. The card of a list the task belongs to follows.
 pub async fn change(
     Extension(engine): Extension<AEngine>,
     member: InGuild,
@@ -116,6 +124,14 @@ pub async fn change(
     }
     let mut changes = changes_in(&sent)
         .ok_or_else(|| refused(StatusCode::BAD_REQUEST, "api.task_value_invalid"))?;
+    if let Set(Some(minutes)) = &changes.duration_minutes
+        && !LENGTHS.contains(minutes)
+    {
+        return Err(refused(
+            StatusCode::BAD_REQUEST,
+            "api.task_duration_invalid",
+        ));
+    }
     if let Set(assignee_id) = &changes.assignee_id {
         let in_staff = staff_member::Entity::find_by_id(assignee_id.as_str())
             .filter(staff_member::Column::GuildId.eq(data_id.as_str()))

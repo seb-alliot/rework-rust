@@ -1,7 +1,7 @@
 //! The addresses this crate answers, under `/api/dashboard/guilds/{guild_id}/raid-protection`.
 use runique::prelude::*;
 
-use super::{jail, reports, security_audit, settings};
+use super::{jail, reports, security_audit, settings, transparency};
 use crate::{
     content::vision,
     invites::{invite_lineage, invite_requests},
@@ -16,6 +16,7 @@ pub fn routes() -> Routes {
         "/api/dashboard/guilds/{guild_id}/raid-protection/invite-requests" => get(invite_requests::read), name = "raid_invite_requests",
         "/api/dashboard/guilds/{guild_id}/raid-protection/spam/samples" => get(spam_samples::read), name = "raid_spam_samples",
         "/api/dashboard/guilds/{guild_id}/raid-protection" => get(settings::read).patch(settings::configure), name = "raid_protection",
+        "/api/dashboard/guilds/{guild_id}/raid-protection/transparency" => get(transparency::read).patch(transparency::configure), name = "raid_transparency",
         "/api/dashboard/guilds/{guild_id}/raid-protection/spam" => get(spam_settings::read), name = "raid_spam_settings",
         // The bot compares every image posted against a catalogue it keeps in memory: it keeps the writes.
         "/api/dashboard/guilds/{guild_id}/raid-protection/jail/members" => get(jail::read_members), name = "jailed_members",

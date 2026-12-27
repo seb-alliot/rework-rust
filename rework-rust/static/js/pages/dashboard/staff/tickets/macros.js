@@ -73,7 +73,28 @@ function dressSignature(signatureForm) {
   update();
 }
 
+function dressArticle(editor) {
+  const { title, content } = editor.elements;
+  const count = editor.querySelector('[data-count]');
+  const preview = editor.querySelector('.tk-preview');
+  const usual = title.labels[0].textContent.trim();
+  const longest = Number(count.dataset.longest);
+  function update() {
+    const { length } = content.value;
+    const isOver = length > longest;
+    title.setCustomValidity(title.value.trim() ? '' : editor.dataset.required);
+    if (!content.value.trim()) content.setCustomValidity(editor.dataset.required);
+    else content.setCustomValidity(isOver ? content.dataset.tooLong : '');
+    count.textContent = count.dataset.countText.replace('{count}', length.toLocaleString(lang)).replace('{max}', longest.toLocaleString(lang));
+    count.classList.toggle('is-over', isOver);
+    draw(preview, `**${title.value || usual}**\n\n${content.value || ' '}`);
+  }
+  editor.addEventListener('input', update);
+  update();
+}
+
 function dress(within) {
+  within.querySelectorAll('[data-article-editor]').forEach(dressArticle);
   within.querySelectorAll('[data-macro-editor]').forEach(dressEditor);
   within.querySelectorAll('[data-ticket-signature]').forEach(dressSignature);
 }

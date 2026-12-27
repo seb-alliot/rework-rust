@@ -4,6 +4,7 @@
 //! The settings are the server's own, even inside a network. A page writes them
 //! with a form of the table (`forms_file_filters::ServerFilters`), between
 //! `check_write` and `written`, or with `change`.
+mod corrections;
 mod settings_changes;
 mod shown_settings;
 
@@ -26,6 +27,7 @@ use guild_core::{
 };
 use shown_settings::{report_stats, settings_as_json};
 
+pub(crate) use settings_changes::tell_changed;
 pub use settings_changes::{change, check_write, configure, tell_settings_changed};
 
 pub async fn read(

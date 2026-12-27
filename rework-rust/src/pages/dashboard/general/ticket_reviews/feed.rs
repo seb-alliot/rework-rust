@@ -2,7 +2,7 @@
 use runique::prelude::*;
 
 use super::{
-    RATINGS,
+    PATH, RATINGS,
     asked::{Links, SORTS},
     bot_answers::{Found, Person, Review, StaffTotals},
     figures::tone_of,
@@ -31,6 +31,8 @@ pub(super) struct Feed {
 
 #[derive(Serialize)]
 struct ReviewRow {
+    /// Where its removal is sent, or asked for.
+    removal: String,
     rating: i64,
     tone: &'static str,
     label: String,
@@ -142,6 +144,18 @@ impl Links<'_> {
 impl ReviewRow {
     pub(super) fn of(review: Review, links: &Links) -> Self {
         Self {
+            removal: link_to(
+                links.guild_id,
+                &format!(
+                    "{PATH}/{}/{}",
+                    urlencoding::encode(&review.id),
+                    if links.deletes {
+                        "delete"
+                    } else {
+                        "ask-deletion"
+                    }
+                ),
+            ),
             author_file: review.user_id.as_deref().and_then(|id| links.file_of(id)),
             staff_file: review.staff_id.as_deref().and_then(|id| links.file_of(id)),
             rating: review.rating,

@@ -77,6 +77,7 @@ pub(super) struct Found {
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub(super) struct Review {
+    pub(super) id: String,
     pub(super) rating: i64,
     pub(super) comment: Option<String>,
     pub(super) created_at: DateTime<Utc>,

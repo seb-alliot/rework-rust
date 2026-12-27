@@ -2,19 +2,29 @@
    its settings are one form, whose screens `antispam.js` shows one at a time, by the
    `#antispam-…` of the address; without it they follow each other.
    `spam`: `address`, which takes the settings and answers with this component; `config`,
-   those of the bot, under its names; `may_manage`; `channels`, the groups of
-   `channel_select`; `roles` and `places`, `{id, name, is_on}`, the ones it leaves alone and
+   those of the bot, under its names; `may_manage`; `channels`, those of
+   the server; `roles` and `places`, `{id, name, is_on}`, the ones it leaves alone and
    those it could; `states`, what the menu says of a screen: `{general, messages,
    duplicates, crosschannel, automation, content, duration, public, review}`; `tiers`, that
    of `antispam_sanctions`; `public_footer` and `public_placeholder`, `asm_public_variables`
    and `asm_public_placeholder` whose names are kept in braces; `filters`, the address of
-   the filters of the bot. The screen `review` goes between its tags: it isn't of the form.
+   the filters of the bot. The screen `review` goes between its tags, in
+   `#spam-review`: it isn't of the form.
    `token`: what `set token` captured of the csrf tag. #}
 {% component antispam_panel(spam, text, token = "") %}
 {% set config = spam.config %}
 <div class="antispam" id="antispam" data-antispam>
     <div class="antispam__screens" data-screen="menu">
-        {{ <antispam_title title={text.asp_title} description={text.asp_intro} /> }}
+        <div class="antispam__head">
+            {{ <antispam_title title={text.asp_title} description={text.asp_intro} /> }}
+            <a class="btn btn-ghost btn-sm"
+               href="{{ spam.address }}"
+               hx-get="{{ spam.address }}"
+               hx-target="#antispam"
+               hx-select="#antispam"
+               hx-include="#spam-review .spam-pending"
+               hx-swap="outerHTML show:none">{{ <icon name="refresh-cw" size={15} /> }}{{ text.common_refresh }}</a>
+        </div>
         {% <list_group title={text.asm_group_engine}> %}
         {{ <antispam_entry screen="general" label={text.asm_menu_general} description={text.asm_menu_general_desc} icon="power" state={spam.states.general} /> }}
         {% </list_group> %}
@@ -39,6 +49,8 @@
           action="{{ spam.address }}"
           hx-post="{{ spam.address }}"
           hx-target="#antispam"
+          hx-select="#antispam"
+          hx-include="#spam-review .spam-pending"
           hx-swap="outerHTML show:none"
           hx-disabled-elt="find .save-bar button"
           data-guards
@@ -81,7 +93,7 @@
         <span class="list-row__label">{{ label }}</span>
         <span class="list-row__description">{{ description }}</span>
     </span>
-    {% if state %}<span class="antispam__state">{{ state }}</span>{% endif %}
+    <span class="antispam__state" id="antispam-state-{{ screen }}">{{ state }}</span>
     {{ <icon name="chevron-right" size={15} /> }}
 </a>
 {% endcomponent antispam_entry %}
@@ -107,16 +119,17 @@
     {{ <toggle name="shadowMode" label={text.asp_shadow_mode} checked={config.shadowMode} /> }}
 </div>
 {% <list_row label={text.asp_toggle_trust} description={text.asp_toggle_trust_help}> %}{{ <toggle name="trustEnabled" label={text.asp_toggle_trust} checked={config.trustEnabled} /> }}{% </list_row> %}
-{% <list_row label={text.asp_alert_channel}> %}{{ <channel_select
-    id="antispam-alerts"
-    name="alertChannelId"
-    label={text.asp_alert_channel}
-    groups={channels}
-    text={text}
-    value={config.alertChannelId or ""}
-    empty_label={text.asp_alert_channel_default}
-    placeholder={text.asp_alert_channel_default}
-/> }}{% </list_row> %}
+{% <list_row label={text.asp_alert_channel}> %}<select class="input"
+        id="antispam-alerts"
+        name="alertChannelId"
+        aria-label="{{ text.asp_alert_channel }}"
+        data-channel-list>
+    <option value="">{{ text.asp_alert_channel_default }}</option>
+    {% for channel in channels %}
+        <option value="{{ channel.id }}"
+                {% if config.alertChannelId and config.alertChannelId == channel.id %}selected{% endif %}>{{ channel.name }}</option>
+    {% endfor %}
+</select>{% </list_row> %}
 {% </list_group> %}
 {% endcomponent antispam_general %}
 {% component antispam_messages(config, filters: string, text) %}

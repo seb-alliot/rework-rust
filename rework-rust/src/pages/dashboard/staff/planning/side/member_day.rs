@@ -4,7 +4,7 @@ use runique::prelude::*;
 use crate::{
     address::Address,
     answer::{Absence, Task},
-    clock::{Clock, long_day, short_day},
+    clock::{Clock, MINUTES_PER_DAY, days_from_now, long_day, short_day},
     items::Item,
     views::Face,
 };
@@ -85,6 +85,9 @@ pub(super) fn countdown(at: &DateTime<Utc>, clock: &Clock) -> String {
     let minutes = (*at - clock.now).num_minutes();
     if minutes <= 0 {
         return text("planning_next_now");
+    }
+    if minutes >= MINUTES_PER_DAY {
+        return days_from_now((clock.date(at) - clock.today()).num_days());
     }
     let delay = if minutes < MINUTES_PER_HOUR {
         format!("{minutes} min")

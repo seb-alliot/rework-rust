@@ -9,7 +9,7 @@ use crate::{
     },
     quality::{satisfaction, statistics},
     records::{signed_transcript, transcript_reading, transcripts},
-    setup::{blacklist, change_settings, macros, settings, signature},
+    setup::{articles, blacklist, change_settings, macros, settings, signature},
 };
 use base_bot::relay::forward_to_bot;
 
@@ -19,6 +19,8 @@ pub fn routes() -> Routes {
         "/api/dashboard/guilds/{guild_id}/tickets/agents" => get(agents::read), name = "ticket_agents",
         "/api/dashboard/guilds/{guild_id}/tickets/blacklist" => get(blacklist::read).post(blacklist::add), name = "ticket_blacklist",
         "/api/dashboard/guilds/{guild_id}/tickets/{ticket_id}" => get(ticket_sheet::read), name = "ticket",
+        "/api/dashboard/guilds/{guild_id}/tickets/articles" => get(articles::read).post(articles::add), name = "ticket_articles",
+        "/api/dashboard/guilds/{guild_id}/tickets/articles/{article_id}" => patch(articles::change).delete(articles::remove), name = "ticket_article",
         "/api/dashboard/guilds/{guild_id}/tickets/macros" => get(macros::read).post(macros::add), name = "ticket_macros",
         "/api/dashboard/guilds/{guild_id}/tickets/macros/{macro_id}" => patch(macros::change).delete(macros::remove), name = "ticket_macro",
         "/api/dashboard/guilds/{guild_id}/tickets/signature" => get(signature::read).put(signature::save_signature), name = "ticket_signature",

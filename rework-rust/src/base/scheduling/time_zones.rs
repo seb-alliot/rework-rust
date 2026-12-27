@@ -44,6 +44,13 @@ pub fn current(saved: &str) -> &str {
     if exists(saved) { saved } else { DEFAULT }
 }
 
+/// The time zone `saved` of a server, the default one without any that exists.
+pub fn zone_of(saved: Option<&str>) -> Tz {
+    saved
+        .and_then(|name| name.parse().ok())
+        .unwrap_or(Tz::Europe__Paris)
+}
+
 /// The time zones to pick from. A list without the `current` one would look as
 /// if none was chosen.
 pub fn time_zone_choices(current: &str) -> Vec<&str> {

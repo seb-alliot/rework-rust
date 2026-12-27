@@ -5,6 +5,8 @@
 //                                              that isn't checked has none
 //                                              in an item (`data-item`), its own
 //                                              field of that name comes first
+//   `data-over="15"`                           instead of `data-is`: only while the
+//                                              field is a number greater than 15
 //   `data-stays-shown`                         it is greyed instead of hidden
 //   `data-stays-sent`                          it is sent all the same, whatever
 //                                              it holds
@@ -31,9 +33,10 @@ function valueFor(part) {
 }
 
 function follow(part) {
-  const { is, staysShown, staysSent } = part.dataset;
+  const { is, over, staysShown, staysSent } = part.dataset;
   const value = valueFor(part);
-  const isOff = is === '*' ? !value : !is.split(' ').includes(value);
+  let isOff = is === '*' ? !value : !is?.split(' ').includes(value);
+  if (over !== undefined) isOff = !(Number(value) > Number(over));
   part.disabled = isOff && staysSent === undefined;
   part.inert = isOff;
   part.hidden = isOff && staysShown === undefined;
@@ -65,6 +68,11 @@ document.addEventListener('change', ({ target }) => {
     release(part);
   }
 }, true);
+// A number is followed as it is typed.
+document.addEventListener('input', ({ target }) => {
+  if (target.type !== 'number' || !target.form) return;
+  for (const part of partsOf(target.form)) part.querySelectorAll(`[data-when="${nameOf(target)}"][data-over]`).forEach(follow);
+});
 // A row added by `repeated_rows.js`.
 document.addEventListener('kotbo:added', ({ target }) => followAll(target));
 document.querySelectorAll('[data-stays-sent][data-when]').forEach(follow);

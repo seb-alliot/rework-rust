@@ -17,7 +17,7 @@
                 <input type="hidden" name="runique_form" value="guild">
                 {% csrf %}
                 <select class="input"
-                        name="channelId"
+                        name="channelId" data-channel-list
                         aria-label="{{ text.upd_channel_placeholder }}"
                         required>
                     <option value="">{{ text.upd_channel_placeholder }}</option>

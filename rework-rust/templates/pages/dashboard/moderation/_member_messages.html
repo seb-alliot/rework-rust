@@ -1,0 +1,6 @@
+{# `part`: a `MessagesPart` of `pages/dashboard/moderation/member_sheet/messages.rs`. #}
+{% if part.continues %}
+    {{ <member_messages_more found={part.found} text={part.text} /> }}
+{% else %}
+    {{ <member_messages found={part.found} text={part.text} /> }}
+{% endif %}

@@ -1,0 +1,9 @@
+{# A part of a window over the planning, as `writes/team_times.rs` answers it: the polls
+   about a date, or when the members picked are all free. #}
+{% set text = planning.text %}
+{% if planning.polls %}
+    {% set token %}{% csrf %}{% endset %}
+    {{ <plan_date_polls polls={planning.polls} text={text} token={token} /> }}
+{% elif planning.common %}
+    {{ <plan_common_hours common={planning.common} text={text} /> }}
+{% endif %}

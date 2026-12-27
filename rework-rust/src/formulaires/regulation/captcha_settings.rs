@@ -7,7 +7,8 @@ use runique::prelude::{
 };
 
 use form_shared::settings_parts::{
-    field_text, id_sent, numbers_sent, toggle, toggles_sent, whole_number_field,
+    field_text, id_sent, ids_sent, numbers_sent, several_ids, toggle, toggles_sent,
+    whole_number_field,
 };
 
 const ENABLED: &str = "captchaEnabled";
@@ -19,10 +20,11 @@ const PLACES: [&str; 5] = [
     "captchaLogChannelId",
     "captchaVoiceChannelId",
 ];
+const REMINDER_DAYS: &str = "captchaReminderDays";
 /// With the most each takes.
 const NUMBERS: [(&str, i64); 3] = [
     ("captchaVoiceQueueLimit", 200),
-    ("captchaTimeoutMinutes", 120),
+    ("captchaTimeoutMinutes", 1440),
     ("captchaMaxAttempts", 10),
 ];
 
@@ -45,6 +47,10 @@ impl CaptchaSettings {
         for name in PLACES {
             settings.insert(name.to_string(), id_sent(form, name));
         }
+        settings.insert(
+            REMINDER_DAYS.to_string(),
+            json!(ids_sent(form, REMINDER_DAYS)),
+        );
         settings
     }
 }
@@ -58,6 +64,7 @@ impl FormAccess for CaptchaSettings {
         for name in CHOICES.into_iter().chain(PLACES) {
             form.field(&TextField::plaintext(name));
         }
+        several_ids(form, REMINDER_DAYS);
         for (name, most) in NUMBERS {
             whole_number_field(form, name, 1, Some(most));
         }

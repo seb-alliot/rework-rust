@@ -93,6 +93,7 @@
             <p class="review-quiet">{{ text.e1_tickets_sat_no_staff_data }}</p>
         {% endif %}
         {% </section_card> %}
+        {{ <action_form id="review-deeds" address={here} only_htmx={true} asks_bot={true} disables="[form=review-deeds]" hidden={true} /> }}
         <div id="reviews">
             {% <section_card title={text.tks2_feed_title} description={feed.count} flush={true}> %}
             <form class="review-filters"
@@ -148,6 +149,15 @@
                                 </p>
                                 {% if review.comment %}<p class="review-list__comment">{{ review.comment }}</p>{% endif %}
                                 <a href="{{ review.ticket }}">{{ text.tks2_view_ticket }}{{ <icon name="arrow-right" size={12} /> }}</a>
+                                <button class="review-list__removal"
+                                        type="submit"
+                                        form="review-deeds"
+                                        formaction="{{ review.removal }}"
+                                        {% if reviews.deletes %}
+                                        data-confirms="{{ text.tks2_review_delete_title }}&#10;&#10;{{ text.tks2_review_delete_desc }}"
+                                        data-confirms-label="{{ text.common_delete }}"
+                                        data-confirms-tone="danger"
+                                        {% endif %}>{% if reviews.deletes %}{{ text.tks2_review_delete }}{% else %}{{ text.tks2_review_request_delete }}{% endif %}</button>
                             </div>
                         </li>
                     {% endfor %}

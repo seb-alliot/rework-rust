@@ -14,7 +14,10 @@ use runique::{
 use sea_orm::ActiveValue;
 
 use super::ticket_types;
-use crate::{enter, formulaires::TicketSettings};
+use crate::{
+    enter,
+    formulaires::{TicketSettings, hours_sent},
+};
 use base_bot::told::live_updates::{TICKETS, tell_pages};
 use base_cache::shared_with_bot::forget_server_at_once;
 use base_database::{db::read_column, whole_row::whole_row};
@@ -27,7 +30,7 @@ use guild_core::{
     access::{InGuild, Own},
     save,
 };
-use sent_settings::{Sent, with_limits, with_looks, with_rules};
+use sent_settings::{Sent, with_automations, with_limits, with_looks, with_rules};
 
 pub async fn change(
     Extension(engine): Extension<AEngine>,
@@ -50,11 +53,15 @@ pub async fn change(
         secret,
     )
     .await?;
-    let changes = ActiveModel {
+    let mut changes = ActiveModel {
         ticket_web_slug: sent.if_sent("ticketWebSlug", |_| address.clone()),
         ticket_inbound_email_secret: secret,
-        ..with_limits(&sent, with_rules(&sent, with_looks(&sent)))
+        ..with_automations(
+            &sent,
+            with_limits(&sent, with_rules(&sent, with_looks(&sent))),
+        )
     };
+    keep_answer_with_key(db, guild_id, &mut changes).await?;
     save_settings(&engine, guild_id, changes).await
 }
 
@@ -79,7 +86,9 @@ pub async fn change_sent(
         changes.ticket_types = Set(ticket_types::types(&TicketSettings::kinds(sent)));
         let profiles = ticket_types::profiles(&TicketSettings::profiles(sent));
         changes.ticket_reply_profiles = Set(Some(profiles));
+        changes.ticket_support_hours = Set(hours_sent(sent));
     }
+    keep_answer_with_key(db, guild_id, &mut changes).await?;
     save_settings(engine, guild_id, changes).await
 }
 
@@ -106,6 +115,33 @@ async fn save_settings(
     // The bot answers with everything it knows of the server.
     let config = server.as_ref().map(whole_row);
     Ok(Json(json!({ "success": true, "config": config })).into_response())
+}
+
+/// The automatic answer only goes on with the key of AI of the server: Kotbo would pay
+/// for it otherwise.
+async fn keep_answer_with_key(
+    db: &ADb,
+    guild_id: &str,
+    changes: &mut ActiveModel,
+) -> Result<(), Failure> {
+    if changes.ticket_ai_auto_reply_enabled != Set(true) {
+        return Ok(());
+    }
+    if !has_ai_key(db, guild_id).await? {
+        changes.ticket_ai_auto_reply_enabled = Set(false);
+    }
+    Ok(())
+}
+
+/// Whether the server gave a key of AI for its tickets.
+pub async fn has_ai_key(db: &ADb, guild_id: &str) -> Result<bool, DbErr> {
+    let key = read_column::<Entity, Option<String>>(
+        db,
+        Column::TicketAiApiKeyEnc,
+        (Column::Id, guild_id),
+    )
+    .await?;
+    Ok(key.flatten().is_some_and(|key| !key.is_empty()))
 }
 
 /// Refuses an address of the form that another server took.

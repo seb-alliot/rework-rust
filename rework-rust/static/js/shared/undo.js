@@ -4,6 +4,9 @@
 // dressed by `components/feedback/undo.css`; `data-undo-label` on
 // the body names its button.
 const USUAL_SECONDS = 3;
+/** How far down the banner is pulled before it follows, then before it is put away. */
+const PULL = 8;
+const PUT_AWAY = 36;
 
 let waiting;
 let timer;
@@ -40,6 +43,30 @@ async function flush() {
   }
 }
 
+/** A banner pulled down is put away: what waits is sent at once. */
+function pullsDown(banner) {
+  let from;
+  let pulled = 0;
+  const stop = () => {
+    from = undefined;
+    pulled = 0;
+    banner.style.removeProperty('translate');
+  };
+  banner.addEventListener('pointerdown', ({ button, clientY }) => { from = button === 0 ? clientY : undefined; });
+  banner.addEventListener('pointermove', ({ clientY, pointerId }) => {
+    if (from === undefined) return;
+    pulled = clientY - from > PULL ? clientY - from : 0;
+    // Not before: a press on its button is still a click.
+    if (pulled) banner.setPointerCapture(pointerId);
+    banner.style.setProperty('translate', `0 ${pulled}px`);
+  });
+  banner.addEventListener('pointerup', () => {
+    if (pulled > PUT_AWAY) flush();
+    stop();
+  });
+  banner.addEventListener('pointercancel', stop);
+}
+
 export const isWaiting = () => Boolean(waiting);
 
 /** `commit` writes, `apply` and `revert` show and hide its effect. */
@@ -52,6 +79,7 @@ export function runLater({ text, seconds = USUAL_SECONDS, apply, commit, revert 
   const banner = Object.assign(document.createElement('div'), { className: 'undo__banner' });
   banner.style.setProperty('--seconds', `${seconds}s`);
   banner.append(said, button);
+  pullsDown(banner);
   zone.replaceChildren(banner);
   lift();
 

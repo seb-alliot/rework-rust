@@ -1,4 +1,5 @@
 .channel-select { position: relative; display: inline-block; }
+.channel-select--wide { width: 100%; }
 .channel-select--multiple { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
 .channel-select__button {
   display: inline-flex;

@@ -130,6 +130,7 @@ fn ticket_type(item: &Value, rank: usize) -> Value {
             "staffServerChannel": is("staffServerChannel", true),
             "staffServerCategoryId": said("staffServerCategoryId"),
             "formEnabled": !is("formEnabled", false),
+            "webEnabled": !is("webEnabled", false),
             // `null` follows the server, here and for the quotas.
             "lockUntilClaim": chosen("lockUntilClaim"),
             "requireApproval": chosen("requireApproval"),
@@ -153,6 +154,8 @@ fn is_empty(sent: &Value) -> bool {
 fn questions(sent: &Value) -> Option<Vec<Value>> {
     sent.as_array()?;
     let mut used: Vec<String> = Vec::new();
+    // Only an answer picked in a list asked before can decide of a question.
+    let mut answerable: Vec<String> = Vec::new();
     let mut questions = Vec::new();
     for (index, item) in objects(sent).enumerate() {
         let rank = index + 1;
@@ -167,6 +170,10 @@ fn questions(sent: &Value) -> Option<Vec<Value>> {
             .into_iter()
             .find(|known| Some(*known) == style)
             .unwrap_or("SHORT");
+        let show_if = condition(item.get("showIf"), &answerable);
+        if style == "SELECT" || style == "RADIO" {
+            answerable.push(id.clone());
+        }
         let most = if style == "RADIO" {
             MOST_BUTTONS
         } else {
@@ -177,6 +184,7 @@ fn questions(sent: &Value) -> Option<Vec<Value>> {
         };
         questions.push(json!({
             "id": id,
+            "showIf": show_if,
             "label": label,
             "placeholder": cut_text(text(item.get("placeholder")), 100),
             "style": style,
@@ -188,23 +196,40 @@ fn questions(sent: &Value) -> Option<Vec<Value>> {
     Some(questions)
 }
 
+/// The question whose answer decides of this one, with the answers it waits for; `None`
+/// when it is asked to everyone.
+fn condition(sent: Option<&Value>, answerable: &[String]) -> Option<Value> {
+    let sent = sent?;
+    let asked = sent.get("fieldId").and_then(Value::as_str)?;
+    let is_known = answerable.iter().any(|id| id == asked);
+    let answers = sent.get("equals").filter(|_| is_known)?.as_array()?;
+    let answers = answers.iter().map(written);
+    let answers = answers.map(|answer| cut_text(answer.trim(), 100).to_string());
+    let answers: Vec<String> = answers
+        .filter(|answer| !answer.is_empty())
+        .take(MOST_CHOICES)
+        .collect();
+    (!answers.is_empty()).then(|| json!({ "fieldId": asked, "equals": answers }))
+}
+
+/// What a list holds, as JavaScript writes it.
+fn written(item: &Value) -> String {
+    match item {
+        Value::String(item) => item.clone(),
+        Value::Null => String::new(),
+        other => other.to_string(),
+    }
+}
+
 /// The choices of a question: a list, or a text the page hadn't cut at its
 /// commas yet.
 fn choices(item: &Value, most: usize) -> Vec<String> {
-    let written: Vec<String> = match (item.get("choices"), item.get("choicesString")) {
-        (Some(Value::Array(choices)), _) => choices
-            .iter()
-            .map(|choice| match choice {
-                Value::String(choice) => choice.clone(),
-                Value::Null => String::new(),
-                other => other.to_string(),
-            })
-            .collect(),
+    let all: Vec<String> = match (item.get("choices"), item.get("choicesString")) {
+        (Some(Value::Array(choices)), _) => choices.iter().map(written).collect(),
         (_, Some(Value::String(choices))) => choices.split(',').map(str::to_string).collect(),
         _ => Vec::new(),
     };
-    written
-        .iter()
+    all.iter()
         .map(|choice| cut_text(choice.trim(), 100).to_string())
         .filter(|choice| !choice.is_empty())
         .take(most)

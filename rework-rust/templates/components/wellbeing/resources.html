@@ -180,7 +180,7 @@
         <div class="wb-panel__post">
             <label class="wb-panel__channel">
                 <span class="wb-label">{{ text.wb_panel_channel }}</span>
-                <select class="input" name="channelId">
+                <select class="input" name="channelId" data-channel-list>
                     <option value="">{{ text.wb_panel_channel_ph }}</option>
                     {% for channel in panel.channels %}<option value="{{ channel.id }}">{{ channel.name }}</option>{% endfor %}
                 </select>

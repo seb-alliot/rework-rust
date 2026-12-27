@@ -97,6 +97,13 @@
 .tkc-number span { color: var(--on-surface-variant); font-size: 0.75rem; }
 .tkc-w56 { width: 14rem; }
 .tkc-w64 { width: 16rem; }
+.tkc-w40 { width: 10rem; }
+.tkc-day, .tkc-day__times, .tkc-templates { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+.tkc-day__times[hidden] { display: none; }
+.tkc-day .input { width: 7rem; }
+.tkc-templates > span { color: var(--on-surface-variant); font-size: 0.75rem; }
+.tkc-between { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.tkc-connection:empty { min-height: 4rem; }
 .tkc-mono { font-family: var(--font-mono, ui-monospace, monospace); }
 .tkc-copy { display: flex; align-items: center; gap: 0.5rem; min-width: 0; max-width: 100%; }
 .tkc-copy code { min-width: 0; max-width: 16rem; overflow: hidden; padding: 0.375rem 0.625rem; border-radius: 0.5rem; background: var(--surface-container); font-size: 0.75rem; text-overflow: ellipsis; white-space: nowrap; }

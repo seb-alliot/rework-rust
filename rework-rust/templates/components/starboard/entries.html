@@ -5,7 +5,7 @@
     <div class="starboard-filters" hx-boost="true" hx-replace-url="true">
         <form action="{{ entries.address }}" data-submits-on-change>
             {% for kept in entries.kept %}<input type="hidden" name="{{ kept[0] }}" value="{{ kept[1] }}">{% endfor %}
-            {{ <filter_select select={entries.channels} /> }}
+            {{ <filter_select select={entries.channels} channels={true} /> }}
         </form>
         {{ <filters label={text.starboard_period_label} filters={entries.periods} /> }}
         {{ <filters label={text.starboard_sort_label} filters={entries.sorts} /> }}

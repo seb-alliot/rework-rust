@@ -21,6 +21,13 @@ page_form!(
 );
 
 page_form!(
+    /// The kind of ticket it goes on as, and why: the bot moves its channel.
+    TicketTransfer,
+    "ticket_transfer",
+    &[("typeId", Words), ("reason", WordsOrNull)],
+);
+
+page_form!(
     /// Its tags, all of them, and the one a button takes out: the same route.
     TicketTags,
     "ticket_tags",

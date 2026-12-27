@@ -74,11 +74,31 @@
                 {{ <plan_details open={content.open} here={planning.here} text={text} /> }}
             {% elif content.calls %}
                 {{ <plan_calls calls={content.calls} here={planning.here} text={text} /> }}
+            {% elif content.polls %}
+                {% set token %}{% csrf %}{% endset %}
+                {% <modal id="plan-polls" title={text.dpoll_title} close_label={text.planning_close_aria} size="lg" closes_to={planning.here}> %}
+                {{ <plan_date_polls polls={content.polls} text={text} token={token} /> }}
+                {% </modal> %}
+            {% elif content.availability %}
+                {% set token %}{% csrf %}{% endset %}
+                {% <modal id="plan-free-hours" title={text.avail_title} close_label={text.planning_close_aria} size="lg" closes_to={planning.here}> %}
+                {{ <plan_availability availability={content.availability} text={text} token={token} /> }}
+                {% </modal> %}
             {% elif content.share %}
                 {{ <plan_share share={content.share} here={planning.here} text={text} /> }}
             {% endif %}
         </div>
         {{ <action_form id="plan-deeds" address={planning.writes} only_htmx={true} asks_bot={true} disables="[form=plan-deeds]" hidden={true} /> }}
+        {# Sent by `fields.js`, which turns on the field it changes. #}
+        <form id="plan-fields" hx-post="{{ planning.writes }}" data-asks-bot hidden>
+            <input type="hidden" name="runique_form" value="item_fields">
+            {% csrf %}
+            <input type="hidden" name="title" disabled>
+            <input type="hidden" name="description" disabled>
+            <input type="hidden" name="dueDate" disabled>
+            <input type="hidden" name="priority" disabled>
+            <input type="hidden" name="assigneeId" disabled>
+        </form>
         {# Sent by `drag.js`, which copies it for each move. #}
         <form id="plan-moves" hx-post="{{ planning.writes }}" data-asks-bot hidden>
             <input type="hidden" name="runique_form" value="move">

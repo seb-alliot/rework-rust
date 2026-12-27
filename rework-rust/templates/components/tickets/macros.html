@@ -2,6 +2,24 @@
    `pages/dashboard/staff/tickets/macros.rs`. The search and the category are
    those of `search_list.js`; the previews and the editor, `macros.js`. `here`: the
    page, whose `ticket-deeds` sends what the buttons do. #}
+{% component ticket_library(macros, here: string, lang: string, text) %}
+<div class="stack">
+    <nav class="segmented tk-library"
+         aria-label="{{ text.kbl_seg_label }}"
+         hx-boost="true">
+        {% for section in macros.sections %}
+            <a class="segmented__option"
+               href="{{ section[0] }}"
+               {% if section[3] %}aria-current="page"{% endif %}>{{ <icon name={section[2]} size={13} /> }}<span>{{ section[1] }}</span></a>
+        {% endfor %}
+    </nav>
+    {% if macros.articles %}
+        {{ <ticket_articles articles={macros.articles} here={here} lang={lang} text={text} /> }}
+    {% else %}
+        {{ <ticket_macros macros={macros} here={here} lang={lang} text={text} /> }}
+    {% endif %}
+</div>
+{% endcomponent ticket_library %}
 {% component ticket_macros(macros, here: string, lang: string, text, @csrf_token: string) %}
 <div class="stack" data-search-list hx-boost="true">
     <div class="tk-toolbar">

@@ -1,20 +1,14 @@
 //! `/raid-protection/reports`: the members reported by others, and what the
-//! staff made of each report.
+//! staff made of each report. The bot decides them: it closes the message of the
+//! staff and tells who reported.
 use runique::prelude::Serialize;
-use runique::{prelude::*, translation::t, utils::aliases::ADb};
+use runique::prelude::*;
 
 use super::{Doing, MOST_LISTED, enter};
-use base_cache::shared_with_bot::forget_server_at_once;
-use base_database::db::now;
 use base_web::{request::non_empty, response::Failure};
 use base_writing::format::iso_date;
-use entities_protection::member_report::{ActiveModel, Column, Entity, Model};
-use guild_core::{
-    access::{InGuild, Own},
-    network::data_server,
-};
-
-const PENDING: &str = "PENDING";
+use entities_protection::member_report::{Column, Entity, Model};
+use guild_core::{access::Own, network::data_server};
 
 #[derive(Deserialize)]
 pub struct Asked {
@@ -49,41 +43,6 @@ pub async fn read(
 
     let reports: Vec<_> = reports.iter().map(report_as_json).collect();
     Ok(Json(ReportsAnswer { reports }).into_response())
-}
-
-/// Refuses a member who may not decide the reports.
-pub async fn check_write(db: &ADb, member: &InGuild) -> Result<(), Failure> {
-    enter(db, member, Doing::Writing).await
-}
-
-/// Closes the report `id`, acted on or set aside. A report is decided once. After
-/// `check_write`.
-pub async fn decide(
-    engine: &AEngine,
-    member: &InGuild,
-    id: &str,
-    is_resolved: bool,
-) -> Result<(), Failure> {
-    let db = &engine.db;
-    let data_id = data_server(db, &member.guild_id).await;
-    let report = Entity::find_by_id(id)
-        .filter(Column::GuildId.eq(data_id))
-        .filter(Column::Status.eq(PENDING))
-        .one(db)
-        .await?;
-    let Some(report) = report else {
-        let why = t("api.report_not_found");
-        return Err(Failure::refused(StatusCode::NOT_FOUND, &why));
-    };
-
-    let status = if is_resolved { "RESOLVED" } else { "DISMISSED" };
-    let mut report: ActiveModel = report.into();
-    report.status = Set(status.to_string());
-    report.handled_by_id = Set(Some(member.session.user_id.clone()));
-    report.handled_at = Set(Some(now()));
-    report.update(db).await?;
-    forget_server_at_once(engine, &member.guild_id).await;
-    Ok(())
 }
 
 #[derive(Serialize)]

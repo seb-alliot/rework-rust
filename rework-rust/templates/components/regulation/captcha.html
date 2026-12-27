@@ -91,10 +91,12 @@
         </div>
     </fieldset>
     <div class="regulation-trio">
-        {{ <number_field id="captcha-timeout" name="captchaTimeoutMinutes" label={text.cap_timeout} value={captcha.timeout} min={1} max={120} /> }}
+        {{ <number_field id="captcha-timeout" name="captchaTimeoutMinutes" label={text.cap_timeout} value={captcha.timeout} min={1} max={1440} /> }}
         {{ <number_field id="captcha-attempts" name="captchaMaxAttempts" label={text.cap_attempts} value={captcha.attempts} min={1} max={10} /> }}
         {{ <options id="captcha-failure" name="captchaFailAction" label={text.cap_fail} options={captcha.failures} /> }}
     </div>
+    {% if captcha.open_messages %}{{ <settings_row_of row={captcha.open_messages} /> }}{% endif %}
+    {{ <settings_row_of row={captcha.reminder_days} /> }}
     {{ <edits_bar may_save={true} text={text} /> }}
 </form>
 {% endcomponent regulation_captcha %}

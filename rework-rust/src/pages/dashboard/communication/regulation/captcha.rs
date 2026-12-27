@@ -5,6 +5,7 @@ use super::arrival::Lists;
 use dashboard_frame::visit::member_visit::Visit;
 use guild_core::access::Own;
 use guild_raid_protection as raid_protection;
+use page_settings_cards::{Row, captcha_reminder_days, open_messages_warning};
 use tools::{
     answers::route_answers::read_answer,
     forms::form_choices::{Choice, SelectOption, with_missing_choices},
@@ -31,6 +32,8 @@ struct Settings {
     captcha_timeout_minutes: i64,
     captcha_max_attempts: i64,
     captcha_fail_action: String,
+    captcha_reminder_days: Vec<i64>,
+    dm_lock_enabled: bool,
 }
 
 /// As `components/regulation/captcha.html` takes it.
@@ -48,6 +51,9 @@ pub struct Captcha {
     timeout: i64,
     attempts: i64,
     failures: Vec<SelectOption>,
+    /// Shown while newcomers are left long enough to write to the members.
+    open_messages: Option<Row>,
+    reminder_days: Row,
 }
 
 /// A channel or a role, among those of the server.
@@ -74,9 +80,9 @@ impl Captcha {
         ))
         .await?
         .config;
-        let options = |list: [(&str, &str); 2], picked: &str| -> Vec<SelectOption> {
-            list.into_iter()
-                .map(|(value, name)| SelectOption::of(value, name, value == picked))
+        let options = |list: &[(&str, &str)], picked: &str| -> Vec<SelectOption> {
+            list.iter()
+                .map(|&(value, name)| SelectOption::of(value, name, value == picked))
                 .collect()
         };
         let channel = |id| Picked::of(id, &lists.channels, "#");
@@ -84,7 +90,11 @@ impl Captcha {
         Some(Self {
             is_on: saved.captcha_enabled,
             modes: options(
-                [("IMAGE", "cap_mode_image"), ("VOICE", "cap_mode_voice")],
+                &[
+                    ("IMAGE", "cap_mode_image"),
+                    ("KEYPAD", "cap_mode_keypad"),
+                    ("VOICE", "cap_mode_voice"),
+                ],
                 &saved.captcha_mode,
             ),
             channel: channel(saved.captcha_channel_id),
@@ -93,16 +103,19 @@ impl Captcha {
             log_channel: channel(saved.captcha_log_channel_id),
             voice_channel: Picked::of(saved.captcha_voice_channel_id, &lists.voice, "🔊"),
             languages: options(
-                [("FR", "cap_lang_fr"), ("EN", "cap_lang_en")],
+                &[("FR", "cap_lang_fr"), ("EN", "cap_lang_en")],
                 &saved.captcha_voice_locale,
             ),
             queue_limit: saved.captcha_voice_queue_limit,
             timeout: saved.captcha_timeout_minutes,
             attempts: saved.captcha_max_attempts,
             failures: options(
-                [("KICK", "arx_age_action_kick"), ("BAN", "cap_ban")],
+                &[("KICK", "arx_age_action_kick"), ("BAN", "cap_ban")],
                 &saved.captcha_fail_action,
             ),
+            open_messages: (!saved.dm_lock_enabled)
+                .then(|| open_messages_warning(saved.captcha_timeout_minutes)),
+            reminder_days: captcha_reminder_days(&saved.captcha_reminder_days),
         })
     }
 

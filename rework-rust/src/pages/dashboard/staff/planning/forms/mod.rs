@@ -1,22 +1,28 @@
 //! What is written over the planning: a new item of each kind, a meeting's
 //! changes, the rights on calls.
+mod calls;
+mod times;
+
 use chrono::TimeDelta;
 use runique::prelude::*;
 
 use super::{
     Rights,
     address::{Address, Asked},
-    answer::{CallRights, Meeting, Person, Superior, Superiors},
+    answer::{Meeting, Person, Superior, Superiors},
     clock::{Clock, read_field},
     items::Layer,
 };
 use forms_planning::MOST_TIMES;
+use times::Times;
 use tools::{
     discord::emojis::Emojis,
     figures::measures::PageTab,
     forms::form_choices::{Choice, SelectOption},
     writing::translated_texts::{text, text_with},
 };
+
+pub use calls::CallsForm;
 
 /// A meeting's answer, a call's, an absence's, a task's, a server event's or a
 /// reminder's: `kind` says which.
@@ -27,10 +33,14 @@ pub struct New {
     sends: String,
     start: String,
     end: String,
+    times: Times,
+    /// `Lun. 21 déc. · 18:00 – 19:00`, which the script keeps up to date.
+    subtitle: String,
     zone: String,
     zone_hint: String,
     most_repeats: u8,
     repeats: Vec<SelectOption>,
+    reminder_repeats: Vec<SelectOption>,
     /// The kinds of absence and who may be told.
     reasons: Vec<SelectOption>,
     superiors: Vec<Choice>,
@@ -53,27 +63,11 @@ pub struct Edited {
     sends: String,
     title: String,
     description: String,
-    start: String,
-    end: String,
+    times: Times,
     timezone: String,
     zone: String,
     emojis: Emojis,
     after: String,
-}
-
-#[derive(Serialize)]
-pub struct CallsForm {
-    sends: String,
-    is_restricted: bool,
-    roles: Vec<Pick>,
-    members: Vec<Pick>,
-}
-
-#[derive(Serialize)]
-struct Pick {
-    id: String,
-    name: String,
-    picked: bool,
 }
 
 /// What the form of a new item picks from.
@@ -168,6 +162,8 @@ impl New {
                 ("until", &until),
                 ("person", person),
             ]),
+            subtitle: times::subtitle(clock, &start, has_end(layer).then_some(&end)),
+            times: Times::of(clock, &start, &end),
             end: until,
             start: at,
             zone_hint: text_with(
@@ -180,6 +176,12 @@ impl New {
                 SelectOption::of("", "planning_repeat_none", true),
                 SelectOption::of("weekly", "planning_repeat_weekly", false),
                 SelectOption::of("biweekly", "planning_repeat_biweekly", false),
+                SelectOption::of("monthly", "planning_repeat_monthly", false),
+            ],
+            reminder_repeats: vec![
+                SelectOption::of("", "planning_repeat_none", true),
+                SelectOption::of("daily", "planning_repeat_daily", false),
+                SelectOption::of("weekly", "planning_repeat_weekly", false),
                 SelectOption::of("monthly", "planning_repeat_monthly", false),
             ],
             reasons: vec![
@@ -234,6 +236,11 @@ impl New {
     }
 }
 
+/// The others are at a time, for as long as it takes.
+fn has_end(layer: Layer) -> bool {
+    matches!(layer, Layer::Meeting | Layer::Absence | Layer::ServerEvent)
+}
+
 /// An hour from now, on the next half hour.
 fn next_half_hour(clock: &Clock) -> DateTime<Utc> {
     let later = clock.now + TimeDelta::hours(1);
@@ -265,44 +272,11 @@ impl Edited {
             sends: address.to(&format!("/meetings/{}", meeting.id)),
             title: meeting.title.clone(),
             description: meeting.description.clone().unwrap_or_default(),
-            start: there.field(&meeting.scheduled_at),
-            end: there.field(&end),
+            times: Times::of(&there, &meeting.scheduled_at, &end),
             timezone: meeting.timezone.clone().unwrap_or_default(),
             zone: clock.zone.name().to_owned(),
             emojis: Emojis::of(guild_id),
             after: address.here(),
-        }
-    }
-}
-
-impl CallsForm {
-    /// `names`: those of the members who already have the right.
-    pub fn of(
-        rights: &CallRights,
-        roles: Vec<Choice>,
-        names: &HashMap<String, String>,
-        address: &Address,
-    ) -> Self {
-        Self {
-            sends: address.to("/calls/rights"),
-            is_restricted: rights.mode == "RESTRICTED",
-            roles: roles
-                .into_iter()
-                .map(|role| Pick {
-                    picked: rights.allowed_role_ids.contains(&role.id),
-                    id: role.id,
-                    name: role.name,
-                })
-                .collect(),
-            members: rights
-                .allowed_user_ids
-                .iter()
-                .map(|id| Pick {
-                    id: id.clone(),
-                    name: names.get(id).unwrap_or(id).clone(),
-                    picked: true,
-                })
-                .collect(),
         }
     }
 }

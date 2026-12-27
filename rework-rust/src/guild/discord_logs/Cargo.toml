@@ -17,10 +17,15 @@ base_writing.workspace = true
 entities_measures.workspace = true
 entities_protection.workspace = true
 entities_servers.workspace = true
+entities_settings.workspace = true
+entities_team.workspace = true
 form_shared.workspace = true
 guild_core.workspace = true
 
 runique.workspace = true
 serde.workspace = true
+base64.workspace = true
 chrono.workspace = true
+chrono-tz.workspace = true
+getrandom.workspace = true
 sea-orm.workspace = true

@@ -76,6 +76,7 @@ pub(super) async fn enter(db: &ADb, member: &InGuild) -> Result<Reader, Failure>
 #[derive(DerivePartialModel)]
 #[sea_orm(entity = "Entity")]
 pub(super) struct Review {
+    id: String,
     pub(super) rating: i32,
     pub(super) staff_id: Option<String>,
     pub(super) user_id: String,
@@ -107,6 +108,7 @@ impl Reader {
     /// A review with who wrote it, unless this reader isn't told.
     pub(super) fn shown(&self, review: &Review, people: &People) -> Value {
         let mut shown = json!({
+            "id": review.id,
             "rating": review.rating,
             "staffId": review.staff_id,
             "userId": review.user_id,

@@ -1,6 +1,7 @@
 /* Cards of settings: `components/security/settings_cards.html`. */
 .sc-rows { gap: 0.75rem; min-width: 0; margin: 0; padding: 0; border: 0; }
 .sc-switch { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; padding: 0.75rem 1rem; border: 1px solid color-mix(in srgb, var(--outline-variant) 30%, transparent); border-radius: 0.75rem; }
+.sc-switch[hidden] { display: none; }
 .sc-switch__text { min-width: 0; }
 .sc-switch__label { color: var(--on-surface); font-size: 0.875rem; font-weight: 500; }
 .sc-switch__badge { margin-left: 0.5rem; color: var(--on-surface-variant); font-size: 0.6875rem; font-weight: 400; font-variant-numeric: tabular-nums; }
@@ -25,6 +26,11 @@
 .sc-chip input:checked + span { border-color: color-mix(in srgb, var(--primary-color) 40%, transparent); background: color-mix(in srgb, var(--primary-color) 15%, transparent); color: var(--primary-color); }
 .sc-chip input:focus-visible + span { outline: 2px solid var(--primary-color); outline-offset: 2px; }
 .sc-chips .sc-note { margin-top: 0.5rem; }
+.sc-chips .field__hint { margin-top: 0.25rem; }
+[data-chips="captchaReminderDays"] .sc-chips__title { margin-bottom: 0.25rem; }
+[data-chips="captchaReminderDays"] .sc-chip span { padding: 0.375rem 0.75rem; border-radius: 0.5rem; }
+.sc-field-button { align-self: flex-start; margin-top: 0.25rem; padding: 0; border: 0; background: none; color: var(--primary-color); font-size: 0.6875rem; cursor: pointer; }
+.sc-field-button:hover { text-decoration: underline; }
 
 .sc-part { min-width: 0; margin: 0; padding: 0; border: 0; }
 .sc-part[hidden] { display: none; }

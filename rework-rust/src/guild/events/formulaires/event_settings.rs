@@ -387,6 +387,9 @@ impl FormAccess for EventSettings {
         ] {
             Self::register_list(form, name, none);
         }
+        for name in [CHANNEL, ANNOUNCED_IN] {
+            form.field_attr(name, "data-channel-list", "");
+        }
         for name in [START, END] {
             form.field(&DateTimeField::new(name));
             form.field_attr(name, "class", "event-editor__wide");

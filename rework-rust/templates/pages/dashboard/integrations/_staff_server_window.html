@@ -37,7 +37,7 @@
         </select>
         {% </field> %}
         {% <field id="log" label={text.staff_server_field_main_log}> %}
-        <select class="input" id="log" name="mainLogChannelId">
+        <select class="input" id="log" name="mainLogChannelId" data-channel-list>
             <option value="">{{ text.common_none }}</option>
             {% for channel in form.channels %}<option value="{{ channel.id }}">{{ channel.name }}</option>{% endfor %}
         </select>

@@ -15,7 +15,7 @@ use dashboard_frame::{
 };
 use guild_tickets::{
     self as tickets,
-    formulaires::{StaffAnswer, TicketAssignee, TicketClosing, TicketRejection},
+    formulaires::{StaffAnswer, TicketAssignee, TicketClosing, TicketRejection, TicketTransfer},
 };
 use tools::{
     answers::route_answers::path_with,
@@ -36,7 +36,7 @@ pub async fn act_on_ticket(
         "delete" => Done::quietly().closing("ticket"),
         "restore" => Done::saying("e1_tickets_restored_toast"),
         "approve" => Done::saying("tr_approved"),
-        "wellbeing" => return transfer(&engine, &visit, request).await,
+        "wellbeing" => return transfer_to_wellbeing(&engine, &visit, request).await,
         _ => return Ok(StatusCode::NOT_FOUND.into_response()),
     };
     let acted = by_bot(&visit, Method::POST, &to_bot(&request, &deed), Map::new()).await;
@@ -44,7 +44,11 @@ pub async fn act_on_ticket(
 }
 
 /// Into the confidential follow-up of the wellbeing team, whose case opens.
-async fn transfer(engine: &AEngine, visit: &Visit, request: Page) -> Result<Response, Failure> {
+async fn transfer_to_wellbeing(
+    engine: &AEngine,
+    visit: &Visit,
+    request: Page,
+) -> Result<Response, Failure> {
     let closes = sent_fields(&request).get("closes").map(String::as_str) == Some("true");
     let body = json!({ "ticketId": named(&request, "ticket_id"), "closeTicket": closes });
     let path = "/wellbeing/cases/from-ticket";
@@ -122,6 +126,21 @@ pub async fn reject(
         let (_, body) = sent_form_and_values::<TicketRejection>(&request).await?;
         by_bot(&visit, Method::POST, &to_bot(&request, "reject"), body).await?;
         Ok(Done::saying("tr_rejected"))
+    }
+    .await;
+    answer(&engine, &visit, request, done).await
+}
+
+/// `POST /tickets/inbox/{ticket_id}/transfer`: into another kind of ticket.
+pub async fn transfer(
+    Extension(engine): Extension<AEngine>,
+    OwnVisit(visit): OwnVisit,
+    request: Page,
+) -> Result<Response, Failure> {
+    let done: Result<Done, Failure> = async {
+        let (_, body) = sent_form_and_values::<TicketTransfer>(&request).await?;
+        by_bot(&visit, Method::POST, &to_bot(&request, "transfer"), body).await?;
+        Ok(Done::saying("tkx_transferred_toast"))
     }
     .await;
     answer(&engine, &visit, request, done).await

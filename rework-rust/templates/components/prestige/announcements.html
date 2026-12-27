@@ -17,7 +17,7 @@
             {% <field id="announce-channel" label={text.prg_field_announce_channel}> %}
             <select class="input"
                     id="announce-channel"
-                    name="announceChannelId"
+                    name="announceChannelId" data-channel-list
                     {% if not may_manage %}disabled{% endif %}>
                 <option value="">{{ text.prg_announce_channel_none }}</option>
                 {% for channel in place.channels %}

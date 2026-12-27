@@ -62,6 +62,10 @@ impl Case<'_> {
         link_to(self.visit.guild_id(), &format!("{PATH}/{id}/case"))
     }
 
+    fn reads_other_accounts(&self) -> bool {
+        self.visit.member.access.can_manage_settings() || self.state.may_view("double_accounts")
+    }
+
     pub(super) fn api(&self) -> String {
         format!("/api/dashboard/guilds/{}", self.visit.guild_id())
     }
@@ -82,6 +86,8 @@ pub(super) struct Content {
     pub(super) actions: Vec<Action>,
     pub(super) may_moderate: bool,
     pub(super) is_suspected: bool,
+    /// Where the report on their other accounts opens.
+    pub(super) suspicion: Option<String>,
     pub(super) has_notes: bool,
     pub(super) note: String,
     /// Shown when there is more than one of each.
@@ -150,6 +156,10 @@ impl Case<'_> {
             },
             may_moderate: self.may_moderate,
             is_suspected: file.is_suspected,
+            suspicion: self.reads_other_accounts().then(|| {
+                let report = format!("/security/accounts/detections?report={}", self.id);
+                link_to(visit.guild_id(), &report)
+            }),
             has_notes: tabs.has(Tab::Notes),
             note: self
                 .profile()

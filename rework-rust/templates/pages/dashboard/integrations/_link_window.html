@@ -21,7 +21,7 @@
             placeholder={text.channel_links_group_name_ph}
         /> }}
         {% <field id="source" label={text.channel_links_source_channel_label}> %}
-        <select class="input" id="source" name="sourceChannelId">
+        <select class="input" id="source" name="sourceChannelId" data-channel-list>
             <option value="">{{ text.channel_links_select_channel_ph }}</option>
             {% for channel in form.channels %}<option value="{{ channel.id }}">{{ channel.name }}</option>{% endfor %}
         </select>

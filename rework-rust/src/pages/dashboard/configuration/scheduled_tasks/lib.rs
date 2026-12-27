@@ -21,7 +21,7 @@ use dashboard_frame::{
     },
 };
 use guild_scheduled_tasks::formulaires::{KINDS, TaskDetails};
-use tasks::{DAILY, Editor, Row, Task, channels_for, tasks_of, with_channel_of_task};
+use tasks::{DAILY, Editor, Row, Task, offered, tasks_of, templates_of};
 use tools::{
     answers::refusal_texts,
     forms::htmx_forms::{check_action, is_from_htmx, moved_to, refused},
@@ -55,9 +55,22 @@ const TEXTS: &[&str] = &[
     "schedules_form_cron_expr",
     "schedules_form_cron_help",
     "schedules_form_frequency",
+    "schedules_form_giveaway_template",
     "schedules_form_target_channel",
     "schedules_form_task_name",
+    "schedules_giveaway_channel_hint",
+    "schedules_lock_hint",
+    "schedules_no_templates",
+    "schedules_no_templates_link",
+    "schedules_notice_hint",
+    "schedules_notice_label",
+    "schedules_open_planning",
     "schedules_title",
+    "schedules_unlock_hint",
+    "schedules_xp_boost_channel_hint",
+    "schedules_xp_boost_hint",
+    "schedules_xp_boost_hours",
+    "schedules_xp_boost_multiplier",
     "schx_allow_mentions",
     "schx_allow_mentions_hint",
     "schx_embed_description",
@@ -81,6 +94,8 @@ pub struct Asked {
 struct SchedulesPage {
     may_manage: bool,
     address: String,
+    planning: String,
+    giveaways: String,
     /// `None` when the bot doesn't answer.
     tasks: Option<Vec<Row>>,
     editor: Option<Editor>,
@@ -113,7 +128,14 @@ pub async fn save_task(
         return Ok(refused(&request, failure, &page).await);
     }
     let mut sent = request.form::<TaskDetails>(TaskDetails::NAME);
-    sent.offer(channels_for(&visit, edited).await);
+    let (channels, templates) = tokio::join!(
+        server_choices::writable_channels(&visit),
+        templates_of(&visit)
+    );
+    sent.offer(
+        offered(edited, "targetId", channels.unwrap_or_default()),
+        offered(edited, "giveawayTemplateId", templates),
+    );
     let mut form = match ValidationForm::try_form(sent, &request).await {
         Ok(form) => form.into_form(),
         Err(form) => return show(&engine, &visit, request, &asked, Some(form)).await,
@@ -183,10 +205,11 @@ async fn show(
     asked: &Asked,
     sent: Option<TaskDetails>,
 ) -> Result<Response, Failure> {
-    let (shell, tasks, channels, zone) = tokio::join!(
+    let (shell, tasks, channels, templates, zone) = tokio::join!(
         page_frame::load(engine, &visit.member, PATH),
         tasks_of(visit),
         server_choices::writable_channels(visit),
+        templates_of(visit),
         visit.timezone(engine),
     );
     let Some((shell, _)) = shell? else {
@@ -198,26 +221,38 @@ async fn show(
     let edited = asked.edited(tasks.as_deref().unwrap_or_default());
     let writes = may_manage && tasks.is_some() && (edited.is_some() || asked.new.is_some());
     let address = link_to(visit.guild_id(), PATH);
+    let was_refused = sent.is_some();
     let editor = writes.then(|| {
+        let offered_templates = offered(edited, "giveawayTemplateId", templates.clone());
+        let has_templates = !offered_templates.is_empty();
         let form = sent.unwrap_or_else(|| {
             let mut form = request.form::<TaskDetails>(TaskDetails::NAME);
-            form.offer(with_channel_of_task(edited, channels.clone()));
+            form.offer(
+                offered(edited, "targetId", channels.clone()),
+                offered_templates,
+            );
             // A new one: a channel emptied every day.
             let usual = json!({ "type": KINDS[0].0, "cron": DAILY });
             form.show(edited.unwrap_or(&usual));
             form
         });
-        Editor::around(form, edited.is_some(), asked.address(visit.guild_id()))
+        let action = asked.address(visit.guild_id());
+        let mut editor = Editor::around(form, edited.is_some(), action);
+        editor.has_templates = has_templates;
+        editor.lacks_template = was_refused && !has_templates;
+        editor
     });
     let page = SchedulesPage {
         may_manage,
         address,
+        planning: link_to(visit.guild_id(), "/planning"),
+        giveaways: link_to(visit.guild_id(), "/giveaways"),
         editor,
         tasks: tasks.map(|tasks| {
             tasks
                 .into_iter()
                 .filter_map(|task| from_value::<Task>(task).ok())
-                .map(|task| task.row(&channels, &zone))
+                .map(|task| task.row(&channels, &templates, &zone))
                 .collect()
         }),
         text: texts(TEXTS),

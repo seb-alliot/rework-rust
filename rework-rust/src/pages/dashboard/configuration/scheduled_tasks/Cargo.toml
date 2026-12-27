@@ -12,6 +12,7 @@ doctest = false
 [dependencies]
 base_web.workspace = true
 dashboard_frame.workspace = true
+guild_giveaways.workspace = true
 guild_scheduled_tasks.workspace = true
 tools.workspace = true
 

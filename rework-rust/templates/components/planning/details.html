@@ -2,7 +2,7 @@
    `pages/dashboard/staff/planning/details.rs`. `here`: the page without it. #}
 {% component plan_details(open, here: string, text, @csrf_token: string) %}
 {% set footer -%}
-    {% if open.removal %}
+    {%- if open.removal %}
         {% if open.removal.question %}
             <button class="btn btn-danger btn-sm"
                     type="submit"
@@ -15,18 +15,16 @@
         {% else %}
             {{ <button label={open.removal.label} variant="danger" size="sm" icon="trash-2" opens="plan-delete" /> }}
         {% endif %}
-    {% endif %}
-    {% if open.edit %}
+    {%- endif %}
+    {%- if open.edit %}
         {{ <button label={text.planning_detail_edit} size="sm" icon="edit-3" href={open.edit} /> }}
-    {% endif %}
-    <button class="btn btn-ghost btn-sm" type="button" data-closes>{{ text.planning_detail_close }}</button>
+    {% endif -%}
 {%- endset %}
-{% <modal id="plan-open" title={open.title} close_label={text.planning_close_aria} footer={footer} closes_to={here}> %}
+{% <modal id="plan-open" title={open.kind} close_label={text.planning_close_aria} footer={footer} closes_to={here}> %}
 <div class="stack plan-details">
-    <p class="plan-details__when layer--{{ open.layer }}">
-        {{ <icon name={open.icon} size={14} /> }}<b>{{ open.kind }}</b> {{ open.when }}
-    </p>
-    {% if open.badges or open.person %}
+    {{ <plan_heading open={open} text={text} /> }}
+    {% if open.fields %}{{ <plan_task_fields fields={open.fields} length={open.length} text={text} /> }}{% endif %}
+    {% if not open.fields and (open.badges or open.person) %}
         <div class="plan-details__facts">
             {% if open.person %}{{ <user name={open.person.name} avatar_url={open.person.avatar or ""} size="sm" /> }}{% endif %}
             {% for badge in open.badges %}{{ <badge label={badge.label} tone={badge.tone} /> }}{% endfor %}
@@ -43,7 +41,7 @@
             {% for name in open.names %}<li>{{ name }}</li>{% endfor %}
         </ul>
     {% endif %}
-    {% if open.description %}
+    {% if open.description and not open.fields %}
         <div class="plan-details__text" data-markdown>
             {{ <emoji_text segments={open.description} /> }}
         </div>
@@ -64,24 +62,6 @@
                 </button>
             {% endfor %}
         </div>
-    {% endif %}
-    {% if open.places %}
-        <form class="plan-details__form"
-              method="post"
-              action="{{ open.places }}"
-              hx-post="{{ open.places }}"
-              hx-disabled-elt="find button">
-            <input type="hidden" name="runique_form" value="move">
-            {% csrf %}
-            <input class="input"
-                   type="datetime-local"
-                   name="start"
-                   required
-                   aria-label="{{ text.planning_reminder_datetime }}">
-            <button class="btn btn-primary btn-sm" type="submit">
-                {{ <icon name="calendar-plus" size={14} /> }}{{ text.pln_m_place }}
-            </button>
-        </form>
     {% endif %}
     {% if open.answer %}
         <section class="plan-details__part">
@@ -131,7 +111,9 @@
 {# The same in short, in the bubble of a block. #}
 {% component plan_peek(open, text) %}
 <header class="plan-bubble__head">
-    <h3>{{ open.title }}</h3>
+    {% if open.sheet %}
+        <a class="btn btn-secondary btn-sm" href="{{ open.sheet }}">{{ text.planning_peek_open }}{{ <icon name="arrow-right" size={14} /> }}</a>
+    {% endif %}
     {% if open.edit %}
         <a class="btn btn-ghost btn-sm btn-icon"
            href="{{ open.edit }}"
@@ -168,15 +150,14 @@
         {{ <icon name="x" size={14} /> }}
     </button>
 </header>
-<p class="plan-details__when layer--{{ open.layer }}">
-    {{ <icon name={open.icon} size={14} /> }}{{ open.when }}
-</p>
+{{ <plan_heading open={open} text={text} /> }}
 {% if open.badges or open.person %}
     <div class="plan-details__facts">
         {% if open.person %}{{ <user name={open.person.name} avatar_url={open.person.avatar or ""} size="sm" /> }}{% endif %}
         {% for badge in open.badges %}{{ <badge label={badge.label} tone={badge.tone} /> }}{% endfor %}
     </div>
 {% endif %}
+{% if open.length %}{{ <plan_length length={open.length} text={text} /> }}{% endif %}
 {% for line in open.lines %}
     <p class="plan-details__line">
         {{ <icon name={line.icon} size={14} /> }}{{ line.text }}
@@ -205,17 +186,106 @@
     </div>
 {% endif %}
 {% if open.note %}<p class="plan-details__note">{{ open.note }}</p>{% endif %}
-<footer class="plan-details__facts">
-    {% for link in open.links %}
-        <a class="btn btn-{% if link.is_outside %}ghost{% else %}secondary{% endif %} btn-sm"
-           href="{{ link.href }}"
-           {% if link.is_outside %}target="_blank" rel="noopener"{% endif %}>{{ <icon name={link.icon} size={14} /> }}{{ link.label }}</a>
-    {% endfor %}
-    {% if open.sheet %}
-        <a class="btn btn-ghost btn-sm" href="{{ open.sheet }}">{{ text.planning_peek_open }}{{ <icon name="arrow-right" size={14} /> }}</a>
-    {% endif %}
-</footer>
+{% if open.links %}
+    <footer class="plan-details__facts">
+        {% for link in open.links %}
+            <a class="btn btn-{% if link.is_outside %}ghost{% else %}secondary{% endif %} btn-sm"
+               href="{{ link.href }}"
+               {% if link.is_outside %}target="_blank" rel="noopener"{% endif %}>{{ <icon name={link.icon} size={14} /> }}{{ link.label }}</a>
+        {% endfor %}
+    </footer>
+{% endif %}
 {% endcomponent plan_peek %}
+{# The box of a task or the color of its layer, its title, which `fields.js` saves where it is
+   written, and when it is. #}
+{% component plan_heading(open, text) %}
+<div class="plan-heading layer--{{ open.layer }}">
+    {% if open.done %}
+        <button class="plan-task__tick"
+                type="submit"
+                form="plan-deeds"
+                formaction="{{ open.done.sends }}"
+                role="checkbox"
+                aria-checked="{{ open.done.is_done }}"
+                aria-label="{{ open.done.label }}"
+                title="{{ open.done.label }}"
+                data-stays="done">
+            {% if open.done.is_done %}{{ <icon name="check" size={12} /> }}{% endif %}
+        </button>
+    {% else %}
+        <span class="plan-heading__dot" aria-hidden="true"></span>
+    {% endif %}
+    <div>
+        {% if open.renames %}
+            <input class="plan-inline"
+                   name="title"
+                   value="{{ open.title }}"
+                   required
+                   maxlength="100"
+                   aria-label="{{ text.meetings_field_title_label }}"
+                   data-saves="{{ open.renames }}">
+        {% else %}
+            <h3>{{ open.title }}</h3>
+        {% endif %}
+        <p class="plan-details__when">{{ open.when }}</p>
+    </div>
+</div>
+{% endcomponent plan_heading %}
+{# `length`: a `Length` of `details/absences_and_tasks.rs`. #}
+{% component plan_length(length, text) %}
+<div class="plan-stepper" role="group" aria-label="{{ text.planning_duration }}">
+    <span class="plan-stepper__label">{{ text.planning_duration }}</span>
+    <button class="plan-stepper__button"
+            type="submit"
+            form="plan-deeds"
+            formaction="{{ length.shorter.sends }}"
+            aria-label="{{ length.shorter.label }}"
+            data-stays="shorter">−</button>
+    <b class="plan-stepper__value">{{ length.label }}</b>
+    <button class="plan-stepper__button"
+            type="submit"
+            form="plan-deeds"
+            formaction="{{ length.longer.sends }}"
+            aria-label="{{ length.longer.label }}"
+            data-stays="longer">+</button>
+</div>
+{% endcomponent plan_length %}
+{# Each field is saved by itself: `fields.js`. A due date moved changes the rest of the
+   sheet too. #}
+{% component plan_task_fields(fields, length, text) %}
+<textarea class="plan-inline plan-inline--area"
+          name="description"
+          rows="3"
+          placeholder="{{ text.planning_description_ph }}"
+          aria-label="{{ text.planning_task_description }}"
+          data-saves="{{ fields.sends }}">{{ fields.description }}</textarea>
+<div class="field-pair">
+    <input class="input"
+           type="datetime-local"
+           name="dueDate"
+           value="{{ fields.due }}"
+           aria-label="{{ text.planning_reminder_datetime }}"
+           data-saves="{{ fields.sends }}"
+           data-redraws>
+    {% if length %}{{ <plan_length length={length} text={text} /> }}{% endif %}
+    <select class="input"
+            name="priority"
+            aria-label="{{ text.dl_card_field_priority }}"
+            data-saves="{{ fields.sends }}">
+        {% for option in fields.priorities %}
+            <option value="{{ option.value }}"{% if option.picked %} selected{% endif %}>{{ option.label }}</option>
+        {% endfor %}
+    </select>
+    <select class="input"
+            name="assigneeId"
+            aria-label="{{ text.planning_assign_ph }}"
+            data-saves="{{ fields.sends }}">
+        {% for person in fields.people %}
+            <option value="{{ person.id }}"{% if person.id == fields.assignee %} selected{% endif %}>{{ person.name }}</option>
+        {% endfor %}
+    </select>
+</div>
+{% endcomponent plan_task_fields %}
 {% component plan_presences(presences, text) %}
 <section class="plan-details__part">
     <h3>{{ text.meetings_presence_list_title }}</h3>
@@ -276,8 +346,8 @@
     {% else %}
         <p class="plan-side__empty">{{ text.planning_no_reminder }}</p>
     {% endif %}
-    <details>
-        <summary>{{ text.planning_schedule_reminder }}</summary>
+    <details class="plan-remind">
+        <summary class="btn btn-secondary btn-sm"><span>{{ text.planning_schedule_reminder }}</span><span>{{ text.common_cancel }}</span></summary>
         <form class="stack"
               method="post"
               action="{{ reminders.sends }}"
@@ -288,6 +358,12 @@
             <input type="hidden"
                    name="{{ reminders.about[0] }}"
                    value="{{ reminders.about[1] }}">
+            <input class="input"
+                   name="message"
+                   required
+                   maxlength="500"
+                   placeholder="{{ text.planning_reminder_note_ph }}"
+                   aria-label="{{ text.planning_reminder_note_ph }}">
             <div class="field-pair">
                 {% <field id="reminder-time" label={text.planning_reminder_datetime} required={true}> %}
                 <input class="input"
@@ -306,12 +382,6 @@
                 {% </field> %}
             </div>
             <div class="plan-details__form">
-                <input class="input"
-                       name="message"
-                       required
-                       maxlength="500"
-                       placeholder="{{ text.planning_reminder_note_ph }}"
-                       aria-label="{{ text.planning_reminder_note_ph }}">
                 <button class="btn btn-secondary btn-sm" type="submit">
                     {{ <icon name="plus" size={14} /> }}{{ text.planning_reminder_add }}
                 </button>

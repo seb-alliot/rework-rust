@@ -3,7 +3,7 @@ use runique::prelude::*;
 
 use super::settings;
 use crate::{
-    agenda::{call_rights, calls, meetings, polls, tasks},
+    agenda::{availability, call_rights, calls, date_polls, meetings, polls, tasks},
     discipline::{blacklist, warnings},
     evaluation::{activity_alerts, evaluations, weekly_scorecard},
     organisation::{
@@ -37,6 +37,12 @@ pub fn routes() -> Routes {
         "/api/dashboard/guilds/{guild_id}/staff/list-panels" => get(list_panels::read).post(forward_to_bot), name = "staff_list_panels",
         "/api/dashboard/guilds/{guild_id}/staff/list-panels/{panel_id}" => patch(forward_to_bot).delete(list_panels::remove), name = "staff_list_panel",
         "/api/dashboard/guilds/{guild_id}/staff/org-canvas" => get(organisation_chart::read).put(organisation_chart::save_chart), name = "staff_organisation_chart",
+        // The bot tells who is invited, and makes the meeting or the call.
+        "/api/dashboard/guilds/{guild_id}/date-polls" => get(date_polls::read).post(forward_to_bot), name = "staff_date_polls",
+        "/api/dashboard/guilds/{guild_id}/date-polls/{poll_id}" => delete(date_polls::remove), name = "staff_date_poll",
+        "/api/dashboard/guilds/{guild_id}/date-polls/{poll_id}/vote" => post(date_polls::vote), name = "staff_date_poll_vote",
+        "/api/dashboard/guilds/{guild_id}/date-polls/{poll_id}/close" => post(forward_to_bot), name = "staff_date_poll_close",
+        "/api/dashboard/guilds/{guild_id}/staff-availability" => get(availability::read).put(availability::save), name = "staff_availability",
         "/api/dashboard/guilds/{guild_id}/staff/polls" => get(polls::read).post(forward_to_bot), name = "staff_polls",
         "/api/dashboard/guilds/{guild_id}/staff/polls/vote" => post(polls::cast_vote), name = "staff_poll_vote",
         "/api/dashboard/guilds/{guild_id}/staff/polls/{poll_id}/close" => patch(polls::close), name = "staff_poll_close",

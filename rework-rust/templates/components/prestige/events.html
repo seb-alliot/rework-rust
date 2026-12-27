@@ -74,7 +74,7 @@
             {% </field> %}
         </div>
         {% <field id="event-channel" label={text.prg_event_channel}> %}
-        <select class="input" id="event-channel" name="announceChannelId">
+        <select class="input" id="event-channel" name="announceChannelId" data-channel-list>
             <option value="">-</option>
             {% for channel in events.channels %}<option value="{{ channel.id }}">{{ channel.name }}</option>{% endfor %}
         </select>

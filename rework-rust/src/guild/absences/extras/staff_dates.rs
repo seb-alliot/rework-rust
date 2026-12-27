@@ -39,7 +39,7 @@ pub(super) async fn reminders(period: Period<'_>, user_id: &str) -> Items {
             "start": iso_date(&reminder.target_time),
             "description": reminder.message,
             "href": "/planning",
-            "meta": { "fired": reminder.fired },
+            "meta": { "fired": reminder.fired, "repeat": reminder.repeat },
         })
     });
     Ok(shown.collect())

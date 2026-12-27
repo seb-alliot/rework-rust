@@ -81,6 +81,8 @@ impl Saved {
                 "captchaUnverifiedRoleId",
                 "captchaVerifiedRoleId",
                 "jailRoleId",
+                "reportsTrustedRoleId",
+                "reportsModRoleId",
             ],
         );
         Some(Self {
@@ -92,19 +94,23 @@ impl Saved {
         })
     }
 
-    /// The settings `tab` saves.
-    pub(super) fn cards(&self, tab: &str) -> Vec<Card> {
-        let config = &self.answer.config;
-        let places = Places {
+    pub(super) fn places(&self) -> Places<'_> {
+        Places {
             channels: &self.channels,
             voice_channels: &self.voice_channels,
             roles: &self.roles,
-        };
+        }
+    }
+
+    /// The settings `tab` saves.
+    pub(super) fn cards(&self, tab: &str) -> Vec<Card> {
+        let config = &self.answer.config;
+        let places = self.places();
         let mut cards = match tab {
             "captcha" => settings::captcha(config, &places),
             "scams" => settings::scams(config, &places),
             "vision" => settings::vision(config, &places),
-            "jail" => vec![settings::jail(config, &places)],
+            "jail" => vec![settings::jail(config, &places), settings::cleanup(config)],
             "invites" => settings::invites(config, &places),
             "queues" => Vec::new(),
             _ => settings::detection(config, &places),

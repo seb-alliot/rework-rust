@@ -8,6 +8,7 @@ use runique::{
     translation::t,
 };
 
+use super::task_kinds::{ChannelUse, GIVEAWAY, KINDS, LOCK, MESSAGE, UNLOCK, XP_BOOST};
 use base_writing::format::discord_id_in;
 
 #[derive(Serialize, Debug, Clone)]
@@ -16,29 +17,12 @@ pub struct TaskDetails {
     pub form: Forms,
 }
 
-pub const MESSAGE: &str = "SEND_MESSAGE";
-/// The only task that needs no channel.
-pub const BACKUP: &str = "SERVER_BACKUP";
-
-/// What a task does: its name in the list, then in the form.
-pub const KINDS: [(&str, &str, &str); 4] = [
-    (
-        "CHANNEL_RESET",
-        "schedules_type_channel_reset",
-        "schedules_form_type_reset_option",
-    ),
-    (
-        BACKUP,
-        "schedules_type_server_backup",
-        "schedules_form_type_backup_option",
-    ),
-    (
-        "DATA_EXPORT",
-        "schedules_type_data_export",
-        "schedules_form_type_export_option",
-    ),
-    (MESSAGE, "schx_type_message", "schx_type_message"),
-];
+/// The bounds the bot gives a boost, which lasts 31 days at most.
+const LEAST_MULTIPLIER: f64 = 1.1;
+const GREATEST_MULTIPLIER: f64 = 5.0;
+const LONGEST_BOOST: i32 = 31 * 24;
+const USUAL_MULTIPLIER: f64 = 2.0;
+const USUAL_HOURS: i64 = 48;
 
 /// Discord's own limits.
 const LONGEST_MESSAGE: u32 = 2000;
@@ -50,6 +34,15 @@ const KIND: &str = "kind";
 const CRON: &str = "cron";
 const CHANNEL: &str = "target_id";
 const TEXT: &str = "message";
+const TEMPLATE: &str = "giveaway_template";
+const MULTIPLIER: &str = "xp_boost_multiplier";
+const HOURS: &str = "xp_boost_hours";
+/// What is posted once the channel is closed or open again: the kind it goes
+/// with, its field, its example.
+const NOTICES: [(&str, &str, &str); 2] = [
+    (LOCK, "lock_notice", "schedules_notice_lock_ph"),
+    (UNLOCK, "unlock_notice", "schedules_notice_unlock_ph"),
+];
 const EMBED: [(&str, &str); 4] = [
     ("embed_title", "title"),
     ("embed_description", "description"),
@@ -66,12 +59,27 @@ fn text(name: &str) -> String {
     t(&format!("dashboard.{name}")).into_owned()
 }
 
+fn why_boost_refused() -> String {
+    let (least, greatest) = (
+        LEAST_MULTIPLIER.to_string(),
+        GREATEST_MULTIPLIER.to_string(),
+    );
+    let hours = LONGEST_BOOST.to_string();
+    text("schedules_err_xp_boost")
+        .replace("{min}", &least)
+        .replace("{max}", &greatest)
+        .replace("{hours}", &hours)
+}
+
 impl TaskDetails {
     pub const NAME: &'static str = "task_details";
 
-    /// Gives the list its channels, as `(id, name)`: before `try_form`.
-    pub fn offer(&mut self, channels: Vec<(String, String)>) {
-        self.forms_mut().field_choices(CHANNEL, "", channels);
+    /// Gives the lists their channels and giveaway templates, as `(id, name)`:
+    /// before `try_form`.
+    pub fn offer(&mut self, channels: Vec<(String, String)>, templates: Vec<(String, String)>) {
+        let form = self.forms_mut();
+        form.field_choices(CHANNEL, "", channels);
+        form.field_choices(TEMPLATE, "", templates);
     }
 
     /// Shows `task`, as the bot names its parts.
@@ -82,6 +90,9 @@ impl TaskDetails {
             (CRON, "cron"),
             (CHANNEL, "targetId"),
             (TEXT, "message"),
+            (NOTICES[0].1, "message"),
+            (NOTICES[1].1, "message"),
+            (TEMPLATE, "giveawayTemplateId"),
         ] {
             self.add_value(field, task[part].as_str().unwrap_or_default());
         }
@@ -92,6 +103,11 @@ impl TaskDetails {
         for (field, part, _) in SWITCHES {
             self.add_value(field, &(task[part] == true).to_string());
         }
+        let multiplier = task["xpBoostMultiplier"].as_f64();
+        let multiplier = multiplier.unwrap_or(USUAL_MULTIPLIER);
+        self.add_value(MULTIPLIER, &multiplier.to_string());
+        let hours = task["xpBoostHours"].as_i64().unwrap_or(USUAL_HOURS);
+        self.add_value(HOURS, &hours.to_string());
     }
 
     /// What the bot is sent: only what a task of this kind has.
@@ -101,9 +117,23 @@ impl TaskDetails {
             "name": self.text_of(NAME),
             "type": kind,
             "cron": self.cron(),
+            "targetId": null,
+            "giveawayTemplateId": null,
+            "xpBoostMultiplier": null,
+            "xpBoostHours": null,
         });
-        if kind != BACKUP {
+        if ChannelUse::of(&kind) != ChannelUse::Unused {
             body["targetId"] = json!(self.channel());
+        }
+        if kind == GIVEAWAY {
+            body["giveawayTemplateId"] = self.text_of(TEMPLATE).into();
+        }
+        if kind == XP_BOOST {
+            body["xpBoostMultiplier"] = json!(self.multiplier());
+            body["xpBoostHours"] = json!(self.hours());
+        }
+        if let Some((_, notice, _)) = NOTICES.iter().find(|(of, ..)| *of == kind) {
+            body["message"] = self.text_of(notice).into();
         }
         if kind == MESSAGE {
             body["message"] = self.text_of(TEXT).into();
@@ -133,6 +163,14 @@ impl TaskDetails {
         EMBED
             .iter()
             .any(|(field, _)| !self.text_of(field).is_empty())
+    }
+
+    fn multiplier(&self) -> Option<f64> {
+        self.cleaned(MULTIPLIER)
+    }
+
+    fn hours(&self) -> Option<i32> {
+        self.cleaned(HOURS)
     }
 
     fn channel(&self) -> Option<String> {
@@ -176,6 +214,35 @@ impl FormAccess for TaskDetails {
                 .max_length(LONGEST_MESSAGE, ""),
         );
         form.field_placeholder(TEXT, &text("schx_message_ph"));
+        for (_, notice, example) in NOTICES {
+            form.field(
+                &TextField::plaintext(notice)
+                    .rows(3)
+                    .max_length(LONGEST_MESSAGE, ""),
+            );
+            form.field_placeholder(notice, &text(example));
+        }
+
+        let template = text("schedules_form_giveaway_template_placeholder");
+        form.field(&ChoiceField::new(TEMPLATE));
+        form.field_placeholder(TEMPLATE, &template)
+            .field_attr(TEMPLATE, "data-searchable-select", "")
+            .field_attr(TEMPLATE, "data-clearable", "")
+            .field_attr(TEMPLATE, "data-placeholder", &template)
+            .field_attr(TEMPLATE, "data-show-id", "false");
+
+        let why = why_boost_refused();
+        form.field(
+            &NumericField::float(MULTIPLIER)
+                .min(LEAST_MULTIPLIER, &why)
+                .max(GREATEST_MULTIPLIER, &why),
+        );
+        form.field(
+            &NumericField::integer(HOURS)
+                .min(1.0, &why)
+                .max(f64::from(LONGEST_BOOST), &why),
+        );
+
         form.field(&TextField::text("embed_title").max_length(LONGEST_TITLE, ""));
         form.field(
             &TextField::plaintext("embed_description")
@@ -205,8 +272,17 @@ impl RuniqueForm for TaskDetails {
     async fn clean(&mut self) -> Result<(), StrMap> {
         let kind = self.kind();
         let mut refused = StrMap::new();
-        if kind != BACKUP && self.channel().is_none() {
+        if ChannelUse::of(&kind) == ChannelUse::Required && self.channel().is_none() {
             refused.insert(CHANNEL.to_string(), text("schedules_err_target_required"));
+        }
+        if kind == GIVEAWAY && self.text_of(TEMPLATE).is_empty() {
+            refused.insert(
+                TEMPLATE.to_string(),
+                text("schedules_err_template_required"),
+            );
+        }
+        if kind == XP_BOOST && (self.multiplier().is_none() || self.hours().is_none()) {
+            refused.insert(MULTIPLIER.to_string(), why_boost_refused());
         }
         // A color alone shows nothing.
         let has_content = [TEXT, "embed_title", "embed_description", "embed_image"]

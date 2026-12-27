@@ -111,6 +111,8 @@ pub(super) struct Links<'a> {
     pub(super) guild_id: &'a str,
     /// The page they are on.
     pub(super) path: &'a str,
+    /// Who can't delete a review asks the administrators to.
+    pub(super) deletes: bool,
     pub(super) files: Option<&'a MemberFiles<'a>>,
 }
 
@@ -156,6 +158,7 @@ impl Links<'_> {
     ) -> ReviewsPage {
         let is_compared = self.asked.compare.is_empty();
         ReviewsPage {
+            deletes: self.deletes,
             periods: PERIODS
                 .into_iter()
                 .map(|(days, label)| PageTab {

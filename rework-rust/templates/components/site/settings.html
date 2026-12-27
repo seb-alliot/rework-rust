@@ -305,7 +305,7 @@
                 <select class="input"
                         id="st-settings-wiki-channel"
                         form="st-settings-form"
-                        name="wikiAnnounceChannelId">
+                        name="wikiAnnounceChannelId" data-channel-list>
                     <option value="">{{ text.ste_announce_none }}</option>
                     {% for channel in writing.wiki.channels %}
                         <option value="{{ channel.id }}"
@@ -326,7 +326,7 @@
                 <select class="input"
                         id="st-settings-blog-channel"
                         form="st-settings-form"
-                        name="blogAnnounceChannelId">
+                        name="blogAnnounceChannelId" data-channel-list>
                     <option value="">{{ text.ste_announce_none }}</option>
                     {% for channel in writing.blog.channels %}
                         <option value="{{ channel.id }}"

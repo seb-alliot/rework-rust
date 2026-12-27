@@ -24,7 +24,10 @@ use guild_tickets::{
 };
 use tools::{
     answers::route_answers::path_with,
-    forms::htmx_forms::{check_action, is_from_htmx, leaving_for, refused, with_failure_message},
+    forms::htmx_forms::{
+        check_action, check_token, is_from_htmx, leaving_for, refused, saying_failed,
+        with_failure_message,
+    },
     writing::translated_texts::{text, text_with},
 };
 
@@ -101,28 +104,50 @@ pub async fn save_config(
     answer(&engine, &visit, request, done).await
 }
 
-/// `POST /tickets/config/panel`: the bot sends the panel, or that of the kind `typeId`.
-/// Nothing changes on the page, whose edits stay.
-pub async fn send_panel(OwnVisit(visit): OwnVisit, request: Page) -> Result<Response, Failure> {
-    check_action(&request).await?;
+/// `POST /tickets/config/panel`: the bot sends the panel, or that of the kind `typeId`,
+/// from the settings it has: those of the page are saved first, unless it says they are
+/// `unchanged`. The page stays as it is.
+pub async fn send_panel(
+    Extension(engine): Extension<AEngine>,
+    OwnVisit(visit): OwnVisit,
+    request: Page,
+) -> Result<Response, Failure> {
+    check_token(&request)?;
+    let address = OpenedPage::of(&visit, &request, PATH).address();
+    let fields = sent_fields(&request);
+    if !fields.contains_key("unchanged") {
+        let form = request.form::<TicketSettings>(TicketSettings::NAME);
+        let member = &visit.member;
+        let saved = answer_of_write(tickets::setup::change_settings::change_sent(
+            &engine, member, form, &request,
+        ));
+        if let Err(failure) = saved.await {
+            return Ok(refused(&request, failure, &address).await);
+        }
+    }
     let mut body = Map::new();
-    if let Some(kind) = sent_fields(&request).get("typeId") {
+    if let Some(kind) = fields.get("typeId").filter(|kind| !kind.is_empty()) {
         body.insert("typeId".into(), json!(kind));
     }
     let sent = by_bot(&visit, Method::POST, "/tickets/config/send-embed", body).await;
-    let address = OpenedPage::of(&visit, &request, PATH).address();
-    if let Err(failure) = sent {
-        return Ok(refused(&request, failure, &address).await);
+    if !is_from_htmx(&request.headers) {
+        if let Err(failure) = sent {
+            return Ok(refused(&request, failure, &address).await);
+        }
+        success!(request.notices => text("e1_tickets_panel_sent"));
+        return Ok(leaving_for(&request, &address));
     }
-    let said = text("e1_tickets_panel_sent");
-    if is_from_htmx(&request.headers) {
-        return Ok(with_failure_message(
-            StatusCode::NO_CONTENT.into_response(),
-            &said,
-        ));
-    }
-    success!(request.notices => said);
-    Ok(leaving_for(&request, &address))
+    let nothing_new = StatusCode::NO_CONTENT.into_response();
+    Ok(match sent {
+        Ok(_) => with_failure_message(nothing_new, &text("e1_tickets_panel_sent")),
+        // The settings are saved all the same: the page must know.
+        Err(Failure::Refused(_, said)) => {
+            let why = said.get("error").and_then(|why| why.as_str());
+            let why = why.map_or_else(|| text("e1_tickets_err_send_panel"), str::to_string);
+            saying_failed(nothing_new, &why)
+        }
+        Err(failure) => failure.into_response(),
+    })
 }
 
 /// `POST /tickets/config/setup`: the bot makes the channels and the role still missing.

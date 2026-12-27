@@ -7,7 +7,7 @@ use runique::prelude::*;
 use super::{EVERYONE, REQUESTS, content::Planning};
 use crate::{
     address::{Asked, View},
-    clock::{long_day, month_and_year, short_day},
+    clock::{length, long_day, month_and_year, short_day},
     details::DEEDS,
     items::{Item, Layer, coverage_threshold},
     views::{Week, person_color},
@@ -34,6 +34,8 @@ pub(super) struct Toolbar {
     search_fields: Vec<(&'static str, String)>,
     pub(super) new: String,
     pub(super) share: String,
+    polls: String,
+    availability: String,
     pub(super) settings: Vec<MenuItem>,
 }
 
@@ -139,6 +141,8 @@ impl<'a> Planning<'a> {
             search_fields: address.fields_without(&["q"]),
             new: address.with(&[("new", self.asked.first_kind())]),
             share: address.with(&[("share", "1")]),
+            polls: address.with(&[("polls", "1")]),
+            availability: address.with(&[("availability", "1")]),
             settings: self.settings(),
         }
     }
@@ -165,6 +169,15 @@ impl<'a> Planning<'a> {
             } else {
                 let href = address.with(&[("weekend", "always")]);
                 link("planning_weekend_always", "calendar-days", href)
+            },
+            MenuItem {
+                label: text_with(
+                    "planning_shift_step_menu",
+                    &[("step", &length(self.asked.step()))],
+                ),
+                icon: "clock",
+                href: address.with(&[("step", &self.asked.next_step().to_string())]),
+                ..MenuItem::default()
             },
         ];
         if self.may_see(Layer::ServerEvent) {

@@ -45,3 +45,9 @@
 .member-changes__value { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .member-changes small { flex: none; color: var(--on-surface-variant); font-size: 0.6875rem; }
 .member-changes__more { margin: 0.75rem 0 0; padding-top: 0.5rem; border-top: 1px solid var(--outline-variant); }
+
+/* The dates to remember. */
+.member-dates { display: grid; gap: 0.75rem; margin: 0; padding: 0; list-style: none; }
+.member-dates li { display: flex; align-items: flex-start; gap: 0.75rem; font-size: 0.875rem; font-weight: 500; }
+.member-dates .icon { margin-top: 0.125rem; color: var(--on-surface-variant); }
+.member-dates small { display: block; color: var(--on-surface-variant); font-size: 0.6875rem; font-weight: 400; }

@@ -9,6 +9,7 @@ mod queues;
 mod routes;
 mod saved_settings;
 mod settings;
+mod settings_apart;
 mod shield;
 mod texts;
 mod vision;
@@ -31,6 +32,7 @@ pub use self::{
         create_shield_status, decide_invite, decide_report, provision_jail, publish_shield_panel,
         quarantine, set_shield_level, switch_emergency,
     },
+    settings_apart::{create_invitation, create_public_channel, save_transparency},
     vision_actions::{change_image, change_list, create_list, judge_image},
 };
 pub use routes::routes;

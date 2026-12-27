@@ -1,5 +1,6 @@
 //! The prepared answers of the support, what they do once sent, and the
 //! signature of whoever reads the page.
+pub mod articles;
 mod bot_answers;
 mod cards;
 mod editor;
@@ -10,6 +11,7 @@ use runique::prelude::{
 };
 
 use super::{PATH, Rights};
+use articles::Articles;
 use bot_answers::{Answer, Config, Macro, SignatureAnswer};
 use cards::Card;
 use dashboard_frame::visit::{member_visit::Visit, server_choices};
@@ -28,11 +30,19 @@ pub struct Asked {
     /// The macro edited, `new` for one more.
     #[serde(rename = "macro")]
     edited: Option<String>,
+    /// `articles`; the prepared answers otherwise.
+    section: Option<String>,
+    /// The article edited, `new` for one more.
+    article: Option<String>,
 }
 
 /// As `components/tickets/macros.html` takes it.
 #[derive(Serialize)]
 pub struct Macros {
+    /// The knowledge base in place of the prepared answers.
+    articles: Option<Articles>,
+    /// `(address, label, icon, whether it is shown)`.
+    sections: [(String, String, &'static str, bool); 2],
     cards: Vec<Card>,
     categories: Vec<String>,
     new: String,
@@ -102,6 +112,20 @@ pub async fn load(
         .map(|config| types_of(&config.ticket_types))
         .unwrap_or_default();
     let id = visit.guild_id();
+    let shows_articles = asked.section.as_deref() == Some("articles");
+    let articles = if shows_articles {
+        Some(
+            articles::load(
+                visit,
+                asked.article.as_deref(),
+                types.clone(),
+                rights.deletes,
+            )
+            .await?,
+        )
+    } else {
+        None
+    };
     let tab = link_to(id, &format!("{PATH}/macros"));
     let me = &visit.member.session.username;
     let mut categories: Vec<String> = macros
@@ -138,6 +162,16 @@ pub async fn load(
         .map(|name| (String::from(*name), serde_json::Value::from(sample(name))))
         .collect();
     Some(Macros {
+        articles,
+        sections: [
+            (tab.clone(), text("kbl_seg_macros"), "zap", !shows_articles),
+            (
+                format!("{tab}?section=articles"),
+                text("kbl_seg_articles"),
+                "file-text",
+                shows_articles,
+            ),
+        ],
         cards: macros
             .iter()
             .map(|each| Card::of(each, &tab, most, rights.deletes))
@@ -168,7 +202,7 @@ pub async fn load(
 }
 
 /// The kinds of tickets of the settings, which the bot keeps as it got them.
-fn types_of(saved: &serde_json::Value) -> Vec<Choice> {
+pub fn types_of(saved: &serde_json::Value) -> Vec<Choice> {
     let kinds = saved.as_array().map(Vec::as_slice).unwrap_or_default();
     kinds
         .iter()

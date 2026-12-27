@@ -228,6 +228,7 @@
                 name="approvalChannelId"
                 label={text.ste_shop_approval_channel}
                 options={settings.channels}
+            channels={true}
                 hint={text.ste_shop_approval_channel_hint}
             /> }}
             {{ <options
@@ -235,6 +236,7 @@
                 name="logChannelId"
                 label={text.ste_shop_log_channel}
                 options={settings.log_channels}
+            channels={true}
                 hint={text.ste_shop_log_channel_hint}
             /> }}
             {% <field id="shop-grace" label={text.ste_shop_grace_days} hint={text.ste_shop_grace_days_hint}> %}

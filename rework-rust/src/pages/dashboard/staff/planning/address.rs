@@ -52,6 +52,8 @@ pub struct Asked {
     pub colors: Option<String>,
     /// `always`: Saturday and Sunday stay, even empty.
     pub weekend: Option<String>,
+    /// How many minutes the buttons of a task add to its length.
+    pub step: Option<String>,
     /// `day`: the panel on the side shows the member's day.
     pub side: Option<String>,
     /// The layer the list keeps.
@@ -71,6 +73,10 @@ pub struct Asked {
     pub share: Option<String>,
     /// The rights on calls.
     pub calls: Option<String>,
+    /// The polls about a date.
+    pub polls: Option<String>,
+    /// When the staff is free.
+    pub availability: Option<String>,
 
     /// Only what opens, for a bubble over the page.
     pub part: Option<String>,
@@ -86,6 +92,11 @@ pub struct Address {
     pub day: NaiveDate,
     kept: Vec<(&'static str, String)>,
 }
+
+/// In minutes.
+const STEPS: [i64; 5] = [15, 30, 60, 120, 240];
+
+const USUAL_STEP: i64 = 60;
 
 /// The kinds with an address of their own.
 const TABS: [&str; 4] = ["meeting", "absence", "call", "task"];
@@ -104,9 +115,16 @@ impl Asked {
 
     /// Whether something is open over the page.
     pub fn opens(&self) -> bool {
-        [&self.open, &self.new, &self.edit, &self.share, &self.calls]
-            .iter()
-            .any(|asked| asked.is_some())
+        let over = [
+            &self.open,
+            &self.new,
+            &self.edit,
+            &self.share,
+            &self.calls,
+            &self.polls,
+            &self.availability,
+        ];
+        over.iter().any(|asked| asked.is_some())
     }
 
     /// The page once what is over it closes.
@@ -120,8 +138,22 @@ impl Asked {
             edit: None,
             share: None,
             calls: None,
+            polls: None,
+            availability: None,
             ..self
         }
+    }
+
+    pub fn step(&self) -> i64 {
+        let step = self.step.as_deref().and_then(|step| step.parse().ok());
+        step.filter(|step| STEPS.contains(step))
+            .unwrap_or(USUAL_STEP)
+    }
+
+    /// The one after it, the first after the last.
+    pub fn next_step(&self) -> i64 {
+        let after = STEPS.iter().find(|step| **step > self.step());
+        *after.unwrap_or(&STEPS[0])
     }
 
     pub fn words(&self) -> &str {
@@ -138,6 +170,7 @@ impl Address {
             ("hide", &asked.hide),
             ("colors", &asked.colors),
             ("weekend", &asked.weekend),
+            ("step", &asked.step),
             ("side", &asked.side),
             ("only", &asked.only),
             ("q", &asked.q),

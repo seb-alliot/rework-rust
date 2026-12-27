@@ -193,6 +193,14 @@
                             {{ <icon name="user-check" size={14} /> }}{{ text.e1_tickets_btn_overclaim }}
                         </button>
                     {% endif %}
+                    {% if opened.transfers %}
+                        <button class="btn btn-secondary btn-sm"
+                                type="button"
+                                data-opens="ticket-transfer"
+                                aria-haspopup="dialog">
+                            {{ <icon name="refresh-cw" size={14} /> }}{{ text.tkx_btn_transfer }}
+                        </button>
+                    {% endif %}
                     {% if opened.closes %}
                         <button class="btn btn-secondary btn-sm"
                                 type="button"
@@ -881,6 +889,35 @@
                       name="reason"
                       maxlength="500"
                       placeholder="{{ text.tr_reject_reason_ph }}"></textarea>
+        </form>
+        {% </modal> %}
+    {% endif %}
+    {% if opened.transfers %}
+        {% set footer -%}
+            <button class="btn btn-ghost" type="button" data-closes>{{ text.common_cancel }}</button>
+            <button class="btn btn-primary" type="submit" form="ticket-transfer-form">{{ text.tkx_confirm }}</button>
+        {%- endset %}
+        {% <modal id="ticket-transfer" title={text.tkx_modal_title} description={text.tkx_modal_intro} close_label={text.common_close} footer={footer}> %}
+        <form class="stack"
+              id="ticket-transfer-form"
+              method="post"
+              action="{{ opened.writes }}/transfer"
+              hx-post="{{ opened.writes }}/transfer"
+              hx-disabled-elt="[form=ticket-transfer-form]"
+              data-asks-bot>
+            <input type="hidden" name="runique_form" value="ticket_transfer">
+            {% csrf %}
+            {% <field id="ticket-transfer-type" label={text.tkx_field_category}> %}
+            <select class="input" id="ticket-transfer-type" name="typeId">
+                {% for kind in opened.transfers %}<option value="{{ kind.id }}">{{ kind.name }}</option>{% endfor %}
+            </select>
+            {% </field> %}
+            {% <field id="ticket-transfer-reason" label={text.tkx_field_reason}> %}
+            <textarea class="input tk-modal__text"
+                      id="ticket-transfer-reason"
+                      name="reason"
+                      placeholder="{{ text.tkx_field_reason_ph }}"></textarea>
+            {% </field> %}
         </form>
         {% </modal> %}
     {% endif %}

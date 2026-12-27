@@ -1,6 +1,8 @@
 // Adds a search to a `<select data-search-select>`. The select stays, hidden:
 // it is what the form sends, and what is shown without JavaScript. A disabled option
 // isn't offered. `data-icon` on an option: the name of an icon before its text.
+import { asChannels } from 'kotbo/server-channels';
+
 const plain = (text) => text.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase().trim();
 const CREATE = Symbol('create');
 
@@ -253,6 +255,8 @@ function addSearch(select) {
 }
 
 const SELECTS = 'select[data-search-select], select[data-searchable-select]';
-document.querySelectorAll(SELECTS).forEach(addSearch);
+// A list of the server's channels has a menu of its own.
+const enhance = (select) => (select.hasAttribute('data-searchable-select') ? asChannels(select, addSearch) : addSearch(select));
+document.querySelectorAll(SELECTS).forEach(enhance);
 // A row added by `repeated_rows.js`.
-document.addEventListener('kotbo:added', ({ target }) => target.querySelectorAll(SELECTS).forEach(addSearch));
+document.addEventListener('kotbo:added', ({ target }) => target.querySelectorAll(SELECTS).forEach(enhance));

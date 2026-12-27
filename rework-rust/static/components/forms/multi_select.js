@@ -1,3 +1,5 @@
+import { asChannels } from 'kotbo/server-channels';
+
 const normalize = (text) => text.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase().trim();
 
 function node(tag, className, attributes = {}) {
@@ -193,6 +195,8 @@ function enhance(select) {
   drawPills();
 }
 
-document.querySelectorAll('select[data-multi-select]').forEach(enhance);
+// A list of the server's channels has a menu of its own.
+const start = (select) => asChannels(select, enhance);
+document.querySelectorAll('select[data-multi-select]').forEach(start);
 // A row added by `repeated_rows.js`.
-document.addEventListener('kotbo:added', ({ target }) => target.querySelectorAll('select[data-multi-select]').forEach(enhance));
+document.addEventListener('kotbo:added', ({ target }) => target.querySelectorAll('select[data-multi-select]').forEach(start));

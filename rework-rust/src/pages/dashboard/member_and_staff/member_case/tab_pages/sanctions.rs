@@ -12,7 +12,7 @@ use page_sanctions::{
     dossier::{Dossier, Reader},
     labels::type_label,
     rules,
-    saved::Saved,
+    saved::{Sanction, Saved},
 };
 use state_answer::read_state;
 use tools::writing::{
@@ -140,13 +140,11 @@ impl SanctionsTab {
             elsewhere: Elsewhere::of(case),
             sanctions: sanctions
                 .iter()
+                .filter(|sanction| stands_for_group(&sanctions, sanction))
                 .map(|sanction| ShownSanction {
                     look: Look::of(&sanction.kind, sanction.weight, &sanction.status),
                     date: day(Some(&sanction.created_at), case.zone),
-                    by: text_with(
-                        "mcm_by_moderator",
-                        &[("moderator", &sanction.moderator_tag)],
-                    ),
+                    by: given_by(sanction, others_in_group(&file.sanctions, sanction)),
                     reason: sanction.reason.clone(),
                     report: report_of(&sanction.id)
                         .map(|_| format!("{here}?sanction={}", urlencoding::encode(&sanction.id))),
@@ -155,6 +153,44 @@ impl SanctionsTab {
             dossier,
         }
     }
+}
+
+/// A sanction given to linked accounts holds on one line: the first one given, or the
+/// first of the list without it.
+fn stands_for_group(sanctions: &[&Sanction], sanction: &Sanction) -> bool {
+    let Some(group) = sanction.group_id.as_deref() else {
+        return true;
+    };
+    let mut together = sanctions
+        .iter()
+        .filter(|each| each.group_id.as_deref() == Some(group));
+    let origin = together.clone().find(|each| each.id == group);
+    let shown = origin.or_else(|| together.next());
+    shown.is_some_and(|shown| shown.id == sanction.id)
+}
+
+fn others_in_group(sanctions: &[Sanction], sanction: &Sanction) -> usize {
+    let group = sanction.group_id.as_deref();
+    let together = sanctions
+        .iter()
+        .filter(|each| group.is_some() && each.group_id.as_deref() == group);
+    together.count().saturating_sub(1)
+}
+
+fn given_by(sanction: &Sanction, others: usize) -> String {
+    let by = text_with(
+        "mcm_by_moderator",
+        &[("moderator", &sanction.moderator_tag)],
+    );
+    if sanction.group_id.is_none() {
+        return by;
+    }
+    let by = format!("{by} · {}", text("sanction_group_badge"));
+    if others == 0 {
+        return by;
+    }
+    let more = text_with("sanction_group_more", &[("count", &others.to_string())]);
+    format!("{by} ({more})")
 }
 
 impl Elsewhere {

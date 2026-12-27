@@ -860,7 +860,7 @@
                                     <div class="sc-two">
                                         <div class="field">
                                             <label class="field__label" for="ba-staff-channel">{{ text.ba_staff_channel }}</label>
-                                            <select class="input" id="ba-staff-channel" name="staffChannelId">
+                                            <select class="input" id="ba-staff-channel" name="staffChannelId" data-channel-list>
                                                 <option value="">{{ text.ba_none }}</option>
                                                 {% if config.staff_channels %}
                                                     <optgroup label="{{ text.ba_this_server }}">
@@ -892,7 +892,7 @@
                                         </div>
                                         <div class="field">
                                             <label class="field__label" for="ba-invite-channel">{{ text.ba_invite_channel }}</label>
-                                            <select class="input" id="ba-invite-channel" name="inviteChannelId">
+                                            <select class="input" id="ba-invite-channel" name="inviteChannelId" data-channel-list>
                                                 <option value="">{{ text.ba_auto }}</option>
                                                 {% for channel in config.channels %}
                                                     <option value="{{ channel.id }}"

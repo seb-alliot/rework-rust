@@ -36,6 +36,11 @@
     {% </section_card> %}
 {% endif %}
 <div class="case-links">
+    <button class="btn btn-ghost btn-sm"
+            type="button"
+            data-copies="case-member-id"
+            data-copied="{{ text.mp_id_copied }}">{{ <icon name="copy" size={15} /> }}{{ text.mp_copy_id }}</button>
+    <span id="case-member-id" hidden>{{ page.id }}</span>
     {% if content.may_moderate %}
         {% set asked = rail.verification %}
         <form {% if asked.refused %}title="{{ asked.refused }}"

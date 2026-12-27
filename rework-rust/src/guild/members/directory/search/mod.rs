@@ -5,9 +5,11 @@
 //! are once the list is shown, instead of making everyone wait for Discord.
 //! Discord is only asked for a name the database doesn't know at all.
 mod listed_members;
+mod moderation_marks;
 
 use std::time::Duration;
 
+use chrono::TimeDelta;
 use runique::{
     db::sql_dialect::like_pattern,
     prelude::{
@@ -20,10 +22,14 @@ use sea_orm::Condition;
 
 use crate::member_file::member_profile::MEMBERS;
 use base_cache::member_directory;
+use base_database::db::now;
 use base_discord::server_content::server::{self, Member};
 use base_discord_people::{identities::avatar_of, presence_status::PresenceStatus};
 use base_web::response::Failure;
-use base_writing::{format::iso_date, sent_values::date_in};
+use base_writing::{
+    format::{is_discord_id, iso_date},
+    sent_values::date_in,
+};
 use entities_servers::member_profile::{Column, Entity};
 use guild_core::{
     access::InGuild,
@@ -31,7 +37,7 @@ use guild_core::{
     network::data_server,
 };
 use listed_members::{counted, listed_with_directory, one_page};
-use sea_query::Order;
+use sea_query::{Expr, Order, extension::postgres::PgExpr};
 
 const USUAL_PAGE: f64 = 24.0;
 
@@ -59,6 +65,21 @@ pub struct Asked {
     server_status: Option<String>,
     /// `human` (without a value), `bot` or `all`.
     bot_filter: Option<String>,
+    /// The id of a role, or `none` for who has none.
+    role: String,
+    joined_within_days: String,
+    inactive_days: String,
+}
+
+/// The oldest a filter of days goes back to: ten years.
+const MOST_DAYS: i64 = 3650;
+
+/// When it was, `sent` days ago; `None` for anything else than a number of days.
+fn days_ago(sent: &str) -> Option<NaiveDateTime> {
+    let days = sent.parse::<i64>().ok()?;
+    (1..=MOST_DAYS)
+        .contains(&days)
+        .then(|| now() - TimeDelta::days(days))
 }
 
 impl Asked {
@@ -79,11 +100,31 @@ impl Asked {
             Some("left") => matching.add(Column::GuildLeftAt.is_not_null()),
             Some(_) => matching,
         };
+        if self.role == "none" {
+            matching = matching.add(Column::RolesSnapshot.eq(Vec::<String>::new()));
+        } else if is_discord_id(&self.role) {
+            let carried = Expr::col(Column::RolesSnapshot).contains(vec![self.role.clone()]);
+            matching = matching.add(carried);
+        }
+        if let Some(oldest) = days_ago(&self.joined_within_days) {
+            matching = matching.add(Column::GuildJoinedAt.gte(oldest));
+        }
+        if let Some(latest) = days_ago(&self.inactive_days) {
+            matching = matching.add(Column::LastSeenAt.lt(latest));
+        }
         match self.bot_filter.as_deref() {
             Some("all") => matching,
             Some("bot") => matching.add(Column::IsBot.eq(true)),
             _ => matching.add(Column::IsBot.eq(false)),
         }
+    }
+
+    /// Whether it asks for what Discord's own search can't tell.
+    fn is_beyond_discord(&self) -> bool {
+        self.role == "none"
+            || is_discord_id(&self.role)
+            || days_ago(&self.joined_within_days).is_some()
+            || days_ago(&self.inactive_days).is_some()
     }
 
     fn order(&self) -> (Column, Order) {
@@ -133,9 +174,13 @@ pub async fn read(
     )?;
     let mut members = listed_with_directory(&engine, &member.guild_id, &data_id, rows).await;
     let text = asked.q.trim();
-    if members.is_empty() && !text.is_empty() && asked.server_status.as_deref() != Some("left") {
+    let asks_discord = !text.is_empty()
+        && asked.server_status.as_deref() != Some("left")
+        && !asked.is_beyond_discord();
+    if members.is_empty() && asks_discord {
         members = found_on_discord(&engine, &member.guild_id, &data_id, text, size).await;
     }
+    moderation_marks::add_to(db, &data_id, &mut members).await;
     let listed = i64::try_from(members.len()).unwrap_or(0);
     // Discord's own count when the server was just read, bots included.
     let on_server = server::kept_server(&member.guild_id)

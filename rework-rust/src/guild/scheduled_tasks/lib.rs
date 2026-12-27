@@ -1,6 +1,6 @@
 //! `/api/dashboard/guilds/{guild_id}/schedules`: what the server asked the
 //! bot to do at set times: empty a channel, export data, back up the server,
-//! post a message.
+//! post a message, run a giveaway, close or open a channel, boost the XP.
 //!
 //! Writing and running a task stay with the bot: it holds the timers.
 pub mod formulaires;
@@ -56,6 +56,9 @@ pub struct ShownTask<'a> {
     pub message_embed: Option<&'a Value>,
     pub allow_mentions: bool,
     pub run_once: bool,
+    pub giveaway_template_id: Option<&'a str>,
+    pub xp_boost_multiplier: Option<f64>,
+    pub xp_boost_hours: Option<i32>,
     pub created_at: String,
     pub updated_at: String,
 }
@@ -74,6 +77,9 @@ fn task_as_json(task: &task::Model) -> ShownTask<'_> {
         message_embed: task.message_embed.as_ref(),
         allow_mentions: task.allow_mentions,
         run_once: task.run_once,
+        giveaway_template_id: task.giveaway_template_id.as_deref(),
+        xp_boost_multiplier: task.xp_boost_multiplier,
+        xp_boost_hours: task.xp_boost_hours,
         created_at: iso_date(&task.created_at),
         updated_at: iso_date(&task.updated_at),
     }

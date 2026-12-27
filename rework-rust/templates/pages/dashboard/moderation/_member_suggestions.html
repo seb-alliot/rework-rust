@@ -1,0 +1,14 @@
+{# `suggestions`: a `Suggestions` of `pages/dashboard/moderation/member_list/suggestions.rs`. #}
+{% if suggestions.found %}
+    <div class="member-suggestions"
+         aria-live="polite"
+         hx-boost="true"
+         hx-target="#member-list"
+         hx-swap="outerHTML show:none">
+        <p>{{ suggestions.title }}</p>
+        {% for suggestion in suggestions.found %}
+            <a class="btn btn-primary btn-sm" href="{{ suggestion.href }}">{{ suggestion.label }}
+                <span>· {{ suggestion.count }}</span>{{ <icon name="chevron-right" size={14} /> }}</a>
+        {% endfor %}
+    </div>
+{% endif %}

@@ -210,7 +210,7 @@
                {% if page.link_mode != "channel" %}hidden{% endif %}>
             <span class="field__label">{{ text.announcements_channel_label }}</span>
             <select class="input"
-                    name="page_{{ page.at }}_linkChannelId">
+                    name="page_{{ page.at }}_linkChannelId" data-channel-list>
                 <option value="">{{ text.announcements_select_channel_placeholder }}</option>
                 {% for channel in thread.channels %}
                     <option value="{{ channel.id }}"

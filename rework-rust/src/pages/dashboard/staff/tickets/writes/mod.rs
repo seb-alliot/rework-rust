@@ -1,5 +1,7 @@
 //! What is written from the page of the tickets. The bot does what Discord has to hear
 //! of; the rest is written here. Each route checks by itself who may write.
+mod articles;
+mod connections;
 mod handling;
 mod prepared_answers;
 mod properties;
@@ -22,7 +24,9 @@ use tools::{
     writing::translated_texts::text,
 };
 
-pub use handling::{act_on_ticket, answer_member, assign, close, reject, unarchive};
+pub use articles::{copy_article, remove_article, save_article, switch_article};
+pub use connections::{connection, remove_connection, save_connection, test_connection};
+pub use handling::{act_on_ticket, answer_member, assign, close, reject, transfer, unarchive};
 pub use prepared_answers::{copy_macro, remove_macro, save_macro, save_signature, switch_macro};
 pub use properties::{change_priority, change_tags, lock, pin, rename, unlock, unpin};
 pub use setup::{add_ban, lift_ban, remove_transcript, save_config, send_panel, set_up};

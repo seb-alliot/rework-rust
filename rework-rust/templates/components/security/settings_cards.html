@@ -58,7 +58,7 @@
        {% if shown %} data-when="{{ shown.field }}" data-is="{{ shown.is }}"{% if not shown.shown %} hidden{% endif %}
        {% endif %}>{{ row.text }}</p>
 {% elif row.kind == "callout" %}
-    <div {% if shown %} data-when="{{ shown.field }}" data-is="{{ shown.is }}"{% if not shown.shown %} hidden{% endif %}
+    <div {% if shown %} data-when="{{ shown.field }}"{% if shown.over is not none %} data-over="{{ shown.over }}"{% else %} data-is="{{ shown.is }}"{% endif %}{% if not shown.shown %} hidden{% endif %}
          {% endif %}>
         {{ <callout text={row.text} level={row.level} /> }}
     </div>
@@ -117,6 +117,7 @@
                 </label>
             {% endfor %}
         </div>
+        {% if row.help %}<p class="field__hint">{{ row.help }}</p>{% endif %}
         {# Two scripts show it: one for the mode, one for the roles ticked. #}
         {% if row.warning %}
             <div {% if row.warning.when %} data-when="{{ row.warning.when.field }}" data-is="{{ row.warning.when.is }}"{% if not row.warning.when.shown %} hidden{% endif %}
@@ -131,10 +132,10 @@
 {% endcomponent settings_row_of %}
 {% component settings_field(field) %}
 {% set help_id = field.name ~ "-help" %}
-{# A choice shown only with some value of another field: a fieldset, so that it
+{# A choice or a number shown only with some value of another field: a fieldset, so that it
    isn't sent while hidden. #}
 {% set when = none %}
-{% if field.kind == "choice" %}
+{% if field.kind == "choice" or field.kind == "number" %}
     {% set when = field.when %}
 {% endif %}
 {% if when %}
@@ -168,6 +169,7 @@
                    {% if field.help %}aria-describedby="{{ help_id }}"{% endif %}>
         {% elif field.kind == "choice" %}
             <select class="input"
+                    data-channel-list
                     id="{{ field.name }}"
                     name="{{ field.name }}"
                     {% if field.sent == "or_null" %} data-or-null{% elif field.sent == "number" %} data-number{% endif %}
@@ -179,6 +181,12 @@
                             {% endif %}>{{ option.label }}</option>
                 {% endfor %}
             </select>
+            {% if field.button %}
+                <button class="sc-field-button"
+                        type="submit"
+                        form="{{ field.button.form }}"
+                        formaction="{{ field.button.address }}">{{ field.button.label }}</button>
+            {% endif %}
             {% for help in field.helps %}
                 <p class="field__hint"
                    {% if help.when %} data-when="{{ help.when.field }}" data-is="{{ help.when.is }}"{% if not help.when.shown %} hidden{% endif %}

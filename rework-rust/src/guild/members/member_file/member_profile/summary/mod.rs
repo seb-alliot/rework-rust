@@ -3,12 +3,14 @@
 //!
 //! Each part is read alone and gives its empty value when it fails: a sheet
 //! without the balance is worth more than no sheet.
+mod key_dates;
 mod moderation_record;
 mod signals;
 
 use std::future::Future;
 
 use chrono::TimeDelta;
+use chrono_tz::Tz;
 use runique::{
     prelude::{
         serde_json::{Value, json},
@@ -35,6 +37,8 @@ use moderation_record::{Moderation, joins, moderation};
 use sea_query::{Expr, extension::postgres::PgExpr};
 use signals::{Seen, signals};
 
+pub(crate) use moderation_record::{RECENT_WARNS, STILL_IN_FORCE};
+
 /// The invitations read to count those who stayed.
 const MOST_INVITED: u64 = 5_000;
 
@@ -42,9 +46,21 @@ const WEEK: TimeDelta = TimeDelta::days(7);
 
 const PENDING: &str = "PENDING";
 
-pub async fn summary_of_member(db: &ADb, servers: Servers<'_>, user_id: &str) -> Value {
+pub async fn summary_of_member(db: &ADb, servers: Servers<'_>, user_id: &str, zone: Tz) -> Value {
     let Servers { own, data } = servers;
-    let (identity, level, reputation, economy, invited, support, community, moderation, joins) = tokio::join!(
+    let (
+        identity,
+        level,
+        reputation,
+        economy,
+        invited,
+        support,
+        community,
+        moderation,
+        joins,
+        birthday,
+        sanction_end,
+    ) = tokio::join!(
         tolerated("profil", None, identity(db, data, user_id)),
         tolerated("niveau", Value::Null, level(db, data, user_id)),
         tolerated(
@@ -70,6 +86,12 @@ pub async fn summary_of_member(db: &ADb, servers: Servers<'_>, user_id: &str) ->
             moderation(db, data, user_id)
         ),
         tolerated("arrivées", 0, joins(db, own, user_id)),
+        tolerated("anniversaire", None, key_dates::birthday(db, data, user_id)),
+        tolerated(
+            "fin de sanction",
+            None,
+            key_dates::sanction_end(db, data, user_id)
+        ),
     );
 
     let left_within_week = invited
@@ -77,6 +99,9 @@ pub async fn summary_of_member(db: &ADb, servers: Servers<'_>, user_id: &str) ->
         .filter(|(joined, left)| left.is_some_and(|left| left - *joined < WEEK))
         .count();
     let still_here = invited.iter().filter(|(_, left)| left.is_none()).count();
+    // Who left no longer celebrates the day they joined.
+    let joined = identity.and_then(|(_, joined, left, _)| joined.filter(|_| left.is_none()));
+    let key_dates = key_dates::key_dates(zone, joined, birthday, sanction_end);
     let signals = signals(&Seen {
         identity,
         moderation,
@@ -97,6 +122,7 @@ pub async fn summary_of_member(db: &ADb, servers: Servers<'_>, user_id: &str) ->
         "community": community,
         "joins": joins,
         "signals": signals,
+        "keyDates": key_dates,
     })
 }
 
@@ -108,9 +134,14 @@ async fn tolerated<T>(name: &str, empty: T, part: impl Future<Output = Result<T,
     })
 }
 
-/// When the account was created, when it joined, and whether it is suspected
-/// to be a second account.
-type Identity = Option<(Option<NaiveDateTime>, Option<NaiveDateTime>, bool)>;
+/// When the account was created, when it joined, when it left, and whether it is
+/// suspected to be a second account.
+type Identity = Option<(
+    Option<NaiveDateTime>,
+    Option<NaiveDateTime>,
+    Option<NaiveDateTime>,
+    bool,
+)>;
 
 async fn identity(db: &ADb, data_id: &str, user_id: &str) -> Result<Identity, DbErr> {
     profile::Entity::find()
@@ -118,6 +149,7 @@ async fn identity(db: &ADb, data_id: &str, user_id: &str) -> Result<Identity, Db
         .columns([
             profile::Column::AccountCreatedAt,
             profile::Column::GuildJoinedAt,
+            profile::Column::GuildLeftAt,
             profile::Column::IsSuspectedDc,
         ])
         .filter(profile::Column::GuildId.eq(data_id))

@@ -1,5 +1,7 @@
 //! The tab « Résumé »: the figures, where the member comes from, their roles, their
 //! last messages and logs, their Discord profile.
+use std::cmp::Reverse;
+
 use runique::prelude::*;
 
 use crate::member_case::{
@@ -111,12 +113,12 @@ impl SummaryTab {
             .iter()
             .filter(|sanction| sanction.status == "ACTIVE")
             .count();
-        let recent: Vec<_> = file
-            .messages_by_channel
-            .iter()
-            .take(LAST_MESSAGES)
-            .filter_map(|channel| channel.recent_messages.first())
+        let channels = file.messages_by_channel.iter();
+        let mut recent: Vec<_> = channels
+            .flat_map(|channel| &channel.recent_messages)
             .collect();
+        recent.sort_by_key(|message| Reverse(message.date));
+        recent.truncate(LAST_MESSAGES);
         let written: Vec<&str> = recent
             .iter()
             .map(|message| message.content.as_str())

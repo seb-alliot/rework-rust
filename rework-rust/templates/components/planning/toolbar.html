@@ -47,6 +47,8 @@
                    aria-label="{{ text.planning_search_ph }}">
         </form>
         {{ <menu id="plan-settings" label={text.planning_more_actions} items={toolbar.settings} icon="sliders-horizontal" /> }}
+        <a class="btn btn-secondary btn-sm" href="{{ toolbar.polls }}">{{ <icon name="calendar-days" size={15} /> }}<span>{{ text.dpoll_open }}</span></a>
+        <a class="btn btn-secondary btn-sm" href="{{ toolbar.availability }}">{{ <icon name="clock" size={15} /> }}<span>{{ text.avail_open }}</span></a>
         <a class="btn btn-primary btn-sm" href="{{ toolbar.new }}" data-key="n">{{ <icon
             name="plus"
             size={15}
@@ -112,7 +114,7 @@
     <span>{{ layer.label }}</span><small>{{ layer.count }}</small>
 </label>
 {% endcomponent plan_layer %}
-{# A meeting of today left without an answer: `planning.js` shows it unless the
+{# The next meeting left without an answer: `planning.js` shows it unless the
    member asked to be told later. #}
 {% component plan_invite(invite, text, @csrf_token: string) %}
 <section class="plan-invite"
@@ -121,7 +123,7 @@
          data-later-text="{{ text.planning_undo_remind }}"
          hidden>
     <a class="plan-invite__what" href="{{ invite.href }}"><b>{{ invite.title }}</b><span>{{ invite.when }}</span></a>
-    <button class="btn btn-primary btn-sm"
+    <button class="btn btn-secondary btn-sm"
             type="submit"
             form="plan-deeds"
             formaction="{{ invite.answer.sends }}/PRESENT"
@@ -132,14 +134,19 @@
             type="submit"
             form="plan-deeds"
             formaction="{{ invite.answer.sends }}/ABSENT"
-            data-undo="{{ text.planning_undo_absent | replace(from='{title}', to=invite.title) }}">{{ text.planning_rsvp_absent }}</button>
-    <button class="btn btn-ghost btn-sm btn-icon"
-            type="button"
-            popovertarget="plan-later"
-            aria-label="{{ text.pln_c_remind_later }}"
-            title="{{ text.pln_c_remind_later }}">
-        {{ <icon name="bell" size={15} /> }}
+            data-undo="{{ text.planning_undo_absent | replace(from='{title}', to=invite.title) }}">
+        {{ <icon name="x" size={14} /> }}{{ text.planning_rsvp_absent }}
     </button>
+    <span class="plan-invite__later">
+        <button class="btn btn-ghost btn-sm" type="button" data-later="60">{{ <icon name="clock" size={14} /> }}{{ text.pln_c_remind_later }}</button>
+        <button class="btn btn-ghost btn-sm btn-icon"
+                type="button"
+                popovertarget="plan-later"
+                aria-label="{{ text.pln_c_remind_choose }}"
+                title="{{ text.pln_c_remind_choose }}">
+            {{ <icon name="chevron-down" size={14} /> }}
+        </button>
+    </span>
     <nav class="menu"
          id="plan-later"
          popover
@@ -147,6 +154,7 @@
         <button class="menu__item" type="button" data-later="15">{{ text.pln_c_remind_15m }}</button>
         <button class="menu__item" type="button" data-later="60">{{ text.pln_c_remind_1h }}</button>
         <button class="menu__item" type="button" data-later="180">{{ text.pln_c_remind_3h }}</button>
+        <button class="menu__item" type="button" data-later="1440">{{ text.pln_c_remind_1d }}</button>
         <button class="menu__item" type="button" data-later="before">{{ text.pln_c_remind_before }}</button>
     </nav>
     <form id="plan-reminds" hx-post="{{ invite.reminds }}" hidden>

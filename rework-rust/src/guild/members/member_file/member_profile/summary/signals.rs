@@ -56,7 +56,7 @@ pub(super) fn signals(seen: &Seen) -> Vec<Value> {
     if recent_warns >= WARNS_NOTICED {
         signals.push(counted("warns", "warning", recent_warns));
     }
-    if let Some((Some(created), Some(joined), _)) = seen.identity {
+    if let Some((Some(created), Some(joined), ..)) = seen.identity {
         let age = joined - created;
         if age < TimeDelta::days(VERY_YOUNG_DAYS) {
             signals.push(counted("young_account", "warning", VERY_YOUNG_DAYS as u64));

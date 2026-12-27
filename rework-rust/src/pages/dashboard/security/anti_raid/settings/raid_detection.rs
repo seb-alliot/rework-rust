@@ -237,6 +237,7 @@ fn kept_roles(config: &Config, places: &Places) -> Card {
                     },
                 ],
                 chips: chips(config, "rolePersistRoleIds", places.roles),
+                help: String::new(),
                 warning: Some(Label {
                     text: text("arx_persist_empty_warning"),
                     when: shown_when("rolePersistMode", "LIST"),

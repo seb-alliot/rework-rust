@@ -1,8 +1,8 @@
 //! The scams and the invites.
-use super::Places;
+use super::{Places, reports::reports};
 use page_settings_cards::{
-    Card, Config, Label, Labels, Row, chips, choice, fields, lines, number, single_choice_field,
-    switch,
+    Card, Config, Label, Labels, Row, chips, choice, fields, lines, number, number_choice,
+    single_choice_field, switch,
 };
 use tools::writing::translated_texts::text;
 
@@ -11,6 +11,13 @@ const SCAM_ACTIONS: Labels = &[
     ("DELETE_AND_WARN", "arx_scam_delete_warn"),
     ("DELETE_AND_TIMEOUT", "arx_scam_delete_timeout"),
     ("DELETE_AND_BAN", "arx_scam_delete_ban"),
+];
+
+const INVITE_LIMITS: Labels = &[
+    ("", "arx_invite_autolimit_off"),
+    ("999", "999"),
+    ("990", "990"),
+    ("950", "950"),
 ];
 
 pub fn scams(config: &Config, places: &Places) -> Vec<Card> {
@@ -95,45 +102,7 @@ pub fn scams(config: &Config, places: &Places) -> Vec<Card> {
                 ),
             ],
         ),
-        Card::new(
-            text("arx_reports_title"),
-            "arx_reports_desc",
-            "flag",
-            vec![
-                switch(
-                    config,
-                    "reportsEnabled",
-                    "arx_reports_switch",
-                    "arx_reports_help",
-                ),
-                switch(
-                    config,
-                    "reportsAnonymous",
-                    "arx_reports_anonymous",
-                    "arx_reports_anonymous_help",
-                ),
-                fields(
-                    2,
-                    vec![
-                        single_choice_field(
-                            config,
-                            "reportsChannelId",
-                            "arx_reports_channel",
-                            channels,
-                            "",
-                        ),
-                        number(
-                            config,
-                            "reportsCooldownSec",
-                            "arx_reports_cooldown",
-                            0,
-                            3600,
-                            "arx_reports_cooldown_help",
-                        ),
-                    ],
-                ),
-            ],
-        ),
+        reports(config, places),
     ]
 }
 
@@ -196,9 +165,20 @@ pub fn invites(config: &Config, places: &Places) -> Vec<Card> {
                     when: None,
                 }],
                 chips: chips(config, "inviteBypassRoleIds", places.roles),
+                help: String::new(),
                 warning: None,
                 when: None,
             },
+            fields(
+                1,
+                vec![number_choice(
+                    config,
+                    "inviteAutoLimit",
+                    "arx_invite_autolimit",
+                    INVITE_LIMITS,
+                    "arx_invite_autolimit_help",
+                )],
+            ),
         ],
     )]
 }

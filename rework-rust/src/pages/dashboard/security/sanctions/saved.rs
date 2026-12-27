@@ -24,6 +24,9 @@ pub struct Sanction {
     #[serde(rename = "type")]
     pub kind: String,
     pub status: String,
+    /// Shared with the same sanction on their linked accounts: the id of the first one.
+    #[serde(default)]
+    pub group_id: Option<String>,
     pub target_user_id: String,
     #[serde(default)]
     pub target_tag: String,

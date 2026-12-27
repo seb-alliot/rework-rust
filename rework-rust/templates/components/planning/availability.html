@@ -3,10 +3,10 @@
    `days`, their short names; `hours`, a list of `{name, cells}`, each cell being
    `{value, label, is_free}`, `value` its hour of the week in UTC, from Monday;
    `team_address`, which answers with `plan_common_hours`; `people`, a list of `{id, name}`.
-   The hours are laid out in the zone of who reads. `token`: what `set token` captured of
+   The hours are laid out on the server's clock. `token`: what `set token` captured of
    the csrf tag. #}
 {% component plan_availability(availability, text, token = "") %}
-<div class="plan-availability">
+<div class="plan-availability" hx-select="unset" hx-select-oob="unset">
     <form id="availability-mine"
           method="post"
           action="{{ availability.address }}"
@@ -15,6 +15,7 @@
           hx-disabled-elt="find button[type=submit]"
           data-saved="{{ text.avail_saved }}"
           data-availability>
+        <input type="hidden" name="runique_form" value="free_hours">
         {{ token }}
         <div class="plan-availability__head">
             <h3>{{ text.avail_mine }}</h3>

@@ -242,7 +242,7 @@
     {% <wb_setting_section id="alerts" title={text.wb_alerts_title} icon="bell" todo={text.wb_badge_todo}> %}
     <p class="wb-note">{{ text.wb_alerts_desc }}</p>
     {% <settings_row label={text.wb_alerts_channel} label_for="wb-alert-channel" stacked={true}> %}
-    <select class="input" id="wb-alert-channel" name="alertChannelId">
+    <select class="input" id="wb-alert-channel" name="alertChannelId" data-channel-list>
         <option value="">{{ text.wb_alerts_channel_none }}</option>
         {% for channel in set.channels %}
             <option value="{{ channel.id }}"

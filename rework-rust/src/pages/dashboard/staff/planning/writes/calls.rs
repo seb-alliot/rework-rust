@@ -4,7 +4,9 @@ use runique::{
     prelude::{serde_json::json, *},
 };
 
-use super::{Then, answer, clock_of, move_by_bot, named, plan, planning_of, sent, tell_bot};
+use super::{
+    Then, answer, clock_of, move_by_bot, named, plan, planning_of, rename_by_bot, sent, tell_bot,
+};
 use base_web::{request::JsonBody, response::Failure};
 use dashboard_frame::{
     staff::answers::answer_of_write,
@@ -63,4 +65,13 @@ pub async fn change_call_rights(
     ));
     let changed = changed.await;
     answer(&engine, &visit, request, changed, Then::Closes).await
+}
+
+/// `POST /planning/calls/{item_id}/title`.
+pub async fn rename_call(
+    engine: Extension<AEngine>,
+    visit: OwnVisit,
+    request: Page,
+) -> Result<Response, Failure> {
+    rename_by_bot(engine, visit, request, "calls").await
 }

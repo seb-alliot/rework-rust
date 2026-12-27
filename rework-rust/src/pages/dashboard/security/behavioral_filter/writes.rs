@@ -4,7 +4,7 @@ use runique::{
     prelude::{serde_json::json, *},
 };
 
-use super::{Content, HIGHEST_THRESHOLD, TAB, is_pending_only, settings_parts::THRESHOLDS, show};
+use super::{Content, TAB, is_pending_only, show};
 use base_web::response::Failure;
 use dashboard_frame::{
     security::{
@@ -13,7 +13,6 @@ use dashboard_frame::{
     },
     visit::member_visit::{OwnVisit, Visit},
 };
-use forms_settings_cards::{Kind, Setting};
 use guild_raid_protection::spam::spam_settings;
 use page_settings_cards::read_sent;
 use tools::{
@@ -47,16 +46,8 @@ async fn store_settings(engine: &AEngine, visit: &Visit, request: &Page) -> Resu
         let why = text("asp_config_unavailable");
         return Err(Failure::refused(StatusCode::BAD_GATEWAY, &why));
     };
-    let sliders = THRESHOLDS.map(|(name, ..)| Setting {
-        name: name.to_string(),
-        kind: Kind::Whole {
-            min: 0,
-            max: HIGHEST_THRESHOLD,
-        },
-    });
-    let cards = [&content.activation, &content.signals, &content.exemptions];
-    let sent = read_sent(request, cards, sliders.into()).await?;
-    spam_settings::change(engine, &visit.member, &sent).await
+    let sent = read_sent(request, [], content.panel.settings()).await?;
+    spam_settings::change(engine, &visit.member, sent).await
 }
 
 /// `POST /security/filters/behavioral/detections/{sample_id}`: spam or not. The

@@ -13,7 +13,14 @@ use entities_sanctions::{
 };
 
 /// How long a warning stays a recent one.
-const RECENT_WARNS: TimeDelta = TimeDelta::days(30);
+pub(crate) const RECENT_WARNS: TimeDelta = TimeDelta::days(30);
+
+/// What lasts until it is lifted.
+pub(crate) const STILL_IN_FORCE: [SanctionType; 3] = [
+    SanctionType::Timeout,
+    SanctionType::TempBan,
+    SanctionType::Ban,
+];
 
 #[derive(Clone, Copy, Default)]
 pub(super) struct Moderation {
@@ -36,11 +43,7 @@ pub(super) async fn moderation(
     };
     let active_sanctions = in_force()
         .filter(sanction::Column::Status.eq(SanctionStatus::Active))
-        .filter(sanction::Column::Kind.is_in([
-            SanctionType::Timeout,
-            SanctionType::TempBan,
-            SanctionType::Ban,
-        ]))
+        .filter(sanction::Column::Kind.is_in(STILL_IN_FORCE))
         .count(db);
     let recent_warns = in_force()
         .filter(sanction::Column::Kind.eq(SanctionType::Warn))

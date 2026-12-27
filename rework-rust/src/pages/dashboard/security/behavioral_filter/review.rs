@@ -68,14 +68,13 @@ pub struct Review {
 struct ShownSample {
     id: String,
     score: String,
-    /// `high` from the timeout, `mid` from the deletion, else `low`.
-    tone: &'static str,
+    /// From the threshold of the timeout.
+    is_high: bool,
     user_id: String,
     channel: String,
     shadow: bool,
-    /// `true` or `false` once judged, with its label.
-    judged: &'static str,
-    judged_label: String,
+    /// What it was judged to be, if it was.
+    judged: String,
     ago: String,
     preview: String,
     signals: Vec<Signal>,
@@ -98,26 +97,19 @@ impl Review {
         let samples = samples
             .into_iter()
             .map(|sample| {
-                let tone = if sample.score >= whole_number_in(config, "timeoutThreshold") as f64 {
-                    "high"
-                } else if sample.score >= whole_number_in(config, "deleteThreshold") as f64 {
-                    "mid"
-                } else {
-                    "low"
-                };
-                let (judged, judged_label) = match sample.label.as_deref() {
-                    Some("TRUE_POSITIVE") => ("true", text("asp_label_true_positive")),
-                    Some(_) => ("false", text("asp_label_false_positive")),
-                    None => ("", String::new()),
+                let is_high = sample.score >= whole_number_in(config, "timeoutThreshold") as f64;
+                let judged = match sample.label.as_deref() {
+                    Some("TRUE_POSITIVE") => text("asp_label_true_positive"),
+                    Some(_) => text("asp_label_false_positive"),
+                    None => String::new(),
                 };
                 ShownSample {
                     score: format!("{}/100", sample.score),
-                    tone,
+                    is_high,
                     user_id: sample.user_id,
                     channel: channel_name(&sample.channel_id, channels),
                     shadow: sample.shadow,
                     judged,
-                    judged_label,
                     ago: ago(&sample.created_at),
                     preview: sample.content_preview.unwrap_or_default(),
                     signals: sample
@@ -144,10 +136,9 @@ impl Review {
         Self {
             pending_only,
             labels_needed: if labels_needed > 0 {
-                text_with(
-                    "asp_labels_needed_count",
-                    &[("count", &labels_needed.to_string())],
-                )
+                let count = labels_needed.to_string();
+                let needed = text_with("asp_labels_needed_count", &[("count", &count)]);
+                format!("{needed} {}", text("asp_labels_needed_desc"))
             } else {
                 String::new()
             },

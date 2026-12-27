@@ -1,5 +1,6 @@
 // The forms of the planning, in its dialogs and in its bubble: what they check
 // before they are sent, and what stays written from one to another.
+import { asUtc, prepareTimes, written, zoneOf } from 'kotbo/planning-times';
 import { instantIn } from 'kotbo/zoned-time';
 
 const MINUTE = 60_000;
@@ -9,11 +10,6 @@ const PATIENCE = 300;
 const DRAFT_KEY = 'kotbo.planning.draft';
 
 const { lang } = document.documentElement;
-
-// Times are handled as they are written, whatever the zone.
-const asUtc = (written) => new Date(`${written}Z`);
-const written = (date) => date.toISOString().slice(0, 16);
-const zoneOf = (form) => form.elements.timezone?.value || form.dataset.zone;
 
 function followDates(form) {
   const dates = form.querySelector('[data-plan-dates]');
@@ -111,12 +107,17 @@ function pickMembers(picked) {
 }
 
 /** Sends to `address` a copy of the hidden form `id` holding `fields`: several may go
-    out at once. Tells whether it went through; the page says why when it didn't. */
-export function sendForm(id, address, fields = {}) {
+    out at once. `isQuiet`: what is open over the planning stays as it is. Tells whether
+    it went through; the page says why when it didn't. */
+export function sendForm(id, address, fields = {}, { isQuiet = false } = {}) {
   const form = document.getElementById(id).cloneNode(true);
   form.removeAttribute('id');
   form.setAttribute('hx-post', address);
-  for (const [name, value] of Object.entries(fields)) form.elements[name].value = value;
+  if (isQuiet) {
+    form.setAttribute('hx-select-oob', 'unset');
+    form.dataset.stays = '';
+  }
+  for (const [name, value] of Object.entries(fields)) Object.assign(form.elements[name], { value, disabled: false });
   document.getElementById('planning').append(form);
   form.dispatchEvent(new Event('kotbo:added', { bubbles: true }));
   return new Promise((resolve) => {
@@ -132,6 +133,7 @@ export function sendForm(id, address, fields = {}) {
 export function prepareForms(root) {
   for (const form of root.querySelectorAll('[data-plan-form]')) {
     followDates(form);
+    prepareTimes(form);
     sayWhoIsBusy(form);
   }
   for (const select of root.querySelectorAll('[data-plan-zones]')) {

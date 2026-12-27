@@ -2,12 +2,13 @@
 //! decide, the member's day.
 mod member_day;
 
+use chrono::TimeDelta;
 use runique::prelude::*;
 
 use super::{
     address::Address,
     answer::{Meeting, Task},
-    clock::Clock,
+    clock::{Clock, short_day, short_weekday},
     details::priority,
     views::{Answer, Request},
 };
@@ -43,7 +44,10 @@ struct Todo {
     href: String,
 }
 
-/// A meeting of today the member didn't answer yet.
+/// How far a meeting is asked about.
+const INVITES_WITHIN: TimeDelta = TimeDelta::days(14);
+
+/// The next meeting the member didn't answer yet.
 #[derive(Serialize)]
 pub struct Invite {
     id: String,
@@ -56,6 +60,16 @@ pub struct Invite {
     reminds: String,
 }
 
+/// `18:00` today, `Mar. 22 déc. · 18:00` another day.
+fn moment(at: &DateTime<Utc>, clock: &Clock) -> String {
+    let (day, time) = (clock.date(at), clock.time(at));
+    if day == clock.today() {
+        time
+    } else {
+        format!("{} {} · {time}", short_weekday(day), short_day(day))
+    }
+}
+
 impl Invite {
     pub fn among<'a>(
         meetings: impl Iterator<Item = &'a Meeting>,
@@ -65,7 +79,7 @@ impl Invite {
     ) -> Option<Self> {
         let (meeting, answer) = meetings
             .filter(|meeting| meeting.scheduled_at > clock.now)
-            .filter(|meeting| clock.date(&meeting.scheduled_at) == clock.today())
+            .filter(|meeting| meeting.scheduled_at <= clock.now + INVITES_WITHIN)
             .filter_map(|meeting| {
                 let answer = Answer::to(meeting, me, address)?;
                 (!answer.is_given()).then_some((meeting, answer))
@@ -77,7 +91,7 @@ impl Invite {
             when: format!(
                 "{} · {}",
                 countdown(&meeting.scheduled_at, clock),
-                clock.time(&meeting.scheduled_at)
+                moment(&meeting.scheduled_at, clock)
             ),
             href: address.opening(&format!("meeting:{}", meeting.id)),
             starts_at: meeting.scheduled_at.to_rfc3339(),

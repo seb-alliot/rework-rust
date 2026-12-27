@@ -3,6 +3,8 @@
 //!
 //! Changing them stays with the bot: it checks each channel on Discord.
 pub mod formulaires;
+pub mod journal;
+pub mod publication_settings;
 mod routes;
 pub mod structural_changes;
 
@@ -11,6 +13,7 @@ use runique::prelude::Serialize;
 use runique::{prelude::*, utils::aliases::ADb};
 
 pub use crate::formulaires::EVENT_TYPES;
+use crate::formulaires::is_usually_published;
 use base_database::db::{now, read_column};
 use base_web::response::Failure;
 use entities_protection::{
@@ -45,8 +48,8 @@ pub struct ListedSetting {
 /// `GET /logs/event-configs`: one line per event, and the channels the
 /// modules already chose for theirs.
 ///
-/// An event without a line is published: writing the missing lines changes
-/// nothing to what the bot does, it only lets the page show and set them.
+/// The missing lines are written as the bot takes them: it changes nothing to
+/// what it does, it only lets the page show and set them.
 pub async fn read(
     Extension(engine): Extension<AEngine>,
     member: InGuild,
@@ -72,7 +75,7 @@ pub async fn read(
             id: Set(Uuid::now_v7().to_string()),
             guild_id: Set(guild_id.to_owned()),
             event_type: Set((*kind).to_owned()),
-            enabled: Set(true),
+            enabled: Set(is_usually_published(kind)),
             channel_id: Set(None),
             created_at: Set(now()),
             updated_at: Set(now()),

@@ -6,6 +6,7 @@ mod calls;
 mod meetings;
 mod reminders;
 mod tasks;
+mod team_times;
 
 use runique::{
     http::request::Request as Page,
@@ -20,10 +21,10 @@ use base_bot::relay::Refusal;
 use base_web::response::Failure;
 use dashboard_frame::visit::server_clock::clock_of;
 use dashboard_frame::{
-    staff::answers::from_bot,
+    staff::answers::{from_bot, sent_form_and_values},
     visit::member_visit::{OwnVisit, Visit, render_page},
 };
-use forms_planning::{ItemMove, NewServerEvent};
+use forms_planning::{ItemFields, ItemMove, NewServerEvent};
 use tools::{
     forms::htmx_forms::{
         check_action, is_from_htmx, leaving_for, moved_to, refused, saved_form, saying_failed,
@@ -34,13 +35,20 @@ use tools::{
 };
 
 pub use absences::{add_absence, change_approval, remove_absence, set_absence_status};
-pub use calls::{add_call, change_call_rights, move_call, remove_call};
+pub use calls::{add_call, change_call_rights, move_call, remove_call, rename_call};
 pub use meetings::{
     add_meeting, answer_meeting, change_meeting, excuse_from_meeting, move_meeting, remove_meeting,
-    set_meeting_status,
+    rename_meeting, set_meeting_status,
 };
 pub use reminders::{add_pin, add_reminder, add_reminder_about, remove_pin, remove_reminder};
-pub use tasks::{add_task, move_task, remove_task, set_task_status, undate_task};
+pub use tasks::{
+    add_task, change_task_field, move_task, remove_task, set_task_length, set_task_status,
+    undate_task,
+};
+pub use team_times::{
+    add_date_poll, close_date_poll, remove_date_poll, save_availability, team_availability,
+    vote_on_date,
+};
 
 /// What becomes of what is open over the page once it is written.
 #[derive(Clone, Copy, PartialEq)]
@@ -174,6 +182,28 @@ async fn set_status_by_bot(
     let body = json!({ "status": named(&request, "status") });
     let changed = tell_bot(&visit, Method::PATCH, kind, &id, &body).await;
     answer(&engine, &visit, request, changed, Then::Stays).await
+}
+
+async fn rename_by_bot(
+    Extension(engine): Extension<AEngine>,
+    OwnVisit(visit): OwnVisit,
+    request: Page,
+    kind: &str,
+) -> Result<Response, Failure> {
+    let renamed = async {
+        let (_, sent) = sent_form_and_values::<ItemFields>(&request).await?;
+        let body = json!({ "title": sent.get("title") });
+        tell_bot(
+            &visit,
+            Method::PATCH,
+            kind,
+            &named(&request, "item_id"),
+            &body,
+        )
+        .await
+    }
+    .await;
+    answer(&engine, &visit, request, renamed, Then::Stays).await
 }
 
 async fn move_by_bot(

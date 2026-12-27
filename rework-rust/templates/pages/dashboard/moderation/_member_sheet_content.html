@@ -30,6 +30,18 @@
         <section class="member-tiles" aria-label="{{ text.mp_brief }}">
             {% for tile in sheet.summary.tiles %}{{ <kpi_tile label={tile.label} value={tile.value} hint={tile.hint} /> }}{% endfor %}
         </section>
+        {% if sheet.summary.key_dates %}
+            {% <section_card title={text.mp_key_dates}> %}
+            <ul class="member-dates">
+                {% for date in sheet.summary.key_dates %}
+                    <li>
+                        {{ <icon name={date.icon} size={16} /> }}
+                        <span>{{ date.label }}<small>{{ <local_date date={date.date} /> }} · {{ date.when }}</small></span>
+                    </li>
+                {% endfor %}
+            </ul>
+            {% </section_card> %}
+        {% endif %}
         {% set curve = sheet.summary.curve %}
         {% set about = "" %}
         {% if curve %}
@@ -57,6 +69,8 @@
                 has_data={climate.has_data}
             /> }}
         {% endif %}
+    {% elif sheet.messages %}
+        {{ <member_message_search address={sheet.messages} text={text} /> }}
     {% elif sheet.timeline %}
         {% <section_card title={text.mp_timeline_title} description={text.mp_timeline_desc} flush={true}> %}
         <div class="member-sheet__filters" hx-boost="true">{{ <filters label={text.mp_timeline_title} filters={sheet.timeline.filters} /> }}</div>

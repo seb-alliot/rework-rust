@@ -97,7 +97,7 @@
                             {% if form.filters %}({{ form.filters }}){% endif %}
                         </summary>
                         <div>
-                            {{ <options id="channel" name="channelId" label={text.ms_filter_channel} options={form.channels} /> }}
+                            {{ <options id="channel" name="channelId" label={text.ms_filter_channel} options={form.channels} channels={true} /> }}
                             {% <field id="author" label={text.ms_author_id}> %}
                             <input class="input"
                                    id="author"

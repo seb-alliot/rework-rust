@@ -98,6 +98,10 @@ impl Reader<'_> {
             description: self.described(meeting.description.as_ref()),
             steps: step.into_iter().collect(),
             reminders: Some(self.reminders(&meeting.reminders, "meetingId", &meeting.id, None)),
+            renames: self
+                .rights
+                .manages_meetings
+                .then(|| address.to(&format!("/meetings/{}/title", meeting.id))),
             edit: self
                 .rights
                 .manages_meetings
@@ -134,6 +138,7 @@ impl Reader<'_> {
                 .collect(),
             description: self.described(call.description.as_ref()),
             reminders: Some(self.reminders(&call.reminders, "callId", &call.id, channel)),
+            renames: Some(self.address.to(&format!("/calls/{}/title", call.id))),
             removal: Some(self.removal("calls", &call.id)),
             ..details
         }

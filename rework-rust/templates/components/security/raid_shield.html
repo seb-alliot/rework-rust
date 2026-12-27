@@ -39,7 +39,7 @@
                   data-asks-bot>
                 {% form.shield_form.runique_form %}{% form.shield_form.csrf_token %}
                 <select class="input"
-                        name="channelId"
+                        name="channelId" data-channel-list
                         required
                         aria-label="{{ text.shd_panel }}"
                         {% if not may_manage %}disabled{% endif %}>

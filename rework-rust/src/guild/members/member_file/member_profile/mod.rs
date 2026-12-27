@@ -25,6 +25,8 @@ use guild_core::{
     network::data_server,
 };
 
+pub(crate) use summary::{RECENT_WARNS, STILL_IN_FORCE};
+
 /// The module the sheet belongs to, and its section.
 pub(crate) const MEMBERS: &str = "members";
 
@@ -63,7 +65,7 @@ pub async fn read_summary(
         data: &data_id,
     };
 
-    let summary = summary::summary_of_member(db, servers, &user_id);
+    let summary = summary::summary_of_member(db, servers, &user_id, zone);
     let statistics = async {
         statistics::statistics_of_member(db, servers, &user_id, days, zone)
             .await

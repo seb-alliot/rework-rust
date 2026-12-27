@@ -5,6 +5,8 @@
 {% endblock title %}
 {% block styles %}
     <link rel="stylesheet" href='{% static "components/actions/filters.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/actions/segmented.css" %}'>
     <link rel="stylesheet" href='{% static "components/actions/tabs.css" %}'>
     <link rel="stylesheet" href='{% static "components/data/badge.css" %}'>
     <link rel="stylesheet" href='{% static "components/data/emoji_text.css" %}'>
@@ -27,6 +29,14 @@
           href='{% static "components/forms/search_select.css" %}'>
     <link rel="stylesheet" href='{% static "components/layout/modal.css" %}'>
     <link rel="stylesheet" href='{% static "components/planning/poster.css" %}'>
+    {% if planning.content.polls %}
+        <link rel="stylesheet"
+              href='{% static "components/planning/date_polls.css" %}'>
+    {% endif %}
+    {% if planning.content.availability %}
+        <link rel="stylesheet"
+              href='{% static "components/planning/availability.css" %}'>
+    {% endif %}
     <link rel="stylesheet"
           href='{% static "css/pages/dashboard/staff/planning.css" %}'>
 {% endblock styles %}
@@ -65,6 +75,16 @@
             <script {% csp %}
                     type="module"
                     src='{% static "js/pages/dashboard/staff/planning/poster.js" %}'></script>
+        {% endif %}
+        {% if planning.content.polls %}
+            <script {% csp %}
+                    type="module"
+                    src='{% static "components/planning/date_polls.js" %}'></script>
+        {% endif %}
+        {% if planning.content.availability %}
+            <script {% csp %}
+                    type="module"
+                    src='{% static "components/planning/availability.js" %}'></script>
         {% endif %}
         {% if planning.content.share %}
             <script {% csp %}

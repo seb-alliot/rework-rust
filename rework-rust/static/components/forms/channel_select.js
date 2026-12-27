@@ -7,6 +7,7 @@ const TALLEST = 352;
 const ROOM = 260;
 const APART = 6;
 const EDGE = 8;
+const started = new WeakSet();
 
 const plain = (text) => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
 
@@ -16,7 +17,10 @@ function made(tag, className, attributes = {}, text = '') {
   return element;
 }
 
-function start(select) {
+/** Puts the menu over a list. Answers what draws the picked channels again. */
+export function start(select) {
+  if (started.has(select)) return null;
+  started.add(select);
   const box = select.closest('.channel-select');
   const said = select.dataset;
   const { id, multiple } = select;
@@ -218,15 +222,9 @@ function start(select) {
   button.id = id;
   box.append(button, menu);
   showPicked();
+  return showPicked;
 }
 
-const started = new WeakSet();
-function startAll(within) {
-  for (const select of within.querySelectorAll('select[data-channel-select]')) {
-    if (started.has(select)) continue;
-    started.add(select);
-    start(select);
-  }
-}
+const startAll = (within) => within.querySelectorAll('select[data-channel-select]').forEach(start);
 startAll(document);
 document.addEventListener('kotbo:added', ({ target }) => startAll(target));
