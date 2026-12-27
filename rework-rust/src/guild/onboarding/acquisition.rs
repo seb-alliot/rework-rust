@@ -3,6 +3,7 @@
 use std::sync::{Mutex, PoisonError};
 
 use runique::{prelude::*, utils::aliases::ADb};
+use sea_orm::TransactionTrait;
 
 use base_database::db::now;
 use base_scheduling::background::run_in_background;
@@ -107,7 +108,8 @@ pub fn reached(db: &ADb, guild_id: &str, steps: Vec<Step>) {
     });
 }
 
-/// Writes the steps, then how far they take the server.
+/// Writes the steps and how far they take the server, whose line is held meanwhile:
+/// its steps are added to those it has.
 async fn record(db: &ADb, guild_id: &str, mut steps: Vec<Step>) -> Result<(), DbErr> {
     // Going back changes nothing to how far the server went.
     let moves = |steps: &[Step]| {
@@ -115,7 +117,12 @@ async fn record(db: &ADb, guild_id: &str, mut steps: Vec<Step>) -> Result<(), Db
             .iter()
             .any(|step| !matches!(step, Step::SetupBack { .. }))
     };
-    let read = || guild_lifecycle::Entity::find_by_id(guild_id.to_string()).one(db);
+    let transaction = db.begin().await?;
+    let read = || {
+        guild_lifecycle::Entity::find_by_id(guild_id)
+            .lock_exclusive()
+            .one(&transaction)
+    };
     let mut known = if moves(&steps) { read().await? } else { None };
     // The set of servers already seen empties at each start: a first opening is
     // only one when the database knows none.
@@ -148,14 +155,14 @@ async fn record(db: &ADb, guild_id: &str, mut steps: Vec<Step>) -> Result<(), Db
         })
         .collect::<Vec<_>>();
     acquisition_event::Entity::insert_many(events)
-        .exec_without_returning(db)
+        .exec_without_returning(&transaction)
         .await?;
 
     if steps
         .iter()
         .all(|(_, step)| matches!(step, Step::SetupBack { .. }))
     {
-        return Ok(());
+        return transaction.commit().await;
     }
     if known.is_none() {
         guild_lifecycle::Entity::insert_many([guild_lifecycle::ActiveModel {
@@ -164,12 +171,12 @@ async fn record(db: &ADb, guild_id: &str, mut steps: Vec<Step>) -> Result<(), Db
             ..Default::default()
         }])
         .on_conflict_do_nothing()
-        .exec_without_returning(db)
+        .exec_without_returning(&transaction)
         .await?;
         known = read().await?;
     }
     let Some(mut known) = known else {
-        return Ok(());
+        return transaction.commit().await;
     };
     let mut row = guild_lifecycle::ActiveModel {
         guild_id: sea_orm::ActiveValue::Unchanged(known.guild_id.clone()),
@@ -178,8 +185,8 @@ async fn record(db: &ADb, guild_id: &str, mut steps: Vec<Step>) -> Result<(), Db
     for (at, step) in steps {
         advance(&mut known, &mut row, step, at);
     }
-    row.update(db).await?;
-    Ok(())
+    row.update(&transaction).await?;
+    transaction.commit().await
 }
 
 /// What `step`, reached at `now`, changes to the line `known` of the server: `row`

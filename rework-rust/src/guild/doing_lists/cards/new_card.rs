@@ -125,14 +125,13 @@ async fn add_sent(
     }
     .insert(&transaction)
     .await?;
-    transaction.commit().await?;
-
     if let Some(task) = from_planning {
         let progress = progress_in(&steps, &step.id);
         if task.progress.as_ref() != Some(&progress) {
-            planning_tasks::set_progress(db, &task.id, progress).await?;
+            planning_tasks::set_progress(&transaction, &task.id, progress).await?;
         }
     }
+    transaction.commit().await?;
     Ok((card, pinned))
 }
 

@@ -10,8 +10,12 @@ path = "lib.rs"
 doctest = false
 
 [dependencies]
+base_cache.workspace = true
+base_database.workspace = true
 base_web.workspace = true
 dashboard_frame.workspace = true
+entities_community_life.workspace = true
+entities_servers.workspace = true
 forms_welcome_messages.workspace = true
 guild_core.workspace = true
 guild_raid_protection.workspace = true

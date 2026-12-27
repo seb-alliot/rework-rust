@@ -17,8 +17,7 @@ use base_cache::shared_with_bot::forget_server_at_once;
 use base_web::{request::JsonBody, response::Failure};
 use base_writing::sent_values::{cut_text, text};
 use entities_channels::outgoing_webhook::{ActiveModel, Column, Entity, Model};
-use entities_servers::guild;
-use guild_core::access::InGuild;
+use guild_core::{access::InGuild, hold_server};
 use reqwest::Url;
 
 pub(super) const MOST_WEBHOOKS: u64 = 10;
@@ -68,13 +67,7 @@ pub(super) async fn add(
 
     let transaction = db.begin().await?;
     // The server is held meanwhile: two requests at once could pass the limit.
-    guild::Entity::find_by_id(guild_id)
-        .select_only()
-        .column(guild::Column::Id)
-        .lock(sea_query::LockType::NoKeyUpdate)
-        .into_tuple::<String>()
-        .one(&transaction)
-        .await?;
+    hold_server(&transaction, guild_id).await?;
     let count = search!(Entity => GuildId eq guild_id)
         .into_select()
         .count(&transaction)

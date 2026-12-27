@@ -13,7 +13,7 @@ import * as T from 'kotbo/workflow-texts';
  * de graphe ne remonte à l'écran.
  */
 
-import { getNodeDef } from './catalog.js';
+import { getNodeDef, normalizeButtonKey } from './catalog.js';
 
 // ============================================================================
 // CONTEXTE DISPONIBLE
@@ -119,6 +119,10 @@ export const TRIGGER_GROUP_LABELS                               = {
   community: T.TRIGGER_GROUP_LABELS_COMMUNITY,
   giveaways: T.TRIGGER_GROUP_LABELS_GIVEAWAYS,
   tournaments: T.TRIGGER_GROUP_LABELS_TOURNAMENTS,
+  events: T.TRIGGER_GROUP_LABELS_EVENTS,
+  shop: T.TRIGGER_GROUP_LABELS_SHOP,
+  staff: T.TRIGGER_GROUP_LABELS_STAFF,
+  streams: T.TRIGGER_GROUP_LABELS_STREAMS,
   fun: T.TRIGGER_GROUP_LABELS_FUN,
   server: T.TRIGGER_GROUP_LABELS_SERVER,
 };
@@ -205,12 +209,28 @@ export const TRIGGER_LIBRARY                        = [
     example: T.TRIGGER_ON_REPUTATION_RECEIVED_EXAMPLE,
   },
   {
+    type: 'OnReputationMilestone',
+    sentence: T.TRIGGER_ON_REPUTATION_MILESTONE_SENTENCE,
+    short: T.TRIGGER_ON_REPUTATION_MILESTONE_SHORT,
+    group: 'community',
+    icon: 'Heart',
+    example: T.TRIGGER_ON_REPUTATION_MILESTONE_EXAMPLE,
+  },
+  {
     type: 'OnMemberInvited',
     sentence: T.TRIGGER_ON_MEMBER_INVITED_SENTENCE,
     short: T.TRIGGER_ON_MEMBER_INVITED_SHORT,
     group: 'members',
     icon: 'UserPlus',
     example: T.TRIGGER_ON_MEMBER_INVITED_EXAMPLE,
+  },
+  {
+    type: 'OnInviteCreated',
+    sentence: T.TRIGGER_ON_INVITE_CREATED_SENTENCE,
+    short: T.TRIGGER_ON_INVITE_CREATED_SHORT,
+    group: 'members',
+    icon: 'Send',
+    example: T.TRIGGER_ON_INVITE_CREATED_EXAMPLE,
   },
   {
     type: 'OnNicknameChanged',
@@ -237,6 +257,14 @@ export const TRIGGER_LIBRARY                        = [
     example: T.TRIGGER_ON_MEMBER_BOOST_EXAMPLE,
   },
   {
+    type: 'OnMemberUnboost',
+    sentence: T.TRIGGER_ON_MEMBER_UNBOOST_SENTENCE,
+    short: T.TRIGGER_ON_MEMBER_UNBOOST_SHORT,
+    group: 'members',
+    icon: 'Sparkles',
+    example: T.TRIGGER_ON_MEMBER_UNBOOST_EXAMPLE,
+  },
+  {
     type: 'OnMemberTenure',
     sentence: T.TRIGGER_ON_MEMBER_TENURE_SENTENCE,
     short: T.TRIGGER_ON_MEMBER_TENURE_SHORT,
@@ -251,6 +279,14 @@ export const TRIGGER_LIBRARY                        = [
     group: 'members',
     icon: 'Clock',
     example: T.TRIGGER_ON_MEMBER_INACTIVE_EXAMPLE,
+  },
+  {
+    type: 'OnMessageMilestone',
+    sentence: T.TRIGGER_ON_MESSAGE_MILESTONE_SENTENCE,
+    short: T.TRIGGER_ON_MESSAGE_MILESTONE_SHORT,
+    group: 'members',
+    icon: 'TextBubble',
+    example: T.TRIGGER_ON_MESSAGE_MILESTONE_EXAMPLE,
   },
   {
     type: 'OnMessageSend',
@@ -277,12 +313,36 @@ export const TRIGGER_LIBRARY                        = [
     example: T.TRIGGER_ON_REACTION_REMOVE_EXAMPLE,
   },
   {
+    type: 'OnReactionMilestone',
+    sentence: T.TRIGGER_ON_REACTION_MILESTONE_SENTENCE,
+    short: T.TRIGGER_ON_REACTION_MILESTONE_SHORT,
+    group: 'messages',
+    icon: 'Star',
+    example: T.TRIGGER_ON_REACTION_MILESTONE_EXAMPLE,
+  },
+  {
+    type: 'OnButtonClick',
+    sentence: T.TRIGGER_ON_BUTTON_CLICK_SENTENCE,
+    short: T.TRIGGER_ON_BUTTON_CLICK_SHORT,
+    group: 'messages',
+    icon: 'Plus',
+    example: T.TRIGGER_ON_BUTTON_CLICK_EXAMPLE,
+  },
+  {
     type: 'OnMessageEdit',
     sentence: T.TRIGGER_ON_MESSAGE_EDIT_SENTENCE,
     short: T.TRIGGER_ON_MESSAGE_EDIT_SHORT,
     group: 'messages',
     icon: 'Pen',
     example: T.TRIGGER_ON_MESSAGE_EDIT_EXAMPLE,
+  },
+  {
+    type: 'OnMessagePinned',
+    sentence: T.TRIGGER_ON_MESSAGE_PINNED_SENTENCE,
+    short: T.TRIGGER_ON_MESSAGE_PINNED_SHORT,
+    group: 'messages',
+    icon: 'Pin',
+    example: T.TRIGGER_ON_MESSAGE_PINNED_EXAMPLE,
   },
   {
     type: 'OnThreadCreated',
@@ -307,6 +367,22 @@ export const TRIGGER_LIBRARY                        = [
     group: 'voice',
     icon: 'Mic',
     example: T.TRIGGER_ON_VOICE_LEAVE_EXAMPLE,
+  },
+  {
+    type: 'OnVoiceMilestone',
+    sentence: T.TRIGGER_ON_VOICE_MILESTONE_SENTENCE,
+    short: T.TRIGGER_ON_VOICE_MILESTONE_SHORT,
+    group: 'voice',
+    icon: 'Mic',
+    example: T.TRIGGER_ON_VOICE_MILESTONE_EXAMPLE,
+  },
+  {
+    type: 'OnTempVoiceCreated',
+    sentence: T.TRIGGER_ON_TEMP_VOICE_CREATED_SENTENCE,
+    short: T.TRIGGER_ON_TEMP_VOICE_CREATED_SHORT,
+    group: 'voice',
+    icon: 'Mic',
+    example: T.TRIGGER_ON_TEMP_VOICE_CREATED_EXAMPLE,
   },
   {
     type: 'OnVoiceMove',
@@ -347,6 +423,38 @@ export const TRIGGER_LIBRARY                        = [
     group: 'support',
     icon: 'TextBubble',
     example: T.TRIGGER_ON_TICKET_CLOSED_EXAMPLE,
+  },
+  {
+    type: 'OnTicketMessage',
+    sentence: T.TRIGGER_ON_TICKET_MESSAGE_SENTENCE,
+    short: T.TRIGGER_ON_TICKET_MESSAGE_SHORT,
+    group: 'support',
+    icon: 'MessageSquare',
+    example: T.TRIGGER_ON_TICKET_MESSAGE_EXAMPLE,
+  },
+  {
+    type: 'OnTicketClaimed',
+    sentence: T.TRIGGER_ON_TICKET_CLAIMED_SENTENCE,
+    short: T.TRIGGER_ON_TICKET_CLAIMED_SHORT,
+    group: 'support',
+    icon: 'User',
+    example: T.TRIGGER_ON_TICKET_CLAIMED_EXAMPLE,
+  },
+  {
+    type: 'OnTicketUnclaimed',
+    sentence: T.TRIGGER_ON_TICKET_UNCLAIMED_SENTENCE,
+    short: T.TRIGGER_ON_TICKET_UNCLAIMED_SHORT,
+    group: 'support',
+    icon: 'User',
+    example: T.TRIGGER_ON_TICKET_UNCLAIMED_EXAMPLE,
+  },
+  {
+    type: 'OnTicketReopened',
+    sentence: T.TRIGGER_ON_TICKET_REOPENED_SENTENCE,
+    short: T.TRIGGER_ON_TICKET_REOPENED_SHORT,
+    group: 'support',
+    icon: 'Paper',
+    example: T.TRIGGER_ON_TICKET_REOPENED_EXAMPLE,
   },
   {
     type: 'OnTicketRated',
@@ -445,12 +553,76 @@ export const TRIGGER_LIBRARY                        = [
     example: T.TRIGGER_ON_GIVEAWAY_ENDED_EXAMPLE,
   },
   {
+    type: 'OnDropClaimed',
+    sentence: T.TRIGGER_ON_DROP_CLAIMED_SENTENCE,
+    short: T.TRIGGER_ON_DROP_CLAIMED_SHORT,
+    group: 'giveaways',
+    icon: 'Gift',
+    example: T.TRIGGER_ON_DROP_CLAIMED_EXAMPLE,
+  },
+  {
     type: 'OnQuestCompleted',
     sentence: T.TRIGGER_ON_QUEST_COMPLETED_SENTENCE,
     short: T.TRIGGER_ON_QUEST_COMPLETED_SHORT,
     group: 'community',
     icon: 'Trophy',
     example: T.TRIGGER_ON_QUEST_COMPLETED_EXAMPLE,
+  },
+  {
+    type: 'OnRaidFinished',
+    sentence: T.TRIGGER_ON_RAID_FINISHED_SENTENCE,
+    short: T.TRIGGER_ON_RAID_FINISHED_SHORT,
+    group: 'community',
+    icon: 'Swords',
+    example: T.TRIGGER_ON_RAID_FINISHED_EXAMPLE,
+  },
+  {
+    type: 'OnDungeonCleared',
+    sentence: T.TRIGGER_ON_DUNGEON_CLEARED_SENTENCE,
+    short: T.TRIGGER_ON_DUNGEON_CLEARED_SHORT,
+    group: 'community',
+    icon: 'Trophy',
+    example: T.TRIGGER_ON_DUNGEON_CLEARED_EXAMPLE,
+  },
+  {
+    type: 'OnFishCaught',
+    sentence: T.TRIGGER_ON_FISH_CAUGHT_SENTENCE,
+    short: T.TRIGGER_ON_FISH_CAUGHT_SHORT,
+    group: 'community',
+    icon: 'Star',
+    example: T.TRIGGER_ON_FISH_CAUGHT_EXAMPLE,
+  },
+  {
+    type: 'OnTowerClimbed',
+    sentence: T.TRIGGER_ON_TOWER_CLIMBED_SENTENCE,
+    short: T.TRIGGER_ON_TOWER_CLIMBED_SHORT,
+    group: 'community',
+    icon: 'Trophy',
+    example: T.TRIGGER_ON_TOWER_CLIMBED_EXAMPLE,
+  },
+  {
+    type: 'OnCampaignChapter',
+    sentence: T.TRIGGER_ON_CAMPAIGN_CHAPTER_SENTENCE,
+    short: T.TRIGGER_ON_CAMPAIGN_CHAPTER_SHORT,
+    group: 'community',
+    icon: 'Paper',
+    example: T.TRIGGER_ON_CAMPAIGN_CHAPTER_EXAMPLE,
+  },
+  {
+    type: 'OnGuildBuildingBuilt',
+    sentence: T.TRIGGER_ON_GUILD_BUILDING_BUILT_SENTENCE,
+    short: T.TRIGGER_ON_GUILD_BUILDING_BUILT_SHORT,
+    group: 'community',
+    icon: 'Plus',
+    example: T.TRIGGER_ON_GUILD_BUILDING_BUILT_EXAMPLE,
+  },
+  {
+    type: 'OnArenaDuel',
+    sentence: T.TRIGGER_ON_ARENA_DUEL_SENTENCE,
+    short: T.TRIGGER_ON_ARENA_DUEL_SHORT,
+    group: 'community',
+    icon: 'Swords',
+    example: T.TRIGGER_ON_ARENA_DUEL_EXAMPLE,
   },
   {
     type: 'OnSeasonStarted',
@@ -501,6 +673,30 @@ export const TRIGGER_LIBRARY                        = [
     example: T.TRIGGER_ON_FUN_GAME_WON_EXAMPLE,
   },
   {
+    type: 'OnCountingMilestone',
+    sentence: T.TRIGGER_ON_COUNTING_MILESTONE_SENTENCE,
+    short: T.TRIGGER_ON_COUNTING_MILESTONE_SHORT,
+    group: 'fun',
+    icon: 'Trophy',
+    example: T.TRIGGER_ON_COUNTING_MILESTONE_EXAMPLE,
+  },
+  {
+    type: 'OnCountingBroken',
+    sentence: T.TRIGGER_ON_COUNTING_BROKEN_SENTENCE,
+    short: T.TRIGGER_ON_COUNTING_BROKEN_SHORT,
+    group: 'fun',
+    icon: 'AlertTriangle',
+    example: T.TRIGGER_ON_COUNTING_BROKEN_EXAMPLE,
+  },
+  {
+    type: 'OnConfessionPosted',
+    sentence: T.TRIGGER_ON_CONFESSION_POSTED_SENTENCE,
+    short: T.TRIGGER_ON_CONFESSION_POSTED_SHORT,
+    group: 'fun',
+    icon: 'TextBubble',
+    example: T.TRIGGER_ON_CONFESSION_POSTED_EXAMPLE,
+  },
+  {
     type: 'OnMessageDelete',
     sentence: T.TRIGGER_ON_MESSAGE_DELETE_SENTENCE,
     short: T.TRIGGER_ON_MESSAGE_DELETE_SHORT,
@@ -541,12 +737,28 @@ export const TRIGGER_LIBRARY                        = [
     example: T.TRIGGER_ON_SANCTION_REVOKED_EXAMPLE,
   },
   {
+    type: 'OnMemberTimedOut',
+    sentence: T.TRIGGER_ON_MEMBER_TIMED_OUT_SENTENCE,
+    short: T.TRIGGER_ON_MEMBER_TIMED_OUT_SHORT,
+    group: 'moderation',
+    icon: 'Clock',
+    example: T.TRIGGER_ON_MEMBER_TIMED_OUT_EXAMPLE,
+  },
+  {
     type: 'OnChannelCreated',
     sentence: T.TRIGGER_ON_CHANNEL_CREATED_SENTENCE,
     short: T.TRIGGER_ON_CHANNEL_CREATED_SHORT,
     group: 'server',
     icon: 'MessageSquare',
     example: T.TRIGGER_ON_CHANNEL_CREATED_EXAMPLE,
+  },
+  {
+    type: 'OnChannelHealthAlert',
+    sentence: T.TRIGGER_ON_CHANNEL_HEALTH_ALERT_SENTENCE,
+    short: T.TRIGGER_ON_CHANNEL_HEALTH_ALERT_SHORT,
+    group: 'server',
+    icon: 'HeartPulse',
+    example: T.TRIGGER_ON_CHANNEL_HEALTH_ALERT_EXAMPLE,
   },
   {
     type: 'OnChannelDeleted',
@@ -572,6 +784,126 @@ export const TRIGGER_LIBRARY                        = [
     icon: 'UserCross',
     example: T.TRIGGER_ON_ROLE_DELETED_EXAMPLE,
   },
+  {
+    type: 'OnLotteryTicketsBought',
+    sentence: T.TRIGGER_ON_LOTTERY_TICKETS_BOUGHT_SENTENCE,
+    short: T.TRIGGER_ON_LOTTERY_TICKETS_BOUGHT_SHORT,
+    group: 'giveaways',
+    icon: 'Coins',
+    example: T.TRIGGER_ON_LOTTERY_TICKETS_BOUGHT_EXAMPLE,
+  },
+  {
+    type: 'OnLotteryWinner',
+    sentence: T.TRIGGER_ON_LOTTERY_WINNER_SENTENCE,
+    short: T.TRIGGER_ON_LOTTERY_WINNER_SHORT,
+    group: 'giveaways',
+    icon: 'Gift',
+    example: T.TRIGGER_ON_LOTTERY_WINNER_EXAMPLE,
+  },
+  {
+    type: 'OnStreamStarted',
+    sentence: T.TRIGGER_ON_STREAM_STARTED_SENTENCE,
+    short: T.TRIGGER_ON_STREAM_STARTED_SHORT,
+    group: 'streams',
+    icon: 'Mic',
+    example: T.TRIGGER_ON_STREAM_STARTED_EXAMPLE,
+  },
+  {
+    type: 'OnStreamEnded',
+    sentence: T.TRIGGER_ON_STREAM_ENDED_SENTENCE,
+    short: T.TRIGGER_ON_STREAM_ENDED_SHORT,
+    group: 'streams',
+    icon: 'Clock',
+    example: T.TRIGGER_ON_STREAM_ENDED_EXAMPLE,
+  },
+  {
+    type: 'OnShopPurchase',
+    sentence: T.TRIGGER_ON_SHOP_PURCHASE_SENTENCE,
+    short: T.TRIGGER_ON_SHOP_PURCHASE_SHORT,
+    group: 'shop',
+    icon: 'Coins',
+    example: T.TRIGGER_ON_SHOP_PURCHASE_EXAMPLE,
+  },
+  {
+    type: 'OnShopOrderRefused',
+    sentence: T.TRIGGER_ON_SHOP_ORDER_REFUSED_SENTENCE,
+    short: T.TRIGGER_ON_SHOP_ORDER_REFUSED_SHORT,
+    group: 'shop',
+    icon: 'UserCross',
+    example: T.TRIGGER_ON_SHOP_ORDER_REFUSED_EXAMPLE,
+  },
+  {
+    type: 'OnBanAppealSubmitted',
+    sentence: T.TRIGGER_ON_BAN_APPEAL_SUBMITTED_SENTENCE,
+    short: T.TRIGGER_ON_BAN_APPEAL_SUBMITTED_SHORT,
+    group: 'moderation',
+    icon: 'FileText',
+    example: T.TRIGGER_ON_BAN_APPEAL_SUBMITTED_EXAMPLE,
+  },
+  {
+    type: 'OnBanAppealDecided',
+    sentence: T.TRIGGER_ON_BAN_APPEAL_DECIDED_SENTENCE,
+    short: T.TRIGGER_ON_BAN_APPEAL_DECIDED_SHORT,
+    group: 'moderation',
+    icon: 'Shield',
+    example: T.TRIGGER_ON_BAN_APPEAL_DECIDED_EXAMPLE,
+  },
+  {
+    type: 'OnCandidatureAccepted',
+    sentence: T.TRIGGER_ON_CANDIDATURE_ACCEPTED_SENTENCE,
+    short: T.TRIGGER_ON_CANDIDATURE_ACCEPTED_SHORT,
+    group: 'staff',
+    icon: 'UserPlus',
+    example: T.TRIGGER_ON_CANDIDATURE_ACCEPTED_EXAMPLE,
+  },
+  {
+    type: 'OnCandidatureRejected',
+    sentence: T.TRIGGER_ON_CANDIDATURE_REJECTED_SENTENCE,
+    short: T.TRIGGER_ON_CANDIDATURE_REJECTED_SHORT,
+    group: 'staff',
+    icon: 'UserCross',
+    example: T.TRIGGER_ON_CANDIDATURE_REJECTED_EXAMPLE,
+  },
+  {
+    type: 'OnStaffAbsenceApproved',
+    sentence: T.TRIGGER_ON_STAFF_ABSENCE_APPROVED_SENTENCE,
+    short: T.TRIGGER_ON_STAFF_ABSENCE_APPROVED_SHORT,
+    group: 'staff',
+    icon: 'Clock',
+    example: T.TRIGGER_ON_STAFF_ABSENCE_APPROVED_EXAMPLE,
+  },
+  {
+    type: 'OnStaffAbsenceEnded',
+    sentence: T.TRIGGER_ON_STAFF_ABSENCE_ENDED_SENTENCE,
+    short: T.TRIGGER_ON_STAFF_ABSENCE_ENDED_SHORT,
+    group: 'staff',
+    icon: 'User',
+    example: T.TRIGGER_ON_STAFF_ABSENCE_ENDED_EXAMPLE,
+  },
+  {
+    type: 'OnStaffTaskCompleted',
+    sentence: T.TRIGGER_ON_STAFF_TASK_COMPLETED_SENTENCE,
+    short: T.TRIGGER_ON_STAFF_TASK_COMPLETED_SHORT,
+    group: 'staff',
+    icon: 'Flag',
+    example: T.TRIGGER_ON_STAFF_TASK_COMPLETED_EXAMPLE,
+  },
+  {
+    type: 'OnEventRegistered',
+    sentence: T.TRIGGER_ON_EVENT_REGISTERED_SENTENCE,
+    short: T.TRIGGER_ON_EVENT_REGISTERED_SHORT,
+    group: 'events',
+    icon: 'Plus',
+    example: T.TRIGGER_ON_EVENT_REGISTERED_EXAMPLE,
+  },
+  {
+    type: 'OnEventPublished',
+    sentence: T.TRIGGER_ON_EVENT_PUBLISHED_SENTENCE,
+    short: T.TRIGGER_ON_EVENT_PUBLISHED_SHORT,
+    group: 'events',
+    icon: 'Send',
+    example: T.TRIGGER_ON_EVENT_PUBLISHED_EXAMPLE,
+  },
 ];
 
 export function getTrigger(type        )                                  {
@@ -586,8 +918,9 @@ export function getTrigger(type        )                                  {
  * Nature d'un champ, qui détermine le contrôle affiché.
  *
  * `richtext` est le seul champ libre : il accepte du texte et des jetons du
- * contexte. Tous les autres sont des choix fermés, ce qui rend une étape
- * invalide impossible à écrire.
+ * contexte. `lines` est un texte sur plusieurs lignes, sans jetons, relu par
+ * le bot (boutons d'un message). Tous les autres sont des choix fermés, ce qui
+ * rend une étape invalide impossible à écrire.
  */
 
 export const ACTION_GROUP_LABELS                              = {
@@ -601,6 +934,15 @@ export const ACTION_GROUP_LABELS                              = {
 };
 
 const MEMBER_FIELD              = { key: 'member', label: T.MEMBER_FIELD_LABEL, kind: 'member' };
+
+const BUTTONS_FIELD              = {
+  key: 'buttons',
+  label: T.BUTTONS_FIELD_LABEL,
+  kind: 'lines',
+  option: true,
+  optional: true,
+  placeholder: T.LIBRARY_BUTTONS_FIELD_PLACEHOLDER,
+};
 
 /** Nom d'une variable : rangé dans la configuration du nœud, jamais branché. */
 const VARIABLE_NAME_FIELD              = { key: 'name', label: T.VARIABLE_NAME_FIELD_LABEL, kind: 'richtext', option: true, placeholder: T.VARIABLE_NAME_FIELD_PLACEHOLDER };
@@ -628,6 +970,7 @@ export const ACTION_LIBRARY                       = [
     fields: [
       { key: 'text', label: T.ACTION_SEND_MESSAGE_FIELD_TEXT_LABEL, kind: 'richtext', placeholder: T.ACTION_SEND_MESSAGE_FIELD_TEXT_PLACEHOLDER },
       { key: 'channel', label: T.ACTION_SEND_MESSAGE_FIELD_CHANNEL_LABEL, kind: 'channel' },
+      BUTTONS_FIELD,
     ],
   },
   {
@@ -652,6 +995,7 @@ export const ACTION_LIBRARY                       = [
       { key: 'description', label: T.ACTION_SEND_EMBED_FIELD_DESCRIPTION_LABEL, kind: 'richtext', placeholder: T.ACTION_SEND_EMBED_FIELD_DESCRIPTION_PLACEHOLDER },
       { key: 'channel', label: T.ACTION_SEND_EMBED_FIELD_CHANNEL_LABEL, kind: 'channel' },
       { key: 'color', label: T.ACTION_SEND_EMBED_FIELD_COLOR_LABEL, kind: 'color', option: true, defaultValue: '#5865F2' },
+      BUTTONS_FIELD,
     ],
   },
   {
@@ -978,6 +1322,16 @@ function userValue(test               )           {
 
 const ctx = (path        )           => ({ from: 'context', path });
 
+/**
+ * Texte saisi ramené à la forme d'une clé de bouton, comme à l'envoi :
+ * « S'inscrire » retrouve « s-inscrire ». Un texte à jetons est laissé tel
+ * quel, sa valeur n'étant connue qu'à l'exécution.
+ */
+function asButtonKey(value          )           {
+  if (value.from !== 'text' || value.template.includes('{')) return value;
+  return { from: 'text', template: normalizeButtonKey(value.template) };
+}
+
 /** Condition portée par un booléen du contexte. */
 function flag(key        , path        , sentence        , negativeSentence        , group                 = 'member')                        {
   return { key, group, sentence, negativeSentence, requires: [path], build: () => ({ direct: ctx(path) }) };
@@ -1204,6 +1558,15 @@ export const CONDITION_LIBRARY                          = [
     requires: ['emoji'],
     valueKind: 'richtext',
     build: (test) => ({ node: 'TextEquals', inputs: { a: ctx('emoji'), b: userValue(test) } }),
+  },
+  {
+    key: 'button.is',
+    sentence: T.CONDITION_BUTTON_IS_SENTENCE,
+    negativeSentence: T.CONDITION_BUTTON_IS_NEGATIVE_SENTENCE,
+    group: 'context',
+    requires: ['button'],
+    valueKind: 'richtext',
+    build: (test) => ({ node: 'TextEquals', inputs: { a: ctx('button'), b: asButtonKey(userValue(test)) } }),
   },
   {
     key: 'sanction.is',

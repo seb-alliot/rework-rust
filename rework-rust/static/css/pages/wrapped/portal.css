@@ -95,6 +95,18 @@
   animation: wr-portal-rise 0.5s var(--out) calc(var(--go) + 0.25s) backwards;
 }
 @keyframes wr-portal-rise { from { opacity: 0; transform: translateY(24px); } }
+/* Said once the wait is long. */
+.wr-portal .wait {
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  background: linear-gradient(100deg, #fff 35%, #ffbeeb 45%, #aae1ff 55%, #fff 65%) 100% 0 / 280% 100%;
+  background-clip: text;
+  color: transparent;
+  animation: wr-portal-rise 0.6s var(--out) 3s backwards, wr-portal-shine 2.4s ease-in-out 3s infinite;
+}
+@keyframes wr-portal-shine { to { background-position: 0 0; } }
+.wr-lite .wr-portal .wait { background: none; color: #fff; }
 
 .wr-lite .wr-portal :is(.ring, .spark, .holo) { display: none; }
 .wr-portal .spark:nth-of-type(1) { --x: -150px; --y: -120px; --s: 26px; --w: 0.35s; }

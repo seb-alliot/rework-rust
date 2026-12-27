@@ -14,7 +14,7 @@ use crate::{
     saved::{Report, Sanction},
 };
 use asked::{FILTERED, SORTED};
-use dashboard_frame::people::shown_members::MemberFiles;
+use dashboard_frame::{people::shown_members::MemberFiles, visit::network_origins::NetworkOrigins};
 use rows::{Column, Row, compare, options_of, report_action, value_of};
 use tools::writing::translated_texts::{text, text_with};
 
@@ -172,6 +172,7 @@ impl<'a> History<'a> {
         here: &str,
         viewer: &str,
         members: &MemberFiles,
+        origins: &NetworkOrigins,
         zone: &Tz,
     ) -> Self {
         let search = asked.one("q").unwrap_or_default();
@@ -199,7 +200,7 @@ impl<'a> History<'a> {
                 let report = report_of.get(sanction.id.as_str()).copied();
                 let dossier = asked.with(here, "sanction", &sanction.id);
                 let action = report_action(sanction, report, viewer, dossier);
-                Row::of(sanction, action, members, zone)
+                Row::of(sanction, action, members, origins, zone)
             })
             .collect();
         let empty = if sanctions.is_empty() {

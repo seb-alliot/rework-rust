@@ -38,7 +38,7 @@ use tools::{
     },
 };
 
-pub use actions::{apply_preset, change_channel, resolve_alert};
+pub use actions::{apply_preset, change_channel, resolve_alert, restore_channel};
 pub use routes::routes;
 pub use settings_form::save_settings;
 
@@ -48,6 +48,8 @@ const TEMPLATE: &str = "pages/dashboard/configuration/channel_health.html";
 const PART: &str = "pages/dashboard/configuration/_channel_health_content.html";
 
 const PATH: &str = "/channel-health";
+
+const RESTORE_PATH: &str = "/channel-health/archives/restore";
 
 const MODULE: &str = "channel_health";
 
@@ -257,6 +259,13 @@ impl HealthPage {
                     ),
                     pending: shown(answer.pending_alerts),
                     history: shown(answer.history),
+                    restore: link_to(id, RESTORE_PATH),
+                    archives: answer
+                        .archives
+                        .into_iter()
+                        .map(|archive| archive.shown(id, zone))
+                        .collect(),
+                    archive_form: request.form(JudgedChannel::NAME),
                 });
             }
             Tab::Config => {}

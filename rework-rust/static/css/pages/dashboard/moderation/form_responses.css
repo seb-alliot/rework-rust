@@ -52,3 +52,4 @@
 .statistics__written { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.5rem; max-height: 14rem; margin: 0; padding: 0; overflow-y: auto; font-size: 0.75rem; line-height: 1.6; list-style: none; }
 .statistics__written li { padding: 0.75rem; border: 1px solid var(--outline-variant); border-radius: 0.75rem; overflow-wrap: anywhere; }
 .statistics__none { margin: 0; color: var(--on-surface-variant); font-size: 0.75rem; font-style: italic; }
+.responses__origin { margin-top: 0.25rem; }

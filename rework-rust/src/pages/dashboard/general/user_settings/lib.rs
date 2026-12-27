@@ -78,8 +78,7 @@ async fn show(
     let (preferences, widget) = if on_widget {
         (None, Some(Widget::read(engine, visit).await?))
     } else {
-        let user_id = &visit.member.session.user_id;
-        (Some(Preferences::read(&engine.db, user_id).await?), None)
+        (Some(Preferences::read(&engine.db, visit).await?), None)
     };
     let page = UserSettingsPage {
         tabs: tabs(visit.guild_id(), on_widget),

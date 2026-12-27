@@ -1,6 +1,7 @@
 //! `GET /analytics/climate`: the mood of the server as AegisAI reads it, its
-//! toxicity and its emotions, from its counters and never from the messages.
+//! toxicity, its emotions and its topics, from its counters and never from the messages.
 mod mood;
+mod topics;
 mod toxicity;
 
 use chrono::Datelike;
@@ -17,6 +18,7 @@ use entities_protection::{
 };
 use guild_core::{access::InGuild, network::data_server};
 use mood::{Mood, MoodOfDay, Row, ShownMood, average, counted, summed};
+use topics::{ShownTopics, TopicCounts};
 use toxicity::{ShownDetections, most_toxic, of_detections, toxic_curves};
 
 const KEPT_SECONDS: u64 = 300;
@@ -36,6 +38,7 @@ pub struct ShownClimate<'a> {
     pub daily: Vec<MoodOfDay>,
     pub previous_daily: Vec<MoodOfDay>,
     pub heatmap: ClimateGrid,
+    pub topics: ShownTopics<'a>,
     pub channels: Vec<ChannelClimate<'a>>,
     pub members: Vec<ListedClimateMember<'a>>,
     pub detections: ShownDetections,
@@ -101,6 +104,7 @@ pub async fn read(
             channels,
             members,
             detections,
+            topics,
         } = Counted::read(db, guild_id, &data_id, &range).await?;
 
         let days: HashMap<String, Mood> = by_day.into_iter().map(Mood::of).collect();
@@ -164,6 +168,7 @@ pub async fn read(
             daily,
             previous_daily: daily_before,
             heatmap: grid_of(by_hour),
+            topics: topics.shown(&range, server),
             channels,
             members,
             detections: of_detections(detections),
@@ -185,6 +190,7 @@ struct Counted {
     channels: Vec<Row>,
     members: Vec<(String, i64, i64, i64)>,
     detections: Vec<(String, String, i64)>,
+    topics: TopicCounts,
 }
 
 impl Counted {
@@ -236,8 +242,11 @@ impl Counted {
             .group_by(detection::Column::Status)
             .into_tuple::<(String, String, i64)>()
             .all(db);
-        let (settings, by_day, by_hour, channels, members, detections) =
-            tokio::try_join!(settings, by_day, by_hour, channels, members, detections)?;
+        // Unlike the other counters, a network shares them.
+        let topics = TopicCounts::read(db, data_id, range);
+        let (settings, by_day, by_hour, channels, members, detections, topics) = tokio::try_join!(
+            settings, by_day, by_hour, channels, members, detections, topics
+        )?;
         Ok(Self {
             settings,
             by_day,
@@ -245,6 +254,7 @@ impl Counted {
             channels,
             members,
             detections,
+            topics,
         })
     }
 }

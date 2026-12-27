@@ -1,8 +1,8 @@
 {# A message of the sequence, a row of `components/forms/repeated_rows.js`.
    `step`: a `StepRow` of `pages/dashboard/communication/welcome_messages/thread.rs`;
-   `sender`: who says it when it names nobody. Its fields have no id: the
-   labels hold them. #}
-{% component welcome_thread_step(step, sender: string, example, text) %}
+   `sender`: who says it when it names nobody; `role_menus`: the menus of roles
+   it may carry. #}
+{% component welcome_thread_step(step, sender: string, role_menus, example, text) %}
 <div class="welcome-row stack" data-row>
     <input type="hidden" name="step" value="{{ step.at }}">
     <div class="welcome-row__head">
@@ -43,6 +43,24 @@
                    value="{{ step.delay }}">
         </label>
     </div>
+    {% if role_menus or step.role_menu_id %}
+        <div class="field">
+            <label class="field__label" for="step-{{ step.at }}-role-menu">{{ text.announcements_thread_step_role_menu_label }}</label>
+            <select class="input"
+                    id="step-{{ step.at }}-role-menu"
+                    name="step_{{ step.at }}_roleMenuId"
+                    aria-describedby="step-{{ step.at }}-role-menu-hint">
+                <option value="">{{ text.announcements_thread_step_role_menu_none }}</option>
+                {% for menu in role_menus %}
+                    <option value="{{ menu.id }}" {% if menu.id == step.role_menu_id %}selected{% endif %}>{{ menu.name }}</option>
+                {% endfor %}
+                {% if step.has_lost_menu %}
+                    <option value="{{ step.role_menu_id }}" selected>{{ text.announcements_thread_step_role_menu_deleted }}</option>
+                {% endif %}
+            </select>
+            <p class="field__hint" id="step-{{ step.at }}-role-menu-hint">{{ text.announcements_thread_step_role_menu_hint }}</p>
+        </div>
+    {% endif %}
 </div>
 {% endcomponent welcome_thread_step %}
 {# What moves a row of a list, or takes it away. #}

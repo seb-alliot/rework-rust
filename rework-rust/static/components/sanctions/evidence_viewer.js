@@ -1,5 +1,7 @@
 // `components/sanctions/evidence_viewer.html`: the link to share, and the picture that is
 // enlarged, dragged and turned.
+//   <a href="…" data-opens-evidence="{file}">  shows the file over the page, which holds an
+//                                              `asked_dialog`; a page of its own otherwise
 const MOST = 6;
 const STEP = 1.4;
 /** What a click enlarges to. */
@@ -136,6 +138,13 @@ function start(part) {
     ({ '+': does.in, '=': does.in, '-': does.out, 0: does.fit, r: does.turn, R: does.turn })[event.key]?.();
   }), { signal: watch.signal });
 }
+
+document.addEventListener('click', (event) => {
+  const link = event.target.closest('[data-opens-evidence]');
+  if (!link || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+  event.preventDefault();
+  window.htmx.ajax('GET', `/sanction-evidence/${encodeURIComponent(link.dataset.opensEvidence)}`, { source: link, target: '#asked-dialog', swap: 'innerHTML' });
+});
 
 document.addEventListener('click', async ({ target }) => {
   if (target.closest('[data-closes-tab]')) window.close();

@@ -15,8 +15,9 @@
     '--tertiary-color', '--tertiary-container-color', '--on-tertiary-container-color',
   ];
 
-  /** `surfaces`: in the order of `SURFACES`; none for the styles' own. */
-  const preset = (mode, preview, surfaces) => ({ mode, preview, surfaces });
+  /** `surfaces`: in the order of `SURFACES`; none for the styles' own. `ofWinter`: the
+   * accent of a theme offered in winter only, instead of the one picked. */
+  const preset = (mode, preview, surfaces, ofWinter) => ({ mode, preview, surfaces, ofWinter });
   const PRESETS = {
     light: preset('light', ['#fcfbf8', '#efede7', '#491d11']),
     dark: preset('dark', ['#0f0f0f', '#1c1c1c', '#e4e4e4']),
@@ -48,6 +49,14 @@
       '#f0f9ff', '#f0f9ff', '#0c4a6e', '#0c4a6e', '#ffffff', '#ecfeff', '#e0f2fe', '#bae6fd', '#7dd3fc', '#475569',
       '#64748b', '#bae6fd', 'rgba(2, 132, 199, 0.04)', 'rgba(2, 132, 199, 0.08)',
     ]),
+    christmas: preset('dark', ['#0d1f17', '#1a3629', '#f3efe6'], [
+      '#0d1f17', '#0d1f17', '#f3efe6', '#f3efe6', '#091811', '#11261c', '#132a20', '#1a3629', '#224434', '#b9c7bd',
+      '#5f7a6b', '#2c4a3b', 'rgba(255, 255, 255, 0.04)', 'rgba(224, 176, 48, 0.10)',
+    ], ['#ef5350', '#3b0a0a', '#7f1d1d', '#fecaca', '#e0b030', '#5c4410', '#fdecc0', '#66bb6a', '#1b4d2b', '#c8e6c9']),
+    snow: preset('light', ['#f7fafc', '#e8f0f5', '#1b2a33'], [
+      '#f7fafc', '#f7fafc', '#1b2a33', '#1b2a33', '#ffffff', '#f1f6f9', '#e8f0f5', '#d6e3ec', '#c3d4e0', '#4a5d6a',
+      '#768a98', '#c9d8e2', 'rgba(198, 40, 40, 0.04)', 'rgba(46, 125, 50, 0.08)',
+    ], ['#c62828', '#ffffff', '#ffebee', '#7f1d1d', '#2e7d32', '#c8e6c9', '#1b5e20', '#a16207', '#fef3c7', '#713f12']),
   };
 
   /** `light` and `dark`: in the order of `ACCENT_VARS`. */
@@ -96,6 +105,16 @@
     }
   }
 
+  /** The winter of `seasonal_skin.js`. */
+  function isWinter() {
+    const now = new Date();
+    const month = now.getUTCMonth() + 1;
+    return month === 12 || (month === 1 && now.getUTCDate() <= 6);
+  }
+
+  const isOffered = (id) => !PRESETS[id]?.ofWinter || isWinter();
+
+  /** Out of its season, a theme gives way to the usual one of its mode. */
   function themeId() {
     let id = null;
     try {
@@ -103,7 +122,9 @@
     } catch {
       // Storage refused: the default theme.
     }
-    return id === 'custom' || PRESETS[id] ? id : 'dark';
+    if (id === 'custom') return id;
+    if (!PRESETS[id]) return 'dark';
+    return isOffered(id) ? id : PRESETS[id].mode;
   }
 
   const customColors = () => ({ ...CUSTOM, ...kept('kotbo_custom_theme') });
@@ -139,6 +160,9 @@
     ];
   }
 
+  /** The same by name, for the page that judges them. */
+  const customVars = (colors) => Object.fromEntries(customSurfaces(colors).map((color, index) => [SURFACES[index], color]));
+
   function modeOf(id) {
     return id === 'custom' ? customColors().mode : PRESETS[id]?.mode ?? 'dark';
   }
@@ -159,14 +183,15 @@
 
     // Without saved preferences, the styles keep their own accent.
     const preferences = kept('kotbo_prefs');
-    const accent = ACCENTS[preferences.accentColor];
+    const accent = PRESETS[id]?.ofWinter ?? ACCENTS[preferences.accentColor]?.[mode];
     ACCENT_VARS.forEach((name, index) => {
-      if (accent) root.style.setProperty(name, accent[mode][index]);
+      if (accent) root.style.setProperty(name, accent[index]);
       else root.style.removeProperty(name);
     });
 
     root.classList.toggle('no-animations', preferences.animationsEnabled === false);
     root.classList.toggle('compact-ui', preferences.compactMode === true);
+    root.classList.toggle('no-seasonal-skin', preferences.seasonalSkin === false);
     if (preferences.sidebarBehavior) root.dataset.sidebarBehavior = preferences.sidebarBehavior;
     if (preferences.dateFormat) root.dataset.dateFormat = preferences.dateFormat;
   }
@@ -174,6 +199,6 @@
   // The gesture bar of Android is thin: `dashboard.css` leaves less room under the tabs.
   if (/Android/i.test(navigator.userAgent)) document.documentElement.classList.add('android');
 
-  window.kotboLooks = { PRESETS, ACCENTS, apply, kept, themeId, modeOf, customColors };
+  window.kotboLooks = { PRESETS, ACCENTS, apply, kept, themeId, modeOf, isOffered, customColors, customVars };
   apply();
 })();

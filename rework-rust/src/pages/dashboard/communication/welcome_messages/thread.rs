@@ -2,7 +2,10 @@
 //! after the other, and the menu that closes them.
 use runique::prelude::*;
 
-use super::answer::{MenuPage, Step, Thread, USUAL_COLOR, USUAL_DELAY};
+use super::{
+    answer::{MenuPage, Step, Thread, USUAL_COLOR, USUAL_DELAY},
+    role_menus::RoleMenus,
+};
 use dashboard_frame::visit::member_visit::Visit;
 use tools::{
     forms::form_choices::{Choice, Select, SelectOption, with_missing_choices},
@@ -70,6 +73,7 @@ pub struct ThreadTab {
     preview_texts: &'static Texts,
     steps: Vec<StepRow>,
     most_steps: usize,
+    role_menus: Vec<Choice>,
     pages: Vec<PageRow>,
     most_pages: usize,
     roles: Vec<Choice>,
@@ -98,6 +102,10 @@ pub struct StepRow {
     name: String,
     avatar_url: String,
     delay: i64,
+    /// The menu of roles under it, empty without one.
+    role_menu_id: String,
+    /// That menu was deleted since.
+    has_lost_menu: bool,
 }
 
 /// A choice of the menu.
@@ -105,6 +113,8 @@ pub struct StepRow {
 pub struct PageRow {
     /// Its number, which its fields are named by.
     at: usize,
+    /// Empty for one that isn't saved yet.
+    id: String,
     label: String,
     emoji: String,
     summary: String,
@@ -131,7 +141,7 @@ pub fn channel_link(visit: &Visit) -> String {
 
 /// One more message.
 pub fn new_step(at: usize) -> StepRow {
-    step_row(at, Step::default())
+    step_row(at, Step::default(), &RoleMenus::default())
 }
 
 /// One more choice: it links to a channel, where a saved one without any links to
@@ -143,7 +153,13 @@ pub fn new_page(at: usize) -> PageRow {
     }
 }
 
-pub fn load(visit: &Visit, saved: Thread, channels: Vec<Choice>, roles: Vec<Choice>) -> ThreadTab {
+pub fn load(
+    visit: &Visit,
+    saved: Thread,
+    channels: Vec<Choice>,
+    roles: Vec<Choice>,
+    role_menus: RoleMenus,
+) -> ThreadTab {
     let channel_link = channel_link(visit);
     let pages: Vec<PageRow> = saved
         .pages
@@ -211,8 +227,9 @@ pub fn load(visit: &Visit, saved: Thread, channels: Vec<Choice>, roles: Vec<Choi
         preview_texts: kept_texts(PREVIEW_TEXTS),
         steps: (0..)
             .zip(saved.steps)
-            .map(|(at, step)| step_row(at, step))
+            .map(|(at, step)| step_row(at, step, &role_menus))
             .collect(),
+        role_menus: role_menus.offered,
         most_steps: MOST_STEPS,
         pages,
         most_pages: MOST_PAGES,
@@ -221,8 +238,16 @@ pub fn load(visit: &Visit, saved: Thread, channels: Vec<Choice>, roles: Vec<Choi
     }
 }
 
-fn step_row(at: usize, step: Step) -> StepRow {
+fn step_row(at: usize, step: Step, role_menus: &RoleMenus) -> StepRow {
+    let carried = role_menus.by_step.get(&step.id);
+    let role_menu_id = carried.cloned().unwrap_or_default();
+    let is_offered = role_menus
+        .offered
+        .iter()
+        .any(|menu| menu.id == role_menu_id);
     StepRow {
+        has_lost_menu: !role_menu_id.is_empty() && !is_offered,
+        role_menu_id,
         at,
         content: step.content,
         name: step.name.unwrap_or_default(),
@@ -237,6 +262,7 @@ fn page_row(at: usize, page: &MenuPage, channel_link: &str) -> PageRow {
     let link_channel_id = link_url.strip_prefix(channel_link).unwrap_or_default();
     PageRow {
         at,
+        id: page.id.clone(),
         label: page.label.clone(),
         emoji: page.emoji.clone().unwrap_or_default(),
         summary: page.summary.clone().unwrap_or_default(),

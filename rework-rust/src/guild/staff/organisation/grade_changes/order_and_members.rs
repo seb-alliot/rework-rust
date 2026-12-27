@@ -80,18 +80,19 @@ pub(super) async fn update(
     role_id: String,
     mut changes: ActiveModel,
 ) -> Result<Response, Failure> {
-    let db = &engine.db;
+    let transaction = engine.db.begin().await?;
+    // Held: the members to move are those of the pole it leaves.
     let (name_before, pole_before) = Entity::find_by_id(role_id.as_str())
         .select_only()
         .columns([Column::Name, Column::HierarchyId])
         .filter(Column::GuildId.eq(data_id))
+        .lock_exclusive()
         .into_tuple::<(String, Option<String>)>()
-        .one(db)
+        .one(&transaction)
         .await?
         .ok_or_else(not_found)?;
 
     changes.id = Set(role_id);
-    let transaction = db.begin().await?;
     let grade = changes
         .update(&transaction)
         .await

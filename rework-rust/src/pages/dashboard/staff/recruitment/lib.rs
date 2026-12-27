@@ -220,8 +220,8 @@ async fn show(
         .map(|all| Board::of(all, &forms, &view, &zone, reviewing));
     let settings = match settings {
         // The right of a member who doesn't manage the server is in its state.
-        None if may_configure => Some(Settings::ask(visit).await),
-        settings => settings,
+        None if may_configure => Some(Settings::ask(visit).await?),
+        settings => settings.transpose()?,
     };
     let tab = |label: &str, icon, tab: &str| PageTab {
         label: text(label),

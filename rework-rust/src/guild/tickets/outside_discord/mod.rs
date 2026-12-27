@@ -9,7 +9,6 @@ use runique::{
     axum::body::Bytes,
     prelude::{serde_json::Value, *},
     translation::t,
-    utils::aliases::ADb,
 };
 
 use base_database::db::now;
@@ -66,7 +65,11 @@ fn said_by_asker(
 
 /// The asker spoke last: the ticket waits for the staff, and opens again if it
 /// was closed.
-async fn waits_for_staff(db: &ADb, ticket_id: &str, status: TicketStatus) -> Result<(), DbErr> {
+async fn waits_for_staff<C: ConnectionTrait>(
+    db: &C,
+    ticket_id: &str,
+    status: TicketStatus,
+) -> Result<(), DbErr> {
     let mut changes = ticket::ActiveModel {
         id: Set(ticket_id.to_string()),
         last_member_message_at: Set(Some(now())),

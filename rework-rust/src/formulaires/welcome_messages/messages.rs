@@ -70,11 +70,17 @@ macro_rules! welcome_form {
 }
 
 welcome_form!(
+    /// `whole_body` adds the rows of its appearance.
     ArrivalMessage,
     "arrival_message",
     Fields {
-        toggles: &["welcomeEnabled", "welcomeImageEnabled"],
-        texts: &["welcomeMessage"],
+        toggles: &[
+            "welcomeEnabled",
+            "welcomeImageEnabled",
+            "welcomePingMember",
+            "welcomeDeleteOnLeave",
+        ],
+        texts: &["welcomeMessage", "welcomeLayout", "welcomeCardBackground"],
         may_be_none: &["welcomeChannelId", "welcomeImageUrl"],
     }
 );

@@ -42,7 +42,7 @@ pub(super) async fn save_one(visit: &Visit, request: &Page, what: &str) -> Optio
         "quests" | "titles" | "events" | "bosses" => {
             save_other_game_object(visit, request, what).await
         }
-        "raid" | "clan-bridge" => save_settings(visit, request).await,
+        "raid" | "clan-bridge" | "rules" => save_settings(visit, request).await,
         "tower-settings" => save_towers(visit, request).await,
         "tower-rewards" => save_tower_reward(visit, request).await,
         _ => return None,

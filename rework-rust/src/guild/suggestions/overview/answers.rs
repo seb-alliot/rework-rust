@@ -86,4 +86,5 @@ pub struct OwnSettings<'a> {
     pub reward_coins: i32,
     pub categories: &'a [String],
     pub show_voters: bool,
+    pub voters_for_moderators: bool,
 }

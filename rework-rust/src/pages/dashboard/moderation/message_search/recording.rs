@@ -42,6 +42,8 @@ pub(super) struct Progress {
 pub(super) struct Settings {
     pub(super) label: String,
     pub(super) recorded: String,
+    /// Whether the bot holds the deleted and edited messages.
+    pub(super) is_cached: bool,
     pub(super) form: RecordingSettings,
     pub(super) action: String,
 }
@@ -111,6 +113,35 @@ pub async fn switch_recording(
         _ => return Ok(StatusCode::NOT_FOUND.into_response()),
     };
     show_page_again(&engine, &visit, request, in_settings, asked, Some(said)).await
+}
+
+/// `POST /message-search/cache/{state}`: whether the bot holds the deleted and edited
+/// messages for `/snipe`. `off` is for the bot, which forgets them.
+pub async fn switch_cache(
+    Extension(engine): Extension<AEngine>,
+    OwnVisit(visit): OwnVisit,
+    request: Page,
+) -> Result<Response, Failure> {
+    message_logs::check_settings(&engine.db, &visit.member).await?;
+    check_action(&request).await?;
+    let said = match request.get_path("state") {
+        Some("on") => {
+            message_logs::remember_deleted(&engine, visit.guild_id()).await?;
+            "ms_cache_enabled"
+        }
+        Some("off") => {
+            let body = json!({ "cacheEnabled": false });
+            let path = "/message-logs/config";
+            if let Err(refusal) = visit.send_to_bot(Method::PATCH, path, &body).await {
+                let page = settings_address(visit.guild_id());
+                return Ok(refused(&request, from_bot(refusal), &page).await);
+            }
+            "ms_cache_disabled"
+        }
+        _ => return Ok(StatusCode::NOT_FOUND.into_response()),
+    };
+    let asked = Asked::default();
+    show_page_again(&engine, &visit, request, true, asked, Some(said)).await
 }
 
 pub(super) fn settings_address(guild_id: &str) -> String {

@@ -10,6 +10,7 @@ use crate::{
         periods::{Range, ShownRange, each_day, key},
         scope::Scope,
     },
+    remembered_channels::remembered,
     rounded, share,
 };
 use base_web::response::Failure;
@@ -243,14 +244,21 @@ pub async fn read(
             .filter(|(_, waits)| waits.turns() > 0)
             .collect();
         channels.sort_by(|a, b| b.1.turns().cmp(&a.1.turns()).then_with(|| a.0.cmp(b.0)));
+        channels.truncate(MOST_CHANNELS);
+        let forgotten = channels.iter().map(|(id, _)| *id);
+        let forgotten = forgotten
+            .filter(|id| server.is_none_or(|server| server.channel(id).is_none()))
+            .collect();
+        let known = remembered(db, guild_id, forgotten).await?;
         let channels: Vec<_> = channels
             .into_iter()
-            .take(MOST_CHANNELS)
             .map(|(channel_id, waits)| {
                 let channel = server.and_then(|server| server.channel(channel_id));
                 ChannelWaits {
                     channel_id,
-                    name: channel.map(|channel| channel.name.as_str()),
+                    name: channel
+                        .map(|channel| channel.name.as_str())
+                        .or_else(|| known.get(channel_id).map(|record| record.name.as_str())),
                     waits: waits.shown(),
                 }
             })

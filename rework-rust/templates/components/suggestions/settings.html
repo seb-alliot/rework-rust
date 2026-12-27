@@ -98,6 +98,20 @@
                 label={text.suggestions_show_voters_label}
                 checked={config.show_voters}
             /> }}{% </settings_row> %}
+            <fieldset class="settings-form"
+                      data-when="showVoters"
+                      data-is="on"
+                      data-stays-sent
+                      {% if not config.show_voters %}hidden{% endif %}>
+                {% <settings_row
+                    label={text.suggestions_voters_moderators_label}
+                    description={text.suggestions_voters_moderators_hint}
+                > %}{{ <toggle
+                    name="votersForModerators"
+                    label={text.suggestions_voters_moderators_label}
+                    checked={config.voters_for_moderators}
+                /> }}{% </settings_row> %}
+            </fieldset>
         </div>
         {% </section_card> %}
         {% <section_card title={text.suggestions_reward_heading} description={text.suggestions_reward_desc} icon="gift"> %}

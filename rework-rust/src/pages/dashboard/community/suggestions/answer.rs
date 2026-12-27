@@ -39,6 +39,8 @@ pub struct Config {
     pub reward_coins: i64,
     pub categories: Vec<String>,
     pub show_voters: bool,
+    /// Not only the administrators.
+    pub voters_for_moderators: bool,
 }
 
 impl Default for Config {
@@ -59,6 +61,7 @@ impl Default for Config {
             reward_coins: 0,
             categories: Vec::new(),
             show_voters: false,
+            voters_for_moderators: false,
         }
     }
 }

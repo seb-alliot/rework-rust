@@ -20,6 +20,8 @@ use tools::{
     },
 };
 
+use crate::bot_status::{self, BotStatus};
+
 const TEMPLATE: &str = "pages/administration/configuration.html";
 const PATH: &str = "/admin/config";
 /// From how many times on an error is shown as serious.
@@ -97,6 +99,8 @@ struct Configuration {
     in_maintenance: Option<bool>,
     maintenance_failure: Option<String>,
     log_failure: Option<String>,
+    bot_status: BotStatus,
+    bot_status_text: &'static Texts,
     /// How many groups and errors.
     counted: String,
     groups: Vec<GroupLine>,
@@ -140,7 +144,7 @@ async fn errors(visit: &Visit, query: String) -> Result<Response, Failure> {
 
 pub async fn configuration(Query(asked): Query<Asked>, visit: Visit) -> Response {
     let of_group = query_of(&[("group", &asked.open), ("cursor", &asked.cursor)]);
-    let (maintenance, groups, opened) = tokio::join!(
+    let (maintenance, groups, opened, bot_status) = tokio::join!(
         read_long_answer_or_say::<Maintenance>(maintenance::read(visit.engine(), visit.admin())),
         read_long_answer_or_say::<Groups>(errors(&visit, query_of(&[("view", "groups")]))),
         async {
@@ -152,6 +156,7 @@ pub async fn configuration(Query(asked): Query<Asked>, visit: Visit) -> Response
                 .await
                 .ok()
         },
+        BotStatus::read(&visit),
     );
     let (in_maintenance, maintenance_failure) = match maintenance {
         Ok(read) => (Some(read.maintenance), None),
@@ -179,6 +184,8 @@ pub async fn configuration(Query(asked): Query<Asked>, visit: Visit) -> Response
             )
         },
         log_failure,
+        bot_status,
+        bot_status_text: kept_texts(bot_status::TEXTS),
         groups: lines(groups, opened),
         text: kept_texts(TEXTS),
     };

@@ -3,15 +3,20 @@
 mod choices;
 mod generators;
 mod permissions_and_panel;
+mod statistics;
 
 use runique::prelude::*;
 
 use crate::answer;
-use dashboard_frame::visit::{member_visit::Visit, server_choices};
+use dashboard_frame::{
+    people::shown_members::MemberFiles,
+    visit::{member_visit::Visit, server_choices},
+};
 use generators::{Generators, generators};
 use permissions_and_panel::{
     OpenChannels, Panel, Permissions, TempChannel, open_channels, panel, permissions,
 };
+use statistics::{Statistics, statistics};
 use tools::{figures::measures::PageTab, writing::translated_texts::text};
 
 pub use choices::FALLBACKS;
@@ -23,9 +28,10 @@ enum Part {
     Permissions,
     Panel,
     Open,
+    Statistics,
 }
 
-const PARTS: [(Part, &str, &str, &str); 4] = [
+const PARTS: [(Part, &str, &str, &str); 5] = [
     (
         Part::Generators,
         "generators",
@@ -40,6 +46,7 @@ const PARTS: [(Part, &str, &str, &str); 4] = [
     ),
     (Part::Panel, "panel", "cm_tv_tab_panel", "grid"),
     (Part::Open, "active", "cm_tv_tab_active", "user"),
+    (Part::Statistics, "stats", "cm_tv_tab_stats", "bar-chart"),
 ];
 
 #[derive(Serialize)]
@@ -51,9 +58,17 @@ pub struct TempVoice {
     permissions: Option<Permissions>,
     panel: Option<Panel>,
     open: Option<OpenChannels>,
+    /// `statistics` is empty when they can't be read.
+    shows_statistics: bool,
+    statistics: Option<Statistics>,
 }
 
-pub async fn load(visit: &Visit, here: &str, asked: Option<&str>) -> Option<TempVoice> {
+pub async fn load(
+    visit: &Visit,
+    members: &MemberFiles<'_>,
+    here: &str,
+    asked: Option<&str>,
+) -> Option<TempVoice> {
     let (answer, open, places, voices, roles) = tokio::join!(
         answer::ask(visit),
         visit.ask_bot::<Vec<TempChannel>>("/channels-management/temp-voice/channels"),
@@ -75,6 +90,8 @@ pub async fn load(visit: &Visit, here: &str, asked: Option<&str>) -> Option<Temp
         permissions: None,
         panel: None,
         open: None,
+        shows_statistics: part == Part::Statistics,
+        statistics: None,
     };
     let roles = roles.unwrap_or_default();
     match part {
@@ -90,6 +107,7 @@ pub async fn load(visit: &Visit, here: &str, asked: Option<&str>) -> Option<Temp
         Part::Permissions => shown.permissions = Some(permissions(answer, roles)),
         Part::Panel => shown.panel = Some(panel(answer.temp_voice_mod_permissions)),
         Part::Open => shown.open = Some(open_channels(open, roles)),
+        Part::Statistics => shown.statistics = statistics(visit, members).await,
     }
     Some(shown)
 }

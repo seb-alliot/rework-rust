@@ -1,5 +1,5 @@
-//! The messages of the welcome thread and the choices of its menu: rows added one by
-//! one, saved together by the bot (`/welcome-thread/steps` and `/welcome-thread/pages`).
+//! What the tab of the welcome thread sends: the whole of it, saved at once, and the
+//! messages and the choices added one by one.
 use runique::{
     axum::extract::RawQuery,
     http::request::Request as Page,
@@ -7,21 +7,19 @@ use runique::{
 };
 
 use super::{
-    EXAMPLE, Example, Tab,
+    EXAMPLE, Example,
     answer::USUAL_COLOR,
-    texts,
+    role_menus, texts,
     thread::{self, PageRow, StepRow, channel_link},
-    writes::{answer, everything_in, sent_form},
+    thread_saving,
+    writes::{everything_in, sent_form},
 };
 use base_web::response::Failure;
-use dashboard_frame::{
-    communication::answers::ask_bot,
-    visit::{
-        member_visit::{OwnVisit, Visit, render_page},
-        server_choices,
-    },
+use dashboard_frame::visit::{
+    member_visit::{OwnVisit, Visit, render_page},
+    server_choices,
 };
-use forms_welcome_messages::{MenuPages, ThreadSteps, free_row};
+use forms_welcome_messages::{WelcomeThread, free_row};
 use tools::{
     discord::emojis::Emojis,
     forms::form_choices::Choice,
@@ -36,6 +34,7 @@ const PAGE: &str = "pages/dashboard/communication/_welcome_thread_page.html";
 struct NewStep {
     step: StepRow,
     example: Example,
+    role_menus: Vec<Choice>,
     text: &'static Texts,
 }
 
@@ -55,46 +54,40 @@ struct PageChoices {
     usual_color: &'static str,
 }
 
-/// `POST /announcement/thread/steps/save`
-pub async fn save_steps(
-    Extension(engine): Extension<AEngine>,
-    OwnVisit(visit): OwnVisit,
-    request: Page,
-) -> Result<Response, Failure> {
-    let steps = match sent_form::<ThreadSteps>(&request, ThreadSteps::NAME).await {
-        Ok(form) => form.body(&everything_in(&request)).map_err(bad_request),
-        Err(failure) => Err(failure),
-    };
-    let written = replace(&visit, "/welcome-thread/steps", steps).await;
-    let said = "announcements_thread_sequence_saved_success";
-    Box::pin(answer(&engine, &visit, request, Tab::Thread, written, said)).await
-}
-
-/// `POST /announcement/thread/pages/save`
-pub async fn save_pages(
-    Extension(engine): Extension<AEngine>,
-    OwnVisit(visit): OwnVisit,
-    request: Page,
-) -> Result<Response, Failure> {
-    let pages = match sent_form::<MenuPages>(&request, MenuPages::NAME).await {
-        Ok(form) => form
-            .body(&everything_in(&request), &channel_link(&visit))
-            .map_err(bad_request),
-        Err(failure) => Err(failure),
-    };
-    let written = replace(&visit, "/welcome-thread/pages", pages).await;
-    let said = "announcements_thread_pages_saved_success";
-    Box::pin(answer(&engine, &visit, request, Tab::Thread, written, said)).await
+/// The thread, its messages and its menu, as the form of the page sent them.
+pub(super) async fn save_thread(
+    engine: &AEngine,
+    visit: &Visit,
+    request: &Page,
+) -> Result<Value, Failure> {
+    thread_saving::check_write(engine, visit).await?;
+    let form = sent_form::<WelcomeThread>(request, WelcomeThread::NAME).await?;
+    let sent = form
+        .read(
+            &everything_in(request),
+            &channel_link(visit),
+            visit.guild_id(),
+        )
+        .map_err(|why| Failure::refused(StatusCode::BAD_REQUEST, &why))?;
+    let transaction = request.db_atomic().await?;
+    thread_saving::save(engine, visit, transaction, sent).await?;
+    Ok(Value::Null)
 }
 
 /// `GET /announcement/thread/steps/new`
-pub async fn new_step(RawQuery(query): RawQuery, OwnVisit(_): OwnVisit, request: Page) -> Response {
+pub async fn new_step(
+    Extension(engine): Extension<AEngine>,
+    RawQuery(query): RawQuery,
+    OwnVisit(visit): OwnVisit,
+    request: Page,
+) -> Result<Response, Failure> {
     let added = NewStep {
         step: thread::new_step(free_row(&query.unwrap_or_default(), "step")),
         example: EXAMPLE,
+        role_menus: role_menus::of_server(&engine.db, visit.guild_id()).await?,
         text: kept_texts(texts::TEXTS),
     };
-    render_page(request, STEP, None, "added", &added)
+    Ok(render_page(request, STEP, None, "added", &added))
 }
 
 /// `GET /announcement/thread/pages/new`
@@ -118,16 +111,4 @@ pub async fn new_page(
         text: kept_texts(texts::TEXTS),
     };
     render_page(request, PAGE, None, "added", &added)
-}
-
-fn bad_request(why: String) -> Failure {
-    Failure::refused(StatusCode::BAD_REQUEST, &why)
-}
-
-async fn replace(
-    visit: &Visit,
-    path: &str,
-    rows: Result<Value, Failure>,
-) -> Result<Value, Failure> {
-    ask_bot(visit, Method::PUT, path, &rows?).await
 }

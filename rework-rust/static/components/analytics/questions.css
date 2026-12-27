@@ -51,6 +51,9 @@ a.ask-report__line:hover, a.ask-report__line:focus-visible { background: var(--s
 .ask-report__line span span { display: block; overflow: hidden; color: var(--on-surface); font-size: 0.875rem; text-overflow: ellipsis; white-space: nowrap; }
 .ask-report__line span span + span { color: var(--on-surface-variant); font-size: 0.75rem; }
 .ask-report__line > b { color: var(--on-surface); font-size: 0.875rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+.ask-report__sharing { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0.5rem; margin-top: 1rem; }
+.ask-report__sharing[hidden] { display: none; }
+.ask-report__sharing .field { flex: 1; min-width: 0; }
 .ask-report__loading { display: flex; flex-direction: column; gap: 0.75rem; }
 .ask-report__loading i { display: block; height: 3rem; border-radius: 0.875rem; background: var(--surface-container); animation: ask-wait 1.2s ease-in-out infinite alternate; }
 .ask-report__loading i:first-child { width: 40%; }

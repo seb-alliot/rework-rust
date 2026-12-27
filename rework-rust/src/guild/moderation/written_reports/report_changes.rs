@@ -3,7 +3,7 @@
 use std::collections::BTreeSet;
 
 use runique::{prelude::*, translation::t, utils::aliases::ADb};
-use sea_orm::{Condition, DerivePartialModel};
+use sea_orm::{Condition, DerivePartialModel, TransactionTrait};
 
 use super::evidence_files::moderating;
 use base_cache::shared_with_bot::forget_server_at_once;
@@ -115,19 +115,20 @@ fn set_changed_columns(report: &mut ActiveModel, changes: Changes) {
 }
 
 /// The same sanction, given to the linked accounts at the same time, has the same
-/// report.
+/// report: all of them are written, or none.
 async fn copy_to_linked_accounts(db: &ADb, data_id: &str, report: &Model) -> Result<(), DbErr> {
     let Some(sanction_id) = report.sanction_id.as_deref() else {
         return Ok(());
     };
+    let transaction = db.begin().await?;
     let sanction: Option<Given> = sanction::Entity::find_by_id(sanction_id)
         .into_partial_model()
-        .one(db)
+        .one(&transaction)
         .await?;
     let Some(sanction) = sanction else {
         return Ok(());
     };
-    let copies = copies_of(db, data_id, &sanction).await?;
+    let copies = copies_of(&transaction, data_id, &sanction).await?;
     if copies.is_empty() {
         return Ok(());
     }
@@ -143,7 +144,7 @@ async fn copy_to_linked_accounts(db: &ADb, data_id: &str, report: &Model) -> Res
         .filter(Column::GuildId.eq(data_id))
         .filter(Column::SanctionId.is_in(copies.iter().map(|copy| copy.id.as_str())))
         .into_tuple()
-        .all(db)
+        .all(&transaction)
         .await?;
     // One report for each copy, even when it has several.
     let mut written: HashMap<String, String> = HashMap::new();
@@ -158,7 +159,7 @@ async fn copy_to_linked_accounts(db: &ADb, data_id: &str, report: &Model) -> Res
         Entity::update_many()
             .set(changed)
             .filter(Column::Id.is_in(written.values().map(String::as_str)))
-            .exec(db)
+            .exec(&transaction)
             .await?;
     }
     let without_report = copies
@@ -194,10 +195,10 @@ async fn copy_to_linked_accounts(db: &ADb, data_id: &str, report: &Model) -> Res
     let added: Vec<ActiveModel> = added.collect();
     if !added.is_empty() {
         Entity::insert_many(added)
-            .exec_without_returning(db)
+            .exec_without_returning(&transaction)
             .await?;
     }
-    Ok(())
+    transaction.commit().await
 }
 
 /// As the bot writes a length in a report: `1j 2h 5m`.
@@ -222,7 +223,11 @@ fn length(seconds: i32) -> Option<String> {
 }
 
 /// The copies of `sanction` on the accounts linked to the sanctioned one.
-async fn copies_of(db: &ADb, data_id: &str, sanction: &Given) -> Result<Vec<Given>, DbErr> {
+async fn copies_of<C: ConnectionTrait>(
+    db: &C,
+    data_id: &str,
+    sanction: &Given,
+) -> Result<Vec<Given>, DbErr> {
     let others = linked_to(db, data_id, &sanction.target_user_id).await?;
     if others.is_empty() {
         return Ok(Vec::new());
@@ -250,7 +255,11 @@ async fn copies_of(db: &ADb, data_id: &str, sanction: &Given) -> Result<Vec<Give
 }
 
 /// The accounts linked to `user_id`, whatever the number of links between them.
-async fn linked_to(db: &ADb, data_id: &str, user_id: &str) -> Result<Vec<String>, DbErr> {
+async fn linked_to<C: ConnectionTrait>(
+    db: &C,
+    data_id: &str,
+    user_id: &str,
+) -> Result<Vec<String>, DbErr> {
     let mut known = BTreeSet::from([user_id.to_string()]);
     let mut last = vec![user_id.to_string()];
     while !last.is_empty() {

@@ -19,7 +19,7 @@ use entities_questionnaires::{custom_form, recruitment_form as form};
 use entities_servers::guild;
 use guild_core::{
     access::Own,
-    language,
+    hold_server, language,
     modules::plan::{FREE, opened_plan},
 };
 
@@ -56,13 +56,7 @@ pub async fn create(
     let transaction = db.begin().await?;
     // The server is held meanwhile: two requests at once could pass the limit
     // of the free plan.
-    guild::Entity::find_by_id(data_id.as_str())
-        .select_only()
-        .column(guild::Column::Id)
-        .lock(sea_query::LockType::NoKeyUpdate)
-        .into_tuple::<String>()
-        .one(&transaction)
-        .await?;
+    hold_server(&transaction, data_id.as_str()).await?;
     if on_free_plan && how_many(&transaction, &data_id).await? >= MOST_ON_FREE_PLAN {
         let limit = (NAMED_ON_FREE_PLAN, MOST_ON_FREE_PLAN);
         return Err(over_free_plan(db, &member.guild_id, limit).await);

@@ -56,15 +56,26 @@
                     <button class="btn btn-secondary btn-sm"
                             type="button"
                             data-does="starts-layout">{{ <icon name="sliders" size={15} /> }}{{ home.text.home_customize }}</button>
-                    <a class="btn btn-ghost btn-sm"
-                       href="{{ home.vote }}"
-                       target="_blank"
-                       rel="noopener noreferrer"
-                       title="{{ home.text.navbar_vote_topgg }}">
-                        {{ <icon name="star" size={15} /> }}
-                        <span class="home__vote">{{ home.text.home_vote }}</span>
-                        <span class="home__vote home__vote--short">{{ home.text.home_vote_short }}</span>
-                    </a>
+                    {% if not home.is_white_label %}
+                        <a class="btn btn-secondary btn-sm"
+                           href="{{ home.support }}"
+                           target="_blank"
+                           rel="noopener noreferrer"
+                           title="{{ home.text.navbar_support_server }}">
+                            {{ <icon name="discord" size={14} /> }}
+                            <span class="home__vote">{{ home.text.navbar_support_server }}</span>
+                            <span class="home__vote home__vote--short">{{ home.text.home_support_short }}</span>
+                        </a>
+                        <a class="btn btn-ghost btn-sm"
+                           href="{{ home.vote }}"
+                           target="_blank"
+                           rel="noopener noreferrer"
+                           title="{{ home.text.navbar_vote_topgg }}">
+                            {{ <icon name="star" size={15} /> }}
+                            <span class="home__vote">{{ home.text.home_vote }}</span>
+                            <span class="home__vote home__vote--short">{{ home.text.home_vote_short }}</span>
+                        </a>
+                    {% endif %}
                     <a class="home__credit"
                        href="{{ home.picture.href }}"
                        target="_blank"

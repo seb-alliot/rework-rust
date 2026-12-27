@@ -67,6 +67,10 @@
                           id="welcome-message"
                           name="{{ form.message }}"
                           placeholder="{{ form.placeholder }}">{{ form.written }}</textarea>
+                {% if form.more_words %}<p class="field__hint">{{ form.more_words | join(sep=" ") }}</p>{% endif %}
+                {% if form.look %}
+                    <div>{{ <button label={text.wa_open} size="sm" icon="edit" opens="welcome-look" /> }}</div>
+                {% endif %}
             </div>
             {% if form.image %}
                 <div class="welcome-box stack">
@@ -122,6 +126,7 @@
             </div>
             {% </discord_scope> %}
         </div>
+        {% if form.look %}{{ <welcome_appearance look={form.look} id="welcome-look" text={text} may_manage={may_manage} /> }}{% endif %}
     </fieldset>
     {% </section_card> %}
     {{ <edits_bar may_save={may_manage} text={text} /> }}

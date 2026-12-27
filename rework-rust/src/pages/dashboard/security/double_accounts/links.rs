@@ -53,6 +53,9 @@ struct Account {
 #[derive(Serialize)]
 pub struct Links {
     filters: Vec<Filter>,
+    /// The filter picked.
+    #[serde(skip)]
+    pub(super) status: &'static str,
     /// What the empty list says.
     empty: String,
     links: Vec<ShownLink>,
@@ -101,7 +104,11 @@ impl Links {
             .iter()
             .map(|(value, ..)| *value)
             .find(|value| Some(*value) == status)
-            .unwrap_or("ALL");
+            .unwrap_or_else(|| {
+                // The page opens on the links to confirm, while there are some.
+                let is_waiting = answer.data.iter().any(|link| link.status == "PENDING");
+                if is_waiting { "PENDING" } else { "ALL" }
+            });
         let shown = |account: &Account, id: &str| {
             let tag = account.tag.as_deref().unwrap_or(id);
             members.show(id, Some(&format!("@{tag}")), account.avatar.as_deref())
@@ -111,15 +118,12 @@ impl Links {
                 .iter()
                 .map(|(value, label, tone)| Filter {
                     label: text(label),
-                    href: if *value == "ALL" {
-                        here.to_string()
-                    } else {
-                        format!("{here}?status={value}")
-                    },
+                    href: format!("{here}?status={value}"),
                     active: *value == status,
                     tone,
                 })
                 .collect(),
+            status,
             empty: if status == "ALL" {
                 text("da_no_linked_account")
             } else {

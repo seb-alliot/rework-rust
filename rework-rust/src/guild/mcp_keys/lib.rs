@@ -6,12 +6,14 @@
 //! The bot runs the MCP server: it keeps the connection logs (`/mcp-logs`).
 pub mod formulaires;
 mod routes;
+mod tone;
 
 pub use routes::routes;
 use runique::prelude::Serialize;
 use runique::prelude::serde_json::{Value, json};
 use runique::{axum::http::HeaderMap, prelude::*, translation::t, utils::aliases::ADb};
 use sea_orm::DerivePartialModel;
+pub use tone::tone;
 
 use base_cache::shared_with_bot::forget_server_at_once;
 use base_database::db::now;

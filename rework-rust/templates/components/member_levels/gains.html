@@ -1,6 +1,6 @@
 {# `gains`: a `GainsTab` of `pages/dashboard/leveling/member_levels/gains.rs`;
    `gains.js` writes what `data-shows` asks. #}
-{% component level_gains(gains, address: string, may_manage: bool, text) %}
+{% component level_gains(gains, address: string, may_manage: bool, text, token = "") %}
 {% set gains_form = gains.form %}
 {% set held = gains_form.fields %}
 <form class="stack"
@@ -206,6 +206,7 @@
             </div>
         </div>
         {% </section_card> %}
+        {{ <xp_boosts boosts={gains.boosts} address={address ~ "/gains/boosts"} may_manage={may_manage} text={text} /> }}
         {% <section_card title={text.lv_blacklist_title} description={text.lv_blacklist_desc} icon="ban"> %}
         <div class="level-columns">
             <div class="field">
@@ -278,6 +279,7 @@
     {{ <level_save may_manage={may_manage} text={text} /> }}
 </form>
 {% if may_manage %}
+    {{ <xp_boost_forms address={address ~ "/gains/boosts"} token={token} /> }}
     {# Saves nothing: the server draws the list again, with one more. #}
     <form id="multiplier-adding"
           method="get"

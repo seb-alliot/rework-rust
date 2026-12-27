@@ -42,6 +42,7 @@
       hx-post="{{ address }}"
       hx-disabled-elt="find .form-buttons button[type=submit]:not([form])"
       data-asks-bot
+      data-sends-zone
       data-saved="{{ text.nset_saved }}"
       data-guards
       data-unsaved="{{ unsaved }}"
@@ -177,6 +178,14 @@
                    value="{{ message.idle_repost_minutes }}"
                    aria-describedby="idle-{{ key }}-help">
             {% </field> %}
+            {% <field id={"expires-" ~ key} label={text.cm_sticky_expires_label} hint={text.cm_sticky_expires_hint}> %}
+            <input class="input"
+                   id="expires-{{ key }}"
+                   type="datetime-local"
+                   name="expiresAt"
+                   {% if message.expires_at %}data-instant="{{ message.expires_at }}"{% endif %}
+                   aria-describedby="expires-{{ key }}-help">
+            {% </field> %}
         </div>
         <fieldset class="settings-list settings-form"
                   data-when="jsonEnabled"
@@ -206,11 +215,7 @@
                        placeholder="{{ text.cm_sticky_embed_title_placeholder }}">
                 {% </field> %}
                 {% <field id={"embed-color-" ~ key} label={text.cm_sticky_embed_color_label}> %}
-                <input class="color-input"
-                       id="embed-color-{{ key }}"
-                       type="color"
-                       name="embedColor"
-                       value="{{ message.embed_color or "#5865F2" }}">
+                {{ <color_picker id={"embed-color-" ~ key} name="embedColor" value={message.embed_color or "#5865F2"} text={text} /> }}
                 {% </field> %}
             </fieldset>
         </fieldset>

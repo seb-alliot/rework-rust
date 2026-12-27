@@ -8,6 +8,7 @@ use runique::{
     translation::{t, tf},
     utils::aliases::ADb,
 };
+use sea_orm::{DatabaseTransaction, TransactionTrait};
 
 use crate::{enter, enter_to_configure, formulaires::AlertRule};
 use alert_rules::{ShownEvent, ShownRule, rule_as_json, rule_in, shown_event, wrong_field};
@@ -18,7 +19,10 @@ use entities_measures::{
     analytics_alert_rule::{ActiveModel, Column, Entity, Model},
 };
 use form_shared::{save_in_row, why_refused};
-use guild_core::access::{InGuild, Own};
+use guild_core::{
+    access::{InGuild, Own},
+    hold_server,
+};
 
 const MOST_PER_SERVER: u64 = 30;
 
@@ -61,8 +65,13 @@ pub async fn read(
     .into_response())
 }
 
-async fn check_has_room(db: &ADb, guild_id: &str) -> Result<(), Failure> {
-    let kept = search!(Entity => GuildId eq guild_id).count(db).await?;
+/// Refuses one rule too many. No other is added until the transaction ends.
+async fn check_has_room(transaction: &DatabaseTransaction, guild_id: &str) -> Result<(), Failure> {
+    hold_server(transaction, guild_id).await?;
+    let kept = search!(Entity => GuildId eq guild_id)
+        .into_select()
+        .count(transaction)
+        .await?;
     if kept >= MOST_PER_SERVER {
         let why = tf("api.analytics_alert_limit", &[MOST_PER_SERVER]);
         return Err(Failure::refused(StatusCode::CONFLICT, &why));
@@ -71,13 +80,17 @@ async fn check_has_room(db: &ADb, guild_id: &str) -> Result<(), Failure> {
 }
 
 /// Refuses a rule the server doesn't have.
-async fn check_is_known(db: &ADb, guild_id: &str, id: &str) -> Result<(), Failure> {
+async fn check_is_known(
+    transaction: &DatabaseTransaction,
+    guild_id: &str,
+    id: &str,
+) -> Result<(), Failure> {
     let known = Entity::find_by_id(id)
         .select_only()
         .column(Column::Id)
         .filter(Column::GuildId.eq(guild_id))
         .into_tuple::<String>()
-        .one(db)
+        .one(transaction)
         .await?;
     known.map(|_| ()).ok_or_else(not_found)
 }
@@ -99,7 +112,6 @@ pub async fn save_sent(
     mut sent: AlertRule,
     request: &Page,
 ) -> Result<(), Failure> {
-    let db = &engine.db;
     let guild_id = member.guild_id.as_str();
     // None of these is a field: the member can't send them.
     match id {
@@ -116,14 +128,16 @@ pub async fn save_sent(
         Ok(form) => form,
         Err(form) => return Err(why_refused(form.forms())),
     };
-    enter_to_configure(db, member).await?;
+    enter_to_configure(&engine.db, member).await?;
+    let transaction = request.db_atomic().await?;
     match id {
-        Some(id) => check_is_known(db, guild_id, id).await?,
-        None => check_has_room(db, guild_id).await?,
+        Some(id) => check_is_known(&transaction, guild_id, id).await?,
+        None => check_has_room(&transaction, guild_id).await?,
     }
-    if let Err(form) = Box::pin(form.save(db)).await {
+    if let Err(form) = Box::pin(form.save(&transaction)).await {
         return Err(why_refused(form.forms()));
     }
+    transaction.commit().await?;
     forget_server_at_once(engine, guild_id).await;
     Ok(())
 }
@@ -139,7 +153,8 @@ pub async fn add(
     let sent = rule_in(&body).map_err(wrong_field)?;
 
     let guild_id = member.guild_id.as_str();
-    check_has_room(db, guild_id).await?;
+    let transaction = db.begin().await?;
+    check_has_room(&transaction, guild_id).await?;
     let rule = ActiveModel {
         guild_id: Set(guild_id.to_string()),
         name: Set(sent.name),
@@ -155,8 +170,9 @@ pub async fn add(
         created_by_id: Set(member.session.user_id.clone()),
         ..Default::default()
     }
-    .insert(db)
+    .insert(&transaction)
     .await?;
+    transaction.commit().await?;
     forget_server_at_once(&engine, &member.guild_id).await;
     Ok((StatusCode::CREATED, Json(rule_as_json(&rule))).into_response())
 }

@@ -57,6 +57,16 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
             )
             .await?;
 
+        manager
+            .create_index(
+                Index::create()
+                    .name("welcome_experiment_assignments_guildId_idx")
+                    .table(Alias::new("welcome_experiment_assignments"))
+                    .col(Alias::new("guildId"))
+                    .to_owned(),
+            )
+            .await?;
+
         Ok(())
 }
 
@@ -76,6 +86,10 @@ async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
 
         manager
             .drop_index(Index::drop().name("welcome_experiment_assignments_experimentId_variantKey_idx").table(Alias::new("welcome_experiment_assignments")).to_owned())
+            .await?;
+
+        manager
+            .drop_index(Index::drop().name("welcome_experiment_assignments_guildId_idx").table(Alias::new("welcome_experiment_assignments")).to_owned())
             .await?;
 
         manager

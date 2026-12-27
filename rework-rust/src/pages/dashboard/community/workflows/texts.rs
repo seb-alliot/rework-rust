@@ -11,6 +11,7 @@ pub const TEXTS: &[&str] = &[
     "bot_wf_ticket_greeting",
     "bot_wf_welcome_dm",
     "common_cancel",
+    "lg_select_channel_ph",
     "member_search_clear",
     "member_search_left_badge",
     "member_search_loading",

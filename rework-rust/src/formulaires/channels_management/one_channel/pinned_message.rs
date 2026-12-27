@@ -1,6 +1,7 @@
 //! `POST …/channels-management/sticky`: a message the bot posts again to keep it the
 //! last of its channel. By hand: the bot posts it as it is saved, and says when
 //! Discord doesn't take it.
+use chrono::{NaiveDateTime, SecondsFormat};
 use runique::{
     prelude::{
         serde_json::{Value, json},
@@ -37,6 +38,9 @@ pub const PINNED_LIMITS: PinnedLimits = PinnedLimits {
 };
 
 const CHANNEL: &str = "channelId";
+const EXPIRES: &str = "expiresAt";
+/// The zone its end is written in: that of the browser, which its script sends.
+const ZONE: &str = "timezone";
 const CONTENT: &str = "content";
 const JSON: &str = "jsonPayload";
 const AS_JSON: &str = "jsonEnabled";
@@ -67,12 +71,17 @@ impl PinnedMessage {
         Some(self.cleaned::<String>(name)?.replace("\r\n", "\n"))
     }
 
-    /// What the bot is sent.
-    pub fn body(&self) -> Value {
+    /// What the bot is sent. `read`: the instant of a time written in the zone of that
+    /// name.
+    pub fn body(&self, read: impl Fn(&str, NaiveDateTime) -> DateTime<Utc>) -> Value {
+        let zone = self.text(ZONE).unwrap_or_default();
+        let expires = self.cleaned::<NaiveDateTime>(EXPIRES);
+        let expires = expires.map(|at| read(&zone, at));
         let mut body = json!({
             CHANNEL: self.text(CHANNEL),
             CONTENT: self.text(CONTENT).unwrap_or_default(),
             "embedColor": self.text("embedColor"),
+            EXPIRES: expires.map(|at| at.to_rfc3339_opts(SecondsFormat::Millis, true)),
         });
         for name in SWITCHES {
             body[name] = self.is_on(name).into();
@@ -106,6 +115,8 @@ impl FormAccess for PinnedMessage {
             form.field(&TextField::plaintext(name).max_length(longest, ""));
         }
         form.field(&ColorField::new("embedColor"));
+        form.field(&DateTimeField::new(EXPIRES));
+        form.field(&HiddenField::new(ZONE));
         for (name, least, most) in NUMBERS {
             let number = NumericField::integer(name)
                 .min_i64(least, "")

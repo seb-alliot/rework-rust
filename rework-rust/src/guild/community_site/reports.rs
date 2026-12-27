@@ -8,6 +8,7 @@ use runique::{
     prelude::*,
     translation::Lang,
 };
+use sea_orm::TransactionTrait;
 
 use super::is_row_id;
 use base_security::crypto::sha256_hex;
@@ -84,18 +85,28 @@ pub async fn add(
     let day = Utc::now().date_naive();
     let mut reporter = sha256_hex(&format!("site-report:{day}:{}", visitor.key()));
     reporter.truncate(DIGEST_LENGTH);
+    // The reports are stored under the server whose data this one uses.
+    let data_id = data_server(db, &guild_id).await;
+    let transaction = db.begin().await?;
+    // The site is held meanwhile: a burst sent at once would pass the limit.
+    site::Entity::find_by_id(site_id.as_str())
+        .select_only()
+        .column(site::Column::Id)
+        .lock(sea_query::LockType::NoKeyUpdate)
+        .into_tuple::<String>()
+        .one(&transaction)
+        .await?;
     let already = search!(
         Entity => SiteId eq site_id.as_str(), ReporterHash eq reporter.as_str()
     )
-    .count(db)
+    .into_select()
+    .count(&transaction)
     .await?;
     if already >= MOST_A_DAY {
         let why = lang.get("api.site_report_limit");
         return Err(Failure::refused(StatusCode::TOO_MANY_REQUESTS, &why));
     }
 
-    // The reports are stored under the server whose data this one uses.
-    let data_id = data_server(db, &guild_id).await;
     ActiveModel {
         site_id: Set(site_id),
         guild_id: Set(data_id),
@@ -106,8 +117,9 @@ pub async fn add(
         reporter_hash: Set(reporter),
         ..Default::default()
     }
-    .insert(db)
+    .insert(&transaction)
     .await?;
+    transaction.commit().await?;
     tracing::warn!(reason, site = %slug, %guild_id, "site signalé");
     Ok((StatusCode::CREATED, Json(json!({ "ok": true }))).into_response())
 }

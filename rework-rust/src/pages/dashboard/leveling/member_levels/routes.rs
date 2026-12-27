@@ -3,7 +3,7 @@ use runique::prelude::*;
 
 use super::{
     add_reward, change_resync, create_channel, create_channel_at_start, draw_multipliers,
-    member_levels, read_resync, remove_reward, resume, save,
+    member_levels, plan_boost, read_resync, remove_reward, resume, save, stop_boost,
 };
 use dashboard_frame::not_found::page;
 
@@ -12,6 +12,8 @@ pub fn routes() -> Routes {
         "/dashboard/{guild_id}/leveling" => page(member_levels).post(save), name = "server_leveling",
         "/dashboard/{guild_id}/leveling/{tab}" => page(member_levels).post(save), name = "server_leveling_tab",
         "/dashboard/{guild_id}/leveling/annonces/channel" => post(create_channel), name = "server_leveling_channel",
+        "/dashboard/{guild_id}/leveling/gains/boosts" => post(plan_boost), name = "server_leveling_boosts",
+        "/dashboard/{guild_id}/leveling/gains/boosts/{boost_id}/stop" => post(stop_boost), name = "server_leveling_boost_stop",
         "/dashboard/{guild_id}/leveling/gains/multipliers" => page(draw_multipliers), name = "server_leveling_multipliers",
         "/dashboard/{guild_id}/leveling/module/resume" => post(resume), name = "server_leveling_resume",
         "/dashboard/{guild_id}/leveling/presets/channel" => post(create_channel_at_start), name = "server_leveling_presets_channel",

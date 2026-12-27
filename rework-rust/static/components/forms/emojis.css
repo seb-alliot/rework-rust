@@ -29,6 +29,8 @@
 .emojis__list small { font-weight: 400; }
 .emojis__list p { padding: 0.5rem 0.25rem; color: var(--on-surface-variant); }
 .emojis__list p:empty { display: none; }
+.emojis__studio { display: block; padding: 0.25rem 0.25rem 0; color: var(--primary-color); font-size: 0.75rem; text-decoration: underline; }
+.emojis__studio[hidden] { display: none; }
 .emojis__grid { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 0.125rem; }
 [data-part="found"] { padding-top: 0.5rem; }
 .emojis__grid button { display: grid; padding: 0; aspect-ratio: 1; border: 0; border-radius: 0.375rem; background: none; color: inherit; font-size: 1.5rem; line-height: 1; place-items: center; cursor: pointer; }

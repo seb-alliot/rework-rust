@@ -20,8 +20,10 @@ import {
   MAX_VARIABLE_NAME_LENGTH,
   TRIGGER_CHANNEL_FILTER_KEY,
   TRIGGER_EMOJI_FILTER_KEY,
+  TRIGGER_BUTTON_FILTER_KEY,
   TRIGGER_MESSAGE_FILTER_KEY,
   TRIGGER_ROLE_FILTER_KEY,
+  TRIGGER_THRESHOLD_KEY,
   getNodeDef,
   isCooldownScope,
   isMemberDaysTrigger,
@@ -47,7 +49,7 @@ import {
   scheduleField,
   valueField,
 } from './fields.js';
-import { TRIGGER_BUTTON_FILTER_KEY, TRIGGER_THRESHOLD_KEY, buttonFilterField, thresholdField } from './milestone_fields.js';
+import { buttonFilterField, thresholdField } from './milestone_fields.js';
 
 /** `OFFERED_TRIGGERS` of `workflowAvailability.ts`: none of a paused module. */
 const OFFERED_TRIGGERS = TRIGGER_LIBRARY.filter((trigger) => isNodeAvailable(trigger.type, isModulePaused));

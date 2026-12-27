@@ -16,8 +16,12 @@
     <link rel="stylesheet" href='{% static "components/forms/field.css" %}'>
     <link rel="stylesheet"
           href='{% static "components/forms/role_rights.css" %}'>
+    <link rel="stylesheet" href='{% static "components/forms/save_bar.css" %}'>
     <link rel="stylesheet"
           href='{% static "components/forms/search_select.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/forms/settings_row.css" %}'>
+    <link rel="stylesheet" href='{% static "components/forms/toggle.css" %}'>
     <link rel="stylesheet" href='{% static "components/layout/modal.css" %}'>
     <link rel="stylesheet"
           href='{% static "components/layout/section_card.css" %}'>
@@ -38,6 +42,9 @@
         <script {% csp %}
                 type="module"
                 src='{% static "components/actions/copy.js" %}'></script>
+        <script {% csp %}
+                type="module"
+                src='{% static "components/forms/dependent_fields.js" %}'></script>
         <script {% csp %}
                 type="module"
                 src='{% static "components/forms/search_select.js" %}'></script>

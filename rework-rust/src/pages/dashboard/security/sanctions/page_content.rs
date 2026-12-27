@@ -20,7 +20,10 @@ use dashboard_frame::{
     layout::page_frame,
     people::{role_rights::RoleRights, shown_members::MemberFiles},
     security::answers::blank,
-    visit::member_visit::{Visit, render_page},
+    visit::{
+        member_visit::{Visit, render_page},
+        network_origins::NetworkOrigins,
+    },
 };
 use form_shared::page_form::PageForm;
 use forms_settings_cards::CardSettings;
@@ -118,13 +121,15 @@ pub(super) fn show(
         match tab {
             "sanctions" => {
                 let zone = visit.timezone(engine).await?;
-                let (read, trash) = tokio::join!(read_state::<Saved>(visit), async {
-                    if is_admin {
-                        Trash::ask(visit, &zone).await
-                    } else {
-                        None
-                    }
-                });
+                let origins = NetworkOrigins::read(visit);
+                let (read, origins, trash) =
+                    tokio::join!(read_state::<Saved>(visit), origins, async {
+                        if is_admin {
+                            Trash::ask(visit, &zone).await
+                        } else {
+                            None
+                        }
+                    });
                 page.trash = trash;
                 saved = read;
                 if let Some(saved) = &saved {
@@ -142,6 +147,7 @@ pub(super) fn show(
                         &here,
                         reader.id,
                         &members,
+                        &origins,
                         &zone,
                     ));
                     page.dossier =

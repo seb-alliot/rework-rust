@@ -13,8 +13,6 @@
     <link rel="stylesheet" href='{% static "components/admin/card.css" %}'>
     <link rel="stylesheet"
           href='{% static "components/admin/content_mix.css" %}'>
-    <link rel="stylesheet"
-          href='{% static "components/admin/dashboard_sketch.css" %}'>
     <link rel="stylesheet" href='{% static "components/admin/heatmap.css" %}'>
     <link rel="stylesheet" href='{% static "components/admin/stat.css" %}'>
     <link rel="stylesheet"
@@ -38,10 +36,6 @@
           href='{% static "components/analytics/trend_chart.css" %}'>
     <link rel="stylesheet"
           href='{% static "components/announcements/preview.css" %}'>
-    <link rel="stylesheet"
-          href='{% static "components/birthdays/preview.css" %}'>
-    <link rel="stylesheet"
-          href='{% static "components/birthdays/section_header.css" %}'>
     <link rel="stylesheet"
           href='{% static "components/birthdays/status_panel.css" %}'>
     <link rel="stylesheet" href='{% static "components/data/badge.css" %}'>
@@ -89,25 +83,18 @@
           href='{% static "components/forms/settings_row.css" %}'>
     <link rel="stylesheet" href='{% static "components/forms/toggle.css" %}'>
     <link rel="stylesheet"
-          href='{% static "components/giveaways/preview.css" %}'>
-    <link rel="stylesheet"
           href='{% static "components/layout/list_group.css" %}'>
     <link rel="stylesheet" href='{% static "components/layout/modal.css" %}'>
     <link rel="stylesheet"
           href='{% static "components/layout/section_card.css" %}'>
     <link rel="stylesheet"
-          href='{% static "components/layout/settings_group.css" %}'>
-    <link rel="stylesheet"
           href='{% static "components/login/dashboard_sketch.css" %}'>
     <link rel="stylesheet"
           href='{% static "components/onboarding/kotbo_mark.css" %}'>
     <link rel="stylesheet"
-          href='{% static "components/onboarding/quick_setup_hub.css" %}'>
-    <link rel="stylesheet"
           href='{% static "components/sanctions/selected_rule_chips.css" %}'>
     <link rel="stylesheet"
           href='{% static "components/site/funnel_card.css" %}'>
-    <link rel="stylesheet" href='{% static "components/site/icon.css" %}'>
     <link rel="stylesheet"
           href='{% static "components/site/template_thumb.css" %}'>
     <link rel="stylesheet"
@@ -132,8 +119,6 @@
           href='{% static "components/tournaments/mini_graph.css" %}'>
     <link rel="stylesheet"
           href='{% static "components/tournaments/progress_bar.css" %}'>
-    <link rel="stylesheet"
-          href='{% static "components/triggers/notices.css" %}'>
     <link rel="stylesheet" href='{% static "css/dev/components_demo.css" %}'>
 {% endblock styles %}
 {% block said %}
@@ -221,7 +206,6 @@
             {% </section_card> %}
             {% <section_card title="En-têtes et indicateurs" icon="chart-no-axes-column-increasing"> %}
             <div class="demo-stack">
-                {{ <birthday_section_header icon="cake" title="Anniversaires" description="Les prochains anniversaires des membres." /> }}
                 <div class="demo-row">
                     {{ <grade_chip name="Modération" color="#8b5cf6" /> }}
                     {{ <grade_chip name="Équipe" small={true} /> }}
@@ -289,17 +273,6 @@
                     pictures={[{"src": "/favicon.svg", "alt": "Kotbo"}, {"src": "/favicon.svg", "alt": "Logo secondaire"}]}
                     facts={[{"label": "Membres", "value": "248", "href": "#membres"}, {"label": "Langue", "value": "Français"}]}
                 /> }}
-                {{ <giveaway_preview
-                    title_html="<h3>Concours communautaire</h3>"
-                    description_html="Gagnez un rôle <strong>VIP</strong> !"
-                    footer_html="Se termine dans 2 jours"
-                    accent_color="#5865f2"
-                    button_label="Participer"
-                    button_style="success"
-                    preview_label="Aperçu"
-                    sample_label="Exemple"
-                    hint="Aperçu statique avec données préparées."
-                /> }}
                 {{ <tournament_match_card
                     number="12"
                     aria_label="Match 12"
@@ -335,7 +308,6 @@
                         sections={[{"background": "gradient", "gradient": "ocean", "tall": true, "centered": true, "columns": columns}]}
                     /> }}
                 </div>
-                {{ <admin_dashboard_sketch title="Aperçu du tableau de bord" range_label="30 derniers jours" series_label="Messages" /> }}
                 {{ <trend_chart
                     id="demo-trend"
                     label="Cette période"
@@ -344,7 +316,6 @@
                     previous_points="0,190 200,160 400,175 600,145 800,120 1000,115"
                     compare={true}
                 /> }}
-                {{ <site_icon name="activity" size={18} /> }}
                 {{ <discord_message_preview channel="bienvenue" author="Kotbo" sanitized_content_html="<p>Bienvenue sur le serveur !</p>" /> }}
                 {{ <aegis_scale
                     review_width={55}
@@ -395,20 +366,6 @@
                 {{ <text_field name="subject" label="Sujet" placeholder="En quelques mots" hint="80 caractères au plus." max_length={80} required={true} /> }}
                 {{ <text_field name="email" label="Adresse e-mail" kind="email" value="camille@" error="Adresse incomplète." /> }}
                 {{ <text_field name="message" label="Message" rows={4} /> }}
-                {{ <select_field
-                    name="priority"
-                    label="Priorité"
-                    value="normal"
-                    options={[{"value": "low", "label": "Basse"}, {"value": "normal", "label": "Normale"}, {"value": "high", "label": "Haute"}]}
-                /> }}
-                {{ <select_field
-                    name="channel"
-                    label="Salon, avec recherche"
-                    value="2"
-                    searchable={true}
-                    no_result="Aucun salon trouvé"
-                    options={[{"value": "1", "label": "#général"}, {"value": "2", "label": "#annonces"}, {"value": "3", "label": "#entraide"}, {"value": "4", "label": "#événements"}]}
-                /> }}
                 <label class="field__label" for="demo-role">Rôle avec recherche</label>
                 {{ <searchable_select
                     id="demo-role"
@@ -480,14 +437,14 @@
             {% set actions -%}
                 {{ <button label="Enregistrer" size="sm" /> }}
             {%- endset %}
-            {% <settings_group title="Réglages du profil" description="Choisissez les informations visibles." actions={actions}> %}
+            {% <section_card title="Réglages du profil" description="Choisissez les informations visibles." actions={actions}> %}
             {% <settings_row label="Nom affiché" description="Visible par les membres." label_for="display-name"> %}
             <input class="input" id="display-name" name="display-name" value="Camille">
             {% </settings_row> %}
             {% <settings_row label="Recevoir les nouveautés" stacked={true}> %}
             {{ <toggle name="updates" label="Recevoir les nouveautés" checked={true} /> }}
             {% </settings_row> %}
-            {% </settings_group> %}
+            {% </section_card> %}
             {% <section_card title="Modale" icon="square"> %}
             {{ <button label="Ouvrir la modale" opens="demo-modal" /> }}
             {% </section_card> %}

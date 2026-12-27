@@ -1,7 +1,7 @@
 {# Where the journal and the interviews of the recruitment go, and what each
    role may do in it. `settings`: a `Settings` of
    `pages/dashboard/staff/recruitment/settings.rs`. `here`: the address of the page. Needs `search_select.js`,
-   and `repeated_rows.js` for the rights. #}
+   `dependent_fields.js`, and `repeated_rows.js` for the rights. #}
 {% component recruitment_settings(settings, here: string, text, @csrf_token: string) %}
 {% set footer -%}
     <button class="btn btn-ghost" type="button" data-closes>{{ text.common_cancel }}</button>
@@ -50,6 +50,58 @@
             no_results={text.member_search_no_results}
             clear_label={text.member_search_clear}
         /> }}{% </field> %}
+        {% set refusal = settings.refusal %}
+        <div class="rc__rights settings-list">
+            {% <settings_row
+                label={text.recruit_auto_reject_title}
+                description={text.recruit_auto_reject_desc}
+            > %}{{ <toggle
+                name="autoRejectEnabled"
+                label={text.recruit_auto_reject_enabled}
+                checked={refusal.is_on}
+            /> }}{% </settings_row> %}
+            <fieldset class="settings-form stack"
+                      data-when="autoRejectEnabled"
+                      data-is="on"
+                      data-stays-sent
+                      {% if not refusal.is_on %}hidden{% endif %}>
+                <div class="field-pair">
+                    {% <field
+                        id="rc-min-age"
+                        label={text.recruit_auto_reject_min_age}
+                        hint={text.recruit_auto_reject_zero_hint}
+                    > %}
+                    <input class="input"
+                           id="rc-min-age"
+                           type="number"
+                           name="autoRejectMinAge"
+                           min="0"
+                           max="{{ refusal.oldest }}"
+                           value="{{ refusal.min_age }}"
+                           aria-describedby="rc-min-age-help">
+                    {% </field> %}
+                    {% <field
+                        id="rc-min-length"
+                        label={text.recruit_auto_reject_min_length}
+                        hint={text.recruit_auto_reject_zero_hint}
+                    > %}
+                    <input class="input"
+                           id="rc-min-length"
+                           type="number"
+                           name="autoRejectMinLength"
+                           min="0"
+                           max="{{ refusal.longest }}"
+                           value="{{ refusal.min_length }}"
+                           aria-describedby="rc-min-length-help">
+                    {% </field> %}
+                </div>
+                {% <settings_row label={text.recruit_auto_reject_mic_required}> %}{{ <toggle
+                    name="autoRejectRequireMic"
+                    label={text.recruit_auto_reject_mic_required}
+                    checked={refusal.needs_mic}
+                /> }}{% </settings_row> %}
+            </fieldset>
+        </div>
     </form>
     {% if settings.rights %}
         <div class="rc__rights">

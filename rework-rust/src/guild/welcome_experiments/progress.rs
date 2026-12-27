@@ -16,8 +16,8 @@ use base_cache::shared_with_bot::forget_server_at_once;
 use base_database::db::now;
 use base_web::{request::JsonBody, response::Failure};
 use entities_channels::welcome_experiment as experiment;
-use entities_servers::{guild, welcome_config, welcome_thread_config as thread_config};
-use guild_core::access::Own;
+use entities_servers::{welcome_config, welcome_thread_config as thread_config};
+use guild_core::{access::Own, hold_server};
 
 /// `POST /welcome-experiments/{experiment_id}/start`: from then on, the bot
 /// gives one of its versions to each newcomer.
@@ -31,14 +31,8 @@ pub async fn start(
     let guild_id = member.guild_id.as_str();
 
     let transaction = db.begin().await?;
-    // The server is held meanwhile: two tests started at once would both run.
-    guild::Entity::find_by_id(guild_id)
-        .select_only()
-        .column(guild::Column::Id)
-        .lock(sea_query::LockType::NoKeyUpdate)
-        .into_tuple::<String>()
-        .one(&transaction)
-        .await?;
+    // Two tests started at once would both run.
+    hold_server(&transaction, guild_id).await?;
     let existing = experiment_of(&transaction, guild_id, &experiment_id).await?;
     if existing.status != DRAFT {
         return Err(refused(StatusCode::CONFLICT, "api.welcome_test_not_draft"));
@@ -114,14 +108,15 @@ pub async fn ship(
     let db = &engine.db;
     enter(db, &member, Doing::Writing).await?;
     let guild_id = member.guild_id.as_str();
-    let existing = experiment_of(db, guild_id, &experiment_id).await?;
+    let transaction = db.begin().await?;
+    hold_server(&transaction, guild_id).await?;
+    let existing = experiment_of(&transaction, guild_id, &experiment_id).await?;
     let asked = body.get("variantKey").and_then(Value::as_str);
     let version = versions::read(Some(&existing.variants))?
         .into_iter()
         .find(|version| Some(version.key) == asked)
         .ok_or_else(|| refused(StatusCode::BAD_REQUEST, "api.welcome_test_version_unknown"))?;
 
-    let transaction = db.begin().await?;
     // What the version leaves to the settings stays as it is.
     let mut welcome = welcome_config::ActiveModel {
         ..Default::default()

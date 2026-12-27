@@ -1,0 +1,4 @@
+{# `activity`: an `ActivityRoles` of
+   `pages/dashboard/community/reaction_roles/activity_roles.rs`, alone when htmx asks. #}
+{% set token %}{% csrf %}{% endset %}
+{{ <activity_roles activity={activity} token={token} /> }}

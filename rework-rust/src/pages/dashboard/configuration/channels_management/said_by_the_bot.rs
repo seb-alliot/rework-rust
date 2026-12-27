@@ -80,6 +80,10 @@ const REFUSALS: &[(&str, &str)] = &[
         "api_err_tv_sticky_channel_missing",
     ),
     ("tv_sticky_empty", "api_err_tv_sticky_empty"),
+    (
+        "tv_sticky_expiry_invalid",
+        "api_err_tv_sticky_expiry_invalid",
+    ),
     ("tv_sticky_json_invalid", "api_err_tv_sticky_json_invalid"),
     ("tv_sticky_not_found", "api_err_tv_sticky_not_found"),
     (

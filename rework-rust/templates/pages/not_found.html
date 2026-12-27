@@ -23,6 +23,12 @@
         <link rel="stylesheet"
               href='{% static "components/feedback/feedback_dialog.css" %}'>
     {% endif %}
+    {% if missing.is_winter %}
+        <link rel="stylesheet"
+              href='{% static "components/seasonal/lost_reindeer.css" %}'>
+        <link rel="stylesheet"
+              href='{% static "components/seasonal/pixel_sprites.css" %}'>
+    {% endif %}
     <link rel="stylesheet" href='{% static "css/pages/not_found.css" %}'>
 {% endblock styles %}
 {% block said %}data-save-failed="{{ missing.text.save_failed }}"{% endblock said %}
@@ -33,7 +39,7 @@
         <div class="missing-bar">{{ <topbar shell={missing.shell} lang={lang} has_palette={true} /> }}</div>
     {% endif %}
     <main class="missing" id="main-content">
-        {{ <missing_page text={text} signed_in={missing.signed_in} /> }}
+        {{ <missing_page text={text} signed_in={missing.signed_in} is_winter={missing.is_winter} /> }}
     </main>
     {% if missing.signed_in %}
         {{ <notices text={text} /> }}

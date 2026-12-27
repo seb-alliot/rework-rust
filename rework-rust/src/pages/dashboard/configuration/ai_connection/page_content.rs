@@ -6,6 +6,7 @@ use super::{
     assistants::{ASSISTANTS, Assistant, assistant, direct_link},
     editor::Editor,
     keys::{Key, Logs, ShownKey, ShownLog},
+    server_tone::saved_tone,
     texts::TEXTS,
 };
 use base_settings::SETTINGS;
@@ -14,7 +15,10 @@ use dashboard_frame::{
     layout::page_frame,
     visit::member_visit::{Visit, render_page},
 };
-use guild_mcp_keys::{self as mcp_keys, formulaires::NewKey};
+use guild_mcp_keys::{
+    self as mcp_keys,
+    formulaires::{NewKey, ServerTone},
+};
 use tools::{
     answers::route_answers::read_answer,
     forms::htmx_forms::is_from_htmx,
@@ -34,6 +38,10 @@ struct ConnectionPage {
     /// The route didn't answer, or refused.
     is_missing: bool,
     keys: Vec<ShownKey>,
+    /// The form of the tone: its name and its token.
+    tone: ServerTone,
+    tone_text: String,
+    longest_tone: u32,
     editor: Option<Editor>,
     made: Option<Made>,
     assistants: Vec<Assistant>,
@@ -55,7 +63,7 @@ pub(super) async fn show(
     let has_dialog = asked.new.is_some() || asked.logs.is_some();
     let is_made = sent.made.is_some();
     let id = visit.guild_id();
-    let (zone, keys, logs, mut link, shell) = tokio::join!(
+    let (zone, keys, logs, mut link, tone_text, shell) = tokio::join!(
         visit.timezone(engine),
         async {
             if is_part && has_dialog && !is_made {
@@ -73,6 +81,12 @@ pub(super) async fn show(
         async {
             let key_id = asked.direct.as_deref()?;
             direct_link(engine, visit, &request.headers, key_id).await
+        },
+        async {
+            if is_part {
+                return String::new();
+            }
+            saved_tone(engine, visit).await
         },
         async {
             if is_part {
@@ -106,6 +120,9 @@ pub(super) async fn show(
                 key.shown(link, &zone)
             })
             .collect(),
+        tone: request.form(ServerTone::NAME),
+        tone_text,
+        longest_tone: ServerTone::LONGEST,
         editor: form.map(Editor::around),
         made: sent.made,
         assistants: if is_part {

@@ -3,6 +3,7 @@
 use runique::{axum::http::Uri, prelude::*};
 
 use crate::{console::Console, visit::Visit};
+use dashboard_frame::layout::seasonal_skin::is_winter;
 use tools::writing::{kept_texts::kept_texts, translated_texts::Texts};
 
 const TEMPLATE: &str = "pages/administration/not_found.html";
@@ -18,6 +19,7 @@ const TEXTS: &[&str] = &[
 /// What `pages/administration/not_found.html` shows.
 #[derive(Serialize)]
 struct NotFound {
+    is_winter: bool,
     text: &'static Texts,
 }
 
@@ -38,6 +40,7 @@ pub async fn not_found(uri: Uri, visit: Visit) -> Response {
     }
     let console = Console::around(&visit.session, path);
     let page = NotFound {
+        is_winter: is_winter(),
         text: kept_texts(TEXTS),
     };
     let mut answer = visit.show(TEMPLATE, &console, "missing", &page).await;

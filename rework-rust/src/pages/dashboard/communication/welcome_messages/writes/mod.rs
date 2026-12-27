@@ -1,6 +1,6 @@
 //! What the page changes. The bot writes the messages and the roles given alone, as it
-//! keeps these in memory; the tests are written by `guild::welcome_experiments`. The
-//! thread has its own forms in `thread_writes.rs`.
+//! keeps these in memory; the tests are written by `guild::welcome_experiments`, and
+//! the thread by `thread_saving.rs`.
 mod tests;
 
 use runique::{
@@ -11,7 +11,7 @@ use runique::{
     },
 };
 
-use super::{OTHER_PATH, PATH, Tab, show};
+use super::{OTHER_PATH, PATH, Tab, show, thread_writes::save_thread};
 use base_web::response::Failure;
 use dashboard_frame::{
     communication::answers::ask_bot,
@@ -20,9 +20,7 @@ use dashboard_frame::{
         opened_page::OpenedPage,
     },
 };
-use forms_welcome_messages::{
-    ArrivalMessage, AutoRolesSettings, BoostMessage, DepartureMessage, ThreadSettings,
-};
+use forms_welcome_messages::{ArrivalMessage, AutoRolesSettings, BoostMessage, DepartureMessage};
 use guild_raid_protection::settings as protection;
 use tools::{
     forms::htmx_forms::{
@@ -73,12 +71,9 @@ pub async fn save_settings(
                 Err(failure) => Err(failure),
             }
         }
-        Tab::Thread => match sent_form::<ThreadSettings>(&request, ThreadSettings::NAME).await {
-            Ok(form) => ask_bot(&visit, Method::PATCH, "/welcome-thread", &form.body()).await,
-            Err(failure) => Err(failure),
-        },
+        Tab::Thread => Box::pin(save_thread(&engine, &visit, &request)).await,
         _ => match sent_form::<ArrivalMessage>(&request, ArrivalMessage::NAME).await {
-            Ok(form) => save_messages(&visit, form.body()).await,
+            Ok(form) => save_messages(&visit, form.whole_body(&everything_in(&request))).await,
             Err(failure) => Err(failure),
         },
     };
@@ -166,8 +161,6 @@ fn notified(said: &str) -> Option<&'static str> {
     Some(match said {
         "announcements_config_saved_success" => "api_ok_update_welcome_config",
         "announcements_thread_config_saved_success" => "api_ok_update_welcome_thread_config",
-        "announcements_thread_sequence_saved_success" => "api_ok_update_welcome_thread_steps",
-        "announcements_thread_pages_saved_success" => "api_ok_update_welcome_thread_pages",
         _ => return None,
     })
 }

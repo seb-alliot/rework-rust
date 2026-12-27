@@ -19,6 +19,41 @@ export const FUN_GAME_LABELS                         = {
   emoji_riddle: 'Rébus emoji',
 };
 
+/** Libellé des raretés de poisson, exposé par le port « Rareté » de « Poisson pêché ». */
+export const FISH_RARITY_LABELS                         = {
+  COMMON: 'Commun',
+  UNCOMMON: 'Peu commun',
+  RARE: 'Rare',
+  EPIC: 'Épique',
+  LEGENDARY: 'Légendaire',
+};
+
+/** Libellé des priorités d'une tâche du staff, exposé par « Tâche du staff terminée ». */
+export const TASK_PRIORITY_LABELS                         = {
+  LOW: 'Basse',
+  MEDIUM: 'Moyenne',
+  HIGH: 'Haute',
+};
+
+/** Libellé des récompenses de drop, exposé par le port « Récompense » de « Drop ramassé ». */
+export const DROP_REWARD_LABELS                         = {
+  XP: 'XP',
+  RPG_XP: 'XP de jeu',
+  COINS: 'Pièces',
+  RPG_ITEM: 'Objet du jeu',
+  CLAN_POINTS: 'Points de clan',
+};
+
+/**
+ * Libellé de l'état d'un salon signalé par la santé des salons, exposé par le
+ * port « État » du déclencheur. Les clés sont celles de `channel:health-alert`.
+ */
+export const CHANNEL_HEALTH_STATUS_LABELS                         = {
+  OVERLOADED: 'Surchargé',
+  UNDERUSED: 'Peu utilisé',
+  DEAD: 'Inactif',
+};
+
 /**
  * Libellé affiché des types de sanction, exposé par le port « Type » des
  * déclencheurs de sanction. Les clés sont celles des événements
@@ -58,6 +93,16 @@ export const STARBOARD_REMOVAL_LABELS                         = {
   STAFF: 'Retiré par le staff',
   GUARD: 'Garde-fou (auteur exclu, salon NSFW)',
   SOURCE_DELETED: "Message d'origine supprimé",
+};
+
+/**
+ * Libellé affiché de la décision d'un appel de sanction, exposé par le port
+ * « Décision ». Les clés sont celles de l'événement `ban-appeal:decided`.
+ */
+export const BAN_APPEAL_DECISION_LABELS                         = {
+  ACCEPTED: 'Accepté',
+  DENIED: 'Refusé',
+  DENIED_PERMANENT: 'Refusé définitivement',
 };
 
 const EXEC_IN          = { id: 'exec', label: '', type: 'Exec' };
@@ -131,6 +176,13 @@ export const MAX_COOLDOWN_SECONDS = 31_536_000;
 export const MAX_MEMBER_DAYS = 3650;
 
 /**
+ * Palier des déclencheurs « N messages » et « N heures de vocal ». Le bot
+ * publie l'avant et l'après de chaque cumul ; le workflow part quand le palier
+ * tombe entre les deux, donc une seule fois par membre.
+ */
+export const TRIGGER_THRESHOLD_KEY = 'threshold';
+
+/**
  * Déclencheurs qui ne viennent pas d'un événement : un balayage périodique
  * cherche les membres dont le seuil est tombé (cf. `memberDays.ts` du bot).
  * La valeur nomme la date de référence comptée.
@@ -177,6 +229,60 @@ const EMOJI_FILTER_FIELD                 = {
   type: 'text',
   placeholder: T.EMOJI_FILTER_FIELD_PLACEHOLDER,
 };
+
+/**
+ * Événement du déclencheur « Clic sur un bouton ». Comme la planification, il
+ * ne passe pas par le bus : le clic lance les workflows lui-même, pour attendre
+ * leur issue avant de répondre au membre.
+ */
+export const BUTTON_CLICK_EVENT = 'button:click';
+
+/** Réglage du déclencheur « Clic sur un bouton » qui restreint les boutons écoutés. */
+export const TRIGGER_BUTTON_FILTER_KEY = 'buttonKeys';
+
+const BUTTON_FILTER_FIELD                 = {
+  key: TRIGGER_BUTTON_FILTER_KEY,
+  label: T.BUTTON_FILTER_FIELD_LABEL,
+  type: 'text',
+  placeholder: T.BUTTON_FILTER_FIELD_PLACEHOLDER,
+};
+
+/**
+ * Boutons posés sous un message envoyé par une automatisation : un par ligne,
+ * « Libellé | clé | réponse privée ». Le clic lance les automatisations
+ * « Clic sur un bouton » qui écoutent cette clé ; la réponse n'est montrée
+ * qu'une fois qu'elles ont réussi.
+ */
+const BUTTONS_FIELD                 = {
+  key: 'buttons',
+  label: T.BUTTONS_FIELD_LABEL,
+  type: 'textarea',
+  placeholder: T.BUTTONS_FIELD_PLACEHOLDER,
+  defaultValue: '',
+};
+
+/** Longueur maximale d'une clé de bouton, pour tenir dans l'identifiant Discord. */
+export const MAX_BUTTON_KEY_LENGTH = 32;
+
+/**
+ * Clé comparable d'un bouton : minuscules, sans accents, mots reliés par des
+ * tirets. Appliquée à l'envoi comme au filtre du déclencheur, pour que
+ * « S'inscrire » saisi d'un côté retrouve « s-inscrire » de l'autre.
+ */
+export function normalizeButtonKey(raw        )         {
+  return raw
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .slice(0, MAX_BUTTON_KEY_LENGTH)
+    .replace(/^-+|-+$/g, '');
+}
+
+/** Clés d'un filtre saisi à la main, séparées par des virgules, points-virgules ou lignes. */
+export function parseButtonKeyFilter(text        )           {
+  return [...new Set(text.split(/[,;\n]+/).map(normalizeButtonKey).filter(Boolean))];
+}
 
 const REACTION_OUTPUTS            = [
   EXEC_OUT,
@@ -270,6 +376,24 @@ const TRIGGERS            = [
     inputs: [],
     outputs: REACTION_OUTPUTS,
     config: [CHANNEL_FILTER_FIELD, MESSAGE_FILTER_FIELD, EMOJI_FILTER_FIELD],
+  },
+  {
+    type: 'OnButtonClick',
+    label: T.BLOCK_ON_BUTTON_CLICK_LABEL,
+    category: 'trigger',
+    description:
+      T.BLOCK_ON_BUTTON_CLICK_DESCRIPTION,
+    event: BUTTON_CLICK_EVENT,
+    inputs: [],
+    outputs: [
+      EXEC_OUT,
+      { id: 'member', label: T.BLOCK_ON_BUTTON_CLICK_OUTPUT_MEMBER_LABEL, type: 'Member' },
+      { id: 'button', label: T.BLOCK_ON_BUTTON_CLICK_OUTPUT_BUTTON_LABEL, type: 'String' },
+      { id: 'label', label: T.BLOCK_ON_BUTTON_CLICK_OUTPUT_LABEL_LABEL, type: 'String' },
+      { id: 'channel', label: T.BLOCK_ON_BUTTON_CLICK_OUTPUT_CHANNEL_LABEL, type: 'Channel' },
+      { id: 'message', label: T.BLOCK_ON_BUTTON_CLICK_OUTPUT_MESSAGE_LABEL, type: 'Message' },
+    ],
+    config: [CHANNEL_FILTER_FIELD, BUTTON_FILTER_FIELD],
   },
   {
     type: 'OnVoiceJoin',
@@ -1015,6 +1139,8 @@ const TRIGGERS            = [
       { id: 'thread', label: T.BLOCK_ON_THREAD_CREATED_OUTPUT_THREAD_LABEL, type: 'Channel' },
       { id: 'member', label: T.BLOCK_ON_THREAD_CREATED_OUTPUT_MEMBER_LABEL, type: 'Member' },
       { id: 'channel', label: T.BLOCK_ON_THREAD_CREATED_OUTPUT_CHANNEL_LABEL, type: 'Channel' },
+      { id: 'tags', label: T.BLOCK_ON_THREAD_CREATED_OUTPUT_TAGS_LABEL, type: 'String' },
+      { id: 'isForumPost', label: T.BLOCK_ON_THREAD_CREATED_OUTPUT_IS_FORUM_POST_LABEL, type: 'Boolean' },
     ],
     config: [CHANNEL_FILTER_FIELD],
   },
@@ -1065,6 +1191,68 @@ const TRIGGERS            = [
     ],
   },
   {
+    type: 'OnMemberUnboost',
+    label: T.BLOCK_ON_MEMBER_UNBOOST_LABEL,
+    category: 'trigger',
+    description:
+      T.BLOCK_ON_MEMBER_UNBOOST_DESCRIPTION,
+    event: 'member:unboost',
+    inputs: [],
+    outputs: [
+      EXEC_OUT,
+      { id: 'member', label: T.BLOCK_ON_MEMBER_UNBOOST_OUTPUT_MEMBER_LABEL, type: 'Member' },
+      { id: 'boostCount', label: T.BLOCK_ON_MEMBER_UNBOOST_OUTPUT_BOOST_COUNT_LABEL, type: 'Number' },
+    ],
+  },
+  {
+    type: 'OnMemberTimedOut',
+    label: T.BLOCK_ON_MEMBER_TIMED_OUT_LABEL,
+    category: 'trigger',
+    description:
+      T.BLOCK_ON_MEMBER_TIMED_OUT_DESCRIPTION,
+    event: 'member:timeout',
+    inputs: [],
+    outputs: [
+      EXEC_OUT,
+      { id: 'member', label: T.BLOCK_ON_MEMBER_TIMED_OUT_OUTPUT_MEMBER_LABEL, type: 'Member' },
+      { id: 'minutes', label: T.BLOCK_ON_MEMBER_TIMED_OUT_OUTPUT_MINUTES_LABEL, type: 'Number' },
+    ],
+  },
+  {
+    type: 'OnMessagePinned',
+    label: T.BLOCK_ON_MESSAGE_PINNED_LABEL,
+    category: 'trigger',
+    description:
+      T.BLOCK_ON_MESSAGE_PINNED_DESCRIPTION,
+    event: 'message:pinned',
+    inputs: [],
+    outputs: [
+      EXEC_OUT,
+      { id: 'member', label: T.BLOCK_ON_MESSAGE_PINNED_OUTPUT_MEMBER_LABEL, type: 'Member' },
+      { id: 'message', label: T.BLOCK_ON_MESSAGE_PINNED_OUTPUT_MESSAGE_LABEL, type: 'Message' },
+      { id: 'channel', label: T.BLOCK_ON_MESSAGE_PINNED_OUTPUT_CHANNEL_LABEL, type: 'Channel' },
+    ],
+    config: [CHANNEL_FILTER_FIELD],
+  },
+  {
+    type: 'OnInviteCreated',
+    label: T.BLOCK_ON_INVITE_CREATED_LABEL,
+    category: 'trigger',
+    description:
+      T.BLOCK_ON_INVITE_CREATED_DESCRIPTION,
+    event: 'invite:create',
+    inputs: [],
+    outputs: [
+      EXEC_OUT,
+      { id: 'member', label: T.BLOCK_ON_INVITE_CREATED_OUTPUT_MEMBER_LABEL, type: 'Member' },
+      { id: 'inviteCode', label: T.BLOCK_ON_INVITE_CREATED_OUTPUT_INVITE_CODE_LABEL, type: 'String' },
+      { id: 'channel', label: T.BLOCK_ON_INVITE_CREATED_OUTPUT_CHANNEL_LABEL, type: 'Channel' },
+      { id: 'maxUses', label: T.BLOCK_ON_INVITE_CREATED_OUTPUT_MAX_USES_LABEL, type: 'Number' },
+      { id: 'hours', label: T.BLOCK_ON_INVITE_CREATED_OUTPUT_HOURS_LABEL, type: 'Number' },
+    ],
+    config: [CHANNEL_FILTER_FIELD],
+  },
+  {
     /**
      * Comme la planification, ni l'un ni l'autre ne vient du bus : un balayage
      * les lance, et le nom d'événement ne sert qu'à indexer la table.
@@ -1100,6 +1288,635 @@ const TRIGGERS            = [
     ],
     config: [
       { key: 'days', label: T.BLOCK_ON_MEMBER_INACTIVE_CONFIG_DAYS_LABEL, type: 'number', defaultValue: 30, min: 1, max: MAX_MEMBER_DAYS },
+    ],
+  },
+  {
+    type: 'OnMessageMilestone',
+    label: T.BLOCK_ON_MESSAGE_MILESTONE_LABEL,
+    category: 'trigger',
+    description:
+      T.BLOCK_ON_MESSAGE_MILESTONE_DESCRIPTION,
+    event: 'member:messages-counted',
+    inputs: [],
+    outputs: [
+      EXEC_OUT,
+      { id: 'member', label: T.BLOCK_ON_MESSAGE_MILESTONE_OUTPUT_MEMBER_LABEL, type: 'Member' },
+      { id: 'messages', label: T.BLOCK_ON_MESSAGE_MILESTONE_OUTPUT_MESSAGES_LABEL, type: 'Number' },
+    ],
+    config: [
+      { key: TRIGGER_THRESHOLD_KEY, label: T.BLOCK_ON_MESSAGE_MILESTONE_CONFIG_LABEL, type: 'number', defaultValue: 1000, min: 1, max: 10_000_000 },
+    ],
+  },
+  {
+    type: 'OnVoiceMilestone',
+    label: T.BLOCK_ON_VOICE_MILESTONE_LABEL,
+    category: 'trigger',
+    description:
+      T.BLOCK_ON_VOICE_MILESTONE_DESCRIPTION,
+    event: 'member:voice-counted',
+    inputs: [],
+    outputs: [
+      EXEC_OUT,
+      { id: 'member', label: T.BLOCK_ON_VOICE_MILESTONE_OUTPUT_MEMBER_LABEL, type: 'Member' },
+      { id: 'hours', label: T.BLOCK_ON_VOICE_MILESTONE_OUTPUT_HOURS_LABEL, type: 'Number' },
+    ],
+    config: [
+      { key: TRIGGER_THRESHOLD_KEY, label: T.BLOCK_ON_VOICE_MILESTONE_CONFIG_LABEL, type: 'number', defaultValue: 10, min: 1, max: 100_000 },
+    ],
+  },
+  {
+    type: 'OnChannelHealthAlert',
+    label: T.BLOCK_ON_CHANNEL_HEALTH_ALERT_LABEL,
+    category: 'trigger',
+    description:
+      T.BLOCK_ON_CHANNEL_HEALTH_ALERT_DESCRIPTION,
+    event: 'channel:health-alert',
+    module: 'channel_health',
+    inputs: [],
+    outputs: [
+      EXEC_OUT,
+      { id: 'channel', label: T.BLOCK_ON_CHANNEL_HEALTH_ALERT_OUTPUT_CHANNEL_LABEL, type: 'Channel' },
+      { id: 'status', label: T.BLOCK_ON_CHANNEL_HEALTH_ALERT_OUTPUT_STATUS_LABEL, type: 'String' },
+      { id: 'reason', label: T.BLOCK_ON_CHANNEL_HEALTH_ALERT_OUTPUT_REASON_LABEL, type: 'String' },
+      { id: 'messagesPerDay', label: T.BLOCK_ON_CHANNEL_HEALTH_ALERT_OUTPUT_MESSAGES_PER_DAY_LABEL, type: 'Number' },
+      { id: 'applied', label: T.BLOCK_ON_CHANNEL_HEALTH_ALERT_OUTPUT_APPLIED_LABEL, type: 'Boolean' },
+    ],
+    config: [CHANNEL_FILTER_FIELD],
+  },
+  {
+    type: 'OnRaidFinished',
+    label: T.BLOCK_ON_RAID_FINISHED_LABEL,
+    category: 'trigger',
+    description:
+      T.BLOCK_ON_RAID_FINISHED_DESCRIPTION,
+    event: 'rpg:raid-rewarded',
+    module: 'economy',
+    inputs: [],
+    outputs: [
+      EXEC_OUT,
+      { id: 'member', label: T.BLOCK_ON_RAID_FINISHED_OUTPUT_MEMBER_LABEL, type: 'Member' },
+      { id: 'boss', label: T.BLOCK_ON_RAID_FINISHED_OUTPUT_BOSS_LABEL, type: 'String' },
+      { id: 'victory', label: T.BLOCK_ON_RAID_FINISHED_OUTPUT_VICTORY_LABEL, type: 'Boolean' },
+      { id: 'xp', label: T.BLOCK_ON_RAID_FINISHED_OUTPUT_XP_LABEL, type: 'Number' },
+      { id: 'coins', label: T.BLOCK_ON_RAID_FINISHED_OUTPUT_COINS_LABEL, type: 'Number' },
+    ],
+  },
+  {
+    type: 'OnDungeonCleared',
+    label: T.BLOCK_ON_DUNGEON_CLEARED_LABEL,
+    category: 'trigger',
+    description:
+      T.BLOCK_ON_DUNGEON_CLEARED_DESCRIPTION,
+    event: 'rpg:dungeon-cleared',
+    module: 'economy',
+    inputs: [],
+    outputs: [
+      EXEC_OUT,
+      { id: 'member', label: T.BLOCK_ON_DUNGEON_CLEARED_OUTPUT_MEMBER_LABEL, type: 'Member' },
+      { id: 'dungeon', label: T.BLOCK_ON_DUNGEON_CLEARED_OUTPUT_DUNGEON_LABEL, type: 'String' },
+      { id: 'floors', label: T.BLOCK_ON_DUNGEON_CLEARED_OUTPUT_FLOORS_LABEL, type: 'Number' },
+      { id: 'xp', label: T.BLOCK_ON_DUNGEON_CLEARED_OUTPUT_XP_LABEL, type: 'Number' },
+      { id: 'coins', label: T.BLOCK_ON_DUNGEON_CLEARED_OUTPUT_COINS_LABEL, type: 'Number' },
+      { id: 'firstClear', label: T.BLOCK_ON_DUNGEON_CLEARED_OUTPUT_FIRST_CLEAR_LABEL, type: 'Boolean' },
+    ],
+  },
+  {
+    type: 'OnTicketMessage',
+    label: T.BLOCK_ON_TICKET_MESSAGE_LABEL,
+    category: 'trigger',
+    description:
+      T.BLOCK_ON_TICKET_MESSAGE_DESCRIPTION,
+    event: 'ticket:message',
+    module: 'tickets',
+    inputs: [],
+    outputs: [
+      EXEC_OUT,
+      { id: 'member', label: T.BLOCK_ON_TICKET_MESSAGE_OUTPUT_MEMBER_LABEL, type: 'Member' },
+      { id: 'owner', label: T.BLOCK_ON_TICKET_MESSAGE_OUTPUT_OWNER_LABEL, type: 'Member' },
+      { id: 'channel', label: T.BLOCK_ON_TICKET_MESSAGE_OUTPUT_CHANNEL_LABEL, type: 'Channel' },
+      { id: 'fromOwner', label: T.BLOCK_ON_TICKET_MESSAGE_OUTPUT_FROM_OWNER_LABEL, type: 'Boolean' },
+    ],
+  },
+  {
+    type: 'OnTicketClaimed',
+    label: T.BLOCK_ON_TICKET_CLAIMED_LABEL,
+    category: 'trigger',
+    description:
+      T.BLOCK_ON_TICKET_CLAIMED_DESCRIPTION,
+    event: 'ticket:claimed',
+    module: 'tickets',
+    inputs: [],
+    outputs: [
+      EXEC_OUT,
+      { id: 'member', label: T.BLOCK_ON_TICKET_CLAIMED_OUTPUT_MEMBER_LABEL, type: 'Member' },
+      { id: 'staff', label: T.BLOCK_ON_TICKET_CLAIMED_OUTPUT_STAFF_LABEL, type: 'Member' },
+      { id: 'channel', label: T.BLOCK_ON_TICKET_CLAIMED_OUTPUT_CHANNEL_LABEL, type: 'Channel' },
+      { id: 'subject', label: T.BLOCK_ON_TICKET_CLAIMED_OUTPUT_SUBJECT_LABEL, type: 'String' },
+      { id: 'ticketType', label: T.BLOCK_ON_TICKET_CLAIMED_OUTPUT_TICKET_TYPE_LABEL, type: 'String' },
+    ],
+  },
+  {
+    type: 'OnTicketUnclaimed',
+    label: T.BLOCK_ON_TICKET_UNCLAIMED_LABEL,
+    category: 'trigger',
+    description:
+      T.BLOCK_ON_TICKET_UNCLAIMED_DESCRIPTION,
+    event: 'ticket:unclaimed',
+    module: 'tickets',
+    inputs: [],
+    outputs: [
+      EXEC_OUT,
+      { id: 'member', label: T.BLOCK_ON_TICKET_UNCLAIMED_OUTPUT_MEMBER_LABEL, type: 'Member' },
+      { id: 'staff', label: T.BLOCK_ON_TICKET_UNCLAIMED_OUTPUT_STAFF_LABEL, type: 'Member' },
+      { id: 'channel', label: T.BLOCK_ON_TICKET_UNCLAIMED_OUTPUT_CHANNEL_LABEL, type: 'Channel' },
+      { id: 'subject', label: T.BLOCK_ON_TICKET_UNCLAIMED_OUTPUT_SUBJECT_LABEL, type: 'String' },
+      { id: 'ticketType', label: T.BLOCK_ON_TICKET_UNCLAIMED_OUTPUT_TICKET_TYPE_LABEL, type: 'String' },
+    ],
+  },
+  {
+    type: 'OnTicketReopened',
+    label: T.BLOCK_ON_TICKET_REOPENED_LABEL,
+    category: 'trigger',
+    description:
+      T.BLOCK_ON_TICKET_REOPENED_DESCRIPTION,
+    event: 'ticket:reopened',
+    module: 'tickets',
+    inputs: [],
+    outputs: [
+      EXEC_OUT,
+      { id: 'member', label: T.BLOCK_ON_TICKET_REOPENED_OUTPUT_MEMBER_LABEL, type: 'Member' },
+      { id: 'reopenedBy', label: T.BLOCK_ON_TICKET_REOPENED_OUTPUT_REOPENED_BY_LABEL, type: 'Member' },
+      { id: 'channel', label: T.BLOCK_ON_TICKET_REOPENED_OUTPUT_CHANNEL_LABEL, type: 'Channel' },
+      { id: 'subject', label: T.BLOCK_ON_TICKET_REOPENED_OUTPUT_SUBJECT_LABEL, type: 'String' },
+      { id: 'ticketType', label: T.BLOCK_ON_TICKET_REOPENED_OUTPUT_TICKET_TYPE_LABEL, type: 'String' },
+    ],
+  },
+  {
+    type: 'OnFishCaught',
+    label: T.BLOCK_ON_FISH_CAUGHT_LABEL,
+    category: 'trigger',
+    description:
+      T.BLOCK_ON_FISH_CAUGHT_DESCRIPTION,
+    event: 'rpg:fish-caught',
+    module: 'economy',
+    inputs: [],
+    outputs: [
+      EXEC_OUT,
+      { id: 'member', label: T.BLOCK_ON_FISH_CAUGHT_OUTPUT_MEMBER_LABEL, type: 'Member' },
+      { id: 'fish', label: T.BLOCK_ON_FISH_CAUGHT_OUTPUT_FISH_LABEL, type: 'String' },
+      { id: 'rarity', label: T.BLOCK_ON_FISH_CAUGHT_OUTPUT_RARITY_LABEL, type: 'String' },
+      { id: 'coins', label: T.BLOCK_ON_FISH_CAUGHT_OUTPUT_COINS_LABEL, type: 'Number' },
+      { id: 'xp', label: T.BLOCK_ON_FISH_CAUGHT_OUTPUT_XP_LABEL, type: 'Number' },
+      { id: 'newSpecies', label: T.BLOCK_ON_FISH_CAUGHT_OUTPUT_NEW_SPECIES_LABEL, type: 'Boolean' },
+    ],
+  },
+  {
+    type: 'OnTowerClimbed',
+    label: T.BLOCK_ON_TOWER_CLIMBED_LABEL,
+    category: 'trigger',
+    description:
+      T.BLOCK_ON_TOWER_CLIMBED_DESCRIPTION,
+    event: 'rpg:tower-climbed',
+    module: 'economy',
+    inputs: [],
+    outputs: [
+      EXEC_OUT,
+      { id: 'member', label: T.BLOCK_ON_TOWER_CLIMBED_OUTPUT_MEMBER_LABEL, type: 'Member' },
+      { id: 'floor', label: T.BLOCK_ON_TOWER_CLIMBED_OUTPUT_FLOOR_LABEL, type: 'Number' },
+    ],
+    config: [
+      { key: TRIGGER_THRESHOLD_KEY, label: T.BLOCK_ON_TOWER_CLIMBED_CONFIG_LABEL, type: 'number', defaultValue: 10, min: 1, max: 1000 },
+    ],
+  },
+  {
+    type: 'OnCampaignChapter',
+    label: T.BLOCK_ON_CAMPAIGN_CHAPTER_LABEL,
+    category: 'trigger',
+    description:
+      T.BLOCK_ON_CAMPAIGN_CHAPTER_DESCRIPTION,
+    event: 'rpg:campaign-chapter',
+    module: 'economy',
+    inputs: [],
+    outputs: [
+      EXEC_OUT,
+      { id: 'member', label: T.BLOCK_ON_CAMPAIGN_CHAPTER_OUTPUT_MEMBER_LABEL, type: 'Member' },
+      { id: 'chapter', label: T.BLOCK_ON_CAMPAIGN_CHAPTER_OUTPUT_CHAPTER_LABEL, type: 'String' },
+      { id: 'finished', label: T.BLOCK_ON_CAMPAIGN_CHAPTER_OUTPUT_FINISHED_LABEL, type: 'Boolean' },
+    ],
+  },
+  {
+    type: 'OnGuildBuildingBuilt',
+    label: T.BLOCK_ON_GUILD_BUILDING_BUILT_LABEL,
+    category: 'trigger',
+    description:
+      T.BLOCK_ON_GUILD_BUILDING_BUILT_DESCRIPTION,
+    event: 'rpg:guild-building',
+    module: 'economy',
+    inputs: [],
+    outputs: [
+      EXEC_OUT,
+      { id: 'member', label: T.BLOCK_ON_GUILD_BUILDING_BUILT_OUTPUT_MEMBER_LABEL, type: 'Member' },
+      { id: 'guild', label: T.BLOCK_ON_GUILD_BUILDING_BUILT_OUTPUT_GUILD_LABEL, type: 'String' },
+      { id: 'building', label: T.BLOCK_ON_GUILD_BUILDING_BUILT_OUTPUT_BUILDING_LABEL, type: 'String' },
+      { id: 'level', label: T.BLOCK_ON_GUILD_BUILDING_BUILT_OUTPUT_LEVEL_LABEL, type: 'Number' },
+      { id: 'cost', label: T.BLOCK_ON_GUILD_BUILDING_BUILT_OUTPUT_COST_LABEL, type: 'Number' },
+    ],
+  },
+  {
+    type: 'OnArenaDuel',
+    label: T.BLOCK_ON_ARENA_DUEL_LABEL,
+    category: 'trigger',
+    description:
+      T.BLOCK_ON_ARENA_DUEL_DESCRIPTION,
+    event: 'rpg:arena-duel',
+    module: 'economy',
+    inputs: [],
+    outputs: [
+      EXEC_OUT,
+      { id: 'member', label: T.BLOCK_ON_ARENA_DUEL_OUTPUT_MEMBER_LABEL, type: 'Member' },
+      { id: 'opponent', label: T.BLOCK_ON_ARENA_DUEL_OUTPUT_OPPONENT_LABEL, type: 'Member' },
+      { id: 'victory', label: T.BLOCK_ON_ARENA_DUEL_OUTPUT_VICTORY_LABEL, type: 'Boolean' },
+      { id: 'rating', label: T.BLOCK_ON_ARENA_DUEL_OUTPUT_RATING_LABEL, type: 'Number' },
+      { id: 'streak', label: T.BLOCK_ON_ARENA_DUEL_OUTPUT_STREAK_LABEL, type: 'Number' },
+    ],
+  },
+  {
+    type: 'OnCountingMilestone',
+    label: T.BLOCK_ON_COUNTING_MILESTONE_LABEL,
+    category: 'trigger',
+    description:
+      T.BLOCK_ON_COUNTING_MILESTONE_DESCRIPTION,
+    event: 'counting:counted',
+    module: 'fun',
+    inputs: [],
+    outputs: [
+      EXEC_OUT,
+      { id: 'member', label: T.BLOCK_ON_COUNTING_MILESTONE_OUTPUT_MEMBER_LABEL, type: 'Member' },
+      { id: 'count', label: T.BLOCK_ON_COUNTING_MILESTONE_OUTPUT_COUNT_LABEL, type: 'Number' },
+      { id: 'channel', label: T.BLOCK_ON_COUNTING_MILESTONE_OUTPUT_CHANNEL_LABEL, type: 'Channel' },
+    ],
+    config: [
+      { key: TRIGGER_THRESHOLD_KEY, label: T.BLOCK_ON_COUNTING_MILESTONE_CONFIG_LABEL, type: 'number', defaultValue: 100, min: 1, max: 10_000_000 },
+    ],
+  },
+  {
+    type: 'OnCountingBroken',
+    label: T.BLOCK_ON_COUNTING_BROKEN_LABEL,
+    category: 'trigger',
+    description:
+      T.BLOCK_ON_COUNTING_BROKEN_DESCRIPTION,
+    event: 'counting:broken',
+    module: 'fun',
+    inputs: [],
+    outputs: [
+      EXEC_OUT,
+      { id: 'member', label: T.BLOCK_ON_COUNTING_BROKEN_OUTPUT_MEMBER_LABEL, type: 'Member' },
+      { id: 'count', label: T.BLOCK_ON_COUNTING_BROKEN_OUTPUT_COUNT_LABEL, type: 'Number' },
+      { id: 'channel', label: T.BLOCK_ON_COUNTING_BROKEN_OUTPUT_CHANNEL_LABEL, type: 'Channel' },
+    ],
+  },
+  {
+    type: 'OnConfessionPosted',
+    label: T.BLOCK_ON_CONFESSION_POSTED_LABEL,
+    category: 'trigger',
+    description:
+      T.BLOCK_ON_CONFESSION_POSTED_DESCRIPTION,
+    event: 'confession:posted',
+    inputs: [],
+    outputs: [
+      EXEC_OUT,
+      { id: 'number', label: T.BLOCK_ON_CONFESSION_POSTED_OUTPUT_NUMBER_LABEL, type: 'Number' },
+      { id: 'content', label: T.BLOCK_ON_CONFESSION_POSTED_OUTPUT_CONTENT_LABEL, type: 'String' },
+      { id: 'channel', label: T.BLOCK_ON_CONFESSION_POSTED_OUTPUT_CHANNEL_LABEL, type: 'Channel' },
+      { id: 'message', label: T.BLOCK_ON_CONFESSION_POSTED_OUTPUT_MESSAGE_LABEL, type: 'Message' },
+    ],
+  },
+  {
+    type: 'OnTempVoiceCreated',
+    label: T.BLOCK_ON_TEMP_VOICE_CREATED_LABEL,
+    category: 'trigger',
+    description:
+      T.BLOCK_ON_TEMP_VOICE_CREATED_DESCRIPTION,
+    event: 'tempvoice:created',
+    inputs: [],
+    outputs: [
+      EXEC_OUT,
+      { id: 'member', label: T.BLOCK_ON_TEMP_VOICE_CREATED_OUTPUT_MEMBER_LABEL, type: 'Member' },
+      { id: 'channel', label: T.BLOCK_ON_TEMP_VOICE_CREATED_OUTPUT_CHANNEL_LABEL, type: 'Channel' },
+    ],
+    config: [CHANNEL_FILTER_FIELD],
+  },
+  {
+    type: 'OnDropClaimed',
+    label: T.BLOCK_ON_DROP_CLAIMED_LABEL,
+    category: 'trigger',
+    description:
+      T.BLOCK_ON_DROP_CLAIMED_DESCRIPTION,
+    event: 'drop:claimed',
+    module: 'drops',
+    inputs: [],
+    outputs: [
+      EXEC_OUT,
+      { id: 'member', label: T.BLOCK_ON_DROP_CLAIMED_OUTPUT_MEMBER_LABEL, type: 'Member' },
+      { id: 'reward', label: T.BLOCK_ON_DROP_CLAIMED_OUTPUT_REWARD_LABEL, type: 'String' },
+      { id: 'amount', label: T.BLOCK_ON_DROP_CLAIMED_OUTPUT_AMOUNT_LABEL, type: 'Number' },
+      { id: 'channel', label: T.BLOCK_ON_DROP_CLAIMED_OUTPUT_CHANNEL_LABEL, type: 'Channel' },
+    ],
+  },
+  {
+    type: 'OnStaffTaskCompleted',
+    label: T.BLOCK_ON_STAFF_TASK_COMPLETED_LABEL,
+    category: 'trigger',
+    description:
+      T.BLOCK_ON_STAFF_TASK_COMPLETED_DESCRIPTION,
+    event: 'staff:task-completed',
+    inputs: [],
+    outputs: [
+      EXEC_OUT,
+      { id: 'member', label: T.BLOCK_ON_STAFF_TASK_COMPLETED_OUTPUT_MEMBER_LABEL, type: 'Member' },
+      { id: 'title', label: T.BLOCK_ON_STAFF_TASK_COMPLETED_OUTPUT_TITLE_LABEL, type: 'String' },
+      { id: 'priority', label: T.BLOCK_ON_STAFF_TASK_COMPLETED_OUTPUT_PRIORITY_LABEL, type: 'String' },
+    ],
+  },
+  {
+    type: 'OnReputationMilestone',
+    label: T.BLOCK_ON_REPUTATION_MILESTONE_LABEL,
+    category: 'trigger',
+    description:
+      T.BLOCK_ON_REPUTATION_MILESTONE_DESCRIPTION,
+    event: 'reputation:given',
+    module: 'reputation',
+    inputs: [],
+    outputs: [
+      EXEC_OUT,
+      { id: 'member', label: T.BLOCK_ON_REPUTATION_MILESTONE_OUTPUT_MEMBER_LABEL, type: 'Member' },
+      { id: 'total', label: T.BLOCK_ON_REPUTATION_MILESTONE_OUTPUT_TOTAL_LABEL, type: 'Number' },
+    ],
+    config: [
+      { key: TRIGGER_THRESHOLD_KEY, label: T.BLOCK_ON_REPUTATION_MILESTONE_CONFIG_LABEL, type: 'number', defaultValue: 50, min: 1, max: 1_000_000 },
+    ],
+  },
+  {
+    type: 'OnReactionMilestone',
+    label: T.BLOCK_ON_REACTION_MILESTONE_LABEL,
+    category: 'trigger',
+    description:
+      T.BLOCK_ON_REACTION_MILESTONE_DESCRIPTION,
+    event: 'reaction:add',
+    inputs: [],
+    outputs: [
+      EXEC_OUT,
+      { id: 'member', label: T.BLOCK_ON_REACTION_MILESTONE_OUTPUT_MEMBER_LABEL, type: 'Member' },
+      { id: 'emoji', label: T.BLOCK_ON_REACTION_MILESTONE_OUTPUT_EMOJI_LABEL, type: 'String' },
+      { id: 'count', label: T.BLOCK_ON_REACTION_MILESTONE_OUTPUT_COUNT_LABEL, type: 'Number' },
+      { id: 'message', label: T.BLOCK_ON_REACTION_MILESTONE_OUTPUT_MESSAGE_LABEL, type: 'Message' },
+      { id: 'channel', label: T.BLOCK_ON_REACTION_MILESTONE_OUTPUT_CHANNEL_LABEL, type: 'Channel' },
+    ],
+    config: [
+      { key: TRIGGER_THRESHOLD_KEY, label: T.BLOCK_ON_REACTION_MILESTONE_CONFIG_LABEL, type: 'number', defaultValue: 10, min: 1, max: 100_000 },
+      CHANNEL_FILTER_FIELD,
+    ],
+  },
+  {
+    type: 'OnLotteryTicketsBought',
+    label: T.BLOCK_ON_LOTTERY_TICKETS_BOUGHT_LABEL,
+    category: 'trigger',
+    description:
+      T.BLOCK_ON_LOTTERY_TICKETS_BOUGHT_DESCRIPTION,
+    event: 'lottery:tickets-bought',
+    module: 'lottery',
+    inputs: [],
+    outputs: [
+      EXEC_OUT,
+      { id: 'member', label: T.BLOCK_ON_LOTTERY_TICKETS_BOUGHT_OUTPUT_MEMBER_LABEL, type: 'Member' },
+      { id: 'lottery', label: T.BLOCK_ON_LOTTERY_TICKETS_BOUGHT_OUTPUT_LOTTERY_LABEL, type: 'String' },
+      { id: 'tickets', label: T.BLOCK_ON_LOTTERY_TICKETS_BOUGHT_OUTPUT_TICKETS_LABEL, type: 'Number' },
+      { id: 'held', label: T.BLOCK_ON_LOTTERY_TICKETS_BOUGHT_OUTPUT_HELD_LABEL, type: 'Number' },
+      { id: 'total', label: T.BLOCK_ON_LOTTERY_TICKETS_BOUGHT_OUTPUT_TOTAL_LABEL, type: 'Number' },
+    ],
+  },
+  {
+    type: 'OnLotteryWinner',
+    label: T.BLOCK_ON_LOTTERY_WINNER_LABEL,
+    category: 'trigger',
+    description:
+      T.BLOCK_ON_LOTTERY_WINNER_DESCRIPTION,
+    event: 'lottery:winner',
+    module: 'lottery',
+    inputs: [],
+    outputs: [
+      EXEC_OUT,
+      { id: 'member', label: T.BLOCK_ON_LOTTERY_WINNER_OUTPUT_MEMBER_LABEL, type: 'Member' },
+      { id: 'lottery', label: T.BLOCK_ON_LOTTERY_WINNER_OUTPUT_LOTTERY_LABEL, type: 'String' },
+      { id: 'rank', label: T.BLOCK_ON_LOTTERY_WINNER_OUTPUT_RANK_LABEL, type: 'Number' },
+      { id: 'prize', label: T.BLOCK_ON_LOTTERY_WINNER_OUTPUT_PRIZE_LABEL, type: 'String' },
+    ],
+  },
+  {
+    type: 'OnStreamStarted',
+    label: T.BLOCK_ON_STREAM_STARTED_LABEL,
+    category: 'trigger',
+    description:
+      T.BLOCK_ON_STREAM_STARTED_DESCRIPTION,
+    event: 'twitch:live-started',
+    module: 'twitch',
+    inputs: [],
+    outputs: [
+      EXEC_OUT,
+      { id: 'streamer', label: T.BLOCK_ON_STREAM_STARTED_OUTPUT_STREAMER_LABEL, type: 'String' },
+      { id: 'title', label: T.BLOCK_ON_STREAM_STARTED_OUTPUT_TITLE_LABEL, type: 'String' },
+      { id: 'game', label: T.BLOCK_ON_STREAM_STARTED_OUTPUT_GAME_LABEL, type: 'String' },
+      { id: 'link', label: T.BLOCK_ON_STREAM_STARTED_OUTPUT_LINK_LABEL, type: 'String' },
+    ],
+  },
+  {
+    type: 'OnStreamEnded',
+    label: T.BLOCK_ON_STREAM_ENDED_LABEL,
+    category: 'trigger',
+    description:
+      T.BLOCK_ON_STREAM_ENDED_DESCRIPTION,
+    event: 'twitch:live-ended',
+    module: 'twitch',
+    inputs: [],
+    outputs: [
+      EXEC_OUT,
+      { id: 'streamer', label: T.BLOCK_ON_STREAM_ENDED_OUTPUT_STREAMER_LABEL, type: 'String' },
+      { id: 'title', label: T.BLOCK_ON_STREAM_ENDED_OUTPUT_TITLE_LABEL, type: 'String' },
+      { id: 'minutes', label: T.BLOCK_ON_STREAM_ENDED_OUTPUT_MINUTES_LABEL, type: 'Number' },
+      { id: 'link', label: T.BLOCK_ON_STREAM_ENDED_OUTPUT_LINK_LABEL, type: 'String' },
+    ],
+  },
+  {
+    type: 'OnShopPurchase',
+    label: T.BLOCK_ON_SHOP_PURCHASE_LABEL,
+    category: 'trigger',
+    description:
+      T.BLOCK_ON_SHOP_PURCHASE_DESCRIPTION,
+    event: 'shop:order-completed',
+    module: 'economy',
+    inputs: [],
+    outputs: [
+      EXEC_OUT,
+      { id: 'member', label: T.BLOCK_ON_SHOP_PURCHASE_OUTPUT_MEMBER_LABEL, type: 'Member' },
+      { id: 'buyer', label: T.BLOCK_ON_SHOP_PURCHASE_OUTPUT_BUYER_LABEL, type: 'Member' },
+      { id: 'offer', label: T.BLOCK_ON_SHOP_PURCHASE_OUTPUT_OFFER_LABEL, type: 'String' },
+      { id: 'price', label: T.BLOCK_ON_SHOP_PURCHASE_OUTPUT_PRICE_LABEL, type: 'Number' },
+      { id: 'isGift', label: T.BLOCK_ON_SHOP_PURCHASE_OUTPUT_IS_GIFT_LABEL, type: 'Boolean' },
+    ],
+  },
+  {
+    type: 'OnShopOrderRefused',
+    label: T.BLOCK_ON_SHOP_ORDER_REFUSED_LABEL,
+    category: 'trigger',
+    description:
+      T.BLOCK_ON_SHOP_ORDER_REFUSED_DESCRIPTION,
+    event: 'shop:order-refused',
+    module: 'economy',
+    inputs: [],
+    outputs: [
+      EXEC_OUT,
+      { id: 'member', label: T.BLOCK_ON_SHOP_ORDER_REFUSED_OUTPUT_MEMBER_LABEL, type: 'Member' },
+      { id: 'staff', label: T.BLOCK_ON_SHOP_ORDER_REFUSED_OUTPUT_STAFF_LABEL, type: 'Member' },
+      { id: 'offer', label: T.BLOCK_ON_SHOP_ORDER_REFUSED_OUTPUT_OFFER_LABEL, type: 'String' },
+      { id: 'price', label: T.BLOCK_ON_SHOP_ORDER_REFUSED_OUTPUT_PRICE_LABEL, type: 'Number' },
+      { id: 'reason', label: T.BLOCK_ON_SHOP_ORDER_REFUSED_OUTPUT_REASON_LABEL, type: 'String' },
+    ],
+  },
+  {
+    type: 'OnBanAppealSubmitted',
+    label: T.BLOCK_ON_BAN_APPEAL_SUBMITTED_LABEL,
+    category: 'trigger',
+    description:
+      T.BLOCK_ON_BAN_APPEAL_SUBMITTED_DESCRIPTION,
+    event: 'ban-appeal:submitted',
+    module: 'ban_appeals',
+    inputs: [],
+    outputs: [
+      EXEC_OUT,
+      { id: 'member', label: T.BLOCK_ON_BAN_APPEAL_SUBMITTED_OUTPUT_MEMBER_LABEL, type: 'Member' },
+      { id: 'sanctions', label: T.BLOCK_ON_BAN_APPEAL_SUBMITTED_OUTPUT_SANCTIONS_LABEL, type: 'Number' },
+    ],
+  },
+  {
+    /**
+     * Les booléens servent aux conditions « l'appel est … » : comparer le libellé
+     * à un texte fixe ne se relirait pas.
+     */
+    type: 'OnBanAppealDecided',
+    label: T.BLOCK_ON_BAN_APPEAL_DECIDED_LABEL,
+    category: 'trigger',
+    description:
+      T.BLOCK_ON_BAN_APPEAL_DECIDED_DESCRIPTION,
+    event: 'ban-appeal:decided',
+    module: 'ban_appeals',
+    inputs: [],
+    outputs: [
+      EXEC_OUT,
+      { id: 'member', label: T.BLOCK_ON_BAN_APPEAL_DECIDED_OUTPUT_MEMBER_LABEL, type: 'Member' },
+      { id: 'staff', label: T.BLOCK_ON_BAN_APPEAL_DECIDED_OUTPUT_STAFF_LABEL, type: 'Member' },
+      { id: 'decisionLabel', label: T.BLOCK_ON_BAN_APPEAL_DECIDED_OUTPUT_DECISION_LABEL_LABEL, type: 'String' },
+      { id: 'reason', label: T.BLOCK_ON_BAN_APPEAL_DECIDED_OUTPUT_REASON_LABEL, type: 'String' },
+      { id: 'isAccepted', label: T.BLOCK_ON_BAN_APPEAL_DECIDED_OUTPUT_IS_ACCEPTED_LABEL, type: 'Boolean' },
+      { id: 'isDenied', label: T.BLOCK_ON_BAN_APPEAL_DECIDED_OUTPUT_IS_DENIED_LABEL, type: 'Boolean' },
+      { id: 'isPermanent', label: T.BLOCK_ON_BAN_APPEAL_DECIDED_OUTPUT_IS_PERMANENT_LABEL, type: 'Boolean' },
+    ],
+  },
+  {
+    type: 'OnCandidatureAccepted',
+    label: T.BLOCK_ON_CANDIDATURE_ACCEPTED_LABEL,
+    category: 'trigger',
+    description:
+      T.BLOCK_ON_CANDIDATURE_ACCEPTED_DESCRIPTION,
+    event: 'recruitment:hired',
+    module: 'recruitment',
+    inputs: [],
+    outputs: [
+      EXEC_OUT,
+      { id: 'member', label: T.BLOCK_ON_CANDIDATURE_ACCEPTED_OUTPUT_MEMBER_LABEL, type: 'Member' },
+      { id: 'staff', label: T.BLOCK_ON_CANDIDATURE_ACCEPTED_OUTPUT_STAFF_LABEL, type: 'Member' },
+      { id: 'grade', label: T.BLOCK_ON_CANDIDATURE_ACCEPTED_OUTPUT_GRADE_LABEL, type: 'String' },
+    ],
+  },
+  {
+    type: 'OnCandidatureRejected',
+    label: T.BLOCK_ON_CANDIDATURE_REJECTED_LABEL,
+    category: 'trigger',
+    description:
+      T.BLOCK_ON_CANDIDATURE_REJECTED_DESCRIPTION,
+    event: 'recruitment:rejected',
+    module: 'recruitment',
+    inputs: [],
+    outputs: [
+      EXEC_OUT,
+      { id: 'member', label: T.BLOCK_ON_CANDIDATURE_REJECTED_OUTPUT_MEMBER_LABEL, type: 'Member' },
+      { id: 'staff', label: T.BLOCK_ON_CANDIDATURE_REJECTED_OUTPUT_STAFF_LABEL, type: 'Member' },
+      { id: 'reason', label: T.BLOCK_ON_CANDIDATURE_REJECTED_OUTPUT_REASON_LABEL, type: 'String' },
+    ],
+  },
+  {
+    type: 'OnStaffAbsenceApproved',
+    label: T.BLOCK_ON_STAFF_ABSENCE_APPROVED_LABEL,
+    category: 'trigger',
+    description:
+      T.BLOCK_ON_STAFF_ABSENCE_APPROVED_DESCRIPTION,
+    event: 'absence:approved',
+    module: 'absences',
+    inputs: [],
+    outputs: [
+      EXEC_OUT,
+      { id: 'member', label: T.BLOCK_ON_STAFF_ABSENCE_APPROVED_OUTPUT_MEMBER_LABEL, type: 'Member' },
+      { id: 'absenceType', label: T.BLOCK_ON_STAFF_ABSENCE_APPROVED_OUTPUT_ABSENCE_TYPE_LABEL, type: 'String' },
+      { id: 'reason', label: T.BLOCK_ON_STAFF_ABSENCE_APPROVED_OUTPUT_REASON_LABEL, type: 'String' },
+      { id: 'startDate', label: T.BLOCK_ON_STAFF_ABSENCE_APPROVED_OUTPUT_START_DATE_LABEL, type: 'String' },
+      { id: 'endDate', label: T.BLOCK_ON_STAFF_ABSENCE_APPROVED_OUTPUT_END_DATE_LABEL, type: 'String' },
+    ],
+  },
+  {
+    type: 'OnStaffAbsenceEnded',
+    label: T.BLOCK_ON_STAFF_ABSENCE_ENDED_LABEL,
+    category: 'trigger',
+    description:
+      T.BLOCK_ON_STAFF_ABSENCE_ENDED_DESCRIPTION,
+    event: 'absence:ended',
+    module: 'absences',
+    inputs: [],
+    outputs: [
+      EXEC_OUT,
+      { id: 'member', label: T.BLOCK_ON_STAFF_ABSENCE_ENDED_OUTPUT_MEMBER_LABEL, type: 'Member' },
+      { id: 'absenceType', label: T.BLOCK_ON_STAFF_ABSENCE_ENDED_OUTPUT_ABSENCE_TYPE_LABEL, type: 'String' },
+      { id: 'reason', label: T.BLOCK_ON_STAFF_ABSENCE_ENDED_OUTPUT_REASON_LABEL, type: 'String' },
+    ],
+  },
+  {
+    type: 'OnEventRegistered',
+    label: T.BLOCK_ON_EVENT_REGISTERED_LABEL,
+    category: 'trigger',
+    description:
+      T.BLOCK_ON_EVENT_REGISTERED_DESCRIPTION,
+    event: 'event:registered',
+    module: 'events',
+    inputs: [],
+    outputs: [
+      EXEC_OUT,
+      { id: 'member', label: T.BLOCK_ON_EVENT_REGISTERED_OUTPUT_MEMBER_LABEL, type: 'Member' },
+      { id: 'event', label: T.BLOCK_ON_EVENT_REGISTERED_OUTPUT_EVENT_LABEL, type: 'String' },
+      { id: 'registrations', label: T.BLOCK_ON_EVENT_REGISTERED_OUTPUT_REGISTRATIONS_LABEL, type: 'Number' },
+      { id: 'maxEntries', label: T.BLOCK_ON_EVENT_REGISTERED_OUTPUT_MAX_ENTRIES_LABEL, type: 'Number' },
+    ],
+  },
+  {
+    type: 'OnEventPublished',
+    label: T.BLOCK_ON_EVENT_PUBLISHED_LABEL,
+    category: 'trigger',
+    description:
+      T.BLOCK_ON_EVENT_PUBLISHED_DESCRIPTION,
+    event: 'event:published',
+    module: 'events',
+    inputs: [],
+    outputs: [
+      EXEC_OUT,
+      { id: 'event', label: T.BLOCK_ON_EVENT_PUBLISHED_OUTPUT_EVENT_LABEL, type: 'String' },
+      { id: 'channel', label: T.BLOCK_ON_EVENT_PUBLISHED_OUTPUT_CHANNEL_LABEL, type: 'Channel' },
     ],
   },
 ];
@@ -1190,13 +2007,15 @@ const ACTIONS            = [
     type: 'SendMessage',
     label: T.BLOCK_SEND_MESSAGE_LABEL,
     category: 'action',
-    description: T.BLOCK_SEND_MESSAGE_DESCRIPTION,
+    description:
+      T.BLOCK_SEND_MESSAGE_DESCRIPTION,
     inputs: [
       EXEC_IN,
       { id: 'channel', label: T.BLOCK_SEND_MESSAGE_INPUT_CHANNEL_LABEL, type: 'Channel' },
       { id: 'text', label: T.BLOCK_SEND_MESSAGE_INPUT_TEXT_LABEL, type: 'String' },
     ],
     outputs: [EXEC_OUT],
+    config: [BUTTONS_FIELD],
   },
   {
     type: 'SendEmbed',
@@ -1222,6 +2041,7 @@ const ACTIONS            = [
         placeholder: T.BLOCK_SEND_EMBED_CONFIG_INFO_MENU_PLACEHOLDER,
         defaultValue: '',
       },
+      BUTTONS_FIELD,
     ],
   },
   {
@@ -1908,6 +2728,22 @@ export function readMemberDays(graph               )                {
 }
 
 /**
+ * Palier réglé sur le déclencheur d'un graphe, ramené dans ses bornes ; la
+ * valeur par défaut quand il n'est pas un nombre. `null` pour un déclencheur
+ * sans palier.
+ */
+export function readTriggerThreshold(graph               )                {
+  const trigger = graph.nodes.find((node) => getNodeDef(node.type)?.category === 'trigger');
+  const field = trigger ? getNodeDef(trigger.type)?.config?.find((entry) => entry.key === TRIGGER_THRESHOLD_KEY) : undefined;
+  if (!trigger || !field) return null;
+  const min = field.min ?? 1;
+  const max = field.max ?? Number.MAX_SAFE_INTEGER;
+  const raw = trigger.config?.[TRIGGER_THRESHOLD_KEY];
+  const value = typeof raw === 'number' && Number.isFinite(raw) ? raw : Number(field.defaultValue);
+  return Math.min(max, Math.max(min, Math.round(value)));
+}
+
+/**
  * Salons retenus par le filtre du déclencheur d'un graphe. Vide quand le
  * déclencheur n'en propose pas : une valeur restée dans la configuration après
  * un changement de déclencheur ne filtre rien.
@@ -2000,6 +2836,10 @@ export function readTriggerMessageFilter(graph               )           {
 
 export function readTriggerEmojiFilter(graph               )           {
   return parseEmojiFilter(readTriggerTextFilter(graph, TRIGGER_EMOJI_FILTER_KEY));
+}
+
+export function readTriggerButtonFilter(graph               )           {
+  return parseButtonKeyFilter(readTriggerTextFilter(graph, TRIGGER_BUTTON_FILTER_KEY));
 }
 
 export const NODE_CATALOG            = [...TRIGGERS, ...FLOW, ...ACTIONS, ...DATA, ...LOGIC];

@@ -34,3 +34,8 @@
 .climate__meta { color: var(--on-surface-variant); font-size: 0.75rem; font-variant-numeric: tabular-nums; }
 .climate__value { min-width: 2rem; font-size: 0.8125rem; font-weight: 600; font-variant-numeric: tabular-nums; text-align: right; }
 .climate__none { padding: 1rem 0; color: var(--on-surface-variant); font-size: 0.8125rem; }
+.climate__none--inset { padding: 1rem; }
+/* One model at a time, the one picked above. */
+.anx-stack:has(> .segmented input[value="toxicity"]:checked) > .climate__view:not(.climate__view--toxicity),
+.anx-stack:has(> .segmented input[value="emotions"]:checked) > .climate__view:not(.climate__view--emotions),
+.anx-stack:has(> .segmented input[value="topics"]:checked) > .climate__view:not(.climate__view--topics) { display: none; }

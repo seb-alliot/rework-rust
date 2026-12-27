@@ -2,6 +2,7 @@
 //! someone on the list stays with the bot: it takes their Discord roles.
 use runique::prelude::serde_json::json;
 use runique::prelude::*;
+use sea_orm::TransactionTrait;
 
 use crate::{enter, record_write, refused};
 use base_database::db::now;
@@ -50,6 +51,7 @@ pub async fn remove(
         return Err(refused(StatusCode::NOT_FOUND, "api.staff_member_not_found"));
     }
 
+    let transaction = db.begin().await?;
     blacklist::Entity::update_many()
         .set(blacklist::ActiveModel {
             is_active: Set(false),
@@ -59,7 +61,7 @@ pub async fn remove(
         .filter(blacklist::Column::GuildId.eq(data_id))
         .filter(blacklist::Column::StaffUserId.is_in(staff.iter().map(|(line, ..)| line.as_str())))
         .filter(blacklist::Column::IsActive.eq(true))
-        .exec(db)
+        .exec(&transaction)
         .await?;
     let kept_out: Vec<&str> = staff
         .iter()
@@ -67,14 +69,12 @@ pub async fn remove(
         .map(|(line, ..)| line.as_str())
         .collect();
     if !kept_out.is_empty() {
-        let removed = staff_member::Entity::delete_many()
+        staff_member::Entity::delete_many()
             .filter(staff_member::Column::Id.is_in(kept_out))
-            .exec(db)
-            .await;
-        if let Err(error) = removed {
-            tracing::warn!(%error, "lignes de staff des comptes blacklistés non supprimées");
-        }
+            .exec(&transaction)
+            .await?;
     }
+    transaction.commit().await?;
 
     let names: Vec<&str> = staff
         .iter()

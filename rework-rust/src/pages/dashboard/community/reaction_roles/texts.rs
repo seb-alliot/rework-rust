@@ -77,3 +77,20 @@ pub const TEXTS: &[&str] = &[
     "reaction_roles_step_publish",
     "reaction_roles_title",
 ];
+
+/// Those of the roles given to who is active.
+pub const ACTIVITY: &[&str] = &[
+    "activity_roles_add",
+    "activity_roles_delete",
+    "activity_roles_desc",
+    "activity_roles_empty",
+    "activity_roles_messages",
+    "activity_roles_metric",
+    "activity_roles_period",
+    "activity_roles_preview",
+    "activity_roles_remove",
+    "activity_roles_role",
+    "activity_roles_threshold",
+    "activity_roles_title",
+    "activity_roles_voice",
+];

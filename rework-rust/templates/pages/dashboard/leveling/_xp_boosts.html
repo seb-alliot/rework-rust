@@ -1,0 +1,3 @@
+{# `levels`: a `PartOfTab` of `pages/dashboard/leveling/member_levels/writes/tab.rs`,
+   which htmx puts in the place of the same part. #}
+{{ <xp_boosts boosts={levels.shown} address={levels.address ~ "/gains/boosts"} may_manage={levels.may_manage} text={levels.text} /> }}

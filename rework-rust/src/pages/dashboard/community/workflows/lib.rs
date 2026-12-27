@@ -39,7 +39,7 @@ const MODULE: &str = "workflows";
 
 /// The names of the starting points, kept out of the catalogue to be translated,
 /// as `TEMPLATE_LABELS`.
-const TEMPLATE_LABELS: [(&str, &str, &str); 28] = [
+const TEMPLATE_LABELS: [(&str, &str, &str); 30] = [
     ("welcome", "wf_tpl_welcome", "wf_tpl_welcome_desc"),
     ("young-account", "wf_tpl_young", "wf_tpl_young_desc"),
     ("anti-invite", "wf_tpl_invite", "wf_tpl_invite_desc"),
@@ -112,6 +112,16 @@ const TEMPLATE_LABELS: [(&str, &str, &str); 28] = [
     ),
     ("introductions", "wf_tpl_intro", "wf_tpl_intro_desc"),
     ("weekly-reminder", "wf_tpl_weekly", "wf_tpl_weekly_desc"),
+    (
+        "button-signup-post",
+        "wf_tpl_button_signup_post",
+        "wf_tpl_button_signup_post_desc",
+    ),
+    (
+        "button-signup",
+        "wf_tpl_button_signup",
+        "wf_tpl_button_signup_desc",
+    ),
     ("night-lock", "wf_tpl_night_lock", "wf_tpl_night_lock_desc"),
     (
         "morning-unlock",

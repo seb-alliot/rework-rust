@@ -10,7 +10,7 @@ use runique::prelude::serde_json::json;
 use runique::{prelude::*, translation::t, utils::aliases::ADb};
 
 pub use self::{
-    recording::{save_settings as configure, state, turn_off},
+    recording::{remember_deleted, save_settings as configure, state, turn_off},
     search::{Search, channels, find_messages, found, found_channels},
 };
 use base_cache::shared_with_bot::forget_server_at_once;

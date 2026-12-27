@@ -218,8 +218,10 @@ pub async fn answer(
     if !user_id.starts_with("web:") {
         said.author_id = Set(Some(user_id));
     }
-    let said = said.insert(db).await?;
-    waits_for_staff(db, &ticket_id, status).await?;
+    let transaction = db.begin().await?;
+    let said = said.insert(&transaction).await?;
+    waits_for_staff(&transaction, &ticket_id, status).await?;
+    transaction.commit().await?;
 
     let answer = json!({
         "ok": true,

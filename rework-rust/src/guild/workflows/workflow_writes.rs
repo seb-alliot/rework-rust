@@ -1,11 +1,9 @@
 //! Creating an automation, changing it, switching it and removing it.
-use runique::{
-    prelude::{
-        serde_json::{Value, json},
-        *,
-    },
-    utils::aliases::ADb,
+use runique::prelude::{
+    serde_json::{Value, json},
+    *,
 };
+use sea_orm::TransactionTrait;
 
 use super::{
     Doing, Entered, WorkflowInPath, answer_success, checked_by_bot, enter, not_found, note,
@@ -107,6 +105,7 @@ pub async fn change(
         checked_by_bot::accepted(&member.guild_id, &sent.graph, entered.author.as_deref()).await?;
     let Trigger { kind, event } = accepted.trigger;
     let enabled = sent.enabled;
+    let transaction = db.begin().await?;
     // Only what the editor sets: the counts the engine keeps meanwhile stay.
     let changed = workflow::Entity::update_many()
         .set(workflow::ActiveModel {
@@ -121,12 +120,13 @@ pub async fn change(
         })
         .filter(workflow::Column::Id.eq(workflow_id.as_str()))
         .filter(workflow::Column::GuildId.eq(entered.data_id))
-        .exec_with_returning(db)
+        .exec_with_returning(&transaction)
         .await?;
     let workflow = changed.first().ok_or_else(not_found)?;
     if !enabled {
-        forget_sweep(db, &workflow_id).await?;
+        forget_sweep(&transaction, &workflow_id).await?;
     }
+    transaction.commit().await?;
     forget_server_at_once(&engine, &member.guild_id).await;
     let details = format!("« {} », actif : {}.", workflow.name, workflow.enabled);
     note(db, &member, "Mise à jour workflow", &details).await;
@@ -155,6 +155,7 @@ pub async fn switch_workflow(
 ) -> Result<(), Failure> {
     let db = &engine.db;
     let entered = enter(db, member, Doing::Writing).await?;
+    let transaction = db.begin().await?;
     let changed = workflow::Entity::update_many()
         .set(workflow::ActiveModel {
             enabled: Set(enabled),
@@ -163,14 +164,15 @@ pub async fn switch_workflow(
         })
         .filter(workflow::Column::Id.eq(workflow_id))
         .filter(workflow::Column::GuildId.eq(entered.data_id))
-        .exec(db)
+        .exec(&transaction)
         .await?;
     if changed.rows_affected == 0 {
         return Err(not_found());
     }
     if !enabled {
-        forget_sweep(db, workflow_id).await?;
+        forget_sweep(&transaction, workflow_id).await?;
     }
+    transaction.commit().await?;
     forget_server_at_once(engine, &member.guild_id).await;
     let details = if enabled {
         "Workflow activé."
@@ -212,7 +214,7 @@ pub async fn delete(engine: &AEngine, member: &InGuild, workflow_id: &str) -> Re
 /// Forgets how far the sweep of the seniority and inactivity triggers went.
 /// Turned on again months later, the workflow would otherwise start at once
 /// for every member who passed the threshold meanwhile.
-async fn forget_sweep(db: &ADb, workflow_id: &str) -> Result<(), DbErr> {
+async fn forget_sweep<C: ConnectionTrait>(db: &C, workflow_id: &str) -> Result<(), DbErr> {
     sweep::Entity::delete_many()
         .filter(sweep::Column::WorkflowId.eq(workflow_id))
         .exec(db)

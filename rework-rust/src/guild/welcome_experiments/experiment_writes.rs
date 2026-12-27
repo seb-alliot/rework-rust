@@ -5,6 +5,7 @@ use runique::prelude::{
     serde_json::{Value, json},
     *,
 };
+use sea_orm::TransactionTrait;
 
 use super::{
     DRAFT, Doing, ExperimentInPath, ListedExperiment, METRICS, RUNNING, USUAL_METRIC, answer_ok,
@@ -15,7 +16,7 @@ use base_database::db::now;
 use base_web::{request::JsonBody, response::Failure};
 use base_writing::sent_values::cut_text;
 use entities_channels::welcome_experiment as experiment;
-use guild_core::access::Own;
+use guild_core::{access::Own, hold_server};
 
 pub(super) const LONGEST_NAME: usize = 80;
 
@@ -63,7 +64,10 @@ pub async fn change(
 ) -> Result<Response, Failure> {
     let db = &engine.db;
     enter(db, &member, Doing::Writing).await?;
-    let existing = experiment_of(db, &member.guild_id, &experiment_id).await?;
+    let transaction = db.begin().await?;
+    // It isn't started while its versions change.
+    hold_server(&transaction, &member.guild_id).await?;
+    let existing = experiment_of(&transaction, &member.guild_id, &experiment_id).await?;
     let is_draft = existing.status == DRAFT;
     let mut changed: experiment::ActiveModel = existing.into();
     changed.updated_at = Set(now());
@@ -86,7 +90,8 @@ pub async fn change(
     if metric.is_some() {
         changed.primary_metric = Set(metric_in(metric).to_string());
     }
-    let changed = changed.update(db).await?;
+    let changed = changed.update(&transaction).await?;
+    transaction.commit().await?;
     forget_server_at_once(&engine, &member.guild_id).await;
     Ok(Json(json!({ "experiment": shown_experiment(&changed) })).into_response())
 }

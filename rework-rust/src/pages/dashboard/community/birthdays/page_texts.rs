@@ -37,6 +37,7 @@ pub(super) const TEXTS: &[&str] = &[
     "bdy_gift_item_none",
     "bdy_gift_role_hint",
     "bdy_gift_role_label",
+    "bdy_gift_xp_boost_label",
     "bdy_gift_xp_hint",
     "bdy_gift_xp_label",
     "bdy_group_hint",

@@ -1,15 +1,19 @@
 // The preferences tab. What the member picks is kept by the browser under the
 // keys of the Svelte dashboard, applied at once by `kotboLooks` (`theme.js`),
 // and the looks are saved on the server for their other devices.
+import { showColor } from 'kotbo/color-picker';
 import { notices } from 'kotbo/notices';
 import { send } from 'kotbo/send';
+import { contrast } from '../../../../shared/contrast.js';
 
 // Those of the tab shown: htmx draws it again.
 let root;
 let said;
 const looks = window.kotboLooks;
 const YEAR = 365 * 24 * 60 * 60;
-const SAVED_FOR = 2000;
+/** What a text needs, and what a button or an icon does. */
+const TEXT_LEAST = 4.5;
+const CONTROL_LEAST = 3;
 const NOTIFICATION_ICON = '/icons/icon-192.png';
 
 const DEFAULTS = {
@@ -47,22 +51,6 @@ function keep(key, value) {
 }
 
 // ── Saving ───────────────────────────────────────────────────────────────────
-
-let savedTimer;
-
-function showSaved() {
-  for (const line of root.querySelectorAll('[data-saved]')) {
-    line.classList.add('us-saved--done');
-    line.querySelector('span').textContent = said.us_saved_auto;
-  }
-  clearTimeout(savedTimer);
-  savedTimer = setTimeout(() => {
-    for (const line of root.querySelectorAll('[data-saved]')) {
-      line.classList.remove('us-saved--done');
-      line.querySelector('span').textContent = said.us_autosave;
-    }
-  }, SAVED_FOR);
-}
 
 /** The looks follow the member on their other devices. */
 function saveOnServer() {
@@ -198,16 +186,45 @@ function showCustomTheme() {
   for (const button of editor.querySelectorAll('[data-custom-mode]')) {
     button.setAttribute('aria-pressed', String(button.dataset.customMode === customColors.mode));
   }
-  for (const input of editor.querySelectorAll('[data-custom-color]')) input.value = customColors[input.dataset.customColor];
+  for (const input of editor.querySelectorAll('input[data-path]')) showColor(input, customColors[input.dataset.path]);
   const preview = editor.querySelector('[data-custom-preview]');
   preview.style.setProperty('--us-bg', customColors.background);
   preview.style.setProperty('--us-surface', customColors.surfaceContainer);
   preview.style.setProperty('--us-text', customColors.text);
+  showContrasts(editor.querySelector('[data-contrasts]'));
+}
+
+/** Judges the colors being picked, before they are applied, and the accent on them. */
+function showContrasts(status) {
+  const vars = looks.customVars(customColors);
+  const ground = vars['--background'];
+  const pairs = [
+    ['text', vars['--on-surface'], ground, TEXT_LEAST],
+    ['panel', vars['--on-surface'], vars['--surface-container'], TEXT_LEAST],
+    ['secondary', vars['--on-surface-variant'], ground, TEXT_LEAST],
+    ['accent', looks.ACCENTS[prefs.accentColor ?? DEFAULTS.accentColor]?.[customColors.mode]?.[0], ground, CONTROL_LEAST],
+  ];
+  const isColor = (code) => /^#[0-9a-f]{6}$/i.test(code);
+  // Rounded down: 4.46 shown as 4.5 would seem to reach the 4.5 it misses.
+  const shown = (ratio) => new Intl.NumberFormat(document.documentElement.lang, { maximumFractionDigits: 1 }).format(Math.floor(ratio * 10) / 10);
+  const isLow = {};
+  for (const [name, front, back, least] of pairs) {
+    const ratio = isColor(front) && isColor(back) ? contrast(front, back) : Infinity;
+    isLow[name] = ratio < least;
+    const line = status.querySelector(`[data-contrast="${name}"]`);
+    line.hidden = !isLow[name];
+    if (isLow[name]) line.querySelector('span').textContent = filled(said[`us_contrast_${name}`], { ratio: shown(ratio), min: shown(least) });
+  }
+  const hasLow = Object.values(isLow).includes(true);
+  status.classList.toggle('us-contrasts--low', hasLow);
+  status.querySelector('[data-contrasts-low]').hidden = !hasLow;
+  status.querySelector('[data-contrasts-good]').hidden = hasLow;
 }
 
 /** The swatches of the themes and of the accents: `theme.js` knows the colors. */
 function paintChoices() {
   for (const button of root.querySelectorAll('[data-picks-theme]')) {
+    button.hidden = !looks.isOffered(button.dataset.picksTheme);
     const preview = looks.PRESETS[button.dataset.picksTheme]?.preview;
     if (!preview) continue;
     button.style.setProperty('--us-bg', preview[0]);
@@ -224,13 +241,11 @@ function paintChoices() {
 function pickTheme(id) {
   isCustomOpen = id === 'custom';
   set('theme', id);
-  showSaved();
 }
 
 function applyCustomTheme() {
   keep('kotbo_custom_theme', customColors);
   set('theme', 'custom');
-  showSaved();
 }
 
 // ── Notifications ────────────────────────────────────────────────────────────
@@ -263,7 +278,6 @@ function isAllowed(permission) {
 async function toggleNotifications(name, on) {
   if (name === 'desktopNotifications' && on && !isAllowed(await askDesktopPermission())) return show();
   set(name, on);
-  showSaved();
   // Without it, turning the sound on is heard by nobody.
   if (name === 'soundNotifications' && on) play('INFO');
 }
@@ -301,10 +315,20 @@ async function testNotifications() {
   if (isAllowed(permission)) notices.success(said.us_notif_preview_sent);
 }
 
+// ── The logs ─────────────────────────────────────────────────────────────────
+
+/** Kept in a cookie the server reads: the switch is a form of its own, sent as it changes. */
+function expandLogs(on) {
+  const box = control('expand');
+  if (box.checked === on) return;
+  box.checked = on;
+  box.dispatchEvent(new Event('change', { bubbles: true }));
+}
+
 // ── The member's data ────────────────────────────────────────────────────────
 
 function exportPreferences() {
-  const url = URL.createObjectURL(new Blob([JSON.stringify(prefs, null, 2)], { type: 'application/json' }));
+  const url = URL.createObjectURL(new Blob([JSON.stringify({ ...prefs, logsExpandAll: control('expand').checked }, null, 2)], { type: 'application/json' }));
   const link = document.createElement('a');
   link.href = url;
   link.download = 'kotbo-user-preferences.json';
@@ -324,9 +348,9 @@ async function importPreferences(input) {
       // A theme nobody knows would be kept, and never shown.
       if (key !== 'theme' || isTheme(imported.theme)) set(key, imported[key]);
     }
+    if ('logsExpandAll' in imported) expandLogs(imported.logsExpandAll === true);
     isCustomOpen = looks.themeId() === 'custom';
     show();
-    showSaved();
     notices.success(said.us_import_success);
     if ('language' in imported && imported.language !== prefs.language) openInLanguage(imported.language);
   } catch {
@@ -340,8 +364,8 @@ function reset() {
   const language = prefs.language;
   prefs = { ...DEFAULTS, language };
   isCustomOpen = false;
+  expandLogs(false);
   set('theme', DEFAULTS.theme);
-  showSaved();
   notices.success(said.us_reset_done);
   if (language !== DEFAULTS.language) openInLanguage(DEFAULTS.language);
 }
@@ -361,7 +385,6 @@ function clicked({ target }) {
   else if (picksTheme) pickTheme(picksTheme);
   else if (picksAccent) {
     set('accentColor', picksAccent);
-    showSaved();
   } else if (customMode) {
     customColors.mode = customMode;
     applyCustomTheme();
@@ -378,20 +401,19 @@ function clicked({ target }) {
 }
 
 function typed({ target }) {
-  if (!target.dataset.customColor) return;
-  customColors[target.dataset.customColor] = target.value;
+  if (!target.closest('[data-custom-theme]') || !target.dataset.path) return;
+  customColors[target.dataset.path] = target.value;
   showCustomTheme();
 }
 
 function changed({ target }) {
-  // Those of a family of notifications are a form.
-  if (target.closest('[data-family]')) return;
+  // The families of notifications and the logs have forms of their own.
+  if (target.closest('form')) return;
   if ('imported' in target.dataset) importPreferences(target);
   else if (target.name === 'soundNotifications' || target.name === 'desktopNotifications') toggleNotifications(target.name, target.checked);
   else if (target.name === 'language') openInLanguage(target.value);
   else if (target.type === 'checkbox' || target.type === 'radio' || target.name === 'timezone') {
     set(target.name, target.type === 'checkbox' ? target.checked : target.value);
-    showSaved();
   }
 }
 

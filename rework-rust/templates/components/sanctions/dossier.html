@@ -92,7 +92,8 @@
                                 <a class="sc-evidence__item"
                                    href="{{ item.link }}"
                                    target="_blank"
-                                   rel="noopener noreferrer">
+                                   rel="noopener noreferrer"
+                                   {% if item.kind == "file" %}data-opens-evidence="{{ item.label }}"{% endif %}>
                                     {% if item.kind == "image" %}<img src="{{ item.link }}" alt="" loading="lazy">{% endif %}
                                     <span class="sc-evidence__row">{{ <icon
                                         name={item.icon}

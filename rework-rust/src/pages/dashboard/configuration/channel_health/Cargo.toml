@@ -24,4 +24,5 @@ runique.workspace = true
 serde.workspace = true
 chrono.workspace = true
 sea-orm.workspace = true
+urlencoding.workspace = true
 chrono-tz.workspace = true

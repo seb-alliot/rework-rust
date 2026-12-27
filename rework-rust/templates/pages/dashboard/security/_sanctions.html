@@ -262,6 +262,7 @@
                                                 {% else %}
                                                     <span class="sc-who">{{ row.target.name }}</span>
                                                 {% endif %}
+                                                {% if row.origin %}<div class="sc-origin">{{ <origin_badge name={row.origin} /> }}</div>{% endif %}
                                             </td>
                                             <td>
                                                 {% if row.moderator.file %}

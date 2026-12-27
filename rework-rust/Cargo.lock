@@ -1652,6 +1652,7 @@ dependencies = [
  "base_bot",
  "base_database",
  "base_discord",
+ "base_settings",
  "base_web",
  "base_writing",
  "chrono",
@@ -3341,6 +3342,7 @@ dependencies = [
  "base_web",
  "base_writing",
  "chrono",
+ "entities_servers",
  "entities_settings",
  "form_shared",
  "guild_core",
@@ -3479,7 +3481,6 @@ dependencies = [
  "base_writing",
  "chrono",
  "entities_channels",
- "entities_servers",
  "form_shared",
  "guild_core",
  "reqwest",
@@ -3858,6 +3859,7 @@ dependencies = [
  "entities_settings",
  "entities_team",
  "guild_core",
+ "guild_recruitment",
  "runique",
  "sea-orm",
  "serde",
@@ -3976,6 +3978,7 @@ dependencies = [
  "base_database",
  "base_web",
  "chrono",
+ "entities_community_life",
  "entities_servers",
  "guild_core",
  "runique",
@@ -5691,6 +5694,7 @@ dependencies = [
 name = "page_ai_connection"
 version = "0.1.0"
 dependencies = [
+ "base_cache",
  "base_settings",
  "base_web",
  "chrono",
@@ -5908,6 +5912,7 @@ dependencies = [
  "sea-orm",
  "serde",
  "tools",
+ "urlencoding",
 ]
 
 [[package]]
@@ -5937,6 +5942,7 @@ dependencies = [
  "forms_channels_management",
  "guild_channels",
  "guild_core",
+ "named_members",
  "runique",
  "sea-orm",
  "serde",
@@ -6279,6 +6285,7 @@ dependencies = [
  "guild_absences",
  "guild_analytics",
  "guild_core",
+ "guild_custom_domains",
  "guild_home",
  "guild_preferences",
  "guild_staff",
@@ -6861,6 +6868,7 @@ dependencies = [
 name = "page_reaction_roles"
 version = "0.1.0"
 dependencies = [
+ "base_bot",
  "base_discord",
  "base_web",
  "chrono",
@@ -7105,6 +7113,7 @@ dependencies = [
  "dashboard_frame",
  "forms_server_backups",
  "guild_backups",
+ "guild_core",
  "runique",
  "sea-orm",
  "serde",
@@ -7544,6 +7553,8 @@ dependencies = [
  "chrono",
  "chrono-tz",
  "dashboard_frame",
+ "entities_community_life",
+ "entities_servers",
  "forms_welcome_messages",
  "guild_core",
  "guild_raid_protection",
@@ -9219,6 +9230,7 @@ dependencies = [
  "guild_analytics",
  "guild_automod",
  "guild_core",
+ "page_aegis",
  "runique",
  "serde",
  "server_analytics_frame",

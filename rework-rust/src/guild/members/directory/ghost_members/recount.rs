@@ -1,6 +1,7 @@
 //! Counting the active members again.
 use chrono::TimeDelta;
 use runique::prelude::*;
+use sea_orm::TransactionTrait;
 
 use super::{
     Counts, Doing, JOURNAL, STATUSES, enter, present,
@@ -81,6 +82,7 @@ pub async fn recompute(
         let place = STATUSES.iter().position(|known| *known == status);
         by_status[place.unwrap_or_default()].push(&activity.0);
     }
+    let transaction = db.begin().await?;
     for (status, having) in STATUSES.iter().zip(&by_status) {
         for some in having.chunks(MOST_UPDATED_AT_ONCE) {
             profile::Entity::update_many()
@@ -89,7 +91,7 @@ pub async fn recompute(
                 .col_expr(profile::Column::UpdatedAt, Expr::value(at))
                 .filter(profile::Column::GuildId.eq(data_id.as_str()))
                 .filter(profile::Column::UserId.is_in(some.iter().copied()))
-                .exec(db)
+                .exec(&transaction)
                 .await?;
         }
     }
@@ -97,7 +99,8 @@ pub async fn recompute(
         last_computed_at: Set(Some(at)),
         ..Default::default()
     };
-    save(db, &data_id, computed).await?;
+    save(&transaction, &data_id, computed).await?;
+    transaction.commit().await?;
 
     let [active, spectators, inactive, new] = by_status.map(|having| having.len() as i64);
     let entry = journal::Entry {

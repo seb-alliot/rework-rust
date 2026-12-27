@@ -102,6 +102,18 @@ pub(super) struct Alerts {
     pub(super) title: String,
     pub(super) pending: Vec<Raised>,
     pub(super) history: Vec<Raised>,
+    /// Where a channel is taken out of the archives.
+    pub(super) restore: String,
+    pub(super) archives: Vec<Archived>,
+    pub(super) archive_form: JudgedChannel,
+}
+
+#[derive(Serialize)]
+pub(super) struct Archived {
+    pub(super) id: String,
+    pub(super) channel: String,
+    pub(super) sheet: Option<String>,
+    pub(super) date: String,
 }
 
 #[derive(Serialize)]

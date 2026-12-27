@@ -2,38 +2,33 @@
 //! bot says to a member who arrives, leaves or boosts, the roles it gives
 //! alone, the thread it opens for a newcomer, and the tests of several welcomes.
 mod answer;
+mod appearance;
 mod auto_roles;
 mod experiments;
 mod guide;
 mod messages;
+mod role_menus;
 mod routes;
+mod tab_contents;
 mod texts;
 mod thread;
+mod thread_saving;
 mod thread_writes;
 mod writes;
 
 use runique::{http::request::Request as Page, prelude::*};
 
-use answer::{Experiments, MessagesAnswer, ShieldAnswer, ThreadAnswer};
 use auto_roles::AutoRoles;
 use base_web::response::Failure;
 use dashboard_frame::{
     layout::page_frame,
-    visit::{
-        member_visit::{Visit, render_page},
-        server_choices,
-    },
+    visit::member_visit::{Visit, render_page},
 };
 use experiments::ExperimentsTab;
 use guide::{EXAMPLE, Example, Guide};
-use guild_core::access::Own;
-use guild_raid_protection as raid_protection;
-use guild_welcome as welcome;
-use guild_welcome_experiments as welcome_experiments;
 use messages::MessageForm;
 use thread::ThreadTab;
 use tools::{
-    answers::route_answers::read_answer,
     discord::emojis::Emojis,
     figures::measures::PageTab,
     forms::htmx_forms::is_from_htmx,
@@ -45,7 +40,7 @@ use tools::{
 };
 
 pub use self::{
-    thread_writes::{new_page, new_step, save_pages, save_steps},
+    thread_writes::{new_page, new_step},
     writes::{
         change_experiment, create_experiment, new_version, rescan_roles, save_settings,
         ship_version,
@@ -167,78 +162,6 @@ async fn open(
     show(base, engine, visit, request, tab, results.as_deref()).await
 }
 
-/// Each leaves its tab empty when the bot doesn't answer.
-impl WelcomePage {
-    async fn fill_message(&mut self, visit: &Visit, tab: Tab) {
-        let (saved, channels) = tokio::join!(
-            read_answer::<MessagesAnswer>(welcome::messages::read(
-                visit.engine(),
-                visit.member.clone(),
-            )),
-            server_choices::writable_channels(visit),
-        );
-        let form = match tab {
-            Tab::Departure => messages::departure,
-            Tab::Boost => messages::boost,
-            _ => messages::arrival_message,
-        };
-        self.message = saved.map(|saved| form(saved.config, channels.unwrap_or_default()));
-    }
-
-    async fn fill_auto_roles(&mut self, visit: &Visit) {
-        let (saved, shield, roles) = tokio::join!(
-            read_answer::<MessagesAnswer>(welcome::messages::read(
-                visit.engine(),
-                visit.member.clone()
-            )),
-            read_answer::<ShieldAnswer>(raid_protection::settings::read(
-                visit.engine(),
-                Own(visit.member.clone())
-            )),
-            server_choices::roles(visit),
-        );
-        let shield = shield.and_then(|shield| shield.config);
-        self.auto_roles =
-            saved.map(|saved| auto_roles::load(saved.config, shield, roles.unwrap_or_default()));
-    }
-
-    async fn fill_thread(&mut self, visit: &Visit) {
-        let (saved, channels, roles) = tokio::join!(
-            read_answer::<ThreadAnswer>(welcome::thread::read(
-                visit.engine(),
-                visit.member.clone(),
-            )),
-            server_choices::writable_channels(visit),
-            server_choices::roles(visit),
-        );
-        self.thread = saved.map(|saved| {
-            let (channels, roles) = (channels.unwrap_or_default(), roles.unwrap_or_default());
-            thread::load(visit, saved.config, channels, roles)
-        });
-    }
-
-    async fn fill_experiments(
-        &mut self,
-        engine: &AEngine,
-        visit: &Visit,
-        base: &str,
-        opened_results: Option<&str>,
-    ) -> Result<(), Failure> {
-        let listed = read_answer::<Experiments>(welcome_experiments::read(
-            visit.engine(),
-            visit.member.clone(),
-        ));
-        if let Some(listed) = listed.await {
-            let zone = visit.timezone(engine).await?;
-            let end = Tab::Experiments.end();
-            let here = link_to(visit.guild_id(), &format!("{base}{end}"));
-            let shown = experiments::load(visit, listed, &zone, &here, opened_results);
-            self.experiments = Some(shown.await);
-        }
-        Ok(())
-    }
-}
-
 /// The page, or its part for htmx. `base`: the address it was opened at, which its
 /// tabs keep; `opened_results`: the test whose results are open.
 async fn show(
@@ -280,9 +203,11 @@ async fn show(
     };
     if !is_off {
         match tab {
-            Tab::Arrival | Tab::Departure | Tab::Boost => page.fill_message(visit, tab).await,
+            Tab::Arrival | Tab::Departure | Tab::Boost => {
+                page.fill_message(engine, visit, tab).await?;
+            }
             Tab::AutoRoles => page.fill_auto_roles(visit).await,
-            Tab::Thread => page.fill_thread(visit).await,
+            Tab::Thread => page.fill_thread(engine, visit).await?,
             Tab::Experiments => {
                 page.fill_experiments(engine, visit, base, opened_results)
                     .await?;

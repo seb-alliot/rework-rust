@@ -123,6 +123,18 @@ pub async fn turn_off(engine: &AEngine, guild_id: &str) -> Result<(), DbErr> {
     saved.map(|_| ())
 }
 
+/// Keeps the deleted and edited messages in the bot's memory. Only the bot stops
+/// it: it then forgets those it holds.
+pub async fn remember_deleted(engine: &AEngine, guild_id: &str) -> Result<(), DbErr> {
+    let changes = guild::ActiveModel {
+        message_cache_enabled: Set(true),
+        ..Default::default()
+    };
+    let saved = save(&engine.db, guild_id, changes).await;
+    forget_server_at_once(engine, guild_id).await;
+    saved.map(|_| ())
+}
+
 /// Changes the fields sent, and gives the settings back.
 async fn change(db: &ADb, guild_id: &str, sent: &Value) -> Result<Recording, Failure> {
     let enabled = sent.get("enabled").and_then(Value::as_bool);

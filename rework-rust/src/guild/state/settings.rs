@@ -8,6 +8,7 @@ use entities_protection::auto_mod_config;
 use entities_settings::dashboard_settings;
 use entities_team::staff_server_link;
 use guild_core::modules::states::States;
+use guild_recruitment::auto_refusal::AutoRefusal;
 
 use crate::{preferences::DEFAULT_SEVERITIES, server_row::ServerRow};
 
@@ -102,8 +103,7 @@ pub struct Switches<'a> {
     youtube_enabled: bool,
     twitch_enabled: bool,
     social_networks_enabled: bool,
-    /// The bot only keeps it in memory, on at each start.
-    recruitment_auto_reject_enabled: bool,
+    recruitment_auto_reject: AutoRefusal,
 }
 
 impl<'a> Switches<'a> {
@@ -130,7 +130,12 @@ impl<'a> Switches<'a> {
             youtube_enabled: runs("youtube"),
             twitch_enabled: runs("twitch"),
             social_networks_enabled: runs("social_networks"),
-            recruitment_auto_reject_enabled: true,
+            recruitment_auto_reject: AutoRefusal::read(
+                guild
+                    .recruitment_auto_reject
+                    .as_ref()
+                    .unwrap_or(&Value::Null),
+            ),
         }
     }
 }

@@ -13,6 +13,7 @@ use crate::{
         periods::{Range, day_of_key, days_between, each_day, key, text_asked},
         scope::Scope,
     },
+    remembered_channels::remembered,
 };
 use base_bot::relay::forward_to_bot;
 use base_discord::server_content::server::Server;
@@ -96,6 +97,8 @@ pub async fn read(
                 *sum += value;
             }
         }
+        let shown_ids = groups.iter().take(SHOWN).filter_map(|group| group.id);
+        let known = remembered(db, guild_id, shown_ids.collect()).await?;
         let groups: Vec<_> = groups
             .iter()
             .take(SHOWN)
@@ -103,7 +106,9 @@ pub async fn read(
                 let channel = server.and_then(|server| server.channel(group.id?));
                 ActivityGroup {
                     id: group.id,
-                    name: channel.map(|channel| &channel.name),
+                    name: channel
+                        .map(|channel| &channel.name)
+                        .or_else(|| known.get(group.id?).map(|record| &record.name)),
                     total: group.total,
                     values: &group.values,
                 }

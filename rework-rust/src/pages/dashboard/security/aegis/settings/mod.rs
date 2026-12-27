@@ -6,7 +6,7 @@ mod modules;
 use runique::prelude::*;
 
 use super::Scale;
-use action_cards::{action, exempt, scope};
+use action_cards::{action, exempt, models, scope};
 use dashboard_frame::visit::{member_visit::Visit, server_choices};
 use defaults_and_presets::{PRESETS, Preset};
 use page_settings_cards::{self as settings_cards, Card, Config};
@@ -24,6 +24,7 @@ pub struct Settings {
     auto: i64,
     scale: Scale,
     action: Card,
+    models: Card,
     scope: Card,
     exempt: Card,
 }
@@ -72,11 +73,12 @@ impl Settings {
         });
         let mut cards = [
             action(config, channels),
+            models(config),
             scope(config),
             exempt(config, places, roles),
         ];
         settings_cards::settle_visible_parts(&mut cards, config);
-        let [action, scope, exempt] = cards;
+        let [action, models, scope, exempt] = cards;
         Self {
             presets,
             preset,
@@ -84,6 +86,7 @@ impl Settings {
             auto,
             scale: Scale::of(review, auto),
             action,
+            models,
             scope,
             exempt,
         }

@@ -322,6 +322,17 @@
                                            value="{{ settings.gift_xp }}"
                                            aria-describedby="xp-help">
                                     {% </field> %}
+                                    {% <field id="xp-boost" label={text.bdy_gift_xp_boost_label} hint={tab.boost_hint}> %}
+                                    <input class="input"
+                                           id="xp-boost"
+                                           type="number"
+                                           name="giftXpBoost"
+                                           min="0"
+                                           max="{{ tab.largest_boost }}"
+                                           step="0.1"
+                                           value="{{ settings.gift_xp_boost }}"
+                                           aria-describedby="xp-boost-help">
+                                    {% </field> %}
                                     {% <field
                                         id="gift-role"
                                         label={text.bdy_gift_role_label}

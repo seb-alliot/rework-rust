@@ -49,7 +49,7 @@ const LAYOUT_SIZE = {
 
 const W = 1080;
 const H = 1920;
-const FONT = '"SN Pro", Inter, system-ui, sans-serif';
+const FONT = '"Host Grotesk", sans-serif';
 
 function wrap(ctx, text, maxWidth) {
   const lines = [];

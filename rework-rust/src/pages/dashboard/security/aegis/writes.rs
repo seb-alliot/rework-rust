@@ -10,7 +10,9 @@ use runique::{
     },
 };
 
-use super::{Answer, Asked, PATH, Scale, emotion_label, points, settings::offer, show, zone_of};
+use super::{
+    Answer, Asked, PATH, Scale, emotion_label, points, settings::offer, show, topic_label, zone_of,
+};
 use base_bot::presence;
 use base_web::response::Failure;
 use dashboard_frame::{
@@ -137,6 +139,8 @@ pub struct Tested {
     emotion: String,
     emotion_label: String,
     emotion_score: String,
+    /// Empty when none is clear enough.
+    topics: String,
     is_shared: bool,
     scale: Scale,
 }
@@ -187,6 +191,14 @@ impl Tested {
                 .as_f64()
                 .map(|score| format!(" · {} %", points(score)))
                 .unwrap_or_default(),
+            topics: answer["topics"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .filter_map(Value::as_str)
+                .map(topic_label)
+                .collect::<Vec<_>>()
+                .join(", "),
             is_shared: answer.get("saved").and_then(Value::as_bool) == Some(true),
             scale: Scale::of(review, auto).marked(points_of),
         }

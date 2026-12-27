@@ -53,6 +53,7 @@ fn settings(saved: Option<&config::Model>, channel_id: Option<String>) -> OwnSet
         reward_coins: saved.reward_coins,
         categories: saved.categories.as_deref().unwrap_or_default(),
         show_voters: saved.show_voters,
+        voters_for_moderators: saved.voters_for_moderators,
     }
 }
 

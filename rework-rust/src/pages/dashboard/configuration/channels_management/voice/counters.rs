@@ -16,6 +16,8 @@ use tools::{
 
 const COUNT: &str = "{count}";
 const GOAL: &str = "{goal}";
+/// The other counters the bot writes in a name.
+const VARIABLES: &str = "{online} {bots} {vocal} {boosts} {restant} {messages7j} {invites} {topchatter} {topinviter} {topemoji} {date} {heure} {rebours:2026-12-31T20:00Z}";
 /// The counters of the server's own, in the settings of all.
 pub const OWN: &str = "customStats";
 
@@ -216,7 +218,11 @@ pub async fn load(visit: &Visit) -> Option<Counters> {
         counters,
         own,
         list,
-        count_hint: text_with("cm_count_placeholder_hint", &[("code", COUNT)]),
+        count_hint: format!(
+            "{} {}",
+            text_with("cm_count_placeholder_hint", &[("code", COUNT)]),
+            text_with("cm_counter_variables", &[("list", VARIABLES)])
+        ),
         goal_hint: text_with("cm_goal_placeholder_hint", &[("code", GOAL)]),
         name_example: text_with("cm_template_name_placeholder", &[("count", COUNT)]),
         goal_example: text_with(

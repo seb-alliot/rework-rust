@@ -1,16 +1,13 @@
 //! `/dashboard/{guild_id}/backups`: the copies of the server's roles, channels
-//! and settings. What is being written is in the address (`?new=1`, `?import=1`).
+//! and settings. What is being written is in the address (`?new=1`, `?import=1`,
+//! `?restore={id}`).
 mod copies;
+mod restoring;
 mod routes;
+mod writes;
 
 use runique::{
-    axum::extract::rejection::QueryRejection,
-    http::request::Request as Page,
-    prelude::{
-        serde_json::{Value, json},
-        *,
-    },
-    success,
+    axum::extract::rejection::QueryRejection, http::request::Request as Page, prelude::*,
 };
 
 use base_web::response::Failure;
@@ -21,16 +18,14 @@ use dashboard_frame::{
 };
 use forms_server_backups::{ImportedBackup, NewBackup};
 use guild_backups as backups;
+use restoring::Restoring;
 use tools::{
-    answers::{
-        refusal_texts,
-        route_answers::{path_with, read_long_answer, read_long_answer_or_say},
-    },
-    forms::htmx_forms::{check_action, is_from_htmx, moved_to, refused, with_failure_message},
+    answers::route_answers::read_long_answer,
+    forms::htmx_forms::is_from_htmx,
     page::page_links::link_to,
     writing::{
         kept_texts::kept_texts,
-        translated_texts::{Texts, day, text},
+        translated_texts::{Texts, day},
     },
 };
 
@@ -67,8 +62,12 @@ const TEXTS: &[&str] = &[
     "backups_page_desc",
     "backups_page_title",
     "backups_preset_badge",
+    "backups_preview_loading",
     "backups_restore_btn",
+    "backups_restore_modal_title",
+    "backups_restore_warning",
     "common_cancel",
+    "common_close",
     "common_delete",
     "common_error_occurred",
     "common_reason_no_permission",
@@ -78,6 +77,7 @@ const TEXTS: &[&str] = &[
 pub struct Asked {
     new: Option<String>,
     import: Option<String>,
+    restore: Option<String>,
 }
 
 /// The form that was refused, drawn again with what it says.
@@ -97,6 +97,7 @@ struct BackupsPage {
     backups: Option<Vec<Card>>,
     editor: Option<Editor>,
     import: Option<ImportedBackup>,
+    restoring: Option<Restoring>,
     text: &'static Texts,
 }
 
@@ -108,118 +109,6 @@ pub async fn backups(
 ) -> Result<Response, Failure> {
     let Query(asked) = asked.unwrap_or_default();
     show(&engine, &visit, request, &asked, None).await
-}
-
-/// `POST /backups`: the bot reads the server on Discord and copies it.
-pub async fn create_backup(
-    Extension(engine): Extension<AEngine>,
-    visit: Visit,
-    request: Page,
-) -> Result<Response, Failure> {
-    let asked = Asked {
-        new: Some(String::new()),
-        import: None,
-    };
-    let sent = request.form::<NewBackup>(NewBackup::NAME);
-    let mut form = match ValidationForm::try_form(sent, &request).await {
-        Ok(form) => form.into_form(),
-        Err(form) => return show(&engine, &visit, request, &asked, Some(Sent::New(form))).await,
-    };
-    if let Err(refusal) = visit.send_to_bot(Method::POST, PATH, &form.body()).await {
-        form.forms_mut()
-            .errors
-            .push(refusal_texts::refusal_text(refusal));
-        return show(&engine, &visit, request, &asked, Some(Sent::New(form))).await;
-    }
-    show_page_again(&engine, &visit, request, None).await
-}
-
-/// `POST /backups/import`: an exported copy, which the bot checks then keeps.
-pub async fn import_backup(
-    Extension(engine): Extension<AEngine>,
-    visit: Visit,
-    request: Page,
-) -> Result<Response, Failure> {
-    let asked = Asked {
-        new: None,
-        import: Some(String::new()),
-    };
-    let sent = request.form::<ImportedBackup>(ImportedBackup::NAME);
-    let form = match ValidationForm::try_form(sent, &request).await {
-        Ok(form) => form.into_form(),
-        Err(form) => {
-            return show(&engine, &visit, request, &asked, Some(Sent::Import(form))).await;
-        }
-    };
-    let path = format!("{PATH}/import");
-    if let Err(refusal) = visit.send_to_bot(Method::POST, &path, &form.body()).await {
-        // The form stays as it is: the browser would forget the file it picked.
-        let failure = Failure::refused(refusal.status, &refusal_texts::refusal_text(refusal));
-        let page = format!("{}?import=1", link_to(visit.guild_id(), PATH));
-        return Ok(refused(&request, failure, &page).await);
-    }
-    show_page_again(&engine, &visit, request, None).await
-}
-
-/// `POST /backups/{backup_id}/{change}`: `restore`, which the bot does, or
-/// `delete`.
-pub async fn change_backup(
-    Extension(engine): Extension<AEngine>,
-    visit: Visit,
-    request: Page,
-) -> Result<Response, Failure> {
-    check_action(&request).await?;
-    let id = request.get_path("backup_id").unwrap_or_default();
-    let (changed, said) = match request.get_path("change") {
-        Some("restore") => {
-            let path = format!("{PATH}/{}/restore", urlencoding::encode(id));
-            let answer = visit.send_to_bot(Method::POST, &path, &json!({})).await;
-            let changed = answer.map(|_| ()).map_err(|refusal| {
-                Failure::refused(refusal.status, &refusal_texts::refusal_text(refusal))
-            });
-            (changed, Some(text("backups_restore_toast")))
-        }
-        Some("delete") => {
-            let remove = backups::remove(
-                visit.engine(),
-                visit.member.clone(),
-                path_with("backup_id", id)?,
-            );
-            let changed = read_long_answer_or_say::<Value>(remove)
-                .await
-                .map(|_| ())
-                .map_err(|why| Failure::refused(StatusCode::BAD_REQUEST, &why));
-            (changed, None)
-        }
-        _ => return Ok(StatusCode::NOT_FOUND.into_response()),
-    };
-    if let Err(failure) = changed {
-        let page = link_to(visit.guild_id(), PATH);
-        return Ok(refused(&request, failure, &page).await);
-    }
-    show_page_again(&engine, &visit, request, said).await
-}
-
-/// The backups as they are then, with what there is to say.
-async fn show_page_again(
-    engine: &AEngine,
-    visit: &Visit,
-    request: Page,
-    said: Option<String>,
-) -> Result<Response, Failure> {
-    let address = link_to(visit.guild_id(), PATH);
-    if !is_from_htmx(&request.headers) {
-        if let Some(said) = said {
-            success!(request.notices => said);
-        }
-        return Ok(Redirect::to(&address).into_response());
-    }
-    let part = show(engine, visit, request, &Asked::default(), None).await?;
-    let part = moved_to(part, &address);
-    Ok(match said {
-        Some(said) => with_failure_message(part, &said),
-        None => part,
-    })
 }
 
 /// The page, or its part for htmx. `sent`: what was refused.
@@ -256,19 +145,26 @@ async fn show(
             form
         }))
     });
+    let backups: Option<Vec<Card>> = backups.map(|backups| {
+        backups
+            .into_iter()
+            .map(|backup| {
+                let date = day(&backup.created_at, &zone);
+                backup.shown(date)
+            })
+            .collect()
+    });
+    let restored = asked.restore.as_deref().zip(backups.as_ref());
+    let restoring = restored.and_then(|(asked, backups)| {
+        let backup = backups.iter().find(|backup| backup.id == asked)?;
+        Some(Restoring::of(id, &backup.id, &backup.name))
+    });
     let page = BackupsPage {
         may_manage: visit.member.access.can_manage_settings(),
         address: link_to(id, PATH),
         api: format!("/api/dashboard/guilds/{id}{PATH}"),
-        backups: backups.map(|backups| {
-            backups
-                .into_iter()
-                .map(|backup| {
-                    let date = day(&backup.created_at, &zone);
-                    backup.shown(date)
-                })
-                .collect()
-        }),
+        backups,
+        restoring,
         import,
         editor,
         text: kept_texts(TEXTS),

@@ -2,6 +2,7 @@
 //! trusted, in general and in each pole.
 use runique::prelude::serde_json::{Map, Value, json};
 use runique::{http::request::Request as Page, prelude::*};
+use sea_orm::TransactionTrait;
 
 use crate::{account_in, enter, formulaires::MemberClearances, record_write, refused};
 use base_web::{request::JsonBody, response::Failure};
@@ -71,6 +72,8 @@ async fn save_clearances(
     let db = &engine.db;
     let data_id = data_server(db, &member.guild_id).await;
 
+    // Held: a level removed meanwhile would be written back.
+    let transaction = db.begin().await?;
     let Some((line, general_kept, by_pole_kept)) = staff_member::Entity::find()
         .select_only()
         .columns([
@@ -80,8 +83,9 @@ async fn save_clearances(
         ])
         .filter(staff_member::Column::GuildId.eq(data_id.as_str()))
         .filter(staff_member::Column::UserId.eq(user_id))
+        .lock_exclusive()
         .into_tuple::<(String, Option<String>, Value)>()
-        .one(db)
+        .one(&transaction)
         .await?
     else {
         return Err(refused(StatusCode::NOT_FOUND, "api.staff_member_not_found"));
@@ -91,14 +95,15 @@ async fn save_clearances(
         .columns([level::Column::Id, level::Column::Name])
         .filter(level::Column::GuildId.eq(data_id.as_str()))
         .into_tuple::<(String, String)>()
-        .all(db);
+        .all(&transaction)
+        .await?;
     let poles = pole::Entity::find()
         .select_only()
         .column(pole::Column::Id)
         .filter(pole::Column::GuildId.eq(data_id.as_str()))
         .into_tuple::<String>()
-        .all(db);
-    let (levels, poles) = tokio::try_join!(levels, poles)?;
+        .all(&transaction)
+        .await?;
     let levels: HashMap<String, String> = levels.into_iter().collect();
     let poles: HashSet<String> = poles.into_iter().collect();
     let level = |id: &str| levels.get_key_value(id);
@@ -125,8 +130,9 @@ async fn save_clearances(
         pole_clearances: Set(Value::Object(by_pole)),
         ..Default::default()
     }
-    .update(db)
+    .update(&transaction)
     .await?;
+    transaction.commit().await?;
 
     let name = general.map_or("aucun", |(_, name)| name.as_str());
     let details = format!("Membre {user_id} · Général {name}");

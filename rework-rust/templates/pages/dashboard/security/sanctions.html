@@ -18,6 +18,8 @@
     <link rel="stylesheet" href='{% static "components/actions/tabs.css" %}'>
     <link rel="stylesheet"
           href='{% static "components/data/identity_card.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/data/origin_badge.css" %}'>
     <link rel="stylesheet" href='{% static "components/data/user.css" %}'>
     <link rel="stylesheet"
           href='{% static "components/feedback/callout.css" %}'>
@@ -35,6 +37,8 @@
           href='{% static "components/layout/section_card.css" %}'>
     <link rel="stylesheet"
           href='{% static "components/sanctions/selected_rule_chips.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/sanctions/evidence_viewer.css" %}'>
     {# The tabs take each other's place: the styles of all of them. #}
     <link rel="stylesheet"
           href='{% static "components/forms/role_rights.css" %}'>
@@ -71,6 +75,9 @@
     <script {% csp %}
             type="module"
             src='{% static "js/pages/dashboard/security/sanctions/sanctions.js" %}'></script>
+    <script {% csp %}
+            type="module"
+            src='{% static "components/sanctions/evidence_viewer.js" %}'></script>
     <script {% csp %}
             type="module"
             src='{% static "js/pages/dashboard/security/sanctions/report_form.js" %}'></script>

@@ -1,4 +1,3 @@
-// runique: waiting migrate up
 // runique: from m20261221_172249_create_welcome_experiment_assignments_table
 use sea_orm_migration::prelude::*;
 

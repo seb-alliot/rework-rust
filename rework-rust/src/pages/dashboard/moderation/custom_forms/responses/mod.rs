@@ -15,7 +15,10 @@ use base_web::response::Failure;
 use dashboard_frame::{
     layout::page_frame,
     people::shown_members::MemberFiles,
-    visit::member_visit::{Visit, render_page},
+    visit::{
+        member_visit::{Visit, render_page},
+        network_origins::NetworkOrigins,
+    },
 };
 use guild_custom_forms as custom_forms;
 use saved::{Answer, every, read};
@@ -116,7 +119,14 @@ pub async fn responses(
                 read(&visit, &form, from, SHOWN).await
             }
         };
-        let (answer, responses) = tokio::join!(
+        let origins = async {
+            if shows_statistics {
+                NetworkOrigins::default()
+            } else {
+                NetworkOrigins::read(&visit).await
+            }
+        };
+        let (answer, responses, origins) = tokio::join!(
             read_answer::<Answer>(async {
                 custom_forms::read_one(
                     visit.engine(),
@@ -125,7 +135,8 @@ pub async fn responses(
                 )
                 .await
             }),
-            responses
+            responses,
+            origins
         );
         let (name, questions) = answer.map_or_else(
             || (None, Vec::new()),
@@ -142,7 +153,9 @@ pub async fn responses(
             if shows_statistics {
                 Content::of_statistics(&responses, &questions, &address)
             } else {
-                Content::of_list(responses, &questions, &address, from, &files, &zone)
+                Content::of_list(
+                    responses, &questions, &address, from, &files, &origins, &zone,
+                )
             }
         });
     }

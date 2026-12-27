@@ -1,0 +1,33 @@
+{# `connection`: a `ConnectionPage` of `pages/dashboard/configuration/ai_connection/page_content.rs`,
+   or a `SavedTone` of its `server_tone.rs`, once htmx sent the form. #}
+{% set text = connection.text %}
+{% set tone_form = connection.tone %}
+<form id="ai-tone"
+      method="post"
+      action="{{ connection.address }}/tone"
+      hx-post="{{ connection.address }}/tone"
+      hx-target="this"
+      hx-swap="outerHTML show:none"
+      hx-disabled-elt="find button[type=submit]"
+      data-saved="{{ text.mcp_tone_saved }}"
+      data-guards>
+    {% form.tone_form.runique_form %}
+    {% form.tone_form.csrf_token %}
+    {% <section_card title={text.mcp_tone_title} description={text.mcp_tone_desc} icon="message-circle"> %}
+    <div class="ai-stack">
+        <textarea class="input"
+                  name="mcp_tone"
+                  rows="4"
+                  maxlength="{{ connection.longest_tone }}"
+                  aria-label="{{ text.mcp_tone_title }}"
+                  placeholder="{{ text.mcp_tone_placeholder }}">{{ connection.tone_text }}</textarea>
+        <div class="ai-tone__end">
+            <output class="ai-small" data-tone-length></output>
+            <button class="btn btn-secondary btn-sm"
+                    type="submit"
+                    data-needs-edits
+                    disabled>{{ text.mcp_tone_save }}</button>
+        </div>
+    </div>
+    {% </section_card> %}
+</form>

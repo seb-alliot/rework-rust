@@ -45,12 +45,14 @@ const GOAL_ROLE: &str = "goal_role_id";
 /// A number of the settings: its field, its name in `config`, its bounds.
 type Number = (&'static str, &'static str, i64, Option<i64>);
 
-/// The places of a custom event: `customEvents/policy.ts` of the bot.
-const CUSTOM: [Number; 1] = [("max_entries", "maxEntries", 0, Some(1000))];
+/// The places and the teams of a custom event: `customEvents/policy.ts` of the bot.
+const CUSTOM: [Number; 2] = [("max_entries", "maxEntries", 0, Some(1000)), TEAM_SIZE];
+/// Asked of a tournament and of a custom event alike.
+const TEAM_SIZE: Number = ("team_size", "teamSize", 1, Some(10));
 const TOURNAMENT: [Number; 4] = [
     ("group_count", "groupCount", 1, Some(16)),
     ("group_qualifiers", "groupQualifiers", 0, Some(8)),
-    ("team_size", "teamSize", 1, Some(10)),
+    TEAM_SIZE,
     ("most_teams", "maxEntries", 0, Some(256)),
 ];
 const ADVENT: [Number; 3] = [

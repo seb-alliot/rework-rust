@@ -28,7 +28,7 @@
         {{ <module_off title={text.mp_module_off_title} action={text.nav_modules} modules={rpg.modules} /> }}
     {% else %}
         {# Some tabs say it above what they hold. #}
-        {% set speaks = "rpg-action bestiary-file clan-bridge raid-form difficulty-1 difficulty-2 recipe-form monster-form boss-form quest-form title-form dungeon-form fish-form book-reward-form event-form guild-form tower-draft tower-reward tower-season" %}
+        {% set speaks = "rpg-action bestiary-file clan-bridge raid-form difficulty-1 difficulty-2 recipe-form monster-form boss-form quest-form title-form dungeon-form fish-form book-reward-form rules-form event-form guild-form tower-draft tower-reward tower-season" %}
         {% set own_place = false %}
         {% if content and content.shown.kind in "dungeons fishing adventures guilds tower" %}
             {% set own_place = true %}
@@ -85,11 +85,13 @@
                 {{ <rpg_titles titles={tab} address={address} may_manage={may_manage} text={text} /> }}
             {% elif kind == "adventures" %}
                 {{ <rpg_adventures adventures={tab} address={address} may_manage={may_manage} text={text} /> }}
+            {% elif kind == "rules" %}
+                {{ <rpg_rules_form rules={tab} may_manage={may_manage} text={text} /> }}
             {% else %}
                 {{ <rpg_guilds guilds={tab} address={address} may_manage={may_manage} text={text} /> }}
             {% endif %}
             {# Written over the list, which stays behind. #}
-            {% if kind != "tower" and tab.form %}
+            {% if kind != "tower" and kind != "rules" and tab.form %}
                 {% if kind == "recipes" %}
                     {{ <rpg_recipe_form form={tab.form} address={closes_to} text={text} /> }}
                 {% elif kind == "bestiary" %}

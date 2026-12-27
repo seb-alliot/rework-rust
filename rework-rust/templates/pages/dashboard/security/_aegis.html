@@ -345,6 +345,12 @@
                                                     <span class="aegis-emotion aegis-emotion--{{ tested.emotion }}" aria-hidden="true"></span><span>{{ tested.emotion_label }}</span><span class="aegis-fact__note">{{ tested.emotion_score }}</span>
                                                 </dd>
                                             </div>
+                                            {% if tested.topics %}
+                                                <div>
+                                                    <dt>{{ text.aegis_col_topic }}</dt>
+                                                    <dd>{{ tested.topics }}</dd>
+                                                </div>
+                                            {% endif %}
                                         </dl>
                                     </div>
                                 </div>
@@ -357,6 +363,7 @@
                         {{ <settings_card card={settings.action} /> }}
                     </div>
                     <div class="aegis-col">
+                        {{ <settings_card card={settings.models} /> }}
                         {{ <settings_card card={settings.scope} /> }}
                         {{ <settings_card card={settings.exempt} /> }}
                         {% <section_card title={text.aegis_privacy_title} icon="lock"> %}

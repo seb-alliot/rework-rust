@@ -4,6 +4,7 @@ use runique::prelude::Serialize;
 use runique::prelude::serde_json::Map;
 use runique::prelude::serde_json::{Value, json};
 use runique::{db::sql_dialect::like_pattern, prelude::*, translation::t};
+use sea_orm::TransactionTrait;
 
 use super::{Doing, appearance, enter, note, settings};
 use crate::formulaires::SavedConfiguration;
@@ -12,7 +13,10 @@ use base_database::db::now;
 use base_web::{request::JsonBody, response::Failure};
 use base_writing::format::iso_date;
 use entities_community_life::giveaway_config_preset::{ActiveModel, Column, Entity, Model};
-use guild_core::access::{InGuild, Own};
+use guild_core::{
+    access::{InGuild, Own},
+    hold_server,
+};
 
 #[derive(Deserialize)]
 pub struct SavedInPath {
@@ -109,9 +113,14 @@ pub async fn add(
             appearance::kept_settings(&json!(in_force.shown(&member.guild_id)))
         }
     };
+    let transaction = db.begin().await.map_err(not_added)?;
+    hold_server(&transaction, &data_id)
+        .await
+        .map_err(not_added)?;
     let same_name = search!(Entity => GuildId eq data_id.as_str())
         .filter(Column::Name.ilike(like_pattern("", name, "")))
-        .count(db)
+        .into_select()
+        .count(&transaction)
         .await
         .map_err(not_added)?;
     if same_name > 0 {
@@ -124,7 +133,8 @@ pub async fn add(
         settings: Set(Value::Object(settings)),
         ..Default::default()
     };
-    let saved = saved.insert(db).await.map_err(not_added)?;
+    let saved = saved.insert(&transaction).await.map_err(not_added)?;
+    transaction.commit().await.map_err(not_added)?;
 
     let details = format!("Sauvegarde « {} »", saved.name);
     let action = "Sauvegarde de configuration giveaway créée";
@@ -162,21 +172,28 @@ pub async fn change(
         .get("settings")
         .filter(|sent| sent.is_object() || sent.is_array());
 
+    let transaction = db.begin().await.map_err(not_changed)?;
+    hold_server(&transaction, &data_id)
+        .await
+        .map_err(not_changed)?;
     let of_server = || Entity::find().filter(Column::GuildId.eq(data_id.as_str()));
     let known = of_server()
         .select_only()
         .column(Column::Id)
         .filter(Column::Id.eq(preset_id.as_str()))
         .into_tuple::<String>()
-        .one(db);
-    let same_name = of_server()
-        .filter(Column::Name.ilike(like_pattern("", name, "")))
-        .filter(Column::Id.ne(preset_id.as_str()))
-        .count(db);
-    let (known, same_name) = tokio::try_join!(known, same_name).map_err(not_changed)?;
+        .one(&transaction)
+        .await
+        .map_err(not_changed)?;
     if known.is_none() {
         return Err(refused("api.giveaway_saved_settings_missing"));
     }
+    let same_name = of_server()
+        .filter(Column::Name.ilike(like_pattern("", name, "")))
+        .filter(Column::Id.ne(preset_id.as_str()))
+        .count(&transaction)
+        .await
+        .map_err(not_changed)?;
     if same_name > 0 {
         return Err(refused("api.giveaway_saved_settings_name_taken"));
     }
@@ -190,7 +207,8 @@ pub async fn change(
     if let Some(settings) = settings {
         changed.settings = Set(Value::Object(appearance::kept_settings(settings)));
     }
-    let saved = changed.update(db).await.map_err(not_changed)?;
+    let saved = changed.update(&transaction).await.map_err(not_changed)?;
+    transaction.commit().await.map_err(not_changed)?;
 
     forget_server_at_once(&engine, &member.guild_id).await;
     Ok(Json(ChangePresetAnswer {

@@ -8,6 +8,7 @@ use runique::{
     translation::{t, tf},
     utils::aliases::ADb,
 };
+use sea_orm::TransactionTrait;
 
 use base_cache::shared_with_bot::forget_server_at_once;
 use base_security::{
@@ -24,6 +25,7 @@ use entities_sanctions::{
 use guild_core::{
     access::{InGuild, Own},
     features::sections::Sections,
+    hold_server,
     network::data_server,
 };
 
@@ -158,33 +160,34 @@ pub async fn add(
         return Err(refused(&tf("api.evidence_file_type_wrong", &[kind])));
     }
 
-    let of_sanction = async {
-        if sanction_id.is_empty() {
-            return Ok(None);
-        }
+    let transaction = db.begin().await?;
+    // The server is held meanwhile: two files at once could pass the limits.
+    hold_server(&transaction, data_id.as_str()).await?;
+    if !sanction_id.is_empty() {
         let known = sanction::Entity::find_by_id(sanction_id)
             .filter(sanction::Column::GuildId.eq(data_id.as_str()))
-            .count(db);
-        let attached = search!(Entity => SanctionId eq sanction_id).count(db);
-        tokio::try_join!(known, attached).map(Some)
-    };
-    let total = Entity::find()
-        .select_only()
-        .column_as(Column::Size.sum(), "total")
-        .filter(Column::GuildId.eq(data_id.as_str()))
-        .into_tuple::<Option<i64>>()
-        .one(db);
-    let (of_sanction, total) = tokio::try_join!(of_sanction, total)?;
-    if let Some((known, attached)) = of_sanction {
+            .count(&transaction)
+            .await?;
         if known == 0 {
             let why = t("api.evidence_sanction_not_found");
             return Err(Failure::refused(StatusCode::NOT_FOUND, &why));
         }
+        let attached = search!(Entity => SanctionId eq sanction_id)
+            .into_select()
+            .count(&transaction)
+            .await?;
         if attached >= MOST_FILES {
             return Err(refused(&t("api.evidence_files_too_many")));
         }
     }
 
+    let total = Entity::find()
+        .select_only()
+        .column_as(Column::Size.sum(), "total")
+        .filter(Column::GuildId.eq(data_id.as_str()))
+        .into_tuple::<Option<i64>>()
+        .one(&transaction)
+        .await?;
     // At most `LARGEST_FILE`.
     let size = bytes.len() as i32;
     if total.flatten().unwrap_or(0) + i64::from(size) > LARGEST_TOTAL {
@@ -205,7 +208,10 @@ pub async fn add(
         uploaded_by_user_id: Set(member.session.user_id.clone()),
         ..Default::default()
     };
-    Entity::insert(row).exec_without_returning(db).await?;
+    Entity::insert(row)
+        .exec_without_returning(&transaction)
+        .await?;
+    transaction.commit().await?;
     forget_server_at_once(&engine, &member.guild_id).await;
     Ok((StatusCode::CREATED, Json(json!({ "ok": true, "id": id }))).into_response())
 }
@@ -231,13 +237,20 @@ pub async fn remove(
     Ok(Json(json!({ "ok": true })).into_response())
 }
 
-/// `GET /api/public/sanction-evidence/{file_id}?expires=&sig=`: the file
-/// itself, for whoever holds a link `read_link` signed. The dashboard shows
-/// it in a frame.
+#[derive(Deserialize)]
+pub struct Wanted {
+    /// Anything there has the browser save the file rather than show it.
+    #[serde(default)]
+    download: String,
+}
+
+/// `GET /api/public/sanction-evidence/{file_id}?expires=&sig=&download=`: the
+/// file itself, which the dashboard shows in a frame.
 pub async fn serve(
     Extension(engine): Extension<AEngine>,
     Path(FileInPath { file_id }): Path<FileInPath>,
     Query(sent): Query<Signed>,
+    Query(wanted): Query<Wanted>,
 ) -> Result<Response, Failure> {
     let refused = |status: StatusCode, why: &str| Failure::refused(status, &t(why));
     if !is_file_id(&file_id) {
@@ -262,11 +275,11 @@ pub async fn serve(
         return Err(refused(StatusCode::NOT_FOUND, "api.evidence_file_missing"));
     };
 
-    // A header takes printable ASCII only: the bot replaces each UTF-16 unit.
+    // Printable ASCII only, without quotes: the bot replaces each UTF-16 unit.
     let name: String = name
         .encode_utf16()
         .map(|unit| match u8::try_from(unit) {
-            Ok(byte @ 0x20..=0x7E) => char::from(byte),
+            Ok(byte @ 0x20..=0x7E) if !matches!(byte, b'"' | b'\\') => char::from(byte),
             _ => '_',
         })
         .collect();
@@ -275,7 +288,12 @@ pub async fn serve(
     if let Ok(kind) = HeaderValue::from_str(&kind) {
         headers.insert(header::CONTENT_TYPE, kind);
     }
-    if let Ok(shown) = HeaderValue::from_str(&format!("inline; filename=\"{name}\"")) {
+    let shown = if wanted.download.is_empty() {
+        "inline"
+    } else {
+        "attachment"
+    };
+    if let Ok(shown) = HeaderValue::from_str(&format!("{shown}; filename=\"{name}\"")) {
         headers.insert(header::CONTENT_DISPOSITION, shown);
     }
     Ok(response)

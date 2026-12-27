@@ -7,6 +7,10 @@
      hx-swap="outerHTML show:none">
     {% set text = roles.text %}
     {{ <page_header title={text.reaction_roles_title} description={text.reaction_roles_desc} /> }}
+    {% if roles.activity %}
+        {% set token %}{% csrf %}{% endset %}
+        {{ <activity_roles activity={roles.activity} token={token} /> }}
+    {% endif %}
     {% if roles.is_off %}
         {{ <module_off title={text.mp_module_off_title} action={text.nav_modules} modules={roles.modules} /> }}
     {% elif roles.cards is none %}

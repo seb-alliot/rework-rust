@@ -58,7 +58,7 @@ for (const [path, name] of sources) {
     // Blank lines left where the types were.
     .replace(/[ \t]+$/gm, '')
     .replace(/\n{3,}/g, '\n\n');
-  if (TRANSLATED.has(file)) code = `import * as T from '${MODULE}';\n${withConstants(code, parse, texts)}`;
+  if (TRANSLATED.has(file)) code = `import * as T from '${MODULE}';\n${withConstants(code, parse, texts, name.replace(/\.ts$/, ''))}`;
   if (file === 'validate.js') checks = messagesOf(code, parse, texts);
   written.set(file, `// Generated from \`${from}\` by \`scripts/workflow_from_shared.mjs\`: do not edit.\n${code}`);
 }

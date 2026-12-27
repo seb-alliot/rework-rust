@@ -115,8 +115,8 @@ pub async fn reorder(
     )
     .exec(&transaction)
     .await?;
+    follow_steps(&transaction, list_id).await?;
     transaction.commit().await?;
-    follow_steps(db, list_id).await?;
     live_updates::tell_pages(&member.guild_id, live_updates::PLANNING);
     let steps = steps_of(db, list_id).await?;
     let steps: Vec<_> = steps.iter().map(shown::step).collect();
@@ -194,10 +194,12 @@ pub async fn change(
     if let Some(is_done) = is_done {
         changes.is_done = Set(is_done);
     }
-    let changed = changes.update(db).await?;
+    let transaction = db.begin().await?;
+    let changed = changes.update(&transaction).await?;
     if is_done.is_some_and(|is_done| is_done != step.is_done) {
-        follow_steps(db, &board.list.id).await?;
+        follow_steps(&transaction, &board.list.id).await?;
     }
+    transaction.commit().await?;
     live_updates::tell_pages(&member.guild_id, live_updates::PLANNING);
     Ok(answer_of("column", shown::written_step(&changed)))
 }
@@ -255,9 +257,9 @@ pub async fn remove(
     step::Entity::delete_by_id(step.id.as_str())
         .exec(&transaction)
         .await?;
+    follow_steps(&transaction, &board.list.id).await?;
     transaction.commit().await?;
 
-    follow_steps(db, &board.list.id).await?;
     let details = format!(
         "« {} » de « {} », cartes passées dans « {} ».",
         step.name, board.list.name, target.name

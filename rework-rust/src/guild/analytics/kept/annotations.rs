@@ -8,6 +8,7 @@ use runique::{
     },
     translation::{t, tf},
 };
+use sea_orm::TransactionTrait;
 
 use crate::{
     Asked, enter_to_read, enter_to_write,
@@ -21,6 +22,7 @@ use entities_measures::analytics_annotation::{ActiveModel, Column, Entity};
 use entities_servers::member_profile as profile;
 use guild_core::{
     access::{InGuild, Own},
+    hold_server,
     network::data_server,
 };
 
@@ -69,7 +71,12 @@ pub async fn add(
     }
 
     let guild_id = member.guild_id.as_str();
-    let kept = search!(Entity => GuildId eq guild_id).count(db).await?;
+    let transaction = db.begin().await?;
+    hold_server(&transaction, guild_id).await?;
+    let kept = search!(Entity => GuildId eq guild_id)
+        .into_select()
+        .count(&transaction)
+        .await?;
     if kept >= MOST_PER_SERVER {
         let why = t("api.annotation_limit");
         return Err(Failure::refused(StatusCode::CONFLICT, &why));
@@ -81,8 +88,9 @@ pub async fn add(
         label: Set(label),
         ..Default::default()
     }
-    .insert(db)
+    .insert(&transaction)
     .await?;
+    transaction.commit().await?;
     forget_server_at_once(&engine, &member.guild_id).await;
     Ok((StatusCode::CREATED, Json(json!({ "id": note.id }))).into_response())
 }

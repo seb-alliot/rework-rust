@@ -1,10 +1,10 @@
 //! `GET /suggestions/{suggestion_id}/voters`: who voted for a suggestion and
-//! who against, where the server lets its staff see it.
+//! who against, where the server lets its administrators see it, and its
+//! moderators too if it says so.
 use runique::prelude::Serialize;
 use runique::{prelude::*, translation::t};
 
 use super::{PICTURE, SUGGESTIONS};
-use base_database::db::read_column;
 use base_discord_people::identities;
 use base_web::response::Failure;
 use entities_community_life::{
@@ -55,16 +55,21 @@ pub async fn read(
     }
     // Without this setting, the votes are anonymous for everybody. It is the
     // server's own, even inside a network.
-    let of_server = (config::Column::GuildId, guild_id);
-    let are_shown = read_column::<config::Entity, bool>(db, config::Column::ShowVoters, of_server);
-    if !are_shown.await?.unwrap_or(false) {
+    let saved = search!(config::Entity => GuildId eq guild_id)
+        .first(db)
+        .await?;
+    let (are_shown, to_moderators) = saved.map_or((false, false), |saved| {
+        (saved.show_voters, saved.voters_for_moderators)
+    });
+    if !are_shown {
         return Err(refused(
             StatusCode::FORBIDDEN,
             "api.suggestion_voters_hidden",
         ));
     }
-    if !member.access.can_manage_settings() && !rights.can_moderate {
-        let why = "api.suggestion_voters_moderators_only";
+    let is_admin = member.access.can_manage_settings();
+    if !is_admin && !(to_moderators && rights.can_moderate) {
+        let why = "api.suggestion_voters_admins_only";
         return Err(refused(StatusCode::FORBIDDEN, why));
     }
 

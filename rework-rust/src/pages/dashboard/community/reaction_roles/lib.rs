@@ -3,6 +3,7 @@
 //!
 //! The menu being written is in the address: `?new=1`, `?preset={key}`,
 //! `?edit={id}` or `?copy={id}`.
+mod activity_roles;
 mod cards;
 mod form;
 mod routes;
@@ -16,8 +17,10 @@ use runique::{
     axum::extract::rejection::QueryRejection, http::request::Request as Page, prelude::*,
 };
 
+pub use self::activity_roles::{preview_rule, remove_rule, save_rule};
 pub use self::writes::{change_menu, new_button, publish};
 use self::{
+    activity_roles::ActivityRoles,
     cards::Card,
     form::{Form, Source},
     rules::{Known, Role},
@@ -84,6 +87,8 @@ struct ReactionRolesPage {
     modules: String,
     may_manage: bool,
     here: String,
+    /// None while the module is off.
+    activity: Option<ActivityRoles>,
     heading: String,
     /// None when it can't be read.
     cards: Option<Vec<Card>>,
@@ -179,8 +184,15 @@ async fn show(
     let form = source
         .filter(|_| may_manage && menus.is_some())
         .map(|source| form::form(&source, &known, &here));
+    let is_off = state.is_off(MODULE);
+    let activity = if is_off {
+        None
+    } else {
+        Some(ActivityRoles::load(visit, may_manage).await)
+    };
     let page = ReactionRolesPage {
-        is_off: state.is_off(MODULE),
+        is_off,
+        activity,
         modules: link_to(id, "/modules"),
         may_manage,
         heading: text_with(

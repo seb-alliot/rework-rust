@@ -22,6 +22,9 @@ pub struct Honeypot {
     shows_count: bool,
     count_hint: String,
     invites_back: bool,
+    notice_title: Option<String>,
+    notice_text: Option<String>,
+    notice_hint: String,
     warning: String,
 }
 
@@ -63,6 +66,10 @@ pub async fn load(visit: &Visit) -> Option<Honeypot> {
         shows_count: answer.honeypot_show_count,
         count_hint: text_with("cmx_hp_show_count_hint", &[("count", &count)]),
         invites_back: answer.honeypot_reinvite,
+        notice_title: answer.honeypot_notice_title,
+        notice_text: answer.honeypot_notice_desc,
+        // The mark itself: it is the word the bot replaces.
+        notice_hint: text_with("cmx_hp_notice_hint", &[("sanction", "{sanction}")]),
         warning: text_with(
             "cm_security_warning_body2",
             &[("strong", &text("cm_security_warning_strong"))],

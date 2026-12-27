@@ -3,6 +3,7 @@
 //! takes a dismissal back.
 use runique::prelude::serde_json::json;
 use runique::{prelude::*, utils::aliases::ADb};
+use sea_orm::{ConnectionTrait, TransactionTrait};
 
 use super::{
     Doing, MemberInPath,
@@ -47,17 +48,22 @@ pub async fn link(
         return Err(refused("api.member_id_invalid"));
     }
 
-    if let Some(pair) = Pair::of(user_id, other) {
+    let pair = Pair::of(user_id, other);
+    let transaction = db.begin().await?;
+    if let Some(pair) = &pair {
         let linking = Linking {
-            pair: &pair,
+            pair,
             kind: LinkedAccountType::Automatic,
             reason: REASON,
             metadata: None,
         };
-        pairing::link(db, member, &data_id, linking).await?;
+        pairing::write_link(&transaction, member, &data_id, linking).await?;
     }
-    if let Err(error) = suspect(db, &data_id, &[user_id, other], false).await {
-        tracing::warn!(%error, "soupçon non levé après la liaison");
+    suspect(&transaction, &data_id, &[user_id, other], false).await?;
+    transaction.commit().await?;
+
+    if let Some(pair) = &pair {
+        pairing::tell_linked(db, member, &data_id, pair).await;
     }
     forget_server_at_once(engine, &member.guild_id).await;
     Ok(())
@@ -101,8 +107,8 @@ pub async fn restore(
 }
 
 /// Marks `accounts` as suspected of being second accounts, or clears them.
-async fn suspect(
-    db: &ADb,
+async fn suspect<C: ConnectionTrait>(
+    db: &C,
     data_id: &str,
     accounts: &[&str],
     is_suspected: bool,

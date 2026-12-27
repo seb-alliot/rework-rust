@@ -102,6 +102,8 @@ pub const TEXTS: &[&str] = &[
     "suggestions_vote_approved_label",
     "suggestions_voters_down",
     "suggestions_voters_error",
+    "suggestions_voters_moderators_hint",
+    "suggestions_voters_moderators_label",
     "suggestions_voters_none",
     "suggestions_voters_title",
     "suggestions_voters_up",

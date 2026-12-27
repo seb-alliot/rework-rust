@@ -50,17 +50,6 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_index(
                 Index::create()
-                    .name("banned_words_guildId_word_idx")
-                    .table(Alias::new("banned_words"))
-                    .col(Alias::new("guildId"))
-                    .col(Alias::new("word"))
-                    .to_owned(),
-            )
-            .await?;
-
-        manager
-            .create_index(
-                Index::create()
                     .name("banned_words_guildId_enabled_idx")
                     .table(Alias::new("banned_words"))
                     .col(Alias::new("guildId"))
@@ -84,10 +73,6 @@ async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
 
         manager
             .drop_index(Index::drop().name("banned_words_guildId_word_key").table(Alias::new("banned_words")).to_owned())
-            .await?;
-
-        manager
-            .drop_index(Index::drop().name("banned_words_guildId_word_idx").table(Alias::new("banned_words")).to_owned())
             .await?;
 
         manager

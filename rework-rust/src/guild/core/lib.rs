@@ -17,6 +17,7 @@ pub mod wrapped;
 pub use routes::routes;
 use runique::prelude::*;
 use runique::translation::t;
+use sea_orm::DatabaseTransaction;
 
 use base_database::db::now;
 use base_web::response::json_error;
@@ -42,4 +43,17 @@ pub async fn save<C: ConnectionTrait>(
         .exec(db)
         .await?;
     Ok(saved.rows_affected > 0)
+}
+
+/// Holds the server until the transaction ends: two requests at once could each pass
+/// a check that only one of them should.
+pub async fn hold_server(transaction: &DatabaseTransaction, guild_id: &str) -> Result<(), DbErr> {
+    guild::Entity::find_by_id(guild_id)
+        .select_only()
+        .column(guild::Column::Id)
+        .lock(sea_query::LockType::NoKeyUpdate)
+        .into_tuple::<String>()
+        .one(transaction)
+        .await?;
+    Ok(())
 }

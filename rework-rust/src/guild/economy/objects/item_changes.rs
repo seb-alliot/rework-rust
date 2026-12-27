@@ -2,7 +2,7 @@
 //! server adds to its shop. The shipped ones are shared by every server:
 //! nobody changes them here.
 use runique::{prelude::*, translation::tf, utils::aliases::ADb};
-use sea_orm::{ActiveValue::Unchanged, TransactionTrait};
+use sea_orm::{ActiveValue::Unchanged, DatabaseTransaction, TransactionTrait};
 
 use super::{
     item_references::{Change, follow_in_recipes, follow_in_rewards},
@@ -21,17 +21,14 @@ pub struct ItemInPath {
 }
 
 /// Follows `change` wherever the item is named; how many monsters it touched.
-/// The item is already written: what fails here is told, nothing more.
-async fn follow(db: &ADb, data_id: &str, change: &Change<'_>) -> usize {
-    let monsters = follow_in_rewards(db, data_id, change).await;
-    let monsters = monsters.unwrap_or_else(|error| {
-        tracing::error!(%error, "récompenses non mises à jour après le changement d'un objet");
-        0
-    });
-    if let Err(error) = follow_in_recipes(db, data_id, change).await {
-        tracing::error!(%error, "recettes non mises à jour après le changement d'un objet");
-    }
-    monsters
+async fn follow(
+    transaction: &DatabaseTransaction,
+    data_id: &str,
+    change: &Change<'_>,
+) -> Result<usize, DbErr> {
+    let monsters = follow_in_rewards(transaction, data_id, change).await?;
+    follow_in_recipes(transaction, data_id, change).await?;
+    Ok(monsters)
 }
 
 /// The name of the item, refused with `elsewhere` when it isn't the server's own.
@@ -87,14 +84,16 @@ pub async fn save_item(
             id: Unchanged(id.to_string()),
             ..columns
         };
-        let item = row.update(db).await?;
+        let transaction = db.begin().await?;
+        let item = row.update(&transaction).await?;
         if before != item.name {
             let change = Change {
                 from: HashSet::from([before.as_str()]),
                 to: Some(&item.name),
             };
-            follow(db, &data_id, &change).await;
+            follow(&transaction, &data_id, &change).await?;
         }
+        transaction.commit().await?;
         (item, "Modification objet boutique")
     } else {
         let row = ActiveModel {
@@ -128,12 +127,12 @@ pub async fn remove(
     Entity::delete_by_id(item_id.as_str())
         .exec(&transaction)
         .await?;
-    transaction.commit().await?;
     let change = Change {
         from: HashSet::from([name.as_str()]),
         to: None,
     };
-    let monsters = follow(db, &data_id, &change).await;
+    let monsters = follow(&transaction, &data_id, &change).await?;
+    transaction.commit().await?;
 
     let mut details = format!("Objet {name} supprimé.");
     if wearers > 0 {

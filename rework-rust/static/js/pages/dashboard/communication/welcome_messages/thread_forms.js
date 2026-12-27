@@ -1,9 +1,9 @@
-// The three forms of the welcome thread: a hex code beside each color, how many
-// rows a list holds, who says a message that names nobody, and the roles that
-// replace one another. The forms are drawn again as they are saved: they are
-// looked for each time.
+// The form of the welcome thread: a hex code beside each color, how many rows
+// each of its two lists holds, who says a message that names nobody, and the roles
+// that replace one another. It is drawn again as it is saved: it is looked for each
+// time.
 const byId = (name) => document.getElementById(`welcome-thread-${name}`);
-const rowsOf = (form) => [...form.querySelectorAll('[data-row]')];
+const rowsOf = (list) => [...list.querySelectorAll('[data-row]')];
 
 // A color and its code hold the same value.
 document.addEventListener('input', ({ target }) => {
@@ -14,15 +14,15 @@ document.addEventListener('input', ({ target }) => {
   else if (/^#[0-9a-f]{6}$/i.test(code.value)) pick.value = code.value;
 });
 
-function count(form) {
-  const rows = rowsOf(form).length;
-  form.querySelector('[data-counts-rows]').textContent = rows;
-  form.querySelector('[data-shown-empty]').hidden = rows > 0;
+function count(list) {
+  const rows = rowsOf(list).length;
+  list.querySelector('[data-counts-rows]').textContent = rows;
+  list.querySelector('[data-shown-empty]').hidden = rows > 0;
 }
 
 // A message that names nobody is said by the usual sender.
 function nameSenders() {
-  const sender = byId('settings').elements.webhookName.value;
+  const sender = byId('form').elements.webhookName.value;
   for (const field of byId('steps').querySelectorAll('[data-says-sender]')) field.placeholder = sender || field.dataset.saysSender;
 }
 const groupOf = (name) => name.trim().replace(/\s+/g, ' ');
@@ -71,7 +71,7 @@ function showGroups() {
 }
 
 function follow() {
-  if (!byId('settings')) return;
+  if (!byId('form')) return;
   nameSenders();
   showGroups();
   count(byId('steps'));
@@ -83,6 +83,6 @@ for (const type of ['input', 'change']) {
     if (target.closest('#welcome-thread')) follow();
   });
 }
-// A form saved, a row added, or the tab opened.
+// The form saved, a row added, or the tab opened.
 document.addEventListener('kotbo:added', follow);
 follow();

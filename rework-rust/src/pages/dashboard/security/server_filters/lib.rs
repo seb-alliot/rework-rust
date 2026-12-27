@@ -27,7 +27,10 @@ use tools::{
     figures::measures::PageTab,
     forms::htmx_forms::is_from_htmx,
     page::page_links::link_to,
-    writing::{kept_texts::kept_texts, translated_texts::Texts},
+    writing::{
+        kept_texts::kept_texts,
+        translated_texts::{Texts, text, text_with},
+    },
 };
 use writes::{Sent, add_rule, add_server, remove_rule, save_filters};
 
@@ -50,6 +53,8 @@ const TEXTS: &[&str] = &[
     "am_toast_saved",
     "common_reason_no_permission",
     "common_save",
+    "dfb_activate",
+    "dfb_desc",
     "mp_module_off_title",
     "nav_modules",
     "sff_add",
@@ -124,6 +129,37 @@ struct Content {
     has_room: bool,
     groups: Vec<Group>,
     rules: Rules,
+    /// The filters that are off, which the foot of the page offers to turn on.
+    filters_off: Vec<FilterOff>,
+}
+
+#[derive(Serialize)]
+struct FilterOff {
+    turned_on: &'static str,
+    title: String,
+}
+
+impl FilterOff {
+    fn all_in(row: &raid_protection_config::Model) -> Vec<Self> {
+        let modes = [
+            &row.other_invites_mode,
+            &row.other_forwards_mode,
+            &row.other_tags_mode,
+        ];
+        let servers_off = modes.into_iter().all(|mode| mode == "OFF");
+        let files_off = row.file_filter_mode == "OFF";
+        [
+            (servers_off, ServerFilters::OF_SERVERS, "dfb_name_other"),
+            (files_off, ServerFilters::OF_FILES, "dfb_name_files"),
+        ]
+        .into_iter()
+        .filter(|(is_off, ..)| *is_off)
+        .map(|(_, turned_on, name)| Self {
+            turned_on,
+            title: text_with("dfb_title", &[("name", &text(name))]),
+        })
+        .collect()
+    }
 }
 
 pub async fn server_filters(
@@ -171,6 +207,7 @@ fn show(
             rule.offer(targets.clone());
             let content = Content {
                 has_jail: row.jail_role_id.is_some(),
+                filters_off: FilterOff::all_in(&row),
                 tags_page: filter_page(id, "tags"),
                 server_count: count_of("sff_server_list", servers.len(), MOST_SERVERS),
                 has_room: servers.len() < MOST_SERVERS,

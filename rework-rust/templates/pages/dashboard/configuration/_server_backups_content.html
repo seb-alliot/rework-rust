@@ -139,15 +139,9 @@
                             <a class="btn btn-ghost btn-sm"
                                href="{{ backups.api }}/{{ backup.id }}/export"
                                download>{{ <icon name="download" size={14} /> }}{{ text.backups_export_btn }}</a>
-                            <button class="btn btn-ghost btn-sm"
-                                    type="submit"
-                                    form="backup-changes"
-                                    formaction="{{ backups.address }}/{{ backup.id }}/restore"
-                                    data-confirms-label="{{ text.backups_restore_btn }}"
-                                    data-confirms-tone="warning"
-                                    data-confirms="{{ backup.restore_question }}">
-                                {{ <icon name="rotate-ccw" size={14} /> }}{{ text.backups_restore_btn }}
-                            </button>
+                            <a class="btn btn-ghost btn-sm"
+                               href="{{ backups.address }}?restore={{ backup.id }}"
+                               hx-boost="true">{{ <icon name="rotate-ccw" size={14} /> }}{{ text.backups_restore_btn }}</a>
                             <button class="btn btn-danger btn-sm btn-icon"
                                     type="submit"
                                     form="backup-changes"
@@ -185,6 +179,27 @@
                 icon="upload"
                 actions={import}
             > %}{% </section_card> %}
+        {% endif %}
+        {% if backups.restoring %}
+            {% set restore_footer -%}
+                <a class="btn btn-secondary btn-md" href="{{ backups.address }}" data-closes>{{ text.common_cancel }}</a>
+                {{ <button label={text.backups_restore_btn} variant="primary" icon="rotate-ccw" kind="submit" form="backup-restoring" /> }}
+            {%- endset %}
+            {% <modal
+                id="backup-restore"
+                title={text.backups_restore_modal_title}
+                close_label={text.common_close}
+                size="lg"
+                footer={restore_footer}
+                closes_to={backups.address}
+            > %}
+            <div class="stack">
+                <p>{{ backups.restoring.question }}</p>
+                {{ <callout text={text.backups_restore_warning} level="warning" /> }}
+                {{ <restore_preview_waiting address={backups.restoring.preview} text={text} /> }}
+                {{ <action_form id="backup-restoring" address={backups.restoring.address} disables="#backup-restore button[type=submit]" asks_bot={true} hidden={true} /> }}
+            </div>
+            {% </modal> %}
         {% endif %}
     {% endif %}
 </div>

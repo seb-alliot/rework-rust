@@ -7,7 +7,7 @@ use runique::{
     translation::tf,
     utils::aliases::ADb,
 };
-use sea_orm::Condition;
+use sea_orm::{Condition, TransactionTrait};
 
 use crate::{
     Board, Doing, answer_of, answer_ok,
@@ -15,6 +15,7 @@ use crate::{
     references::{Reference, references},
     refused,
     sent::{LINK_KINDS, known_value},
+    steps::hold_list,
     tell_thread,
 };
 use base_bot::told::live_updates;
@@ -140,12 +141,21 @@ pub async fn add_link(
     if kind == RELATES {
         same = same.add(one_way(to_id, from_id));
     }
-    let exists = search!(link::Entity => Kind eq kind).filter(same).count(db);
-    let links = link::Entity::find().filter(touching(&card_id)).count(db);
-    let (exists, links) = tokio::try_join!(exists, links)?;
+    let transaction = db.begin().await?;
+    // Nothing links the cards of the list meanwhile.
+    hold_list(&transaction, &board.list.id).await?;
+    let exists = search!(link::Entity => Kind eq kind)
+        .filter(same)
+        .into_select()
+        .count(&transaction)
+        .await?;
     if exists > 0 {
         return Err(refused(StatusCode::CONFLICT, "api.list_link_exists"));
     }
+    let links = link::Entity::find()
+        .filter(touching(&card_id))
+        .count(&transaction)
+        .await?;
     if links >= MOST_LINKS {
         let why = tf("api.list_link_limit", &[MOST_LINKS]);
         return Err(Failure::refused(StatusCode::BAD_REQUEST, &why));
@@ -159,8 +169,9 @@ pub async fn add_link(
         created_by_id: Set(member.session.user_id.clone()),
         ..Default::default()
     }
-    .insert(db)
+    .insert(&transaction)
     .await?;
+    transaction.commit().await?;
     let added = Links::with_ends(db, vec![link]).await?;
     let link = added.shown().next();
     tell_both(db, &member, &board, link.as_ref(), "linked").await;

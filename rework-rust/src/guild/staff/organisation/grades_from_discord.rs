@@ -5,6 +5,7 @@ mod written_grades;
 
 use runique::prelude::serde_json::json;
 use runique::{prelude::*, tokio::task::JoinSet, utils::aliases::ADb};
+use sea_orm::TransactionTrait;
 
 use base_cache::shared_with_bot::{keep, kept};
 use base_database::{db::read_column, redis_db::shared_redis};
@@ -128,17 +129,18 @@ async fn bring_up_to_date(db: &ADb, guild_id: &str, data_id: &str) -> Result<(),
     .await?;
     let (moves, arrivals): (Vec<&Change>, Vec<&Change>) =
         changes.iter().partition(|change| change.place.is_some());
-    let mut written = move_up(db, &moves).await?;
-    written.extend(bring_in(db, &arrivals).await?);
+    let transaction = db.begin().await?;
+    let mut written = move_up(&transaction, &moves).await?;
+    written.extend(bring_in(&transaction, &arrivals).await?);
     if is_recorded == Some(true) {
         let written: HashSet<(&str, &str)> = written
             .iter()
             .map(|(line, pole_id)| (line.as_str(), pole_id.as_str()))
             .collect();
         let written = |change: &&Change| written.contains(&(change.line, change.pole_id));
-        record(db, data_id, changes.iter().filter(written)).await;
+        record(&transaction, data_id, changes.iter().filter(written)).await?;
     }
-    Ok(())
+    transaction.commit().await
 }
 
 /// The grades the Discord `roles` of the `staff` give them, and that they don't

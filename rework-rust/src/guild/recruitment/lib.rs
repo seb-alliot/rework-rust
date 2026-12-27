@@ -4,6 +4,7 @@
 //!
 //! Deciding on a candidature, deleting one and writing a panel stay with the
 //! bot: each of them posts on Discord. The forms are in `recruitment_forms`.
+pub mod auto_refusal;
 pub mod candidatures;
 pub mod eligible_tutors;
 pub mod formulaires;

@@ -3,7 +3,9 @@
 // No language model: each view has its recipe.
 //   report: { headline?, chart?, facts, lists, insights?, next?, note? }
 //   chart: { label, dates, values, previous?, format }
-//   an item of a list may `open` a member's file or a channel
+//   an item of a list may `open` a member's file or a channel, and have a `mention`,
+//   which takes the place of its name in the text; `refs`: the mentions of the names
+//   the insights cite
 import { summarizeDays } from './words.js';
 
 /** `value` against `previous`, in percent; null when there was nothing before. */
@@ -12,15 +14,21 @@ export function relativeDelta(value, previous) {
   return ((value - previous) / previous) * 100;
 }
 
-/** The report as plain text, to paste in a channel or a message. */
-export function reportToText(title, report) {
-  const lines = [title, ''];
+/**
+ * The report as text, to paste or send in a channel: channels and members are Discord
+ * mentions there. `scope`: the mentions that narrow the report.
+ */
+export function reportToText(title, report, scope = []) {
+  // The longest first: `#general-fr` mustn't be taken for `#general`.
+  const refs = Object.entries(report.refs ?? {}).sort(([a], [b]) => b.length - a.length);
+  const mentioned = (line) => refs.reduce((text, [name, mention]) => text.replaceAll(name, () => mention), line);
+  const lines = [title, ...(scope.length ? [scope.join(' · ')] : []), ''];
   if (report.headline) lines.push(`${report.headline.label} : ${report.headline.value}${report.headline.sub ? ` (${report.headline.sub})` : ''}`);
-  for (const line of report.insights ?? []) lines.push(`- ${line}`);
+  for (const line of report.insights ?? []) lines.push(`- ${mentioned(line)}`);
   for (const f of report.facts) lines.push(`${f.label} : ${f.value}${f.sub ? ` (${f.sub})` : ''}`);
   for (const section of report.lists.filter((l) => l.items.length)) {
     lines.push('', `${section.title} :`);
-    section.items.forEach((it, i) => lines.push(`${i + 1}. ${it.label} : ${it.value}`));
+    section.items.forEach((it, i) => lines.push(`${i + 1}. ${it.mention ?? it.label} : ${it.value}`));
   }
   return lines.join('\n').trim();
 }
@@ -108,10 +116,12 @@ export function reportsOf({ api, site, texts, zone }) {
   const item = (id, label, value, sub) => ({ id, label, value: typeof value === 'number' ? num(value) : value, sub });
   const member = (id, name, value, sub) => ({
     ...item(id, name ?? t('an_member_fallback'), value, sub),
+    mention: `<@${id}>`,
     open: { kind: 'member', id, name },
   });
   const channel = (id, name, value, sub) => ({
     ...item(id, `#${name ?? id}`, value, sub),
+    mention: `<#${id}>`,
     open: { kind: 'channel', id, name },
   });
   const empty = (note) => ({ facts: [], lists: [], note });
@@ -161,6 +171,7 @@ export function reportsOf({ api, site, texts, zone }) {
 
     const facts = [];
     const insights = [];
+    const refs = {};
     const cmp = metric === 'messages' || metric === 'voiceMinutes' || metric === 'activeMembers' ? k[metric] : null;
     if (cmp) insights.push(...trend(metricLabel(metric), cmp.value, cmp.previous));
     if (summary) {
@@ -190,6 +201,7 @@ export function reportsOf({ api, site, texts, zone }) {
         insights.push(t('anx_ins_weekday', { day: means[0].name, value: format(means[0].value) }));
       }
       for (const a of (data.anomalies ?? []).filter((a) => a.metric === metric).slice(-2)) {
+        if (a.driver) refs[`#${a.driver.name ?? a.driver.channelId}`] = `<#${a.driver.channelId}>`;
         const driver = a.driver ? t('anx_ins_driver', { name: a.driver.name ?? a.driver.channelId, share: fmtNumber(Math.round(a.driver.share)) }) : '';
         insights.push(t(a.direction === 'up' ? 'anx_ins_peak' : 'anx_ins_dip', { day: day(a.dateKey), value: format(a.value), expected: format(a.expected), driver }));
         facts.push(fact(a.direction === 'up' ? t('anx_ask_unusual_up') : t('anx_ask_unusual_down'), format(a.value), `${day(a.dateKey)} · ${t('anx_ask_usual', { value: format(a.expected) })}`));
@@ -206,7 +218,12 @@ export function reportsOf({ api, site, texts, zone }) {
     for (const ranking of rankings) {
       const top = ranking?.items.length && ranking.items.length >= 3 ? ranking.items[0] : null;
       const share = top ? Math.round((top.value / Math.max(1, ranking.total)) * 100) : 0;
-      if (top && share >= 25) insights.push(t('anx_ins_concentration', { name: ranking.dimension === 'channels' ? `#${top.name ?? top.id}` : (top.name ?? t('an_member_fallback')), share: fmtNumber(share) }));
+      if (top && share >= 25) {
+        const ofChannels = ranking.dimension === 'channels';
+        const name = ofChannels ? `#${top.name ?? top.id}` : (top.name ?? t('an_member_fallback'));
+        refs[name] = ofChannels ? `<#${top.id}>` : `<@${top.id}>`;
+        insights.push(t('anx_ins_concentration', { name, share: fmtNumber(share) }));
+      }
     }
     if (parsed.perDay && dates.length <= 31) {
       lists.unshift(list(t('anx_ask_by_day'), data.series.map((d) => item(d.dateKey, day(d.dateKey), format(read(d)))).reverse()));
@@ -231,6 +248,7 @@ export function reportsOf({ api, site, texts, zone }) {
       headline,
       chart: dates.length > 1 ? { label: metricLabel(metric), dates, values, previous: parsed.compare ? data.series.map(readPrevious) : undefined, format } : undefined,
       insights: insights.slice(0, 4),
+      refs,
       facts,
       // « Who talks the most »: the ranking comes before the detail day by day.
       lists: parsed.top ? [...lists].sort((a, b) => Number(b.title !== t('anx_ask_by_day')) - Number(a.title !== t('anx_ask_by_day'))) : lists,
@@ -331,7 +349,7 @@ export function reportsOf({ api, site, texts, zone }) {
     return {
       headline: fact(t('anx_net_links'), all.links),
       facts: [fact(t('anx_net_members'), all.members), fact(t('anx_net_reciprocity'), pctOrDash(all.reciprocity)), fact(t('anx_net_isolated'), all.isolatedCount)],
-      lists: [list(t('anx_net_pairs'), data.pairs.slice(0, 5).map((p) => item(`${p.a.userId}-${p.b.userId}`, `${p.a.name ?? t('an_member_fallback')} · ${p.b.name ?? t('an_member_fallback')}`, p.replies + p.mentions, t('anx_net_pair_counts', { replies: p.replies, mentions: p.mentions }))))],
+      lists: [list(t('anx_net_pairs'), data.pairs.slice(0, 5).map((p) => ({ ...item(`${p.a.userId}-${p.b.userId}`, `${p.a.name ?? t('an_member_fallback')} · ${p.b.name ?? t('an_member_fallback')}`, p.replies + p.mentions, t('anx_net_pair_counts', { replies: p.replies, mentions: p.mentions })), mention: `<@${p.a.userId}> · <@${p.b.userId}>` })))],
     };
   }
 

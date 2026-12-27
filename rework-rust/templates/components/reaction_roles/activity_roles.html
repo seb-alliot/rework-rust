@@ -1,10 +1,10 @@
-{# The roles given to who was active enough. `activity`: `rules`, a list of `{id, role,
-   says}` (`says` is `activity_roles_rule_voice` or `activity_roles_rule_messages`
-   filled); `roles`, a list of `{id, name}`; `draft`, what the form holds: `{role_id,
-   metric, threshold, period_days, removes_inactive}`; `feedback`: what the last click
-   answered. `address`: where it is sent, and `/preview` and `/{id}/remove` under it; each
-   answers with this component. `token`: what `set token` captured of the csrf tag. #}
-{% component activity_roles(activity, address: string, may_manage: bool, text, token = "") %}
+{# The roles given to who was active enough. `activity`: an `ActivityRoles` of
+   `pages/dashboard/community/reaction_roles/activity_roles.rs`. Its form is sent to
+   `activity.address`, and to `/preview` and `/{id}/remove` under it; each answers with this
+   component. `token`: what `set token` captured of the csrf tag. #}
+{% component activity_roles(activity, token = "") %}
+{% set text = activity.text %}
+{% set address = activity.address %}
 <section class="activity-roles"
          id="activity-roles"
          hx-target="this"
@@ -18,11 +18,11 @@
         <div class="activity-roles__rule">
             <b>{{ rule.role }}</b>
             <span>{{ rule.says }}</span>
-            {% if may_manage %}
+            {% if activity.may_manage %}
                 <button type="submit"
-                        form="activity-role-removal"
+                        form="activity-role-new"
                         formaction="{{ address }}/{{ rule.id }}/remove"
-                        hx-post="{{ address }}/{{ rule.id }}/remove"
+                        formnovalidate
                         data-confirms="{{ text.activity_roles_delete }}"
                         data-confirms-tone="danger"
                         aria-label="{{ text.activity_roles_delete }}">
@@ -33,28 +33,20 @@
     {% else %}
         <p class="activity-roles__none">{{ text.activity_roles_empty }}</p>
     {% endfor %}
-    {% if may_manage %}
+    {% if activity.may_manage %}
         {% set draft = activity.draft %}
         <form class="activity-roles__form"
+              id="activity-role-new"
               method="post"
               action="{{ address }}"
               hx-post="{{ address }}"
-              hx-disabled-elt="find button[type=submit]">
+              hx-disabled-elt="#activity-roles button[type=submit]"
+              data-asks-bot>
             {{ token }}
             <div class="activity-roles__fields">
                 <div class="activity-roles__field">
                     <label for="activity-role">{{ text.activity_roles_role }}</label>
-                    <select class="input"
-                            id="activity-role"
-                            name="role_id"
-                            data-search-select
-                            required>
-                        <option value=""></option>
-                        {% for role in activity.roles %}
-                            <option value="{{ role.id }}"
-                                    {% if role.id == draft.role_id %}selected{% endif %}>@{{ role.name }}</option>
-                        {% endfor %}
-                    </select>
+                    {{ <searchable_select id="activity-role" name="role_id" options={activity.roles} value={draft.role_id} /> }}
                 </div>
                 <label class="activity-roles__field">
                     <span>{{ text.activity_roles_metric }}</span>
@@ -93,20 +85,13 @@
                 <span>{{ text.activity_roles_remove }}</span>
                 <button class="btn"
                         type="submit"
-                        formaction="{{ address }}/preview"
-                        hx-post="{{ address }}/preview">{{ text.activity_roles_preview }}</button>
+                        formaction="{{ address }}/preview">{{ text.activity_roles_preview }}</button>
                 <button class="btn btn-primary" type="submit">{{ text.activity_roles_add }}</button>
             </div>
         </form>
-        <form id="activity-role-removal"
-              hidden
-              method="post"
-              action="{{ address }}">
-            {{ token }}
-        </form>
     {% endif %}
     <p class="activity-roles__quiet" role="status">
-        {% if activity.feedback %}{{ activity.feedback }}{% endif %}
+        {{ activity.feedback }}
     </p>
 </section>
 {% endcomponent activity_roles %}

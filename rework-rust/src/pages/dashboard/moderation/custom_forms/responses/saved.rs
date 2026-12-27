@@ -54,6 +54,8 @@ pub struct Submission {
     pub(super) username: Option<String>,
     pub(super) user_tag: Option<String>,
     pub(super) avatar_url: Option<String>,
+    /// The server of the network it was sent on.
+    pub(super) origin_guild_id: Option<String>,
     /// By question.
     pub data: Option<Map<String, Value>>,
     pub(super) created_at: String,

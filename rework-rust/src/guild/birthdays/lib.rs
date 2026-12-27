@@ -60,6 +60,7 @@ fn settings(saved: Option<&config::Model>) -> ShownSettings<'_> {
         calendar_channel_id: saved.calendar_channel_id.as_deref(),
         gift_coins: saved.gift_coins,
         gift_xp: saved.gift_xp,
+        gift_xp_boost: saved.gift_xp_boost,
         gift_role_id: saved.gift_role_id.as_deref(),
         gift_item_id: saved.gift_item_id.as_deref(),
         member_gifts: saved.member_gifts,

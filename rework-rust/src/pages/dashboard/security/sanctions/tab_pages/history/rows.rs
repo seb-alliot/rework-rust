@@ -8,7 +8,10 @@ use crate::{
     labels::{duration_label, status_label, type_label},
     saved::{Report, Sanction},
 };
-use dashboard_frame::people::shown_members::{MemberFiles, ShownMember};
+use dashboard_frame::{
+    people::shown_members::{MemberFiles, ShownMember},
+    visit::network_origins::NetworkOrigins,
+};
 use tools::{
     forms::form_choices::SelectOption,
     writing::translated_texts::{date_and_time, text},
@@ -41,6 +44,8 @@ pub(super) struct Row<'a> {
     pub(super) archived: Option<&'a str>,
     pub(super) locked: Option<&'a str>,
     pub(super) target: ShownMember,
+    /// The server of the network it comes from.
+    pub(super) origin: String,
     pub(super) moderator: ShownMember,
     pub(super) duration: String,
     pub(super) status: String,
@@ -65,6 +70,7 @@ impl<'a> Row<'a> {
         sanction: &'a Sanction,
         report: ReportAction,
         members: &MemberFiles<'_>,
+        origins: &NetworkOrigins,
         zone: &Tz,
     ) -> Self {
         let shown = |id: &str, tag: &str| members.show(id, Some(&format!("@{tag}")), None);
@@ -77,6 +83,7 @@ impl<'a> Row<'a> {
             locked: (!sanction.appealable)
                 .then(|| sanction.appeal_lock_reason.as_deref().unwrap_or_default()),
             target: shown(&sanction.target_user_id, &sanction.target_tag),
+            origin: origins.name_of(sanction.origin_guild_id.as_deref()),
             moderator: shown(&sanction.moderator_user_id, &sanction.moderator_tag),
             duration: duration_label(sanction.duration_seconds),
             status: status_label(&sanction.status),

@@ -4,7 +4,7 @@
 use runique::axum::{body::Body, extract::FromRequest, http};
 use runique::prelude::serde_json::{Value, json};
 use runique::{prelude::*, utils::aliases::ADb};
-use sea_orm::ActiveValue::Unchanged;
+use sea_orm::{ActiveValue::Unchanged, TransactionTrait};
 
 use super::dungeons::MOST_DUNGEONS;
 use crate::{
@@ -216,15 +216,28 @@ pub async fn remove(
     let db = &engine.db;
     enter(db, &member).await?;
     let data_id = data_server(db, &member.guild_id).await;
+    let name = find(db, &member, &data_id, &dungeon_id).await?;
+    let transaction = db.begin().await?;
+    // Held until the end: no game starts in the dungeon meanwhile.
+    Entity::find_by_id(dungeon_id.as_str())
+        .select_only()
+        .column(Column::Id)
+        .lock_exclusive()
+        .into_tuple::<String>()
+        .one(&transaction)
+        .await?;
     let under_way = search!(run::Entity =>
         DungeonId eq dungeon_id.as_str(), Status eq "ACTIVE")
-    .count(db);
-    let (name, under_way) = tokio::join!(find(db, &member, &data_id, &dungeon_id), under_way);
-    let (name, under_way) = (name?, under_way?);
+    .into_select()
+    .count(&transaction)
+    .await?;
     if under_way > 0 {
+        // Let go of first: the bot writes on the same row.
+        transaction.rollback().await?;
         return Ok(forward_to_bot(request).await);
     }
-    Entity::delete_by_id(dungeon_id).exec(db).await?;
+    Entity::delete_by_id(dungeon_id).exec(&transaction).await?;
+    transaction.commit().await?;
 
     let action = "Suppression donjon RPG";
     record_write(&engine, &member, "Manuel", action, &name).await;

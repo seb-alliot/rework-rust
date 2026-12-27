@@ -13,7 +13,7 @@ use runique::{
 };
 use sea_orm::TransactionTrait;
 
-use article_order::{hold_order, renumber, sent_rank};
+use article_order::{renumber, sent_rank};
 use base_cache::shared_with_bot::forget_server_at_once;
 use base_database::db::set_if_present;
 use base_web::{request::JsonBody, response::Failure};
@@ -25,7 +25,7 @@ use guild_core::{
         rights::Rights,
         sections::{self, Sections},
     },
-    journal,
+    hold_server, journal,
     network::data_server,
 };
 
@@ -112,7 +112,7 @@ pub async fn add(
     let asked = sent_rank(&body)?;
 
     let transaction = db.begin().await?;
-    hold_order(&transaction, &data_id).await?;
+    hold_server(&transaction, &data_id).await?;
     let rank = match asked {
         Some(rank) => rank,
         None => Entity::find()
@@ -205,7 +205,7 @@ pub async fn remove(
     let data_id = enter(db, &member, |rights| rights.can_delete).await?;
 
     let transaction = db.begin().await?;
-    hold_order(&transaction, &data_id).await?;
+    hold_server(&transaction, &data_id).await?;
     let article = article_of(&transaction, &data_id, &article_id).await?;
     let removed = Entity::delete_by_id(article_id.as_str())
         .exec(&transaction)

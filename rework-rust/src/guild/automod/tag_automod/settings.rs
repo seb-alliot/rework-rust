@@ -1,7 +1,6 @@
 //! The settings of the server, as the page of the tags writes them
 //! (`pages::dashboard::security::tag_automod`).
 use runique::{http::request::Request as Page, prelude::*};
-use sea_orm::TransactionTrait;
 
 use super::{note, tell_changed};
 use crate::formulaires::TagAutomodSettings;
@@ -36,7 +35,7 @@ pub async fn save_sent(
     let written = names_saved::<TagAutomodSettings>(form.forms()).join(", ");
 
     // `save` changes a row: it is made for a server that never saved any.
-    let transaction = engine.db.begin().await?;
+    let transaction = request.db_atomic().await?;
     let row = ActiveModel {
         guild_id: Set(guild_id.to_string()),
         ..Default::default()

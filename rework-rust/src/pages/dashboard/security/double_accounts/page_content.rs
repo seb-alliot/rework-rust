@@ -1,9 +1,10 @@
 //! What the page shows of the tab opened.
-use runique::{http::request::Request as Page, prelude::*};
+use runique::{http::request::Request as Page, info, prelude::*};
 
 use super::{Asked, MODULE, PARTS, PATH, TABS, TEMPLATE, Tab, texts::TEXTS};
 use crate::{
     detections::{Detection, Detections, Report},
+    groups::{ShownGroup, shown_groups},
     links::Links,
     network::Network,
     settings::Settings,
@@ -25,7 +26,7 @@ use page_regulation::{arrival::Lists, identity::Identity};
 use tools::{
     answers::route_answers::read_answer,
     figures::measures::CountedTab,
-    forms::htmx_forms::is_from_htmx,
+    forms::htmx_forms::{is_from_htmx, leaving_for},
     page::page_links::link_to,
     writing::{
         kept_texts::kept_texts,
@@ -75,6 +76,7 @@ struct DoubleAccountsPage<'a> {
     identity: Option<Identity>,
     settings: Option<Settings>,
     rights: Option<RoleRights>,
+    groups: Vec<ShownGroup>,
     automod: Option<AutomodTriggers>,
     text: &'static Texts,
 }
@@ -135,6 +137,7 @@ pub(super) fn show(
             identity: None,
             settings: None,
             rights: None,
+            groups: Vec::new(),
             automod: None,
             text: kept_texts(TEXTS),
         };
@@ -143,6 +146,10 @@ pub(super) fn show(
                 let zone = visit.timezone(engine).await?;
                 page.links =
                     Links::ask(visit, &members, asked.status.as_deref(), &here, &zone).await;
+                // The buttons keep the filter the page opened on.
+                if let Some(links) = page.links.as_ref().filter(|links| links.status != "ALL") {
+                    page.query = format!("status={}", links.status);
+                }
             }
             "detections" => {
                 let zone = visit.timezone(engine).await?;
@@ -150,6 +157,11 @@ pub(super) fn show(
                     if let Some(report) = asked.report.as_deref() {
                         page.report =
                             Report::ask(visit, &members, &suspects, report, &filtered, &zone).await;
+                        // From the sheet of a member the bot no longer suspects.
+                        if page.report.is_none() {
+                            info!(request.notices => text("da_report_unavailable"));
+                            return Ok(leaving_for(&request, &filtered));
+                        }
                     }
                     page.detections = Some(Detections::of(suspects, &asked, &members, &here));
                 }
@@ -168,10 +180,14 @@ pub(super) fn show(
                 page.identity = Some(Identity::ask(visit, &lists, true).await);
             }
             "config" => {
-                let (settings, rights) =
-                    tokio::join!(Settings::ask(visit), RoleRights::ask(visit, MODULE));
+                let (settings, rights, groups) = tokio::join!(
+                    Settings::ask(visit),
+                    RoleRights::ask(visit, MODULE),
+                    shown_groups(engine, visit, &members),
+                );
                 page.settings = settings;
                 page.rights = rights;
+                page.groups = groups;
             }
             _ => {
                 let zone = visit.timezone(engine).await?;

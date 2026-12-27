@@ -5,19 +5,27 @@ mod families;
 
 use runique::{prelude::*, utils::aliases::ADb};
 
+use base_auth::cookies::cookie_value;
+use dashboard_frame::visit::member_visit::Visit;
 use entities_settings::notification_preference::Entity;
 use families::Family;
 use member_notifications::CATEGORIES;
-use tools::writing::{
-    kept_texts::kept_texts,
-    translated_texts::{Texts, text},
+use tools::{
+    page::page_links::link_to,
+    writing::{
+        kept_texts::kept_texts,
+        translated_texts::{Texts, text},
+    },
 };
 
 pub use families::FamilyRow;
 
 /// What the script says, or writes in the page.
 const SAID: &[&str] = &[
-    "us_autosave",
+    "us_contrast_accent",
+    "us_contrast_panel",
+    "us_contrast_secondary",
+    "us_contrast_text",
     "us_desktop_notif_desc",
     "us_export_started",
     "us_import_invalid",
@@ -28,10 +36,12 @@ const SAID: &[&str] = &[
     "us_notif_preview_sent",
     "us_notif_unavailable",
     "us_reset_done",
-    "us_saved_auto",
     "us_timezone_auto",
     "us_timezone_desc",
 ];
+
+/// Written by `/logs/expand`, of the page of the Discord logs.
+const LOGS_EXPAND_COOKIE: &str = "kotbo_logs_expand";
 
 /// How a theme is called: by a text, or by a name no language changes.
 #[derive(Clone, Copy)]
@@ -41,7 +51,7 @@ enum Called {
 }
 
 /// The themes, in the order of the Svelte dashboard.
-const THEMES: [(&str, Called); 10] = [
+const THEMES: [(&str, Called); 12] = [
     ("light", Called::Text("thx_light")),
     ("dark", Called::Text("thx_dark")),
     ("midnight", Called::Name("Midnight")),
@@ -51,6 +61,9 @@ const THEMES: [(&str, Called); 10] = [
     ("amoled", Called::Name("AMOLED")),
     ("lavender", Called::Text("thx_lavender")),
     ("ocean", Called::Text("thx_ocean")),
+    // Shown in winter only: `theme.js` knows when.
+    ("christmas", Called::Text("thx_christmas")),
+    ("snow", Called::Text("thx_snow")),
     ("custom", Called::Name("Custom")),
 ];
 
@@ -174,11 +187,15 @@ pub struct Preferences {
     sidebar_behaviors: Explained,
     sounds: Vec<Named>,
     families: Vec<Family>,
+    /// Whether this browser always unfolds the logs, and where it says so.
+    always_expands_logs: bool,
+    logs_expansion: String,
     said: &'static Texts,
 }
 
 impl Preferences {
-    pub async fn read(db: &ADb, user_id: &str) -> Result<Self, DbErr> {
+    pub async fn read(db: &ADb, visit: &Visit) -> Result<Self, DbErr> {
+        let user_id = visit.member.session.user_id.as_str();
         let saved = search!(Entity => UserId eq user_id).all(db).await?;
         let families = CATEGORIES.map(|category| {
             let saved = saved.iter().find(|row| row.category == category);
@@ -231,6 +248,8 @@ impl Preferences {
                 .map(|(id, label)| Named::of(id, label))
                 .collect(),
             families: families.into(),
+            always_expands_logs: cookie_value(visit.headers(), LOGS_EXPAND_COOKIE) == Some("1"),
+            logs_expansion: link_to(visit.guild_id(), "/logs/expand"),
             said: kept_texts(SAID),
         })
     }

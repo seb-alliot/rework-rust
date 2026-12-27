@@ -22,12 +22,13 @@ const NUMBERS: [&str; 5] = [
     "minAccountAgeDays",
     "minMemberDays",
 ];
-const TOGGLES: [&str; 6] = [
+const TOGGLES: [&str; 7] = [
     "createThread",
     "requireComment",
     "voteWhileApproved",
     "notifyAuthor",
     "showVoters",
+    "votersForModerators",
     "pinAtThreshold",
 ];
 

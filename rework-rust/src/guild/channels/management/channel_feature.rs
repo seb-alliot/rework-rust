@@ -1,9 +1,10 @@
 //! What the bot does in a channel, turned on or off from the dashboard.
 use runique::prelude::*;
+use sea_orm::TransactionTrait;
 
 use crate::threads::auto_threads;
 use base_cache::shared_with_bot::forget_server_at_once;
-use base_database::db::{now, read_column};
+use base_database::db::now;
 use entities_servers::guild::{ActiveModel, Column, Entity};
 use forms_channels_management::{
     ChannelFeature,
@@ -36,9 +37,15 @@ pub async fn switch_feature(
             .await?;
         name
     } else {
-        let saved: Option<Option<Vec<String>>> =
-            read_column::<Entity, _>(db, Column::LogIgnoredChannelIds, (Column::Id, guild_id))
-                .await?;
+        // The whole list is written again: nobody changes it meanwhile.
+        let transaction = db.begin().await?;
+        let saved: Option<Option<Vec<String>>> = Entity::find_by_id(guild_id)
+            .select_only()
+            .column(Column::LogIgnoredChannelIds)
+            .lock(sea_query::LockType::NoKeyUpdate)
+            .into_tuple()
+            .one(&transaction)
+            .await?;
         let mut channels = saved.flatten().unwrap_or_default();
         if !is_on {
             channels.retain(|id| id != channel_id);
@@ -49,7 +56,8 @@ pub async fn switch_feature(
             log_ignored_channel_ids: Set(Some(channels)),
             ..Default::default()
         };
-        guild_core::save(db, guild_id, changes).await?;
+        guild_core::save(&transaction, guild_id, changes).await?;
+        transaction.commit().await?;
         UNLOGGED.1
     };
     forget_server_at_once(engine, guild_id).await;

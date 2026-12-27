@@ -94,7 +94,11 @@ impl Board {
     }
 
     /// The card `id` of the list.
-    pub(super) async fn card(&self, db: &ADb, id: &str) -> Result<card::Model, Failure> {
+    pub(super) async fn card<C: ConnectionTrait>(
+        &self,
+        db: &C,
+        id: &str,
+    ) -> Result<card::Model, Failure> {
         let card = self.card_named(id).one(db).await?;
         card.ok_or_else(card_not_found)
     }

@@ -1,19 +1,28 @@
 //! `GET /welcome-thread`: the thread opened for a newcomer, the steps it
-//! goes through and the pages of its menu.
+//! goes through, the pages of its menu, and the role menus a step may carry.
 use runique::prelude::Serialize;
 use runique::prelude::*;
 use sea_orm::sea_query::OnConflict;
 
 use super::enter;
 use base_web::response::Failure;
+use entities_community_life::reaction_role_menu as role_menu;
 use entities_servers::{
     welcome_menu_page as page, welcome_thread_config as thread, welcome_thread_step as step,
 };
 use guild_core::access::InGuild;
 
 #[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
 struct ConfigAnswer<'a> {
     config: ShownThread<'a>,
+    role_menus: Vec<RoleMenu>,
+}
+
+#[derive(Serialize)]
+struct RoleMenu {
+    id: String,
+    title: String,
 }
 
 #[derive(Serialize)]
@@ -33,10 +42,16 @@ pub async fn read(
     let db = &engine.db;
     enter(db, &member).await?;
     let guild_id = member.guild_id.as_str();
-    let (saved, steps, pages) = tokio::try_join!(
+    let (saved, steps, pages, role_menus) = tokio::try_join!(
         thread::Entity::find_by_id(guild_id).one(db),
         search!(step::Entity => GuildId eq guild_id, asc Order).all(db),
         search!(page::Entity => GuildId eq guild_id, asc Order).all(db),
+        search!(role_menu::Entity => GuildId eq guild_id, desc CreatedAt)
+            .into_select()
+            .select_only()
+            .columns([role_menu::Column::Id, role_menu::Column::Title])
+            .into_tuple::<(String, String)>()
+            .all(db),
     )?;
     let saved = match saved {
         Some(saved) => saved,
@@ -62,7 +77,11 @@ pub async fn read(
         steps: steps.iter().map(shown_step).collect(),
         pages: pages.iter().map(shown_page).collect(),
     };
-    Ok(Json(ConfigAnswer { config }).into_response())
+    let role_menus = role_menus
+        .into_iter()
+        .map(|(id, title)| RoleMenu { id, title })
+        .collect();
+    Ok(Json(ConfigAnswer { config, role_menus }).into_response())
 }
 
 #[derive(Serialize)]
@@ -123,6 +142,7 @@ struct ShownStep<'a> {
     name: Option<&'a str>,
     avatar_url: Option<&'a str>,
     delay_ms: i32,
+    role_menu_id: Option<&'a str>,
 }
 
 fn shown_step(step: &step::Model) -> ShownStep<'_> {
@@ -134,6 +154,7 @@ fn shown_step(step: &step::Model) -> ShownStep<'_> {
         name: step.name.as_deref(),
         avatar_url: step.avatar_url.as_deref(),
         delay_ms: step.delay_ms,
+        role_menu_id: step.role_menu_id.as_deref(),
     }
 }
 

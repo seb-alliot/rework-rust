@@ -154,7 +154,10 @@ async fn show(
     let settles = state.may_settle(MODULE, access);
     let id = visit.guild_id();
     let pending = answer.as_ref().map_or(0, |answer| answer.stats.pending);
-    let shows_voters = settles && answer.as_ref().is_some_and(|all| all.config.show_voters);
+    let shows_voters = answer.as_ref().is_some_and(|all| {
+        let config = &all.config;
+        config.show_voters && (is_admin || config.voters_for_moderators && settles)
+    });
     let mut page = SuggestionsPage {
         address: link_to(id, PATH),
         is_off: state.is_off(MODULE),

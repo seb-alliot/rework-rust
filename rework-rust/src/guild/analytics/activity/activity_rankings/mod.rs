@@ -1,5 +1,6 @@
 //! `GET /analytics/activity/rankings`: the members or the channels with the
 //! most messages or voice, each with its small curve.
+mod channel_ranking;
 mod ranking;
 
 use runique::{

@@ -38,6 +38,8 @@
     <link rel="stylesheet"
           href='{% static "components/forms/preset_cards.css" %}'>
     <link rel="stylesheet"
+          href='{% static "components/member_levels/xp_boosts.css" %}'>
+    <link rel="stylesheet"
           href='{% static "css/pages/dashboard/leveling/member_levels.css" %}'>
 {% endblock styles %}
 {% block content %}
@@ -66,6 +68,9 @@
     <script {% csp %}
             type="module"
             src='{% static "components/actions/copy.js" %}'></script>
+    <script {% csp %}
+            type="module"
+            src='{% static "components/member_levels/xp_boosts.js" %}'></script>
     <script {% csp %}
             type="module"
             src='{% static "js/pages/dashboard/leveling/member_levels/gains.js" %}'></script>

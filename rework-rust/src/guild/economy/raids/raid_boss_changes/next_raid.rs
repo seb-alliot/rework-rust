@@ -86,7 +86,7 @@ async fn try_follow(db: &ADb, chosen: &config::Model) -> Result<(), DbErr> {
 /// The server's choice of a boss goes by its name: it follows a new one, and
 /// is forgotten with the boss.
 pub(super) async fn follow_in_settings(
-    db: &ADb,
+    db: &impl ConnectionTrait,
     data_id: &str,
     name: &str,
     new_name: Option<&str>,

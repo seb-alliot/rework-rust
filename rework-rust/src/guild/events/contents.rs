@@ -6,6 +6,7 @@ use runique::{
     translation::t,
     utils::aliases::ADb,
 };
+use sea_orm::{DatabaseTransaction, TransactionTrait};
 
 use super::EVENTS;
 use crate::formulaires::{WrittenChallenge, WrittenQuestion};
@@ -28,6 +29,14 @@ pub struct Contents<'a> {
 
 fn not_found() -> Failure {
     Failure::refused(StatusCode::NOT_FOUND, &t("api.event_not_found"))
+}
+
+fn refuse_live(status: &EventStatus) -> Result<(), Failure> {
+    if *status != EventStatus::Ongoing {
+        return Ok(());
+    }
+    let why = t("dashboard.api_err_conflict");
+    Err(Failure::refused(StatusCode::CONFLICT, &why))
 }
 
 impl<'a> Contents<'a> {
@@ -60,11 +69,22 @@ impl<'a> Contents<'a> {
 
     /// Refuses to add or take off what the players are on.
     pub fn check_not_live(&self) -> Result<(), Failure> {
-        if self.event.status != EventStatus::Ongoing {
-            return Ok(());
-        }
-        let why = t("dashboard.api_err_conflict");
-        Err(Failure::refused(StatusCode::CONFLICT, &why))
+        refuse_live(&self.event.status)
+    }
+
+    /// The same for the event as it is now, held until the transaction ends: it doesn't
+    /// start meanwhile, and two additions don't take the same place.
+    async fn held_not_live(&self) -> Result<DatabaseTransaction, Failure> {
+        let transaction = self.db().begin().await?;
+        let status: Option<EventStatus> = event::Entity::find_by_id(self.event.id.as_str())
+            .select_only()
+            .column(event::Column::Status)
+            .lock(sea_query::LockType::NoKeyUpdate)
+            .into_tuple()
+            .one(&transaction)
+            .await?;
+        refuse_live(&status.ok_or_else(not_found)?)?;
+        Ok(transaction)
     }
 
     /// Adds `written` after the others, in their order, and gives the identifiers
@@ -73,13 +93,13 @@ impl<'a> Contents<'a> {
         &self,
         written: Vec<WrittenQuestion>,
     ) -> Result<Vec<String>, Failure> {
-        self.check_not_live()?;
+        let transaction = self.held_not_live().await?;
         let last: Option<Option<i32>> = question::Entity::find()
             .select_only()
             .column_as(question::Column::SortOrder.max(), "last")
             .filter(question::Column::EventId.eq(self.event.id.as_str()))
             .into_tuple()
-            .one(self.db())
+            .one(&transaction)
             .await?;
         let first_place = last.flatten().map_or(0, |last| last + 1);
         let mut ids = Vec::with_capacity(written.len());
@@ -98,9 +118,10 @@ impl<'a> Contents<'a> {
             return Ok(ids);
         }
         question::Entity::insert_many(rows)
-            .exec_without_returning(self.db())
+            .exec_without_returning(&transaction)
             .await
             .map_err(refused_by_rule)?;
+        transaction.commit().await?;
         self.tell().await;
         Ok(ids)
     }
@@ -116,24 +137,25 @@ impl<'a> Contents<'a> {
     }
 
     pub async fn remove_question(&self, id: &str) -> Result<(), Failure> {
-        self.check_not_live()?;
+        let transaction = self.held_not_live().await?;
         let removed = question::Entity::delete_many()
             .filter(question::Column::Id.eq(id))
             .filter(question::Column::EventId.eq(self.event.id.as_str()))
-            .exec(self.db())
+            .exec(&transaction)
             .await?;
+        transaction.commit().await?;
         self.changed(removed.rows_affected).await
     }
 
     /// Adds `written` after the others and gives its identifier.
     pub async fn add_challenge(&self, written: WrittenChallenge) -> Result<String, Failure> {
-        self.check_not_live()?;
+        let transaction = self.held_not_live().await?;
         let last: Option<Option<i32>> = challenge::Entity::find()
             .select_only()
             .column_as(challenge::Column::SortOrder.max(), "last")
             .filter(challenge::Column::EventId.eq(self.event.id.as_str()))
             .into_tuple()
-            .one(self.db())
+            .one(&transaction)
             .await?;
         let id = short_id();
         let row = challenge::ActiveModel {
@@ -142,7 +164,8 @@ impl<'a> Contents<'a> {
             sort_order: Set(last.flatten().map_or(0, |last| last + 1)),
             ..challenge_row(written)
         };
-        row.insert(self.db()).await.map_err(refused_by_rule)?;
+        row.insert(&transaction).await.map_err(refused_by_rule)?;
+        transaction.commit().await?;
         self.tell().await;
         Ok(id)
     }
@@ -165,12 +188,13 @@ impl<'a> Contents<'a> {
     }
 
     pub async fn remove_challenge(&self, id: &str) -> Result<(), Failure> {
-        self.check_not_live()?;
+        let transaction = self.held_not_live().await?;
         let removed = challenge::Entity::delete_many()
             .filter(challenge::Column::Id.eq(id))
             .filter(challenge::Column::EventId.eq(self.event.id.as_str()))
-            .exec(self.db())
+            .exec(&transaction)
             .await?;
+        transaction.commit().await?;
         self.changed(removed.rows_affected).await
     }
 

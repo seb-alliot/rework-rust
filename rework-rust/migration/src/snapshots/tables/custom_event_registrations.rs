@@ -55,16 +55,6 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_index(
                 Index::create()
-                    .name("custom_event_registrations_eventId_idx")
-                    .table(Alias::new("custom_event_registrations"))
-                    .col(Alias::new("eventId"))
-                    .to_owned(),
-            )
-            .await?;
-
-        manager
-            .create_index(
-                Index::create()
                     .name("custom_event_registrations_guildId_userId_idx")
                     .table(Alias::new("custom_event_registrations"))
                     .col(Alias::new("guildId"))
@@ -88,10 +78,6 @@ async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
 
         manager
             .drop_index(Index::drop().name("custom_event_registrations_eventId_userId_key").table(Alias::new("custom_event_registrations")).to_owned())
-            .await?;
-
-        manager
-            .drop_index(Index::drop().name("custom_event_registrations_eventId_idx").table(Alias::new("custom_event_registrations")).to_owned())
             .await?;
 
         manager

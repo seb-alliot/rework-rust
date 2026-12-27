@@ -1,5 +1,5 @@
 //! What the state reads of a server's row, without its two hundred other columns.
-use runique::prelude::*;
+use runique::prelude::{serde_json::Value, *};
 use sea_orm::DerivePartialModel;
 
 use entities_servers::guild;
@@ -35,6 +35,7 @@ pub struct ServerRow {
     pub sanction_alert_channel_id: Option<String>,
     pub recruitment_category_id: Option<String>,
     pub recruitment_log_channel_id: Option<String>,
+    pub recruitment_auto_reject: Option<Value>,
     pub status_check_channel_id: Option<String>,
     pub ticket_satisfaction_log_channel_id: Option<String>,
 

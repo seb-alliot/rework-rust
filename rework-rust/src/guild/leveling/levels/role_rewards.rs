@@ -2,6 +2,7 @@
 //! belong to the server itself, even inside a network.
 use runique::prelude::serde_json::json;
 use runique::{prelude::*, translation::t, utils::aliases::ADb};
+use sea_orm::TransactionTrait;
 
 use crate::LEVELING;
 use base_cache::shared_with_bot::forget_server_at_once;
@@ -10,6 +11,7 @@ use entities_progression::level_role_reward::{ActiveModel, Column, Entity};
 use guild_core::{
     access::{InGuild, Own},
     features::sections::{self, Sections},
+    hold_server,
 };
 
 #[derive(Deserialize)]
@@ -76,8 +78,12 @@ pub async fn add(
         ));
     };
 
+    let transaction = db.begin().await?;
+    // The server is held meanwhile: two requests at once could take the level.
+    hold_server(&transaction, member.guild_id.as_str()).await?;
     let taken = search!(Entity => GuildId eq member.guild_id.as_str(), Level eq level)
-        .count(db)
+        .into_select()
+        .count(&transaction)
         .await?;
     if taken > 0 {
         return Err(refused(StatusCode::CONFLICT, "api.level_reward_taken"));
@@ -88,8 +94,9 @@ pub async fn add(
         role_id: Set(role_id.to_string()),
         ..Default::default()
     }
-    .insert(db)
+    .insert(&transaction)
     .await?;
+    transaction.commit().await?;
 
     forget_server_at_once(&engine, &member.guild_id).await;
     let reward = AddedReward {

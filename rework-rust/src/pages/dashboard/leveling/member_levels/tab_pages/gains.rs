@@ -2,6 +2,7 @@
 use runique::prelude::serde_json::json;
 use runique::{http::request::Request as Page, prelude::*};
 
+use super::boosts::Boosts;
 use crate::{
     answer::{Answer, Clans},
     level_curve::GAIN_STEPS,
@@ -16,7 +17,7 @@ use tools::{
         form_choices::{Choice, with_missing_ids},
         shown_choices::Slider,
     },
-    writing::translated_texts::text_with,
+    writing::{clock::Clock, translated_texts::text_with},
 };
 
 /// The length of a message that earns the most, and how much.
@@ -41,6 +42,7 @@ pub struct GainsTab {
     ignored_channels: Vec<String>,
     ignored_roles: Vec<String>,
     multipliers: Multipliers,
+    boosts: Boosts,
 }
 
 /// The multipliers of the roles, saved with the rest of the tab.
@@ -69,6 +71,7 @@ pub fn load(
     clans: Option<&Clans>,
     request: &Page,
     sent: Option<XpGains>,
+    clock: Clock,
 ) -> impl Future<Output = GainsTab> {
     Box::pin(async move {
         let config = &answer.config;
@@ -79,6 +82,7 @@ pub fn load(
             server_choices::places(visit),
             server_choices::roles(visit),
         );
+        let boosts = Boosts::load(visit, &clock, channels.clone(), None).await;
         let channels = channels.unwrap_or_default();
         let mut everywhere = channels.clone();
         everywhere.extend(voices.unwrap_or_default());
@@ -125,6 +129,7 @@ pub fn load(
             ignored_channels: form.ids("ignoredChannels"),
             ignored_roles: form.ids("ignoredRoles"),
             multipliers: multipliers(&form.multipliers(), clans, roles.as_deref()),
+            boosts,
             form,
         }
     })

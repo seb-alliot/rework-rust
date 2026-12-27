@@ -2,7 +2,7 @@
 //! form each, with the message as Discord will show it.
 use runique::prelude::*;
 
-use super::{EXAMPLE, answer::Messages};
+use super::{EXAMPLE, answer::Messages, appearance::Look};
 use forms_welcome_messages::{ArrivalMessage, BoostMessage, DepartureMessage};
 use tools::{
     forms::form_choices::{Choice, with_missing_choices},
@@ -28,6 +28,9 @@ pub struct MessageForm {
     message_label: String,
     placeholder: String,
     presets: Vec<Preset>,
+    /// How the message of arrival looks, and the words only it may hold.
+    look: Option<Look>,
+    more_words: Option<[String; 2]>,
     /// None for a departure, which has no image.
     image: Option<Image>,
     /// When the example is said.
@@ -67,7 +70,7 @@ fn preset(label: &str, icon: &'static str, written: &str) -> Preset {
     }
 }
 
-pub fn arrival_message(saved: Messages, channels: Vec<Choice>) -> MessageForm {
+pub fn arrival_message(saved: Messages, channels: Vec<Choice>, look: Option<Look>) -> MessageForm {
     MessageForm {
         name: ArrivalMessage::NAME,
         saved_at: "arrival",
@@ -109,6 +112,11 @@ pub fn arrival_message(saved: Messages, channels: Vec<Choice>) -> MessageForm {
                 "e2_preset_welcome_gaming_text",
             ),
         ],
+        look,
+        more_words: Some([
+            text_with("wa_created_var", &[("name", "{user.created}")]),
+            text_with("wa_human_var", &[("name", "{server.human_count}")]),
+        ]),
         image: Some(Image {
             switch: "welcomeImageEnabled",
             address: "welcomeImageUrl",
@@ -170,6 +178,8 @@ pub fn departure(saved: Messages, channels: Vec<Choice>) -> MessageForm {
                 "e2_preset_leave_dramatic_text",
             ),
         ],
+        look: None,
+        more_words: None,
         image: None,
         time: "12:05",
         off: text("announcements_leave_disabled"),
@@ -214,6 +224,8 @@ pub fn boost(saved: Messages, channels: Vec<Choice>) -> MessageForm {
                 "e2_preset_boost_heroic_text",
             ),
         ],
+        look: None,
+        more_words: None,
         image: Some(Image {
             switch: "boostImageEnabled",
             address: "boostImageUrl",

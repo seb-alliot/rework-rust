@@ -1,8 +1,8 @@
 //! The plan a staff's server takes from the community's server it is linked
 //! to: nobody pays twice for the same team.
-use runique::{prelude::*, utils::aliases::ADb};
+use runique::prelude::*;
 
-use sea_orm::{Condition, QueryTrait};
+use sea_orm::{Condition, QueryTrait, TransactionTrait};
 
 use base_bot::told::after_write::{PLAN, tell_bot};
 use base_cache::shared_with_bot::forget_server_at_once;
@@ -24,7 +24,7 @@ const ACCESS: [guild::Column; 4] = [
     guild::Column::Plan,
 ];
 
-async fn access_of(db: &ADb, guild_id: &str) -> Result<Option<Access>, DbErr> {
+async fn access_of<C: ConnectionTrait>(db: &C, guild_id: &str) -> Result<Option<Access>, DbErr> {
     guild::Entity::find_by_id(guild_id.to_string())
         .select_only()
         .columns(ACCESS)
@@ -179,6 +179,30 @@ fn changed_by(staff: &Access, main: Option<&Access>) -> Option<(guild::ActiveMod
 /// own keeps it.
 pub async fn follow(engine: &AEngine, staff_guild_id: &str) -> Result<Followed, DbErr> {
     let db = &engine.db;
+    let data_id = data_server(db, staff_guild_id).await;
+    let transaction = db.begin().await?;
+    let followed = follow_in(&transaction, staff_guild_id, data_id).await?;
+    transaction.commit().await?;
+    tell_followed(engine, staff_guild_id, followed).await;
+    Ok(followed)
+}
+
+/// Once the plan of the staff's server is kept: it decides which modules run, the bot
+/// works both out again.
+pub(super) async fn tell_followed(engine: &AEngine, staff_guild_id: &str, followed: Followed) {
+    if followed != Followed::Unchanged {
+        forget_server_at_once(engine, staff_guild_id).await;
+        tell_bot(staff_guild_id, PLAN);
+    }
+}
+
+/// The writes of `follow`, within the action that calls for them; `tell_followed` comes
+/// after it. `data_id` is the server whose data the staff's one uses.
+pub(super) async fn follow_in<C: ConnectionTrait>(
+    db: &C,
+    staff_guild_id: &str,
+    data_id: String,
+) -> Result<Followed, DbErr> {
     // The oldest link decides when there are several.
     let main = link::Entity::find()
         .select_only()
@@ -188,10 +212,10 @@ pub async fn follow(engine: &AEngine, staff_guild_id: &str) -> Result<Followed, 
         .order_by_asc(link::Column::CreatedAt)
         .order_by_asc(link::Column::Id)
         .into_tuple::<String>()
-        .one(db);
-    let (main, access) = tokio::try_join!(main, access_of(db, staff_guild_id))?;
+        .one(db)
+        .await?;
     // A link needs both its servers in the database.
-    let Some(access) = access else {
+    let Some(access) = access_of(db, staff_guild_id).await? else {
         return Ok(Followed::Unchanged);
     };
     let main = match main {
@@ -204,20 +228,21 @@ pub async fn follow(engine: &AEngine, staff_guild_id: &str) -> Result<Followed, 
         return Ok(Followed::Unchanged);
     };
     save(db, staff_guild_id, changes).await?;
-    if is_new && let Err(error) = turn_off_games(db, staff_guild_id).await {
-        tracing::warn!(%error, staff_guild_id, "réglages d'un serveur staff non posés");
+    if is_new {
+        turn_off_games(db, staff_guild_id, data_id).await?;
     }
-    // The plan decides which modules run: the bot works both out again.
-    forget_server_at_once(engine, staff_guild_id).await;
-    tell_bot(staff_guild_id, PLAN);
     Ok(followed)
 }
 
 /// A staff's server the bot had never seen starts without the economy nor the
 /// levels. Its administrators may turn them on later.
-async fn turn_off_games(db: &ADb, guild_id: &str) -> Result<(), DbErr> {
+async fn turn_off_games<C: ConnectionTrait>(
+    db: &C,
+    guild_id: &str,
+    data_id: String,
+) -> Result<(), DbErr> {
     let economy = economy_config::ActiveModel {
-        guild_id: Set(data_server(db, guild_id).await),
+        guild_id: Set(data_id),
         enabled: Set(false),
         rpg_enabled: Set(false),
         shop_enabled: Set(false),

@@ -9,7 +9,11 @@ use runique::{
     success,
 };
 
-use super::{Asked, Tab, show};
+use super::{
+    Asked, Tab,
+    settings::{gather_linked_sanctions, linked_sanction_switches},
+    show,
+};
 use base_web::response::Failure;
 use dashboard_frame::{
     security::answers::{from_bot, show_page_again},
@@ -153,7 +157,8 @@ async fn ask_bot(
         .map_err(from_bot)
 }
 
-/// `POST /security/accounts/config`: the roles and the automatic detection.
+/// `POST /security/accounts/config`: the roles, the automatic detection and what a
+/// sanction does to the linked accounts.
 pub async fn save_settings(
     Extension(engine): Extension<AEngine>,
     visit: Visit,
@@ -172,11 +177,17 @@ pub async fn save_settings(
         name: name.to_string(),
         kind,
     });
+    let switches = linked_sanction_switches().map(|name| Setting {
+        name,
+        kind: Kind::Switch,
+    });
     let page = Tab::CONFIG.address(visit.guild_id());
-    let settings = match read_sent(&request, [], asked.into()).await {
+    let asked = asked.into_iter().chain(switches).collect();
+    let mut settings = match read_sent(&request, [], asked).await {
         Ok(settings) => settings,
         Err(why) => return Ok(refused(&request, why, &page).await),
     };
+    gather_linked_sanctions(&mut settings);
     if !double_accounts::settings::change(&engine, &visit.member, settings).await? {
         let why = Failure::refused(StatusCode::NOT_FOUND, &text("save_failed"));
         return Ok(refused(&request, why, &page).await);

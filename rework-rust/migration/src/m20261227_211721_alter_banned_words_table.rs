@@ -1,4 +1,3 @@
-// runique: waiting migrate up
 // runique: from m20261223_232444_alter_banned_words_table
 use sea_orm_migration::prelude::*;
 

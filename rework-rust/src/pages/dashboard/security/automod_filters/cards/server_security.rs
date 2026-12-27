@@ -91,6 +91,13 @@ fn admin_lock(config: &Config, offered: &Offered) -> Card {
         level: "hint",
         when: None,
     });
+    // Shown with the lock off too: it is about the grades of the staff.
+    lock_rows.push(switch(
+        config,
+        "adminLockStaffGrantAdmin",
+        "am_adminlock_staff_grant",
+        "am_adminlock_staff_grant_desc",
+    ));
     Card::new(text("am_admin_lock"), "", "lock", lock_rows)
         .switched(
             config,

@@ -5,6 +5,7 @@ use std::ops::RangeInclusive;
 
 use runique::prelude::serde_json::{Value, json};
 use runique::prelude::*;
+use sea_orm::TransactionTrait;
 
 use crate::{record_write, refused};
 use base_bot::told::live_updates::{self, tell_pages};
@@ -166,11 +167,10 @@ pub async fn change(
         }
     }
     changes.id = Set(task_id);
-    let task = changes.update(db).await?;
-    // The task is changed: a card that can't follow doesn't undo it.
-    if let Err(error) = planning_tasks::follow_task(db, &task).await {
-        tracing::warn!(%error, "carte de liste de suivi non mise à jour");
-    }
+    let transaction = db.begin().await?;
+    let task = changes.update(&transaction).await?;
+    planning_tasks::follow_task(&transaction, &task).await?;
+    transaction.commit().await?;
 
     let people = [task.assignee_id.as_str(), task.creator_id.as_str()];
     let staff = staff_by_id(db, people.into_iter()).await?;

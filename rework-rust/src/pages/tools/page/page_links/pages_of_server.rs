@@ -184,6 +184,7 @@ const PAGES: &[&str] = &[
     "/rpg/quetes",
     "/rpg/raid",
     "/rpg/recettes",
+    "/rpg/regles",
     "/rpg/titres",
     "/rpg/tour",
     "/satisfaction",

@@ -54,10 +54,10 @@ export function drawLogo(ctx, Path, x, y, height) {
   ctx.beginPath();
   ctx.roundRect(0, 0, 14, 80, 7);
   ctx.fill();
-  ctx.fill(new Path('M14 25C30 25 55 10 55 10S60 20 45 35C35 45 14 50 14 50Z'));
-  ctx.fill(new Path('M14 55C30 55 60 70 60 70S55 85 40 80C30 75 14 65 14 65Z'));
+  ctx.fill(new Path('M20 41C34 37 46 23 60 8C68 25 52 47 22 49C18 49 17 42 20 41Z'));
+  ctx.fill(new Path('M22 55C38 54 54 62 64 72C60 83 48 83 40 78C32 73 25 67 20 62C17 58 18 55 22 55Z'));
   ctx.beginPath();
-  ctx.arc(70, 40, 7, 0, Math.PI * 2);
+  ctx.arc(73, 40, 8, 0, Math.PI * 2);
   ctx.fill();
   ctx.restore();
 }
@@ -117,7 +117,7 @@ const logo = (size, id) => `<svg height="${size}" width="${(size * 176) / 138}" 
   <path d="${LOGO_NUMBER}" fill="url(#${id})" stroke="#fff" stroke-width="4" paint-order="stroke"/>
   <rect x="18" y="109" width="132" height="30" rx="15" fill="#17181c"/><path d="${LOGO_WORD}" fill="#fff"/>
   <circle cx="151" cy="44" r="20" fill="#17181c" stroke="#fff" stroke-width="3"/>
-  <g transform="translate(141 33.5) scale(0.25)" fill="#fff"><rect width="14" height="80" rx="7"/><path d="M14 25C30 25 55 10 55 10S60 20 45 35C35 45 14 50 14 50Z"/><path d="M14 55C30 55 60 70 60 70S55 85 40 80C30 75 14 65 14 65Z"/><circle cx="70" cy="40" r="7"/></g>
+  <g transform="translate(141 33.5) scale(0.25)" fill="#fff"><rect width="14" height="80" rx="7"/><path d="M20 41C34 37 46 23 60 8C68 25 52 47 22 49C18 49 17 42 20 41Z"/><path d="M22 55C38 54 54 62 64 72C60 83 48 83 40 78C32 73 25 67 20 62C17 58 18 55 22 55Z"/><circle cx="73" cy="40" r="8"/></g>
 </svg>`;
 
 /** The outline of the sticker: 14 scallops around 46 % of its box. */

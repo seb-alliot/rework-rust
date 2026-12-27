@@ -6,6 +6,14 @@
 {% endblock title %}
 {% block styles %}
     <link rel="stylesheet" href='{% static "components/actions/tabs.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/analytics/bar_list.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/analytics/kpi_tile.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/analytics/series_chart.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/channels_management/temp_voice_statistics.css" %}'>
     <link rel="stylesheet" href='{% static "components/data/badge.css" %}'>
     <link rel="stylesheet" href='{% static "components/data/user.css" %}'>
     <link rel="stylesheet"
@@ -19,6 +27,8 @@
           href='{% static "components/feedback/empty_state.css" %}'>
     <link rel="stylesheet"
           href='{% static "components/forms/choice_cards.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/forms/color_picker.css" %}'>
     <link rel="stylesheet" href='{% static "components/forms/field.css" %}'>
     <link rel="stylesheet"
           href='{% static "components/forms/markdown_field.css" %}'>
@@ -35,6 +45,7 @@
 {% endblock styles %}
 {% block content %}
     {% include "pages/dashboard/configuration/_channels_management_content.html" %}
+    {{ <color_window text={channels.text} /> }}
 {% endblock content %}
 {% block scripts %}
     {# All of them: htmx brings one tab in the place of another. #}
@@ -71,6 +82,9 @@
     <script {% csp %}
             type="module"
             src='{% static "js/pages/dashboard/configuration/channels_management/thread_panels.js" %}'></script>
+    <script {% csp %}
+            type="module"
+            src='{% static "js/pages/dashboard/configuration/channels_management/pinned_messages.js" %}'></script>
     <script {% csp %}
             type="module"
             src='{% static "js/pages/dashboard/configuration/channels_management/own_counters.js" %}'></script>

@@ -7,6 +7,7 @@ use runique::{
     prelude::*,
     translation::{t, tf},
 };
+use sea_orm::TransactionTrait;
 
 use crate::{enter, enter_to_write};
 use base_cache::shared_with_bot::forget_server_at_once;
@@ -16,7 +17,10 @@ use base_writing::{
     sent_values::{cut_text, length},
 };
 use entities_measures::analytics_saved_view::{ActiveModel, Column, Entity, Model};
-use guild_core::access::{InGuild, Own};
+use guild_core::{
+    access::{InGuild, Own},
+    hold_server,
+};
 
 const MOST_SHOWN: u64 = 100;
 const MOST_PER_MEMBER: u64 = 30;
@@ -100,8 +104,11 @@ pub async fn save(
     };
 
     let reader_id = member.session.user_id.as_str();
+    let transaction = db.begin().await?;
+    hold_server(&transaction, &member.guild_id).await?;
     let kept = search!(Entity => GuildId eq member.guild_id.as_str(), UserId eq reader_id)
-        .count(db)
+        .into_select()
+        .count(&transaction)
         .await?;
     if kept >= MOST_PER_MEMBER {
         let why = tf("api.saved_view_limit", &[MOST_PER_MEMBER]);
@@ -115,8 +122,9 @@ pub async fn save(
         shared: Set(body.get("shared").and_then(Value::as_bool) == Some(true)),
         ..Default::default()
     }
-    .insert(db)
+    .insert(&transaction)
     .await?;
+    transaction.commit().await?;
     forget_server_at_once(&engine, &member.guild_id).await;
     Ok((StatusCode::CREATED, Json(view_as_json(&view, reader_id))).into_response())
 }

@@ -79,6 +79,7 @@
         <div data-wrapped-stage></div>
         <main class="wr-hub__main wr-held" data-wrapped-hub>
             <h1 class="sr-only">{{ text.wr_hub_title }}</h1>
+            <p class="wr-hub__launching" role="status" data-wrapped-launching hidden>{{ text.wr_wait }}</p>
             {% if wrapped.state == "no_server" %}
                 <p>{{ text.wr_no_guild }}</p>
             {% elif wrapped.state == "unread" %}

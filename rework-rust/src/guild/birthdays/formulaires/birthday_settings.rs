@@ -1,7 +1,6 @@
-//! `POST /dashboard/{guild_id}/birthdays/{tab}`: how birthdays are celebrated, each tab
-//! its own settings; also what is tried before it is saved. Saved by
-//! `guild::birthdays::settings_changes::save_sent`, whose JSON route calls the same rules.
-//! What refuses it is the key of a text, which the page says in its own words.
+//! `POST /dashboard/{guild_id}/birthdays/{tab}`: how birthdays are celebrated, by tab, and
+//! what is tried before it is saved. Saved by `guild::birthdays::settings_changes::save_sent`,
+//! as from its JSON route. What refuses it is the key of a text the page says.
 use reqwest::Url;
 use runique::prelude::{
     serde_json::{self, Map, Value, json},
@@ -28,6 +27,8 @@ const NUMBERS: [(&str, i32, &str); 3] = [
     ("gift_coins", BirthdaySettings::MOST_GIVEN, BAD_GIFT),
     ("gift_xp", BirthdaySettings::MOST_GIVEN, BAD_GIFT),
 ];
+/// How much faster the experience comes on the day: 0, or a multiplier.
+const BOOST: &str = "gift_xp_boost";
 const TEXTS: [&str; 12] = [
     "channel_id",
     "role_id",
@@ -56,10 +57,11 @@ const ANNOUNCEMENT: [&str; 11] = [
     "dm_enabled",
     "dm_message",
 ];
-const REWARDS: [&str; 6] = [
+const REWARDS: [&str; 7] = [
     "role_id",
     "gift_coins",
     "gift_xp",
+    BOOST,
     "gift_role_id",
     "gift_item_id",
     "member_gifts",
@@ -74,8 +76,8 @@ const BAD_GIFT: &str = "api.bday_bad_gift";
     fields = [
         channel_id, role_id, message, extra_messages, group_message, announce_hour,
         embed_enabled, embed_color, image_url, wish_button, dm_enabled, dm_message,
-        reminder_channel_id, calendar_channel_id, gift_coins, gift_xp, gift_role_id,
-        gift_item_id, member_gifts
+        reminder_channel_id, calendar_channel_id, gift_coins, gift_xp, gift_xp_boost,
+        gift_role_id, gift_item_id, member_gifts
     ]
 )]
 pub struct BirthdaySettings;
@@ -100,6 +102,9 @@ impl BirthdaySettings {
     pub const LAST_HOUR: i32 = 23;
     /// In coins as in experience.
     pub const MOST_GIVEN: i32 = 100_000;
+    /// As every boost of the bot (`packages/shared/src/leveling/xpBoost.ts`).
+    const LEAST_BOOST: f64 = 1.1;
+    pub const MOST_BOOST: f64 = 5.0;
 
     /// Keeps the settings of `tab`, `false` when it has none. The messages drawn along
     /// with the main one each have a field in what was `sent`; a number left empty stays
@@ -111,7 +116,8 @@ impl BirthdaySettings {
             "members" => &MEMBERS,
             _ => return false,
         };
-        let is_number = |name: &str| NUMBERS.iter().any(|(number, ..)| *number == name);
+        let is_number =
+            |name: &str| name == BOOST || NUMBERS.iter().any(|(number, ..)| *number == name);
         let left_empty: Vec<&str> = columns
             .iter()
             .copied()
@@ -148,6 +154,13 @@ impl BirthdaySettings {
         (!is_right).then_some(why)
     }
 
+    /// The boost `sent`, to the hundredth: 0 for none, `None` out of its limits.
+    pub fn boost_in(sent: f64) -> Option<f64> {
+        let boost = (sent * 100.0).round() / 100.0;
+        let is_right = sent == 0.0 || (Self::LEAST_BOOST..=Self::MOST_BOOST).contains(&boost);
+        is_right.then_some(boost)
+    }
+
     /// The messages drawn along with the main one, each once; an empty one is no message.
     pub fn extra_messages_in(sent: &[&str]) -> Result<Vec<String>, &'static str> {
         let messages = sent.iter().map(|text| text.trim());
@@ -181,6 +194,7 @@ impl BirthdaySettings {
             _ if NUMBERS.iter().any(|(number, ..)| *number == column) => {
                 json!(self.cleaned::<i32>(column))
             }
+            BOOST => json!(self.cleaned::<f64>(column)),
             _ => json!(self.cleaned::<String>(column)),
         };
         let columns = Self::fields().unwrap_or_default().iter();
@@ -210,6 +224,11 @@ impl RuniqueForm for BirthdaySettings {
                     .max(f64::from(most), why),
             );
         }
+        form.field(
+            &NumericField::float(BOOST)
+                .min(0.0, BAD_GIFT)
+                .max(Self::MOST_BOOST, BAD_GIFT),
+        );
         for name in TOGGLES {
             toggle(form, name);
         }
@@ -243,6 +262,14 @@ impl RuniqueForm for BirthdaySettings {
                 }
                 Err(why) => self.refuse(name, why),
             };
+        }
+        if name == BOOST {
+            let boost = self.cleaned::<f64>(name).and_then(Self::boost_in);
+            let Some(boost) = boost else {
+                return self.refuse(name, BAD_GIFT);
+            };
+            self.add_value(name, &boost.to_string());
+            return true;
         }
         if let Some(why) = Self::refusal_of(name, sent) {
             return self.refuse(name, why);

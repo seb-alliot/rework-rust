@@ -64,6 +64,7 @@ pub struct ShownSettings<'a> {
     pub calendar_channel_id: Option<&'a str>,
     pub gift_coins: i32,
     pub gift_xp: i32,
+    pub gift_xp_boost: f64,
     pub gift_role_id: Option<&'a str>,
     pub gift_item_id: Option<&'a str>,
     pub member_gifts: bool,

@@ -37,6 +37,8 @@ pub(super) struct Settings {
     pub(super) calendar_channel_id: Option<String>,
     gift_coins: i64,
     gift_xp: i64,
+    #[serde(default)]
+    gift_xp_boost: f64,
     pub(super) gift_role_id: Option<String>,
     pub(super) gift_item_id: Option<String>,
     member_gifts: bool,

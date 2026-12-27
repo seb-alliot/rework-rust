@@ -43,6 +43,8 @@ pub struct Sanction {
     #[serde(default = "appealable")]
     pub appealable: bool,
     pub appeal_lock_reason: Option<String>,
+    /// The server of the network it was given on.
+    pub origin_guild_id: Option<String>,
 }
 
 fn appealable() -> bool {

@@ -52,6 +52,8 @@
     <link rel="stylesheet"
           href='{% static "components/sanctions/selected_rule_chips.css" %}'>
     <link rel="stylesheet"
+          href='{% static "components/sanctions/evidence_viewer.css" %}'>
+    <link rel="stylesheet"
           href='{% static "css/pages/dashboard/security/sanctions.css" %}'>
     {% if tab == "extra" %}
         <link rel="stylesheet" href='{% static "components/actions/menu.css" %}'>
@@ -116,6 +118,9 @@
         <script {% csp %}
                 type="module"
                 src='{% static "js/pages/dashboard/community/reputation/adjustment.js" %}'></script>
+        <script {% csp %}
+                type="module"
+                src='{% static "components/sanctions/evidence_viewer.js" %}'></script>
         <script {% csp %}
                 type="module"
                 src='{% static "js/pages/dashboard/security/sanctions/report_form.js" %}'></script>

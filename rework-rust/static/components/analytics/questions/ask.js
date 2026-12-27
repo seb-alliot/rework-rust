@@ -8,6 +8,7 @@
 import { notices } from 'kotbo/notices';
 import { send } from 'kotbo/send';
 import { reportToText, reportsOf } from './report.js';
+import { curvesOf, startSharing } from './share.js';
 import { channelMention, memberMention, normalize, parseStatQuery, searchViews, targetView, titleWords } from './words.js';
 
 const RECENT_KEY = 'kotbo:analytics-ask-recent';
@@ -246,24 +247,37 @@ function start(palette, dialog, signal) {
   }
 
   function chartOf(chart, isCompared) {
-    const [width, height, edge] = [1000, 160, 6];
-    const all = [...chart.values, ...(isCompared ? chart.previous : [])];
-    const [low, high] = [Math.min(0, ...all), Math.max(1, ...all)];
-    const points = (values) => values.map((value, index) => `${((index / Math.max(1, values.length - 1)) * width).toFixed(1)},${(edge + (1 - (value - low) / (high - low)) * (height - 2 * edge)).toFixed(1)}`).join(' ');
+    const { width, height, now, before } = curvesOf(chart, isCompared);
+    const written = (points) => points.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(' ');
     const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
     svg.setAttribute('viewBox', `0 0 ${width} ${height}`);
     svg.setAttribute('role', 'img');
     svg.setAttribute('aria-label', `${chart.label} : ${chart.format(Math.min(...chart.values))} – ${chart.format(Math.max(...chart.values))}`);
-    const line = (values, attributes) => {
+    const line = (points, attributes) => {
       const drawn = document.createElementNS('http://www.w3.org/2000/svg', 'polyline');
-      for (const [name, value] of Object.entries({ points: points(values), fill: 'none', 'stroke-linejoin': 'round', ...attributes })) drawn.setAttribute(name, value);
+      for (const [name, value] of Object.entries({ points: written(points), fill: 'none', 'stroke-linejoin': 'round', ...attributes })) drawn.setAttribute(name, value);
       return drawn;
     };
-    if (isCompared) svg.append(line(chart.previous, { stroke: 'var(--on-surface-variant)', 'stroke-width': 2, 'stroke-dasharray': '6 5' }));
-    svg.append(line(chart.values, { stroke: 'var(--series-1)', 'stroke-width': 3, 'stroke-linecap': 'round' }));
+    if (isCompared) svg.append(line(before, { stroke: 'var(--on-surface-variant)', 'stroke-width': 2, 'stroke-dasharray': '6 5' }));
+    svg.append(line(now, { stroke: 'var(--series-1)', 'stroke-width': 3, 'stroke-linecap': 'round' }));
     const caption = isCompared && el('figcaption', '', el('span', '', el('i', 'ask-report__series'), chart.label), el('span', '', el('i', ''), t('anx_ask_before')));
     return el('figure', 'trend-chart', svg, caption || null);
   }
+
+  const isCompared = ({ found, parsed }) => Boolean(found?.chart?.previous) && (asked.compare || parsed.compare);
+
+  /** The report shown as text: the channel and the member that narrow it are said. */
+  const summary = () => reportToText(shown.question, shown.found, [shown.channel && `<#${shown.channel.id}>`, shown.member && `<@${shown.member.id}>`].filter(Boolean));
+
+  const showSharing = startSharing({
+    dialog,
+    body,
+    api: asked.api,
+    t,
+    read,
+    current: () => ({ question: shown?.question, found: shown?.found, isCompared: Boolean(shown) && isCompared(shown) }),
+    textOf: summary,
+  });
 
   function alertOf({ parsed, channel, question }) {
     const rule = asked.mayAlert ? parsed.alert : null;
@@ -318,6 +332,7 @@ function start(palette, dialog, signal) {
     dialog.querySelector('[data-ask-goes]').textContent = t('anx_ask_go', { view: view.title });
     dialog.querySelector('[data-ask-pins] span').textContent = t(pinned.includes(question) ? 'anx_ask_unpin' : 'anx_ask_pin');
     dialog.querySelector('[data-ask-copies]').disabled = !found;
+    showSharing();
     body.setAttribute('aria-busy', String(!found && !failed));
     const scopes = [channel && t('anx_ask_scope_channel', { name: channel.name }), member && t('anx_ask_scope_member', { name: member.name }), parsed.range && range && t('anx_ask_range', { from: when(range.start), to: when(range.end) })].filter(Boolean);
     const parts = [
@@ -334,7 +349,7 @@ function start(palette, dialog, signal) {
         found.note && el('p', 'ask-report__note', found.note),
         found.headline && el('div', '', el('p', 'ask-report__label', found.headline.label), el('p', 'ask-report__figure', found.headline.value), found.headline.sub ? el('p', 'ask-report__label', found.headline.sub) : null),
         found.insights?.length && el('ul', 'ask-report__insights', ...found.insights.map((line) => el('li', '', line))),
-        found.chart && chartOf(found.chart, Boolean(found.chart.previous) && (asked.compare || parsed.compare)),
+        found.chart && chartOf(found.chart, isCompared(shown)),
         found.facts.length && el('dl', 'ask-report__facts', ...found.facts.map((fact) => el('div', 'ask-report__fact', el('dt', '', fact.label), el('dd', '', fact.value), fact.sub ? el('dd', '', fact.sub) : null))),
         ...found.lists.filter((section) => section.items.length).map((section) => el('section', '', el('h3', 'ask-report__title', section.title), el('ul', 'ask-report__list', ...section.items.map(lineOf)))),
         next.length && el('section', '', el('h3', 'ask-report__title', t('anx_ask_next')), el('div', 'ask-report__next', ...next.map((target) => {
@@ -373,7 +388,7 @@ function start(palette, dialog, signal) {
   dialog.querySelector('[data-ask-copies]').addEventListener('click', async ({ currentTarget }) => {
     if (!shown?.found) return;
     try {
-      await navigator.clipboard.writeText(reportToText(shown.question, shown.found));
+      await navigator.clipboard.writeText(summary());
       const label = currentTarget.lastChild;
       const usual = label.textContent;
       label.textContent = t('anx_ask_copied');

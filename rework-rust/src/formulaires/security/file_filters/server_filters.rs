@@ -91,6 +91,11 @@ impl ServerFilters {
     pub const SERVERS: &'static str = "listed_servers";
     pub const GROUPS: &'static str = "chosen_groups";
     pub const EXTENSIONS: &'static str = "own_extensions";
+    /// What the banner of a filter that is off sends with the form: the filter to
+    /// turn on, `OF_SERVERS` or `OF_FILES`.
+    pub const TURNED_ON: &'static str = "turned_on";
+    pub const OF_SERVERS: &'static str = "servers";
+    pub const OF_FILES: &'static str = "files";
 
     /// Completes the form with what `row` holds, after `from_model` and before
     /// `try_form`. Gives the servers of the list, without those taken out of it:
@@ -116,6 +121,23 @@ impl ServerFilters {
         }
         self.add_value("other_servers", &json!(servers).to_string());
         servers
+    }
+
+    /// Turns on the filter `asked`, with its usual setting, over what was sent. After
+    /// [`Self::complete`], before `try_form`.
+    pub fn turn_on(&mut self, asked: &str) {
+        match asked {
+            Self::OF_SERVERS => {
+                self.add_value("other_invites_mode", "WHITELIST");
+            }
+            Self::OF_FILES => {
+                self.add_value("file_filter_mode", "BLACKLIST");
+                if self.form.fields()[Self::GROUPS].value().is_empty() {
+                    self.add_value(Self::GROUPS, "EXECUTABLES");
+                }
+            }
+            _ => {}
+        }
     }
 
     /// A saved duration that isn't offered stays the picked one: saving another

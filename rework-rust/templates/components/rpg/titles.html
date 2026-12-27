@@ -102,11 +102,7 @@
                    data-name-count="{{ form.name_hint }}">{{ form.name_hint | replace(from="{count}", to="0") }}</p>
             </div>
             {% <field id="title-color" label={text.eco_title_color}> %}
-            <input class="color-input"
-                   id="title-color"
-                   type="color"
-                   name="color"
-                   value="{{ form.color }}">
+            {{ <color_picker id="title-color" name="color" value={form.color} text={text} /> }}
             {% </field> %}
         </div>
         {% <field

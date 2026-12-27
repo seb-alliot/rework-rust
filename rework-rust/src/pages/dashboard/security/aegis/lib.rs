@@ -8,6 +8,7 @@ mod routes;
 mod scale;
 mod settings;
 mod texts;
+mod topics;
 mod writes;
 
 use runique::{
@@ -40,6 +41,7 @@ use tools::{
 pub use self::writes::{change_state, decide_detection, save_settings, test_sentence};
 pub use routes::routes;
 pub use scale::{emotion_label, points};
+pub use topics::topic_label;
 
 const TEMPLATE: &str = "pages/dashboard/security/aegis.html";
 

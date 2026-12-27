@@ -23,3 +23,8 @@
 .health-alerts p { color: var(--on-surface-variant); overflow-wrap: anywhere; }
 .health-alerts__facts { display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; font-size: 0.75rem; }
 .health-alerts footer { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.health-archives { margin: 0; padding: 0; list-style: none; }
+.health-archives li { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 0.75rem 1.25rem; font-size: 0.875rem; }
+.health-archives li + li { border-top: 1px solid var(--outline-variant); }
+.health-archives li > div { min-width: 0; }
+.health-archives p { color: var(--on-surface-variant); font-size: 0.75rem; }

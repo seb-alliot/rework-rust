@@ -42,6 +42,8 @@ pub const TEXTS: &[&str] = &[
     "eve_field_role_reward",
     "eve_field_start_date",
     "eve_field_target_members",
+    "eve_field_team_size",
+    "eve_field_team_size_desc",
     "eve_field_title",
     "eve_field_trigger_date",
     "eve_field_trigger_type",

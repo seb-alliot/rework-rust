@@ -1,6 +1,7 @@
 // A name in the color picked, on both themes of Discord, as `RoleColors.svelte`. The
 // server has the bot give the color to the role.
 import { showColor } from 'kotbo/color-picker';
+import { contrast } from '../../../shared/contrast.js';
 
 /** Under it, a text is hard to read. */
 const LEAST_CONTRAST = 3;
@@ -9,20 +10,6 @@ const form = document.querySelector('[data-role-colors]');
 const { roleId, color } = form.elements;
 const names = form.querySelectorAll('[data-shown-name]');
 const usualName = names[0].textContent;
-
-/** How bright `#rrggbb` is, as WCAG counts it. */
-function luminance(code) {
-  const [red, green, blue] = [1, 3, 5].map((at) => {
-    const share = parseInt(code.slice(at, at + 2), 16) / 255;
-    return share <= 0.03928 ? share / 12.92 : ((share + 0.055) / 1.055) ** 2.4;
-  });
-  return 0.2126 * red + 0.7152 * green + 0.0722 * blue;
-}
-
-function contrast(one, other) {
-  const [darker, lighter] = [luminance(one), luminance(other)].sort((a, b) => a - b);
-  return (lighter + 0.05) / (darker + 0.05);
-}
 
 function draw() {
   for (const name of names) {

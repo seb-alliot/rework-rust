@@ -28,6 +28,7 @@
                    title="{{ text.sef_open_original }}"
                    aria-label="{{ text.sef_open_original }}">{{ <icon name="external-link" size={16} /> }}</a>
                 <a href="{{ evidence.href }}&amp;download=1"
+                   download="{{ evidence.name }}"
                    title="{{ text.sef_download }}"
                    aria-label="{{ text.sef_download }}">{{ <icon name="download" size={16} /> }}</a>
             {% endif %}
@@ -63,7 +64,9 @@
             <div class="evidence-viewer__card">
                 <h2>{{ evidence.name }}</h2>
                 <p>{{ text.sef_no_preview }}</p>
-                <a class="btn btn-primary btn-md" href="{{ evidence.href }}&amp;download=1">{{ text.sef_download_file }}</a>
+                <a class="btn btn-primary btn-md"
+                   href="{{ evidence.href }}&amp;download=1"
+                   download="{{ evidence.name }}">{{ text.sef_download_file }}</a>
             </div>
         {% endif %}
     </div>

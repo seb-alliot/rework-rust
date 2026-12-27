@@ -19,6 +19,7 @@ pub mod period_summary;
 pub mod predictions;
 pub mod pulse;
 pub mod reading;
+mod remembered_channels;
 mod routes;
 mod shown_identities;
 pub mod team;

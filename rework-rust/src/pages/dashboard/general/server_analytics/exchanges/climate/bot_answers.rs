@@ -12,6 +12,7 @@ pub(super) struct Answer {
     pub(super) previous_daily: Vec<Day>,
     /// By day from Monday, then by hour, in UTC.
     pub(super) heatmap: Vec<Vec<Slot>>,
+    pub(super) topics: Topics,
     pub(super) channels: Vec<Channel>,
     pub(super) members: Vec<Member>,
     pub(super) detections: Detections,
@@ -25,8 +26,8 @@ pub(super) struct Summary {
     pub(super) severe: f64,
     pub(super) toxic_rate: Option<f64>,
     pub(super) avg_toxicity: Option<f64>,
+    pub(super) emotion_analyzed: f64,
     pub(super) emotions: HashMap<String, f64>,
-    pub(super) dominant: Option<String>,
 }
 
 #[derive(Deserialize, Default)]
@@ -80,4 +81,30 @@ pub(super) struct Detections {
     pub(super) by_status: HashMap<String, f64>,
     pub(super) total: f64,
     pub(super) false_positive_rate: Option<f64>,
+}
+
+#[derive(Deserialize, Default)]
+#[serde(default)]
+pub(super) struct Topics {
+    pub(super) classified: f64,
+    pub(super) items: Vec<Topic>,
+    /// The main topic of each channel.
+    pub(super) channels: Vec<ChannelTopic>,
+}
+
+#[derive(Deserialize, Default)]
+#[serde(default, rename_all = "camelCase")]
+pub(super) struct Topic {
+    pub(super) topic: String,
+    pub(super) messages: f64,
+    pub(super) share: Option<f64>,
+    pub(super) previous_share: Option<f64>,
+    pub(super) spark: Vec<f64>,
+}
+
+#[derive(Deserialize, Default)]
+#[serde(default)]
+pub(super) struct ChannelTopic {
+    pub(super) name: Option<String>,
+    pub(super) topic: String,
 }

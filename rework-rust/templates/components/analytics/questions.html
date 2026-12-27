@@ -52,6 +52,17 @@
     </header>
     <div class="modal__body">
         <div class="ask-report" aria-live="polite" data-ask-report></div>
+        {% if questions.may_share %}
+            <div class="ask-report__sharing" data-ask-sharing hidden>
+                <div class="field">
+                    <label class="field__label" for="ask-report-channel">{{ text.anx_ask_send_channel }}</label>
+                    <select class="input" id="ask-report-channel" aria-label="{{ text.anx_ask_send_channel }}" data-channel-list>
+                        <option value=""></option>
+                    </select>
+                </div>
+                <button class="btn btn-primary btn-md" type="button" disabled>{{ text.anx_ask_send_confirm }}</button>
+            </div>
+        {% endif %}
     </div>
     <footer class="modal__footer">
         <button class="btn btn-ghost btn-md" type="button" data-ask-pins>
@@ -60,6 +71,20 @@
         <button class="btn btn-ghost btn-md" type="button" data-ask-copies>
             {{ <icon name="copy" size={15} /> }}{{ text.anx_ask_copy }}
         </button>
+        <button class="btn btn-ghost btn-md"
+                type="button"
+                data-ask-copies-image
+                hidden>
+            {{ <icon name="image" size={15} /> }}{{ text.anx_ask_image }}
+        </button>
+        {% if questions.may_share %}
+            <button class="btn btn-ghost btn-md"
+                    type="button"
+                    data-ask-shares
+                    aria-expanded="false">
+                {{ <icon name="send" size={15} /> }}{{ text.anx_ask_send }}
+            </button>
+        {% endif %}
         <button class="btn btn-primary btn-md" type="button" data-closes>
             <span data-ask-goes></span>{{ <icon name="arrow-right" size={15} /> }}
             </button>

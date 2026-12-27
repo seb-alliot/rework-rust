@@ -8,6 +8,8 @@ pub(super) const TEXTS: &[&str] = &[
     "ms_all_channels",
     "ms_author_id",
     "ms_author_type",
+    "ms_cache_help",
+    "ms_cache_label",
     "ms_collect_started_desc",
     "ms_collect_started_title",
     "ms_deleted_badge",

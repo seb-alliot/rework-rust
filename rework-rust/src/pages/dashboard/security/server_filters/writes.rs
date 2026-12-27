@@ -16,7 +16,7 @@ use dashboard_frame::{
 use forms_file_filters::{FileRule, ServerFilters};
 use guild_raid_protection::{content::file_rules, settings};
 use tools::forms::htmx_forms::{
-    check_action, check_token, is_from_htmx, refused, save_in_row_of_server, saved_form,
+    check_action, check_token, is_from_htmx, refused, save_in_row_of_server, saved_form, sent_field,
 };
 
 /// A form refused, with its errors, or the one just saved.
@@ -35,6 +35,7 @@ pub async fn save_filters(
     settings::check_write(&engine.db, &visit.member).await?;
     let row = settings::of_server(&engine.db, visit.guild_id()).await?;
     let (mut form, servers) = filters_form(&request, &row);
+    form.turn_on(sent_field(&request, ServerFilters::TURNED_ON));
     save_in_row_of_server(form.forms_mut(), ServerFilters::NAME, visit.guild_id());
     let (form, is_saved) = match ValidationForm::try_form(form, &request).await {
         Ok(accepted) => match Box::pin(accepted.save(&engine.db)).await {

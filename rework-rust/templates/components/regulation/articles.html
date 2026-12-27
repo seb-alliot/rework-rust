@@ -45,24 +45,22 @@
                           title="{{ text.regulation_drag_hint }}">{{ <icon name="grip-vertical" size={16} /> }}</span>
                 {% endif %}
                 <span class="regulation-articles__rank" data-rank>{{ loop.index }}</span>
-                <
+                {% set shown -%}
+                    <span class="regulation-articles__title{% if not article.is_on %} is-off{% endif %}">{% if article.emoji %}{{ <emoji_text segments={article.emoji} /> }}{% endif %}
+                        {{ <emoji_text segments={article.title} /> }}</span>
+                    <span class="regulation-articles__description">{{ <emoji_text segments={article.description} /> }}</span>
+                {%- endset %}
                 {% if may_manage %}
-                    button type="button" data-opens="regulation-article" data-article="{{ article.draft | json_encode }}" aria-haspopup="dialog" aria-label="{{ article.edit_label }}" data-numbered="{{ text.regulation_article_open_edit }}"
+                    <button class="regulation-articles__text"
+                            type="button"
+                            data-opens="regulation-article"
+                            data-article="{{ article.draft | json_encode }}"
+                            aria-haspopup="dialog"
+                            aria-label="{{ article.edit_label }}"
+                            data-numbered="{{ text.regulation_article_open_edit }}">{{ shown }}</button>
                 {% else %}
-                    div
+                    <div class="regulation-articles__text">{{ shown }}</div>
                 {% endif %}
-                class="regulation-articles__text">
-                <span class="regulation-articles__title{% if not article.is_on %} is-off{% endif %}">
-                    {% if article.emoji %}{{ <emoji_text segments={article.emoji} /> }}{% endif %}
-                {{ <emoji_text segments={article.title} /> }}</span>
-                <span class="regulation-articles__description">{{ <emoji_text segments={article.description} /> }}</span>
-                </
-                {% if may_manage %}
-                    button
-                {% else %}
-                    div
-                {% endif %}
-                >
                 {% if may_manage %}
                     <span class="regulation-articles__actions">
                         <button class="toggle"

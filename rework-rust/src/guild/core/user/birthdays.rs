@@ -5,6 +5,7 @@
 //! the member is in the server.
 use runique::prelude::serde_json::json;
 use runique::prelude::*;
+use sea_orm::TransactionTrait;
 
 use crate::network::data_server;
 use base_auth::signed_in::SignedIn;
@@ -27,10 +28,11 @@ pub async fn remove(
 ) -> Result<Response, Failure> {
     let db = &engine.db;
     let data_id = data_server(db, &guild_id).await;
+    let transaction = db.begin().await?;
     let removed = birthday::Entity::delete_many()
         .filter(birthday::Column::GuildId.eq(data_id.as_str()))
         .filter(birthday::Column::UserId.eq(session.user_id.as_str()))
-        .exec(db)
+        .exec(&transaction)
         .await?;
     if removed.rows_affected > 0 {
         // Without its key, the bot posts the calendar again at its next pass.
@@ -39,8 +41,9 @@ pub async fn remove(
             .col_expr(settings::Column::UpdatedAt, Expr::value(now()))
             .filter(settings::Column::GuildId.eq(data_id.as_str()))
             .filter(settings::Column::CalendarChannelId.is_not_null())
-            .exec(db)
+            .exec(&transaction)
             .await?;
     }
+    transaction.commit().await?;
     Ok(Json(json!({ "ok": true })).into_response())
 }

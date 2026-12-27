@@ -67,6 +67,7 @@ pub(super) const TEXTS: &[&str] = &[
     "wr_banner_open",
     "wr_banner_title",
     "wr_nav",
+    "wr_wait",
     "me_title",
     "mlx_skip",
     "mp_module_off_title",

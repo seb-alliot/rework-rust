@@ -2,7 +2,7 @@
    `pages/dashboard/general/user_settings/preferences.rs`. Nothing is picked
    here but the language and the families of notifications: `preferences.js` shows
    what the browser keeps. `here`: the address of the page. #}
-{% component user_preferences(prefs, text, api: string, here: string, lang: string) %}
+{% component user_preferences(prefs, text, api: string, here: string, lang: string, @csrf_token: string) %}
 <div class="us-layout"
      data-preferences
      data-api="{{ api }}"
@@ -18,10 +18,6 @@
                 <span class="us-sections__label">{{ section.label }}</span>
             </button>
         {% endfor %}
-        {# The preferences save themselves: this line says so, and confirms. #}
-        <p class="us-saved" data-saved aria-live="polite">
-            {{ <icon name="check" size={14} /> }}<span>{{ text.us_autosave }}</span>
-        </p>
     </nav>
     <div class="us-groups">
         {% <list_group id="us-appearance" title={text.us_appearance}> %}
@@ -61,12 +57,25 @@
             <div class="us-custom__colors">
                 {% for color in prefs.custom_colors %}
                     <label class="us-custom__field">
-                        <input type="color" data-custom-color="{{ color.id }}">
+                        {{ <color_picker path={color.id} label={color.label} text={text} /> }}
                         <span class="us-custom__label">{{ color.label }}</span>
                     </label>
                 {% endfor %}
             </div>
             <p class="us-note">{{ text.us_accent_note }}</p>
+            <div class="us-contrasts" role="status" data-contrasts>
+                <div data-contrasts-low hidden>
+                    <ul>
+                        {% for pair in ["text", "panel", "secondary", "accent"] %}
+                            <li data-contrast="{{ pair }}" hidden>{{ <icon name="alert-triangle" size={14} /> }}<span></span></li>
+                        {% endfor %}
+                    </ul>
+                    <p class="us-contrasts__hint">{{ text.us_contrast_hint }}</p>
+                </div>
+                <p class="us-contrasts__good" data-contrasts-good>
+                    {{ <icon name="check-circle" size={14} /> }}<span>{{ text.us_contrast_ok }}</span>
+                </p>
+            </div>
             <div class="us-preview" data-custom-preview aria-hidden="true">
                 <span class="us-preview__side"><i></i></span>
                 <span class="us-preview__lines"><i></i><i></i></span>
@@ -158,6 +167,17 @@
                     stretch={true} /> }}
             </div>
         </div>
+        {% <list_row icon="list" label={text.lgj_expand_always} description={text.us_logs_expand_desc}> %}
+        <form method="post"
+              action="{{ prefs.logs_expansion }}"
+              hx-post="{{ prefs.logs_expansion }}"
+              hx-swap="none"
+              hx-replace-url="false"
+              data-submits-on-change>
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            {{ <toggle name="expand" label={text.lgj_expand_always} checked={prefs.always_expands_logs} /> }}
+        </form>
+        {% </list_row> %}
         <button class="list-row us-row--button" type="button" data-opens-shortcuts>
             <span class="list-row__icon">{{ <icon name="keyboard" /> }}</span>
             <span class="list-row__text"><span class="list-row__label">{{ text.us_keyboard_shortcuts }}</span></span>
@@ -263,9 +283,6 @@
             <button class="btn btn-danger btn-sm" type="button" data-resets>{{ text.us_reset_button }}</button>
         </div>
         {% </list_group> %}
-        <p class="us-saved us-saved--below" data-saved aria-live="polite">
-            <span>{{ text.us_autosave }}</span>
-        </p>
     </div>
 </div>
 {% endcomponent user_preferences %}

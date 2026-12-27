@@ -120,6 +120,7 @@ impl Default for Thread {
 #[derive(Default, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
 pub struct Step {
+    pub id: String,
     pub content: String,
     /// Who says it, when it isn't the usual sender.
     pub name: Option<String>,
@@ -131,6 +132,7 @@ pub struct Step {
 #[derive(Default, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
 pub struct MenuPage {
+    pub id: String,
     pub label: String,
     pub emoji: Option<String>,
     pub summary: Option<String>,

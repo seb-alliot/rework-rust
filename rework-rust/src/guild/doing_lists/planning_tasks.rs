@@ -67,18 +67,19 @@ pub fn priority_of(card: &card::Model) -> TaskPriority {
 
 /// After the steps of a list changed (their order, the one marked as done, one
 /// removed), brings the tasks of its cards to where their step says.
-pub async fn follow_steps(db: &ADb, list_id: &str) -> Result<(), DbErr> {
+pub async fn follow_steps<C: ConnectionTrait>(db: &C, list_id: &str) -> Result<(), DbErr> {
     let given = card::Entity::find()
         .select_only()
         .columns([card::Column::ColumnId, card::Column::StaffTaskId])
         .filter(card::Column::ListId.eq(list_id))
         .filter(card::Column::StaffTaskId.is_not_null())
         .into_tuple::<(String, Option<String>)>()
-        .all(db);
-    let (steps, given) = tokio::try_join!(steps_of(db, list_id), given)?;
+        .all(db)
+        .await?;
     if given.is_empty() {
         return Ok(());
     }
+    let steps = steps_of(db, list_id).await?;
     let tasks = task::Entity::find()
         .select_only()
         .columns([task::Column::Id, task::Column::Status])
@@ -123,7 +124,7 @@ pub async fn follow_steps(db: &ADb, list_id: &str) -> Result<(), DbErr> {
 
 /// After a task was changed from the planning, brings its card up to date, and
 /// to another step when the progress no longer matches the one it is in.
-pub async fn follow_task(db: &ADb, task: &task::Model) -> Result<(), DbErr> {
+pub async fn follow_task<C: ConnectionTrait>(db: &C, task: &task::Model) -> Result<(), DbErr> {
     let Some((card_id, list_id, column_id)) = card::Entity::find()
         .select_only()
         .columns([
@@ -181,16 +182,21 @@ pub async fn set_progress<C: ConnectionTrait>(
     Ok(())
 }
 
-/// Makes the task that gives `card` to `assignee`, and tells them unless they
-/// gave it to themselves. `data_id` is the server whose data the member's
-/// server uses.
-pub async fn give(
-    db: &ADb,
+/// A task just made, and the account it is given in the name of.
+pub struct GivenTask {
+    pub task_id: String,
+    actor_id: String,
+}
+
+/// Makes the task that gives `card` to `assignee`; `tell_assignee` comes once it is
+/// kept. `data_id` is the server whose data the member's server uses.
+pub async fn give<C: ConnectionTrait>(
+    db: &C,
     member: &InGuild,
     data_id: &str,
     card: &card::Model,
     assignee: &staff_member::Model,
-) -> Result<task::Model, DbErr> {
+) -> Result<GivenTask, DbErr> {
     let giver = &member.session.user_id;
     // An administrator outside the staff may give a card: the task is then
     // made in the name of who gets it.
@@ -204,12 +210,11 @@ pub async fn give(
         .await?;
     let (creator_id, actor_id) =
         creator.unwrap_or_else(|| (assignee.id.clone(), assignee.user_id.clone()));
-    let priority = priority_of(card);
     let task = task::ActiveModel {
         guild_id: Set(data_id.to_string()),
         title: Set(card.title.clone()),
         description: Set(card.description.clone()),
-        priority: Set(priority.clone()),
+        priority: Set(priority_of(card)),
         due_date: Set(card.due_date),
         assignee_id: Set(assignee.id.clone()),
         creator_id: Set(creator_id),
@@ -219,36 +224,50 @@ pub async fn give(
     .insert(db)
     .await?;
 
-    if assignee.user_id != *giver {
-        let guild_id = member.guild_id.as_str();
-        let chosen = guild::Entity::find_by_id(guild_id)
-            .select_only()
-            .column(guild::Column::Language)
-            .into_tuple::<Option<String>>()
-            .one(db)
-            .await;
-        let chosen = chosen.ok().flatten().flatten();
-        let lang = language::spoken(guild_id, chosen.as_deref()).await;
-        let message = lang
-            .get("bot.y6_staff_task_message")
-            .replace("{priority}", priority.db_value())
-            .replace("{title}", &card.title);
-        let title = lang.get("bot.y6_staff_task_title");
-        let notice = Notice {
-            guild_id,
-            user_id: &assignee.user_id,
-            kind: &sending::TASK_ASSIGNED,
-            title: &title,
-            message: &message,
-            severity: Severity::Info,
-            link: Some("/planning"),
-            actor_id: Some(&actor_id),
-            data: Some(json!({ "taskId": task.id })),
-        };
-        // The task is made: a notification that can't be written doesn't undo it.
-        if let Err(error) = sending::send(db, notice).await {
-            tracing::warn!(%error, "notification de tâche non écrite");
-        }
+    Ok(GivenTask {
+        task_id: task.id,
+        actor_id,
+    })
+}
+
+/// Tells `assignee` about the task they were given, unless they gave it to themselves.
+pub async fn tell_assignee(
+    db: &ADb,
+    member: &InGuild,
+    card: &card::Model,
+    assignee: &staff_member::Model,
+    given: &GivenTask,
+) {
+    if assignee.user_id == member.session.user_id {
+        return;
     }
-    Ok(task)
+    let guild_id = member.guild_id.as_str();
+    let chosen = guild::Entity::find_by_id(guild_id)
+        .select_only()
+        .column(guild::Column::Language)
+        .into_tuple::<Option<String>>()
+        .one(db)
+        .await;
+    let chosen = chosen.ok().flatten().flatten();
+    let lang = language::spoken(guild_id, chosen.as_deref()).await;
+    let message = lang
+        .get("bot.y6_staff_task_message")
+        .replace("{priority}", priority_of(card).db_value())
+        .replace("{title}", &card.title);
+    let title = lang.get("bot.y6_staff_task_title");
+    let notice = Notice {
+        guild_id,
+        user_id: &assignee.user_id,
+        kind: &sending::TASK_ASSIGNED,
+        title: &title,
+        message: &message,
+        severity: Severity::Info,
+        link: Some("/planning"),
+        actor_id: Some(&given.actor_id),
+        data: Some(json!({ "taskId": given.task_id })),
+    };
+    // The task is made: a notification that can't be written doesn't undo it.
+    if let Err(error) = sending::send(db, notice).await {
+        tracing::warn!(%error, "notification de tâche non écrite");
+    }
 }

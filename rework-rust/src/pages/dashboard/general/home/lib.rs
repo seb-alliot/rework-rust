@@ -20,6 +20,7 @@ use runique::{axum::extract::rejection::QueryRejection, prelude::*};
 use base_web::response::Failure;
 use blocks::Block;
 use dashboard_frame::visit::member_visit::Visit;
+use guild_custom_domains::owner_visited;
 use home_blocks::{
     activity_card::{Measure, Period},
     todo_list::{PutAside, Todo},
@@ -42,6 +43,8 @@ const TEMPLATE: &str = "pages/dashboard/general/home.html";
 /// The blocks alone.
 const BLOCKS: &str = "pages/dashboard/general/home_blocks.html";
 
+/// The server where Kotbo is helped with.
+const SUPPORT: &str = "https://discord.gg/Anh9ed9WRz";
 const VOTE: &str = "https://top.gg/bot/1481651387317354598/vote";
 
 /// What the script says by itself: the answer to a form says the rest.
@@ -105,6 +108,9 @@ struct HomePage {
     /// Said of `TodoPart` and of `BlocksPart`.
     is_part: bool,
     picture: Picture,
+    /// A server's own bot leads neither to Kotbo's support nor to its votes.
+    is_white_label: bool,
+    support: &'static str,
     vote: &'static str,
     todo: Option<Todo>,
     /// `None` out of the wellbeing cell, or when nothing is due.
@@ -163,10 +169,11 @@ pub async fn home(
     let layout = layout::complete(saved.layout.as_ref());
     // A layout saved before a right was withdrawn keeps the block: it isn't shown.
     let shown = layout.iter().filter(|item| item.visible).cloned().collect();
-    let ((todo, summary), agenda, blocks) = tokio::join!(
+    let ((todo, summary), agenda, blocks, owner) = tokio::join!(
         opened.waiting(&engine, &visit, saved.aside),
         Agenda::ask(&visit, &opened.state, &opened.zone),
         opened.blocks(&engine, &visit, &asked, shown),
+        owner_visited(&engine.db, visit.headers()),
     );
     let blocks = blocks?;
     let now = Utc::now().with_timezone(&opened.zone);
@@ -182,6 +189,8 @@ pub async fn home(
         summary,
         is_part: false,
         picture: Picture::of_day(now.weekday().num_days_from_sunday() as usize),
+        is_white_label: owner?.is_some(),
+        support: SUPPORT,
         vote: VOTE,
         todo,
         agenda,

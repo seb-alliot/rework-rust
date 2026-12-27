@@ -17,10 +17,10 @@ use crate::sent::{LONGEST_NAME, non_empty_text};
 use base_bot::told::live_updates;
 use base_database::db::now;
 use base_web::{request::JsonBody, response::Failure};
-use entities_servers::guild;
 use entities_team::{doing_list as list, doing_list_column as step};
 use guild_core::{
     access::{InGuild, Own},
+    hold_server,
     network::data_server,
 };
 use unicode_normalization::UnicodeNormalization;
@@ -69,13 +69,7 @@ pub(super) async fn add(db: &ADb, member: &InGuild, body: &Value) -> Result<list
     let transaction = db.begin().await?;
     // The server is held meanwhile: two requests at once could pass the limit,
     // or take the same key.
-    guild::Entity::find_by_id(data_id)
-        .select_only()
-        .column(guild::Column::Id)
-        .lock(sea_query::LockType::NoKeyUpdate)
-        .into_tuple::<String>()
-        .one(&transaction)
-        .await?;
+    hold_server(&transaction, data_id).await?;
     let lists = search!(list::Entity => GuildId eq data_id)
         .into_select()
         .count(&transaction)

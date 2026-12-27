@@ -45,6 +45,8 @@ struct ChannelSettings {
     honeypot_duration_min: Option<i32>,
     honeypot_show_count: bool,
     honeypot_catch_count: i32,
+    honeypot_notice_title: Option<String>,
+    honeypot_notice_desc: Option<String>,
     word_stats_enabled: bool,
 }
 
@@ -227,6 +229,8 @@ struct ChannelSettingsAnswer<'a> {
     honeypot_duration_min: Option<i32>,
     honeypot_show_count: bool,
     honeypot_catch_count: i32,
+    honeypot_notice_title: Option<&'a str>,
+    honeypot_notice_desc: Option<&'a str>,
     word_stats_enabled: bool,
     temp_voice_access_request: ShownAccessRequests<'a>,
     temp_voice_mod_permissions: ShownStaffRights<'a>,
@@ -284,6 +288,8 @@ pub async fn read(
         honeypot_duration_min: server.honeypot_duration_min,
         honeypot_show_count: server.honeypot_show_count,
         honeypot_catch_count: server.honeypot_catch_count,
+        honeypot_notice_title: server.honeypot_notice_title.as_deref(),
+        honeypot_notice_desc: server.honeypot_notice_desc.as_deref(),
         word_stats_enabled: server.word_stats_enabled,
         temp_voice_access_request: ShownAccessRequests::of(access_requests.as_ref()),
         temp_voice_mod_permissions: ShownStaffRights::of(staff_rights.as_ref()),

@@ -97,7 +97,7 @@ pub async fn add_sent(
     let db = &engine.db;
     let cell = Cell::enter_as_team(db, member.clone()).await?;
 
-    let transaction = db.begin().await?;
+    let transaction = request.db_atomic().await?;
     with_room(&transaction, &cell, &case_id).await?;
     let form = checked(sent, request).await?;
     let task = ActiveModel {

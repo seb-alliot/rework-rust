@@ -24,6 +24,8 @@ const MEMBER: &str = "MEMBER";
 #[derive(Serialize)]
 pub struct Questions {
     asked: String,
+    /// Has the bot send a report in a channel.
+    may_share: bool,
 }
 
 /// What `questions/ask.js` reads.
@@ -102,6 +104,7 @@ pub fn load(ask: &Ask<'_>, members: &MemberFiles<'_>) -> Questions {
         zone: ask.zone.name(),
     };
     Questions {
+        may_share: search.may_alert,
         asked: serde_json::to_string(&search).unwrap_or_default(),
     }
 }

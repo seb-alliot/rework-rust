@@ -45,4 +45,5 @@ pub const TEXTS: &[&str] = &[
     "wr_share_video_desc",
     "wr_title",
     "wr_volume",
+    "wr_wait",
 ];

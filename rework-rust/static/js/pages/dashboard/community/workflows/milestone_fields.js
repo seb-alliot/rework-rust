@@ -2,11 +2,6 @@
 // `ThresholdField.svelte` and `ButtonFilterField.svelte`.
 import { el, text } from './dom.js';
 
-/** `TRIGGER_THRESHOLD_KEY` and `TRIGGER_BUTTON_FILTER_KEY` of the shared catalogue: not
- *  imported from `catalog.js`, which only has them once generated from the new one. */
-export const TRIGGER_THRESHOLD_KEY = 'threshold';
-export const TRIGGER_BUTTON_FILTER_KEY = 'buttonKeys';
-
 /** The unit after the number, and how often the trigger goes off. */
 const UNITS = {
   OnMessageMilestone: ['wf_threshold_messages', 'wf_threshold_hint'],

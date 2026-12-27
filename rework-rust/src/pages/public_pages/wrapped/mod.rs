@@ -2,6 +2,7 @@
 //! their link, and the one of a server that opened it to everyone. The script
 //! reads them at `/api/public/wrapped/…` and plays them.
 mod said;
+mod server_said;
 mod texts;
 
 use runique::{axum::extract::Request, prelude::*};

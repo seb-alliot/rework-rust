@@ -45,6 +45,8 @@ const DURATION: &str = "honeypotDurationMin";
 const GRACE: &str = "honeypotGraceSeconds";
 /// The button that has the bot make the channel.
 const MAKES_CHANNEL: &str = "createHoneypotChannel";
+/// What the bot writes in the channel, and its longest: without it, its own words.
+const NOTICE: [(&str, u32); 2] = [("honeypotNoticeTitle", 256), ("honeypotNoticeDesc", 2000)];
 const SWITCHES: [&str; 3] = ["honeypotEnabled", "honeypotReinvite", "honeypotShowCount"];
 
 impl TrapChannel {
@@ -69,6 +71,10 @@ impl TrapChannel {
         for name in SWITCHES {
             body[name] = self.cleaned::<bool>(name).unwrap_or_default().into();
         }
+        for (name, _) in NOTICE {
+            let written = self.cleaned::<String>(name);
+            body[name] = written.map(|text| text.replace("\r\n", "\n")).into();
+        }
         // The one of the others stays as it was.
         if WITH_DURATION.contains(&sanction.as_str()) {
             body[DURATION] = self.number(DURATION).into();
@@ -91,6 +97,9 @@ impl FormAccess for TrapChannel {
             form.field(&BooleanField::new(name).checked_value("on"));
         }
         form.field(&HiddenField::new(CHANNEL));
+        for (name, longest) in NOTICE {
+            form.field(&TextField::plaintext(name).max_length(longest, ""));
+        }
         let mut sanctions = ChoiceField::new(SANCTION).required();
         for (value, _) in SANCTIONS {
             sanctions = sanctions.add_choice(value, "");

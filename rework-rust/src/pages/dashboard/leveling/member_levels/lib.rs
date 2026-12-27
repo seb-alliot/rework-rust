@@ -27,7 +27,7 @@ use tools::{
 pub use routes::routes;
 pub use writes::{
     add_reward, change_resync, create_channel, create_channel_at_start, draw_multipliers,
-    read_resync, remove_reward, resume, save,
+    plan_boost, read_resync, remove_reward, resume, save, stop_boost,
 };
 
 const TEMPLATE: &str = "pages/dashboard/leveling/member_levels.html";

@@ -2,9 +2,12 @@
 //! which the browser asks the bot for when it opens.
 use runique::prelude::Serialize;
 
-use crate::writing::{
-    kept_texts::kept,
-    translated_texts::{Texts, text_with, texts},
+use crate::{
+    page::page_links::link_to,
+    writing::{
+        kept_texts::kept,
+        translated_texts::{Texts, text_with, texts},
+    },
 };
 
 /// The bot's own limit for a new emoji, in KiB.
@@ -34,6 +37,7 @@ static TEXTS: &[&str] = &[
     "d1_emoji_upload_name",
     "d1_emoji_upload_submit",
     "d1_emoji_upload_title",
+    "studio_open_from_picker",
 ];
 
 /// As `components/forms/emojis.html` takes it.
@@ -44,6 +48,8 @@ pub struct Emojis {
     /// In bytes.
     heaviest: usize,
     hint: String,
+    /// Where an emoji is made, offered to who may add one.
+    studio: String,
     text: &'static Texts,
 }
 
@@ -62,6 +68,7 @@ impl Emojis {
             server_emojis: format!("/api/dashboard/guilds/{guild_id}/emojis"),
             heaviest: HEAVIEST * 1024,
             hint: text_with("d1_emoji_upload_hint", &[("max", &max)]),
+            studio: link_to(guild_id, "/studio"),
             text,
         }
     }

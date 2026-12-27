@@ -9,7 +9,7 @@ use runique::{
     translation::tf,
     utils::aliases::ADb,
 };
-use sea_orm::ActiveValue::Unchanged;
+use sea_orm::{ActiveValue::Unchanged, TransactionTrait};
 
 use crate::{
     answer_of, enter,
@@ -86,10 +86,12 @@ pub async fn save_boss(
             id: Unchanged(id.to_string()),
             ..columns
         };
-        let boss = row.update(db).await?;
+        let transaction = db.begin().await?;
+        let boss = row.update(&transaction).await?;
         if boss.name != before {
-            follow_in_settings(db, &data_id, &before, Some(&boss.name)).await?;
+            follow_in_settings(&transaction, &data_id, &before, Some(&boss.name)).await?;
         }
+        transaction.commit().await?;
         (boss, "Modification boss de raid")
     } else {
         let row = ActiveModel {
@@ -116,8 +118,10 @@ pub async fn remove(
     enter(db, &member).await?;
     let data_id = data_server(db, &member.guild_id).await;
     let boss = find(db, &data_id, &boss_id).await?;
-    Entity::delete_by_id(boss_id).exec(db).await?;
-    follow_in_settings(db, &data_id, &boss, None).await?;
+    let transaction = db.begin().await?;
+    Entity::delete_by_id(boss_id).exec(&transaction).await?;
+    follow_in_settings(&transaction, &data_id, &boss, None).await?;
+    transaction.commit().await?;
     follow_in_next_raid(db, &settings::of_server(db, &data_id).await?).await;
 
     let action = "Suppression boss de raid";

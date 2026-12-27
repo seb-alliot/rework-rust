@@ -108,8 +108,12 @@ pub async fn restore(engine: &AEngine, member: &InGuild, id: &str) -> Result<(),
     let db = &engine.db;
     let data_id = data_server(db, &member.guild_id).await;
     let refused = |status, why: &str| Failure::refused(status, &t(why));
+    let transaction = db.begin().await?;
+    // Held until it is marked: asked twice at once, it is only restored once.
     let deletion = search!(deletion::Entity => Id eq id, GuildId eq data_id.as_str())
-        .first(db)
+        .into_select()
+        .lock_exclusive()
+        .one(&transaction)
         .await?
         .ok_or_else(|| refused(StatusCode::NOT_FOUND, "api.sanction_deletion_not_found"))?;
     if deletion.restored_at.is_some() {
@@ -120,15 +124,16 @@ pub async fn restore(engine: &AEngine, member: &InGuild, id: &str) -> Result<(),
     }
     let sanction_id = deletion.sanction_id.as_str();
     let scale = deletion.snapshot["sanctionTableId"].as_str();
-    let has_lost_scale = async {
-        let Some(table_id) = scale else {
-            return Ok(false);
-        };
-        let known = sanction_table::Entity::find_by_id(table_id).count(db);
-        Ok(known.await? == 0)
+    let has_lost_scale = match scale {
+        Some(table_id) => {
+            let known = sanction_table::Entity::find_by_id(table_id);
+            known.count(&transaction).await? == 0
+        }
+        None => false,
     };
-    let taken = sanction::Entity::find_by_id(sanction_id).count(db);
-    let (taken, has_lost_scale) = tokio::try_join!(taken, has_lost_scale)?;
+    let taken = sanction::Entity::find_by_id(sanction_id)
+        .count(&transaction)
+        .await?;
     if taken > 0 {
         return Err(refused(StatusCode::CONFLICT, "api.sanction_id_taken"));
     }
@@ -140,7 +145,6 @@ pub async fn restore(engine: &AEngine, member: &InGuild, id: &str) -> Result<(),
         row.sanction_table_id = Set(None);
     }
 
-    let transaction = db.begin().await?;
     sanction::Entity::insert(row)
         .exec_without_returning(&transaction)
         .await?;

@@ -504,9 +504,17 @@
                         /> }}{% </settings_row> %}
                     </div>
                     {% </section_card> %}
+                    {{ <linked_sanctions settings={settings.linked_sanctions} text={text} /> }}
                     {{ <save_bar label={text.common_save} refused={text.common_reason_no_permission} may_save={true} /> }}
                 </form>
             {% endif %}
+            {% set token -%}
+                {% csrf %}
+            {%- endset %}
+            {# The whole page comes back: the groups take theirs. #}
+            <div hx-select="#linked-groups">
+                {{ <linked_groups groups={accounts.groups} address={accounts.page ~ "/groups"} may_manage={accounts.may_moderate} text={text} token={token} /> }}
+            </div>
             {% if accounts.rights %}
                 {% <section_card> %}{{ <role_rights rights={accounts.rights} /> }}{% </section_card> %}
             {% endif %}

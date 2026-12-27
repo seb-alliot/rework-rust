@@ -7,6 +7,7 @@
 {% component welcome_thread_page(page, thread, emojis, text) %}
 <div class="welcome-row stack" data-row data-item="pages">
     <input type="hidden" name="page" value="{{ page.at }}">
+    <input type="hidden" name="page_{{ page.at }}_id" value="{{ page.id }}">
     <div class="welcome-row__head">
         <b data-numbered="{{ text.announcements_thread_page_num }}"></b>
         {{ <welcome_row_buttons text={text} /> }}

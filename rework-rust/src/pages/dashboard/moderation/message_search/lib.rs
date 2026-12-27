@@ -27,7 +27,7 @@ use guild_message_logs::{self as message_logs, formulaires::RecordingSettings};
 use page_texts::TEXTS;
 use recording::{
     Progress, SETTINGS, Settings, recording, save_settings, settings_address, settings_form,
-    switch_recording,
+    switch_cache, switch_recording,
 };
 use search_form::{FEW_MESSAGES, Form, address_of, search};
 use tools::{

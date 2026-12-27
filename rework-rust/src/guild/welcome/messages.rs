@@ -1,6 +1,6 @@
 //! `GET /announcement`: the messages of arrival, departure and boost.
 use runique::prelude::Serialize;
-use runique::prelude::serde_json::json;
+use runique::prelude::serde_json::{Value, json};
 use runique::prelude::*;
 use sea_orm::sea_query::OnConflict;
 
@@ -61,6 +61,13 @@ pub struct ShownSettings<'a> {
     pub welcome_message: &'a str,
     pub welcome_image_enabled: bool,
     pub welcome_image_url: Option<&'a str>,
+    pub welcome_layout: &'a str,
+    pub welcome_card_background: &'a str,
+    pub welcome_card_color: Option<&'a str>,
+    pub welcome_extra_messages: &'a [String],
+    pub welcome_ping_member: bool,
+    pub welcome_buttons: &'a Value,
+    pub welcome_delete_on_leave: bool,
     pub leave_enabled: bool,
     pub leave_channel_id: Option<&'a str>,
     pub leave_message: &'a str,
@@ -86,6 +93,16 @@ fn shown_settings(settings: &settings::Model) -> ShownSettings<'_> {
         welcome_message: &settings.welcome_message,
         welcome_image_enabled: settings.welcome_image_enabled,
         welcome_image_url: settings.welcome_image_url.as_deref(),
+        welcome_layout: &settings.welcome_layout,
+        welcome_card_background: &settings.welcome_card_background,
+        welcome_card_color: settings.welcome_card_color.as_deref(),
+        welcome_extra_messages: settings
+            .welcome_extra_messages
+            .as_deref()
+            .unwrap_or_default(),
+        welcome_ping_member: settings.welcome_ping_member,
+        welcome_buttons: &settings.welcome_buttons,
+        welcome_delete_on_leave: settings.welcome_delete_on_leave,
         leave_enabled: settings.leave_enabled,
         leave_channel_id: settings.leave_channel_id.as_deref(),
         leave_message: &settings.leave_message,

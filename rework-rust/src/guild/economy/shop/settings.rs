@@ -2,6 +2,7 @@
 //! where its orders go, and the look of its page on the web.
 use runique::prelude::Serialize;
 use runique::prelude::*;
+use sea_orm::TransactionTrait;
 
 use super::enter;
 use crate::{answer_of, formulaires::ShopSettings};
@@ -25,6 +26,7 @@ pub async fn save_settings(
 
     // The line is written the first time the settings are saved. Two requests
     // may write it at once: the second one changes nothing.
+    let transaction = db.begin().await?;
     Entity::insert_many([ActiveModel {
         guild_id: Set(data_id),
         created_at: Set(now()),
@@ -32,9 +34,10 @@ pub async fn save_settings(
         ..Default::default()
     }])
     .on_conflict_do_nothing()
-    .exec_without_returning(db)
+    .exec_without_returning(&transaction)
     .await?;
-    let saved = changes.update(db).await?;
+    let saved = changes.update(&transaction).await?;
+    transaction.commit().await?;
     Ok(answer_of("settings", ShownShopSettings::of(&saved)))
 }
 

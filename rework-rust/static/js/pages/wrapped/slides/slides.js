@@ -51,7 +51,13 @@ const ring = (part, value, label) => html`<div class="wr-ring" data-style="--p:$
   <div><b>${value}</b><span>${label}</span></div>
 </div>`;
 
-const stack = (cards) => html`<div class="stack">${cards.map((card, i) => entering(1 + i, html`<div class="cd" data-style="--rot:${CARD_TILTS[i % 4]}deg"><b>${card.big}</b><span>${card.title}</span><small>${card.sub}</small></div>`))}</div>`;
+const stack = (cards, d = 1) => html`<div class="stack">${cards.map((card, i) => entering(d + i, html`<div class="cd" data-style="--rot:${CARD_TILTS[i % 4]}deg"><b>${card.big}</b><span>${card.title}</span><small>${card.sub}</small></div>`))}</div>`;
+
+/** The members who did the most of something, a card by thing. */
+const TROPHIES = { roleChanges: 'wr_s_tr_role_changes', mostRoles: 'wr_s_tr_most_roles' };
+const trophies = (items) => stack(items.map(({ key, person, count: times }) => ({
+  big: number(times), title: person.displayName ?? '—', sub: told(TROPHIES[key] ?? `wr_s_tr_${key}`) ?? '',
+})));
 
 const emojis = (list, d) => html`<div class="coll r" data-style="--d:${d}">${list.map((one, i) => html`<span data-style="--rot:${TILTS[i % 4]}deg"><span class="ce" aria-hidden="true">${emojiHtml(one.emoji)}</span><b>${number(one.count)}</b></span>`)}</div>`;
 
@@ -280,6 +286,25 @@ const SERVER = {
     ${lead(told('wr_s_ro_lead', { role: d.top[0]?.name ?? '' }))}
     ${d.top[0] && hero(d.top[0].count, { unit: told('wr_s_ro_unit'), mode: 'm' })}
     ${fill(d.top.map((role) => ({ label: role.name, value: role.count, color: role.color })), 2)}`,
+
+  trophiesTalk: (d) => html`
+    ${lead(told('wr_s_tr_talk_lead'))}
+    ${trophies(d.items)}`,
+
+  trophiesShare: (d) => html`
+    ${lead(told('wr_s_tr_share_lead'))}
+    ${trophies(d.items)}`,
+
+  unusedAssets: ({ emojis: { never, sample, lonely }, stickers }, { guildName }) => {
+    // Each used only once in the year.
+    const alone = [[lonely, 'wr_s_un_lonely_emoji'], [stickers.lonely, 'wr_s_un_lonely_sticker']].filter(([one]) => one);
+    return html`
+      <div class="coll r" data-style="--d:0">${sample.slice(0, 4).map(({ id }, i) => html`<span data-style="--rot:${TILTS[i % 4]}deg"><span class="ce" aria-hidden="true">${emojiHtml(id)}</span></span>`)}</div>
+      ${lead(told('wr_s_un_lead', { guild: guildName }), 1)}
+      ${hero(never + stickers.never, { unit: told('wr_s_un_unit'), d: 2, mode: 'm' })}
+      ${lead(told('wr_s_un_after'), 3)}
+      ${alone.length > 0 && stack(alone.map(([{ name }, said]) => ({ big: '1', title: name, sub: told(said) })), 4)}`;
+  },
 
   staffSummary: (d) => html`
     ${lead(told('wr_s_st_lead'))}

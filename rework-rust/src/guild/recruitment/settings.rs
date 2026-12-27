@@ -1,15 +1,19 @@
-//! Where the journal of the recruitment and its interviews go. Its automatic refusal is
-//! kept in memory by the bot, which answers `PATCH /recruitment/config`.
+//! Where the journal of the recruitment and its interviews go, and what refuses an
+//! application by itself.
 use runique::prelude::serde_json::{Value, json};
 use runique::prelude::*;
 
+use crate::auto_refusal::AutoRefusal;
 use base_cache::shared_with_bot::forget_server_at_once;
+use base_database::db::set_if_present;
 use base_web::{request::JsonBody, response::Failure};
+use base_writing::sent_values::is_truthy;
 use entities_servers::guild;
 use guild_core::access::Own;
 use guild_recruitment_forms::{Doing, enter};
 
-/// `{ recruitmentCategoryId, recruitmentLogChannelId }`: one left empty goes away.
+/// `{ recruitmentCategoryId, recruitmentLogChannelId, recruitmentAutoReject }`: a channel
+/// left empty goes away, the automatic refusal left out stays as it is.
 pub async fn save_settings(
     Extension(engine): Extension<AEngine>,
     Own(member): Own,
@@ -23,15 +27,23 @@ pub async fn save_settings(
     };
     let category = sent("recruitmentCategoryId");
     let journal = sent("recruitmentLogChannelId");
-    let answer = json!({
+    let refusal = body
+        .get("recruitmentAutoReject")
+        .filter(|sent| is_truthy(sent));
+    let refusal = refusal.map(|sent| json!(AutoRefusal::read(sent)));
+    let mut answer = json!({
         "ok": true,
         "recruitmentCategoryId": &category,
         "recruitmentLogChannelId": &journal,
     });
+    if let Some(refusal) = &refusal {
+        answer["recruitmentAutoReject"] = refusal.clone();
+    }
     guild::ActiveModel {
         id: Set(member.guild_id.clone()),
         recruitment_category_id: Set(category),
         recruitment_log_channel_id: Set(journal),
+        recruitment_auto_reject: set_if_present(refusal.map(Some)),
         ..Default::default()
     }
     .update(db)

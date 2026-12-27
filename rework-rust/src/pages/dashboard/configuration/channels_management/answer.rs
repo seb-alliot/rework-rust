@@ -42,6 +42,8 @@ pub struct Answer {
     pub honeypot_duration_min: Option<i64>,
     pub honeypot_show_count: bool,
     pub honeypot_catch_count: i64,
+    pub honeypot_notice_title: Option<String>,
+    pub honeypot_notice_desc: Option<String>,
 }
 
 /// How a temporary channel is made. The bot always answers it whole.

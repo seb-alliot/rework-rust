@@ -101,6 +101,22 @@ pub(super) fn action(config: &Config, channels: &[Choice]) -> Card {
     )
 }
 
+/// The models a message goes through.
+pub(super) fn models(config: &Config) -> Card {
+    let model =
+        |name: &'static str, label: &str| switch(config, name, label, &format!("{label}_desc"));
+    Card::new(
+        text("aegis_models_title"),
+        "aegis_models_desc",
+        "sparkles",
+        vec![
+            model("analyzeToxicity", "aegis_model_toxicity"),
+            model("analyzeEmotions", "aegis_model_emotions"),
+            model("analyzeTopics", "aegis_topics_setting"),
+        ],
+    )
+}
+
 pub(super) fn scope(config: &Config) -> Card {
     let while_on = |name: &'static str, label: &str, field: &'static str| {
         let mut row = switch(config, name, label, &format!("{label}_desc"));

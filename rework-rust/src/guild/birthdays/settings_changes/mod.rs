@@ -74,10 +74,14 @@ fn told(saved: &config::Model) -> String {
         }
         None => "par défaut".to_string(),
     };
+    let boost = match saved.gift_xp_boost {
+        boost if boost > 0.0 => format!("x{boost}"),
+        _ => "aucun".to_string(),
+    };
     format!(
         "Salon : {}, heure : {} h, rôle : {}, messages : {messages}, embed : {}, vœux : {}, \
          message privé : {}, rappel : {}, calendrier : {}, cadeau : {} pièces, {} XP, \
-         rôle offert : {}, objet offert : {}, dons entre membres : {}.",
+         boost d'XP offert : {}, rôle offert : {}, objet offert : {}, dons entre membres : {}.",
         id(&saved.channel_id),
         saved.announce_hour,
         id(&saved.role_id),
@@ -88,6 +92,7 @@ fn told(saved: &config::Model) -> String {
         id(&saved.calendar_channel_id),
         saved.gift_coins,
         saved.gift_xp,
+        boost,
         id(&saved.gift_role_id),
         id(&saved.gift_item_id),
         is_on(saved.member_gifts),

@@ -1,0 +1,5 @@
+{# The same file as `evidence_file.html`, for the `asked_dialog` of the report it proves. #}
+<dialog class="modal modal--xl evidence-dialog"
+        aria-label="{{ evidence.text.fiche_evidence_file }}">
+    {{ <evidence_viewer evidence={evidence.file} text={evidence.text} closes={true} /> }}
+</dialog>

@@ -1,15 +1,14 @@
-{# What Discord says the bot is doing. `status`: `{presences, interval, entries, kinds,
-   error}`; `presences`: a list of `{value, label, selected}`; `kinds`: a list of `{value,
-   label}`; `entries`: a list of `{kind, text, url}`, 20 at most. `error`: why it
-   couldn't be read. `api`: it takes `{status, intervalSeconds, entries}` with PUT.
+{# What Discord says the bot is doing. `status`: a `BotStatus` of
+   `pages/administration/supervision/bot_status.rs`; `entries`: 20 at most; `api` takes
+   `{status, intervalSeconds, entries}` with PUT.
    To load with `forms/repeated_rows.js` and `forms/dependent_fields.js`. #}
-{% component bot_status(status, api: string, text) %}
+{% component bot_status(status, text) %}
 {% <admin_card title={text.admin_botstatus_title} description={text.admin_botstatus_desc}> %}
 {% if status.error %}
     {{ <callout text={status.error} title={text.d7_loading_error} level="danger" /> }}
 {% else %}
     <form class="stack"
-          data-writes="PUT {{ api }}"
+          data-writes="PUT {{ status.api }}"
           data-body='{"entries": []}'
           data-numbers="intervalSeconds"
           data-says-if="status"
@@ -20,7 +19,7 @@
             <select class="input" id="bot-presence" name="status">
                 {% for presence in status.presences %}
                     <option value="{{ presence.value }}"
-                            {% if presence.selected %}selected{% endif %}>{{ presence.label }}</option>
+                            {% if presence.picked %}selected{% endif %}>{{ presence.label }}</option>
                 {% endfor %}
             </select>
             {% </field> %}

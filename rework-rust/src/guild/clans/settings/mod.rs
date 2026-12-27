@@ -126,7 +126,7 @@ pub async fn save_sent(
         return Err(not_theirs());
     }
     // These settings belong to the server itself, in a network too.
-    let transaction = db.begin().await?;
+    let transaction = request.db_atomic().await?;
     let (least_stake, most_stake) = held_stakes(&transaction, guild_id).await?;
     sent.complete_stakes(least_stake, most_stake);
     save_in_row(sent.forms_mut(), ClansSettings::NAME, "id", guild_id);

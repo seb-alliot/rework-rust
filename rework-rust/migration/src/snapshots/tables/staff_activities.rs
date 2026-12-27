@@ -63,9 +63,10 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_index(
                 Index::create()
-                    .name("idx_staff_activities_staffUserId")
+                    .name("staff_activities_staffUserId_activityDate_idx")
                     .table(Alias::new("staff_activities"))
                     .col(Alias::new("staffUserId"))
+                    .col(Alias::new("activityDate"))
                     .to_owned(),
             )
             .await?;
@@ -92,7 +93,7 @@ async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
             .await?;
 
         manager
-            .drop_index(Index::drop().name("idx_staff_activities_staffUserId").table(Alias::new("staff_activities")).to_owned())
+            .drop_index(Index::drop().name("staff_activities_staffUserId_activityDate_idx").table(Alias::new("staff_activities")).to_owned())
             .await?;
 
         manager

@@ -14,7 +14,7 @@ use runique::{
 };
 
 use crate::{
-    layout::page_frame::Shell,
+    layout::{page_frame::Shell, seasonal_skin::is_winter},
     member_servers::{Servers, servers_of},
     rendered,
 };
@@ -51,6 +51,7 @@ const TEXTS: &[&str] = &[
 struct NotFound {
     /// Searching and reporting need an account.
     signed_in: bool,
+    is_winter: bool,
     /// The bar above, of the first server they open.
     shell: Option<Shell>,
     text: &'static Texts,
@@ -108,6 +109,7 @@ pub async fn not_found(request: Request) -> Response {
     };
     let page = NotFound {
         signed_in,
+        is_winter: is_winter(),
         shell,
         text: kept_texts(TEXTS),
     };

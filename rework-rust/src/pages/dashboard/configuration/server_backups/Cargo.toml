@@ -14,6 +14,7 @@ base_web.workspace = true
 dashboard_frame.workspace = true
 forms_server_backups.workspace = true
 guild_backups.workspace = true
+guild_core.workspace = true
 tools.workspace = true
 
 runique.workspace = true

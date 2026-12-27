@@ -7,7 +7,7 @@ use runique::{
 };
 
 use super::{ANNOUNCES, FIRST_KILL_ANNOUNCES, REWARD, TEAM_MODES};
-use crate::formulaires::wrong_saying;
+use crate::{formulaires::wrong_saying, game_settings::rules};
 use base_database::db::set_if_present;
 use base_web::response::Failure;
 use base_writing::sent_values::clamped;
@@ -224,7 +224,7 @@ pub(super) fn columns(sent: &Fields<'_>) -> Result<ActiveModel, Failure> {
         let name = name.map(str::trim).filter(|name| !name.is_empty());
         name.map(str::to_string)
     });
-    Ok(ActiveModel {
+    let mut row = ActiveModel {
         enabled: flag("enabled")?,
         rpg_enabled: flag("rpgEnabled")?,
         guilds_enabled: flag("guildsEnabled")?,
@@ -280,6 +280,11 @@ pub(super) fn columns(sent: &Fields<'_>) -> Result<ActiveModel, Failure> {
         raid_announce: words("raidAnnounce")?,
         raid_channel_id: optional("raidChannelId")?,
         raid_role_id: optional("raidRoleId")?,
+        arena_enabled: flag("arenaEnabled")?,
+        campaign_enabled: flag("campaignEnabled")?,
+        village_enabled: flag("villageEnabled")?,
         ..Default::default()
-    })
+    };
+    rules::write_numbers(&mut row, sent.0);
+    Ok(row)
 }

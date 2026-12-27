@@ -3,7 +3,10 @@ use runique::prelude::{serde_json::Value, *};
 use sea_orm::ActiveValue;
 
 use base_writing::format::iso_date;
-use entities_channels::{channel_health_alert as alert, channel_health_config as settings};
+use entities_channels::{
+    channel_health_alert as alert, channel_health_archive as archive,
+    channel_health_config as settings,
+};
 
 /// The settings a write changes, `None` for those it doesn't name.
 pub(super) struct Changes {
@@ -223,5 +226,21 @@ pub(super) fn alert_shown(alert: &alert::Model) -> ShownAlert<'_> {
         resolved_note: alert.resolved_note.as_deref(),
         created_at: iso_date(&alert.created_at),
         updated_at: iso_date(&alert.updated_at),
+    }
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ShownArchive<'a> {
+    pub channel_id: &'a str,
+    pub channel_name: &'a str,
+    pub archived_at: String,
+}
+
+pub(super) fn archive_shown(archived: &archive::Model) -> ShownArchive<'_> {
+    ShownArchive {
+        channel_id: &archived.channel_id,
+        channel_name: &archived.channel_name,
+        archived_at: iso_date(&archived.archived_at),
     }
 }

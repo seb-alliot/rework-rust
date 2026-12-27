@@ -26,8 +26,11 @@ const EXEMPT_ROLES: &str = "exempt_role_ids";
 /// What the settings of the tab `modules` start with.
 const MODULES: [&str; 3] = ["conflict_", "harassment_", "distress_"];
 
-const SWITCHES: [&str; 12] = [
+const SWITCHES: [&str; 15] = [
     "notify_member",
+    "analyze_toxicity",
+    "analyze_emotions",
+    "analyze_topics",
     "analyze_messages",
     "analyze_threads",
     "analyze_voice_chats",
@@ -126,7 +129,8 @@ const NUMBERS: [(&str, i32, i32, &str); 14] = [
 #[form(
     schema = aegis_config,
     fields = [
-        notify_member, analyze_messages, analyze_threads, analyze_voice_chats,
+        notify_member, analyze_toxicity, analyze_emotions, analyze_topics,
+        analyze_messages, analyze_threads, analyze_voice_chats,
         analyze_exempt, analyze_edits, analyze_nicknames, analyze_tickets,
         ticket_priority_boost, conflict_enabled, harassment_enabled, distress_enabled,
         review_threshold, auto_threshold, warn_weight, timeout_minutes, conflict_window_sec,

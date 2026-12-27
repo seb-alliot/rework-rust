@@ -59,6 +59,8 @@ pub(super) struct Rewards {
     pub(super) roles: Vec<Choice>,
     pub(super) items: Vec<Choice>,
     pub(super) largest_gift: i32,
+    pub(super) largest_boost: f64,
+    pub(super) boost_hint: String,
 }
 
 pub(super) fn hour_name(hour: u32) -> String {

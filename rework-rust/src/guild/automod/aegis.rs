@@ -86,7 +86,7 @@ pub async fn save_sent(
         Err(form) => return Err(why_refused(form.forms())),
     };
 
-    let transaction = db.begin().await?;
+    let transaction = request.db_atomic().await?;
     let saved = held(&transaction, data_id).await?;
     // Those of the tab that is open, or those saved before.
     let threshold = |name: &str, saved: i32| {

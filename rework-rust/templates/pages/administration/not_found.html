@@ -1,8 +1,14 @@
 {% extends "layouts/administration.html" %}
 {# `missing`: a `NotFound` of `pages/administration/not_found.rs`. #}
 {% block styles %}
+    {% if missing.is_winter %}
+        <link rel="stylesheet"
+              href='{% static "components/seasonal/lost_reindeer.css" %}'>
+        <link rel="stylesheet"
+              href='{% static "components/seasonal/pixel_sprites.css" %}'>
+    {% endif %}
     <link rel="stylesheet" href='{% static "css/pages/not_found.css" %}'>
 {% endblock styles %}
 {% block content %}
-    <div class="missing">{{ <missing_page text={missing.text} /> }}</div>
+    <div class="missing">{{ <missing_page text={missing.text} is_winter={missing.is_winter} /> }}</div>
 {% endblock content %}

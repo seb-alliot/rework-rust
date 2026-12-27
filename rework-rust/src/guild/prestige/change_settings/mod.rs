@@ -14,7 +14,7 @@ use runique::{
     },
     prelude::*,
 };
-use sea_orm::{ActiveValue, ConnectionTrait, TransactionTrait};
+use sea_orm::{ActiveValue, ConnectionTrait, DatabaseTransaction, TransactionTrait};
 use sea_query::{CaseStatement, ExprTrait};
 
 use super::{
@@ -23,11 +23,11 @@ use super::{
 };
 use crate::formulaires::RankingSettings;
 use base_bot::relay::forward_to_bot;
-use base_cache::{self as cache, shared_with_bot::forget_server_at_once};
+use base_cache::shared_with_bot::forget_server_at_once;
 use base_database::db::{create_or_change, now};
 use base_web::response::Failure;
 use entities_progression::{
-    ranked_config::{ActiveModel, Column, Model},
+    ranked_config::{ActiveModel, Column, Entity, Model},
     ranked_member as ranked, ranked_tier_role as tier_role,
 };
 use guild_core::{
@@ -79,39 +79,70 @@ pub async fn apply(
 async fn save(engine: &AEngine, member: &InGuild, sent: &Value) -> Result<SavedSettings, Failure> {
     let (db, guild_id) = (&engine.db, member.guild_id.as_str());
     let data_id = data_server(db, guild_id).await;
-    let current = cache::ranked::settings(db, &data_id).await?;
-    let before = ladder::in_force(current.as_ref());
-    let mut changes = changes_in(sent);
-    if let Some(curve) = curve_in(&changes, current.as_ref()) {
-        changes.ladder = Set(Some(json!(ladder::generated(&curve))));
-    }
-    changes.guild_id = Set(data_id.clone());
-
     let transaction = db.begin().await?;
-    let saved = create_or_change(&transaction, changes, &[Column::GuildId]).await?;
-    let after = ladder::in_force(Some(&saved));
-    let mut retiered = 0;
-    if before != after {
-        retiered = spread(&transaction, &data_id, &after).await?;
-        move_roles(&transaction, guild_id, &before, &after).await?;
-    }
+    let written = write(&transaction, guild_id, &data_id, sent).await?;
     transaction.commit().await?;
 
-    forget_server_at_once(engine, guild_id).await;
-    if data_id != guild_id {
-        forget_server_at_once(engine, &data_id).await;
-    }
+    forget_ranking(engine, guild_id, &data_id).await;
     let roles = tied_roles(db, guild_id)
         .await?
         .into_iter()
         .map(|(tier_key, role_id)| ListedRole { tier_key, role_id })
         .collect();
     Ok(SavedSettings {
-        config: settings_as_json(saved),
-        ladder: after,
-        retiered,
+        config: settings_as_json(written.settings),
+        ladder: written.ladder.into(),
+        retiered: written.retiered,
         tier_roles: roles,
     })
+}
+
+/// The settings once written, and how many members changed tier.
+pub(super) struct Written {
+    settings: Model,
+    ladder: Vec<Tier>,
+    retiered: u64,
+}
+
+/// Writes what `sent` holds, inside the transaction of its caller, which then
+/// calls [`forget_ranking`].
+pub(super) async fn write(
+    transaction: &DatabaseTransaction,
+    guild_id: &str,
+    data_id: &str,
+    sent: &Value,
+) -> Result<Written, DbErr> {
+    // Locked: the members are spread from the ladder read here.
+    let current = Entity::find_by_id(data_id)
+        .lock_exclusive()
+        .one(transaction)
+        .await?;
+    let before = ladder::in_force(current.as_ref());
+    let mut changes = changes_in(sent);
+    if let Some(curve) = curve_in(&changes, current.as_ref()) {
+        changes.ladder = Set(Some(json!(ladder::generated(&curve))));
+    }
+    changes.guild_id = Set(data_id.to_string());
+
+    let saved = create_or_change(transaction, changes, &[Column::GuildId]).await?;
+    let after = ladder::in_force(Some(&saved)).into_owned();
+    let mut retiered = 0;
+    if before.as_ref() != after.as_slice() {
+        retiered = spread(transaction, data_id, &after).await?;
+        move_roles(transaction, guild_id, &before, &after).await?;
+    }
+    Ok(Written {
+        settings: saved,
+        ladder: after,
+        retiered,
+    })
+}
+
+pub(super) async fn forget_ranking(engine: &AEngine, guild_id: &str, data_id: &str) {
+    forget_server_at_once(engine, guild_id).await;
+    if data_id != guild_id {
+        forget_server_at_once(engine, data_id).await;
+    }
 }
 
 /// The settings `sent`, with the ladder set tier by tier when it names one.

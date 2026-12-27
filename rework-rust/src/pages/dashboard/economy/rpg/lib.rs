@@ -15,6 +15,7 @@ mod quests;
 mod raid;
 mod recipes;
 mod routes;
+mod rules;
 mod tabs;
 mod titles;
 mod tower;
@@ -23,7 +24,10 @@ pub mod writes;
 use runique::{
     axum::extract::rejection::{PathRejection, QueryRejection},
     http::request::Request as Page,
-    prelude::*,
+    prelude::{
+        serde_json::{Map, Value},
+        *,
+    },
 };
 
 use base_web::response::Failure;
@@ -54,10 +58,11 @@ enum Tab {
     Titles,
     Adventures,
     Guilds,
+    Rules,
 }
 
 impl Tab {
-    const ALL: [Self; 10] = [
+    const ALL: [Self; 11] = [
         Self::Recipes,
         Self::Bestiary,
         Self::Dungeons,
@@ -68,6 +73,7 @@ impl Tab {
         Self::Titles,
         Self::Adventures,
         Self::Guilds,
+        Self::Rules,
     ];
 
     /// As the Svelte dashboard names it in its address.
@@ -83,6 +89,7 @@ impl Tab {
             Self::Titles => "/rpg/titres",
             Self::Adventures => "/rpg/aventures",
             Self::Guilds => "/rpg/guildes",
+            Self::Rules => "/rpg/regles",
         }
     }
 
@@ -98,6 +105,7 @@ impl Tab {
             Self::Titles => ("eco_tab_titles", "award"),
             Self::Adventures => ("eco_tab_events", "compass"),
             Self::Guilds => ("eco_tab_guilds", "shield"),
+            Self::Rules => ("eco_tab_rules", "sliders-horizontal"),
         }
     }
 
@@ -138,6 +146,9 @@ struct Config {
     raid_team_mode: String,
     #[serde(flatten)]
     raid: raid::Settings,
+    /// Among the rest, the rules of the game, by name.
+    #[serde(flatten)]
+    others: Map<String, Value>,
 }
 
 impl Config {

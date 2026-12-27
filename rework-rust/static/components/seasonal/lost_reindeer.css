@@ -8,3 +8,5 @@
 .lost-reindeer--animated .lost-reindeer__question { animation: lost-reindeer-wonders 0.8s step-end infinite; }
 @keyframes lost-reindeer-looks { 50% { transform: scaleX(-1); } }
 @keyframes lost-reindeer-wonders { 50% { transform: translateY(calc(-1 * var(--px))); } }
+.no-animations .lost-reindeer--animated > div { animation: none; }
+@media (prefers-reduced-motion: reduce) { .lost-reindeer > .lost-reindeer__deer, .lost-reindeer > .lost-reindeer__question { animation: none; } }

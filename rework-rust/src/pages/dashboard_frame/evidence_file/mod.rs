@@ -1,38 +1,80 @@
-//! `/sanction-evidence/{file_id}`: a file attached to a sanction report, shown
-//! on a page of its own. Its script asks for the signed link: the API tells
-//! who may read the file.
+//! `/sanction-evidence/{file_id}`: a file attached to a sanction report, on a page of its
+//! own, or in a dialog of the report that asks for it with htmx. The bot tells who may read
+//! it and signs its link: the staff of its server, or whoever holds a link they share.
 mod texts;
 
-use runique::{axum::extract::Request, prelude::*};
+use runique::{
+    axum::extract::{Query, Request},
+    prelude::*,
+    translation::current_lang,
+};
 
 use crate::rendered;
+use base_bot::relay::read_from_bot_or_why;
+use base_settings::SETTINGS;
 use frontend::link_preview;
-use tools::writing::{kept_texts::kept_texts, translated_texts::Texts};
+use tools::{
+    forms::htmx_forms::is_from_htmx,
+    writing::{
+        kept_texts::kept_texts,
+        translated_texts::{Texts, text},
+    },
+};
 
-const TEMPLATE: &str = "pages/evidence_file.html";
-
-/// What the script says.
-const SAID: &[&str] = &[
-    "sef_default_name",
-    "sef_err_details",
-    "sef_err_fetch",
-    "sef_err_load",
-];
+const PAGE: &str = "pages/evidence_file.html";
+const DIALOG: &str = "pages/_evidence_file_dialog.html";
+/// Where the signed file is served.
+const CONTENT: &str = "/api/public/sanction-evidence/";
+const KILO: f64 = 1e3;
+const MEGA: f64 = 1e6;
 
 #[derive(Deserialize)]
 pub struct InPath {
     file_id: String,
 }
 
-/// What `pages/evidence_file.html` shows.
+#[derive(Deserialize)]
+pub struct Asked {
+    /// What a shared link carries.
+    share: Option<String>,
+}
+
+/// `/api/public/sanction-evidence/{id}/access`.
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct Access {
+    signed_url: String,
+    file_name: String,
+    mime_type: String,
+    size: f64,
+    /// For the staff only.
+    share: Option<String>,
+}
+
 #[derive(Serialize)]
 struct EvidencePage {
-    file_id: String,
-    said: &'static Texts,
+    file: Evidence,
     text: &'static Texts,
 }
 
-pub async fn evidence_file(Path(InPath { file_id }): Path<InPath>, request: Request) -> Response {
+/// What `components/sanctions/evidence_viewer.html` shows.
+#[derive(Serialize, Default)]
+struct Evidence {
+    /// Where a visitor signs in, to come back here.
+    login_href: Option<String>,
+    error: Option<String>,
+    name: String,
+    details: String,
+    href: String,
+    shows: &'static str,
+    share: Option<String>,
+}
+
+pub async fn evidence_file(
+    Path(InPath { file_id }): Path<InPath>,
+    Query(asked): Query<Asked>,
+    request: Request,
+) -> Response {
     let request = match link_preview(request).await {
         Ok(preview) => return preview,
         Err(request) => request,
@@ -42,10 +84,102 @@ pub async fn evidence_file(Path(InPath { file_id }): Path<InPath>, request: Requ
     if file_id.is_empty() || !file_id.chars().all(is_plain) {
         return StatusCode::NOT_FOUND.into_response();
     }
+    let (parts, body) = request.into_parts();
+    let mut access_path = format!("{CONTENT}{file_id}/access");
+    if let Some(share) = &asked.share {
+        access_path = format!("{access_path}?share={}", urlencoding::encode(share));
+    }
+    let refused = |name: &str| Evidence {
+        error: Some(text(name)),
+        ..Evidence::default()
+    };
+    let file = match read_from_bot_or_why::<Access>(&parts, &access_path).await {
+        // The link is the bot's: followed only where the file is served.
+        Ok(access) if access.signed_url.starts_with(CONTENT) => Evidence::of(access, &file_id),
+        Ok(_) => refused("sef_err_load"),
+        Err(refusal) if refusal.status == StatusCode::UNAUTHORIZED => Evidence {
+            login_href: Some(format!(
+                "/api/auth/discord/login?returnTo=/sanction-evidence/{file_id}"
+            )),
+            ..Evidence::default()
+        },
+        Err(refusal) if refusal.is_unanswered() => refused("sef_err_fetch"),
+        Err(_) => refused("sef_err_load"),
+    };
     let shown = EvidencePage {
-        file_id,
-        said: kept_texts(SAID),
+        file,
         text: kept_texts(texts::TEXTS),
     };
-    rendered(request, TEMPLATE, "evidence", &shown).await
+    let template = if is_from_htmx(&parts.headers) {
+        DIALOG
+    } else {
+        PAGE
+    };
+    rendered(
+        Request::from_parts(parts, body),
+        template,
+        "evidence",
+        &shown,
+    )
+    .await
+}
+
+impl Evidence {
+    fn of(access: Access, file_id: &str) -> Self {
+        let kind = access.mime_type.as_str();
+        let shows = if kind.starts_with("image/") {
+            "image"
+        } else if kind.starts_with("video/") {
+            "video"
+        } else if kind == "application/pdf" {
+            "pdf"
+        } else {
+            ""
+        };
+        let format = kind.split('/').nth(1).unwrap_or_default().to_uppercase();
+        let details = [format, written_size(access.size)]
+            .into_iter()
+            .filter(|part| !part.is_empty())
+            .collect::<Vec<_>>()
+            .join(" · ");
+        Self {
+            name: if access.file_name.is_empty() {
+                text("sef_default_name")
+            } else {
+                access.file_name
+            },
+            details,
+            href: access.signed_url,
+            shows,
+            share: access.share.map(|share| {
+                format!(
+                    "{}/sanction-evidence/{file_id}?share={share}",
+                    SETTINGS.dashboard_url
+                )
+            }),
+            ..Self::default()
+        }
+    }
+}
+
+/// `1,2 Mo` or `1.2 MB`, as `Intl` writes it; empty without a size.
+fn written_size(bytes: f64) -> String {
+    if bytes <= 0.0 {
+        return String::new();
+    }
+    let is_french = current_lang().code() == "fr";
+    let (count, unit) = match (bytes < MEGA, is_french) {
+        (true, true) => (bytes / KILO, "ko"),
+        (true, false) => (bytes / KILO, "kB"),
+        (false, true) => (bytes / MEGA, "Mo"),
+        (false, false) => (bytes / MEGA, "MB"),
+    };
+    let mut count = format!("{count:.1}");
+    if let Some(whole) = count.strip_suffix(".0") {
+        count = whole.to_string();
+    }
+    if is_french {
+        count = count.replace('.', ",");
+    }
+    format!("{count}\u{a0}{unit}")
 }

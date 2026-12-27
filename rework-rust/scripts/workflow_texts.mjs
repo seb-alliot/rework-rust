@@ -23,7 +23,10 @@ const PARTS = { inputs: 'input', outputs: 'output', config: 'config', options: '
  * What the bot writes as the value of a variable: a condition may compare
  * them, they stay as it says them.
  */
-const WRITTEN_BY_THE_BOT = new Set(['FUN_GAME_LABELS', 'SANCTION_TYPE_LABELS', 'SUGGESTION_STATUS_LABELS', 'STARBOARD_REMOVAL_LABELS']);
+const WRITTEN_BY_THE_BOT = new Set([
+  'FUN_GAME_LABELS', 'SANCTION_TYPE_LABELS', 'SUGGESTION_STATUS_LABELS', 'STARBOARD_REMOVAL_LABELS',
+  'FISH_RARITY_LABELS', 'TASK_PRIORITY_LABELS', 'DROP_REWARD_LABELS', 'CHANNEL_HEALTH_STATUS_LABELS', 'BAN_APPEAL_DECISION_LABELS',
+]);
 
 /** The names, in the translations, of the values the checks put in a message. */
 const HOLES = {
@@ -39,6 +42,8 @@ const HOLES = {
   'getNodeDef(node.type)?.label ?? node.type': 'block',
   expression: 'pattern',
   MAX_MEMBER_DAYS: 'max',
+  min: 'min',
+  max: 'max',
   'COOLDOWN_SCOPE_LABELS[scope]': 'scope',
 };
 
@@ -111,12 +116,17 @@ function keyOf(parents) {
   return path;
 }
 
-/** `code` with its texts replaced by constants, the texts put in `texts`. */
-export function withConstants(code, parse, texts) {
+/**
+ * `code` with its texts replaced by constants, the texts put in `texts`. `file`
+ * starts the key of a text another file already has a different one for.
+ */
+export function withConstants(code, parse, texts, file) {
   const tree = parse(code);
   const edits = [];
   const replace = (literal, path) => {
-    const key = texts.add(path.join('_'), literal.value);
+    const own = path.join('_');
+    const isTaken = (texts.french.get(own) ?? literal.value) !== literal.value;
+    const key = texts.add(isTaken ? `${file}_${own}` : own, literal.value);
     edits.push([literal.start, literal.end, constant(key)]);
   };
 

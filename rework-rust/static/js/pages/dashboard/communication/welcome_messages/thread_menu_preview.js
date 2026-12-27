@@ -1,11 +1,10 @@
 // The menu that closes the welcome thread, as Discord will show it: its embed,
-// then a button for each choice or a list of them, following both forms as
-// they are typed. The forms are drawn again as they are saved: they are looked for
-// each time.
+// then a button for each choice or a list of them, following the form as
+// it is typed. It is drawn again as it is saved: it is looked for each time.
 import { markdownOf } from 'kotbo/markdown';
 
 const byId = (id) => document.getElementById(id);
-const FORMS = ['welcome-thread-settings', 'welcome-thread-pages'];
+const FORM = 'welcome-thread-form';
 /** As many buttons in a row as Discord takes. */
 const ROW = 5;
 
@@ -55,7 +54,8 @@ function show(image, address) {
 function draw() {
   const preview = byId('welcome-menu-preview');
   if (!preview) return;
-  const [settings, pages] = FORMS.map(byId);
+  const settings = byId(FORM);
+  const pages = byId('welcome-thread-pages');
   const part = (name) => preview.querySelector(`[data-part="${name}"]`);
   const words = JSON.parse(preview.dataset.words);
   const texts = JSON.parse(preview.dataset.texts);
@@ -81,7 +81,7 @@ document.addEventListener('error', ({ target }) => {
 }, true);
 for (const type of ['input', 'change']) {
   document.addEventListener(type, ({ target }) => {
-    if (FORMS.includes(target.closest('form')?.id)) draw();
+    if (target.closest('form')?.id === FORM) draw();
   });
 }
 document.addEventListener('kotbo:added', draw);

@@ -5,13 +5,14 @@ use runique::{
     translation::t,
     utils::aliases::ADb,
 };
+use sea_orm::TransactionTrait;
 
 use base_cache::shared_with_bot::forget_server_at_once;
 use base_web::response::Failure;
 use base_writing::format::iso_date;
 use entities_channels::auto_thread_config::{Column, Entity, Model};
 use entities_servers::guild;
-use guild_core::save;
+use guild_core::{hold_server, save};
 
 /// Past this, nobody can tell in which order they are tried.
 pub(super) const MOST_IN_CHANNEL: usize = 10;
@@ -20,8 +21,17 @@ pub(super) const MOST_IN_CHANNEL: usize = 10;
 /// configuration is on, which the view by channel reads: it is rebuilt, and the
 /// bot reads the configurations again.
 pub(super) async fn changed(engine: &AEngine, guild_id: &str) {
-    let db = &engine.db;
-    let channels: Result<Vec<String>, DbErr> = Entity::find()
+    if let Err(error) = mirror_channels(&engine.db, guild_id).await {
+        tracing::warn!(%error, guild_id, "salons en auto-thread non recopiés sur le serveur");
+    }
+    forget_server_at_once(engine, guild_id).await;
+}
+
+/// The server is held first: of two changes at once, the last to copy sees both.
+async fn mirror_channels(db: &ADb, guild_id: &str) -> Result<(), DbErr> {
+    let transaction = db.begin().await?;
+    hold_server(&transaction, guild_id).await?;
+    let channels: Vec<String> = Entity::find()
         .select_only()
         .column(Column::ChannelId)
         .filter(Column::GuildId.eq(guild_id))
@@ -29,22 +39,14 @@ pub(super) async fn changed(engine: &AEngine, guild_id: &str) {
         .distinct()
         .order_by_asc(Column::ChannelId)
         .into_tuple()
-        .all(db)
-        .await;
-    let mirrored = match channels {
-        Ok(channels) => {
-            let changes = guild::ActiveModel {
-                auto_thread_channels: Set(Some(channels)),
-                ..Default::default()
-            };
-            save(db, guild_id, changes).await.map(|_| ())
-        }
-        Err(error) => Err(error),
+        .all(&transaction)
+        .await?;
+    let changes = guild::ActiveModel {
+        auto_thread_channels: Set(Some(channels)),
+        ..Default::default()
     };
-    if let Err(error) = mirrored {
-        tracing::warn!(%error, guild_id, "salons en auto-thread non recopiés sur le serveur");
-    }
-    forget_server_at_once(engine, guild_id).await;
+    save(&transaction, guild_id, changes).await?;
+    transaction.commit().await
 }
 
 /// Each server of a network keeps its own configurations.
@@ -55,13 +57,14 @@ pub(super) fn of_channel(guild_id: &str, channel_id: &str) -> Select<Entity> {
 }
 
 /// The configuration `id` of the server; refused when it has none.
-pub(super) async fn find_configuration(
-    db: &ADb,
+pub(super) async fn find_configuration<C: ConnectionTrait>(
+    db: &C,
     guild_id: &str,
     id: &str,
 ) -> Result<Model, Failure> {
     let found = search!(Entity => Id eq id, GuildId eq guild_id)
-        .first(db)
+        .into_select()
+        .one(db)
         .await?;
     found.ok_or_else(not_found)
 }

@@ -2,10 +2,12 @@
 //! and its staff's, and undoing it. Either end may do both.
 use runique::prelude::serde_json::{Map, Value, json};
 use runique::{prelude::*, translation::t, utils::aliases::ADb};
-use sea_orm::ActiveValue;
+use sea_orm::{ActiveValue, TransactionTrait};
 
 use super::{
-    enter_to_configure, enter_to_remove, inherited_plan, own_link,
+    enter_to_configure, enter_to_remove,
+    inherited_plan::{Followed, follow_in, tell_followed},
+    own_link,
     shown_link::{ShownHierarchy, ShownLink, ShownMapping},
 };
 use base_cache::shared_with_bot::forget_server_at_once;
@@ -14,7 +16,7 @@ use entities_team::{
     staff_hierarchy as hierarchy, staff_server_link as link,
     staff_server_link::StaffServerSyncMode, staff_server_role_mapping as mapping,
 };
-use guild_core::access::Own;
+use guild_core::{access::Own, network::data_server};
 
 #[derive(Deserialize)]
 pub struct LinkInPath {
@@ -69,7 +71,7 @@ pub async fn change(
 ) -> Result<Response, Failure> {
     let db = &engine.db;
     enter_to_configure(db, &member).await?;
-    own_link(db, &member.guild_id, &link_id).await?;
+    let (_, staff_id) = own_link(db, &member.guild_id, &link_id).await?;
 
     let nothing = Map::new();
     let sent = Sent(body.as_object().unwrap_or(&nothing));
@@ -93,12 +95,18 @@ pub async fn change(
         ..Default::default()
     };
     let is_switched = changes.enabled.is_set();
-    let changed = changes.update(db).await?;
+    let data_id = data_server(db, &staff_id).await;
+    let transaction = db.begin().await?;
+    let changed = changes.update(&transaction).await?;
+    let followed = if is_switched {
+        follow_in(&transaction, &staff_id, data_id).await?
+    } else {
+        Followed::Unchanged
+    };
+    transaction.commit().await?;
 
-    forget_ends(&engine, &changed.main_guild_id, &changed.staff_guild_id).await;
-    if is_switched {
-        inherited_plan::follow(&engine, &changed.staff_guild_id).await?;
-    }
+    forget_ends(&engine, &changed.main_guild_id, &staff_id).await;
+    tell_followed(&engine, &staff_id, followed).await;
     Ok(link_answer(db, &changed).await?)
 }
 
@@ -111,10 +119,16 @@ pub async fn remove(
     let db = &engine.db;
     enter_to_remove(db, &member).await?;
     let (main_id, staff_id) = own_link(db, &member.guild_id, &link_id).await?;
-    link::Entity::delete_by_id(link_id).exec(db).await?;
+    let data_id = data_server(db, &staff_id).await;
+    let transaction = db.begin().await?;
+    link::Entity::delete_by_id(link_id)
+        .exec(&transaction)
+        .await?;
+    let followed = follow_in(&transaction, &staff_id, data_id).await?;
+    transaction.commit().await?;
 
     forget_ends(&engine, &main_id, &staff_id).await;
-    inherited_plan::follow(&engine, &staff_id).await?;
+    tell_followed(&engine, &staff_id, followed).await;
     Ok(Json(json!({ "ok": true })).into_response())
 }
 

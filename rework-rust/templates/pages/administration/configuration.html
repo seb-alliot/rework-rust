@@ -4,6 +4,8 @@
     <link rel="stylesheet"
           href='{% static "components/feedback/callout.css" %}'>
     <link rel="stylesheet"
+          href='{% static "components/admin/bot_status.css" %}'>
+    <link rel="stylesheet"
           href='{% static "css/pages/administration/configuration.css" %}'>
 {% endblock styles %}
 {% block content %}
@@ -41,6 +43,7 @@
                 {% endif %}
             {% endif %}
         </div>
+        {{ <bot_status status={configuration.bot_status} text={configuration.bot_status_text} /> }}
         <section class="bot-errors"
                  id="bot-errors"
                  data-live-part=""
@@ -122,3 +125,11 @@
         </section>
     </div>
 {% endblock content %}
+{% block scripts %}
+    <script {% csp %}
+            type="module"
+            src='{% static "components/forms/repeated_rows.js" %}'></script>
+    <script {% csp %}
+            type="module"
+            src='{% static "components/forms/dependent_fields.js" %}'></script>
+{% endblock scripts %}

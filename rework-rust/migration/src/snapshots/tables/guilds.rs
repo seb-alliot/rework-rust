@@ -365,6 +365,16 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_index(
                 Index::create()
+                    .name("guilds_billingOwnerId_idx")
+                    .table(Alias::new("guilds"))
+                    .col(Alias::new("billingOwnerId"))
+                    .to_owned(),
+            )
+            .await?;
+
+        manager
+            .create_index(
+                Index::create()
                     .name("idx_guilds_instanceId")
                     .table(Alias::new("guilds"))
                     .col(Alias::new("instanceId"))
@@ -383,6 +393,10 @@ async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
                     .name("guilds_instanceId_fkey")
                     .to_owned(),
             )
+            .await?;
+
+        manager
+            .drop_index(Index::drop().name("guilds_billingOwnerId_idx").table(Alias::new("guilds")).to_owned())
             .await?;
 
         manager

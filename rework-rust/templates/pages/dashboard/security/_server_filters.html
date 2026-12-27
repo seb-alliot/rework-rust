@@ -25,6 +25,7 @@
           hx-post="{{ filters.here }}"
           hx-target="this"
           hx-select="#server-filters"
+          hx-select-oob="#server-filters-off"
           hx-swap="outerHTML show:none"
           hx-disabled-elt="find button[type=submit]"
           data-saved="{{ text.am_toast_saved }}"
@@ -166,5 +167,10 @@
             {% endif %}
         </div>
         {% </section_card> %}
+    </div>
+    <div class="stack" id="server-filters-off">
+        {% for filter in content.filters_off %}
+            {{ <disabled_filter_banner title={filter.title} form="server-filters" name="turned_on" value={filter.turned_on} text={text} may_manage={may_manage} /> }}
+        {% endfor %}
     </div>
 </div>

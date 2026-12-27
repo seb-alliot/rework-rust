@@ -7,28 +7,27 @@
 mod sent_and_shown;
 
 use runique::{
-    prelude::{
-        serde_json::{Value, json},
-        *,
-    },
+    prelude::{serde_json::json, *},
     translation::t,
     utils::aliases::ADb,
 };
+use sea_orm::TransactionTrait;
 
 use base_cache::shared_with_bot::forget_server_at_once;
-use base_database::db::{create_or_change, now, read_column};
+use base_database::db::create_or_change;
 use base_web::{request::JsonBody, response::Failure};
 use entities_channels::{
     channel_health_alert as alert, channel_health_alert::ChannelHealthAlertStatus as AlertStatus,
-    channel_health_config as settings,
+    channel_health_archive as archive, channel_health_config as settings,
 };
 use entities_servers::guild;
 use guild_core::{
     access::{InGuild, Own},
     features::sections::{self, Sections},
+    hold_server,
     network::data_server,
 };
-use sent_and_shown::{Changes, alert_shown, channels_in, settings_as_json};
+use sent_and_shown::{Changes, alert_shown, archive_shown, channels_in, settings_as_json};
 
 /// The module, and its section.
 const CHANNEL_HEALTH: &str = "channel_health";
@@ -36,6 +35,8 @@ const CHANNEL_HEALTH: &str = "channel_health";
 const MOST_WAITING: u64 = 50;
 
 const MOST_OF_HISTORY: u64 = 100;
+
+const MOST_ARCHIVED: u64 = 100;
 
 pub enum Doing {
     Reading,
@@ -57,7 +58,7 @@ pub async fn enter(db: &ADb, member: &InGuild, doing: Doing) -> Result<(), Failu
 }
 
 /// `GET /channel-health`: the settings, the alerts waiting for a decision and
-/// the latest hundred, decided or not.
+/// the latest hundred, decided or not, then the channels Kotbo archived.
 pub async fn read(
     Extension(engine): Extension<AEngine>,
     Own(member): Own,
@@ -78,14 +79,21 @@ pub async fn read(
     let history = latest().limit(MOST_OF_HISTORY).all(db);
     // Each server of a network keeps its own settings.
     let saved = settings::Entity::find_by_id(member.guild_id.as_str()).one(db);
-    let (saved, waiting, history) = tokio::try_join!(saved, waiting, history)?;
+    let archived = search!(
+        archive::Entity => GuildId eq data_id.as_str(), RestoredAt isnull, desc ArchivedAt
+    )
+    .limit(MOST_ARCHIVED)
+    .all(db);
+    let (saved, waiting, history, archived) = tokio::try_join!(saved, waiting, history, archived)?;
 
     let waiting: Vec<_> = waiting.iter().map(alert_shown).collect();
     let history: Vec<_> = history.iter().map(alert_shown).collect();
+    let archived: Vec<_> = archived.iter().map(archive_shown).collect();
     Ok(Json(json!({
         "config": saved.as_ref().map(settings_as_json),
         "pendingAlerts": waiting,
         "history": history,
+        "archives": archived,
     }))
     .into_response())
 }
@@ -115,17 +123,21 @@ pub async fn configure(
         Failure::refused(StatusCode::BAD_REQUEST, &why)
     })?;
 
-    let saved = settings::Entity::find_by_id(guild_id).one(db).await?;
+    let transaction = db.begin().await?;
+    hold_server(&transaction, guild_id).await?;
+    let saved = settings::Entity::find_by_id(guild_id)
+        .one(&transaction)
+        .await?;
     let is_new = saved.is_none();
     let mut row: settings::ActiveModel = match saved {
         Some(saved) => saved.into(),
         None => {
-            let trap: Option<Option<String>> = read_column::<guild::Entity, _>(
-                db,
-                guild::Column::HoneypotChannelId,
-                (guild::Column::Id, guild_id),
-            )
-            .await?;
+            let trap: Option<Option<String>> = guild::Entity::find_by_id(guild_id)
+                .select_only()
+                .column(guild::Column::HoneypotChannelId)
+                .into_tuple()
+                .one(&transaction)
+                .await?;
             let mut row = settings::ActiveModel {
                 guild_id: Set(guild_id.to_string()),
                 ..Default::default()
@@ -138,64 +150,11 @@ pub async fn configure(
     };
     changes.apply(&mut row);
     let saved = if is_new {
-        create_or_change(db, row, &[settings::Column::GuildId]).await?
+        create_or_change(&transaction, row, &[settings::Column::GuildId]).await?
     } else {
-        row.update(db).await?
+        row.update(&transaction).await?
     };
+    transaction.commit().await?;
     forget_server_at_once(&engine, &member.guild_id).await;
     Ok(Json(settings_as_json(&saved)).into_response())
-}
-
-#[derive(Deserialize)]
-pub struct AlertInPath {
-    alert_id: String,
-}
-
-/// `POST /channel-health/alerts/{alert_id}/resolve`: `{ action, note? }`, the
-/// suggestion was `APPLIED` or `DISMISSED`.
-pub async fn resolve(
-    Extension(engine): Extension<AEngine>,
-    Own(member): Own,
-    Path(AlertInPath { alert_id }): Path<AlertInPath>,
-    JsonBody(body): JsonBody,
-) -> Result<Response, Failure> {
-    let db = &engine.db;
-    enter(db, &member, Doing::Writing).await?;
-    let data_id = data_server(db, &member.guild_id).await;
-
-    let status = match body.get("action").and_then(Value::as_str) {
-        Some("APPLIED") => AlertStatus::Applied,
-        Some("DISMISSED") => AlertStatus::Dismissed,
-        _ => {
-            let why = t("api.channel_health_action_invalid");
-            return Err(Failure::refused(StatusCode::BAD_REQUEST, &why));
-        }
-    };
-    let note = body.get("note").and_then(Value::as_str);
-
-    let at = now();
-    let mut changes = alert::ActiveModel {
-        status: Set(status),
-        resolved_by: Set(Some(member.session.user_id.clone())),
-        resolved_at: Set(Some(at)),
-        updated_at: Set(at),
-        ..Default::default()
-    };
-    if let Some(note) = note {
-        changes.resolved_note = Set(Some(note.to_string()));
-    }
-    // Another server's alert isn't found: it could be resolved from here
-    // otherwise.
-    let resolved = alert::Entity::update_many()
-        .set(changes)
-        .filter(alert::Column::Id.eq(alert_id))
-        .filter(alert::Column::GuildId.eq(data_id))
-        .exec(db)
-        .await?;
-    if resolved.rows_affected == 0 {
-        let why = t("api.channel_health_alert_not_found");
-        return Err(Failure::refused(StatusCode::NOT_FOUND, &why));
-    }
-    forget_server_at_once(&engine, &member.guild_id).await;
-    Ok(Json(json!({ "ok": true })).into_response())
 }

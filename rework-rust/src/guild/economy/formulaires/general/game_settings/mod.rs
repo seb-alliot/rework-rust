@@ -1,7 +1,8 @@
 //! The settings of the economy and of the game, a part of them at a time: the currency
 //! (`/economy/settings/save`), the black market (`/economy/blackmarket/save`), the raid
-//! (`/rpg/raid/save`) and what the game gives the clans (`/rpg/clan-bridge/save`). They
-//! all go to `PATCH /api/dashboard/guilds/{guild_id}/economy/config`
+//! (`/rpg/raid/save`), what the game gives the clans (`/rpg/clan-bridge/save`) and the
+//! rules of the game (`/rpg/rules/save`). They all go to
+//! `PATCH /api/dashboard/guilds/{guild_id}/economy/config`
 //! (`guild::economy::settings_changes::change`), where what isn't sent stays as it is.
 mod sent_values;
 
@@ -44,7 +45,15 @@ const REWARD: RangeInclusive<i32> = 1..=1_000_000;
         raid_hour, raid_duration_hours, raid_boss_name, raid_health_per_member,
         raid_assaults_per_member, raid_bought_assaults_max, raid_health_floor, raid_health_cap,
         raid_energy_cost, raid_xp_reward, raid_coin_reward, raid_clan_points,
-        raid_consolation_share, raid_announce, raid_channel_id, raid_role_id
+        raid_consolation_share, raid_announce, raid_channel_id, raid_role_id, arena_enabled,
+        campaign_enabled, village_enabled, arena_min_level, arena_energy_cost, arena_cooldown_min,
+        reclass_cost, respec_cost, disenchant_cost, class_unlock_level, stat_points_per_level,
+        daily_streak_early_step_pct, daily_streak_early_days, daily_streak_late_step_pct,
+        daily_streak_max_bonus_pct, first_win_bonus_pct, dungeon_idle_timeout_min,
+        dungeons_per_guild_max, raid_equal_share_pct, fish_weight_common, fish_weight_uncommon,
+        fish_weight_rare, fish_weight_epic, fish_weight_legendary, campaign_reward_pct,
+        campaign_target_pct, guild_building_cost_pct, guild_shop_discount_cap_pct,
+        guild_forge_success_cap_pct, guild_xp_bonus_cap_pct, guild_coin_bonus_cap_pct
     ]
 )]
 pub struct GameSettings;
@@ -118,6 +127,37 @@ impl PageForm for GameSettings {
         ("raidChannelId", Words),
         ("raidRoleId", Words),
         ("clanPointsFromRpg", ToggleIfShown),
+        ("arenaEnabled", ToggleIfShown),
+        ("campaignEnabled", ToggleIfShown),
+        ("villageEnabled", ToggleIfShown),
+        ("arenaMinLevel", Number),
+        ("arenaEnergyCost", Number),
+        ("arenaCooldownMin", Number),
+        ("reclassCost", Number),
+        ("respecCost", Number),
+        ("disenchantCost", Number),
+        ("classUnlockLevel", Number),
+        ("statPointsPerLevel", Number),
+        ("dailyStreakEarlyStepPct", Number),
+        ("dailyStreakEarlyDays", Number),
+        ("dailyStreakLateStepPct", Number),
+        ("dailyStreakMaxBonusPct", Number),
+        ("firstWinBonusPct", Number),
+        ("dungeonIdleTimeoutMin", Number),
+        ("dungeonsPerGuildMax", Number),
+        ("raidEqualSharePct", Number),
+        ("fishWeightCommon", Number),
+        ("fishWeightUncommon", Number),
+        ("fishWeightRare", Number),
+        ("fishWeightEpic", Number),
+        ("fishWeightLegendary", Number),
+        ("campaignRewardPct", Number),
+        ("campaignTargetPct", Number),
+        ("guildBuildingCostPct", Number),
+        ("guildShopDiscountCapPct", Number),
+        ("guildForgeSuccessCapPct", Number),
+        ("guildXpBonusCapPct", Number),
+        ("guildCoinBonusCapPct", Number),
     ];
 }
 

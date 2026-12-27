@@ -12,12 +12,12 @@ prepared by Rust before rendering.
 These are the current Tera component templates, grouped by domain:
 
 - **Actions:** `actions/{button,filters,menu,segmented,tabs}`
-- **Admin:** `admin/{ai_gallery,ai_training,analytics_actions,analytics_failure,audit_line,badge,ban_instance,banned_word,bars,billing_panel,brand_panel,card,content_mix,curve_cards,dashboard_sketch,facts,feature_page_editor,feedback_panel,found_picture,global_account,heatmap,linked_group,list_tools,new_brand,search_form,server_action,server_drawer,server_line,server_members,server_panel,server_sheet,sorted_heading,stat,still_figures,support_pick,tiles,wrapped_announcement}`
+- **Admin:** `admin/{ai_gallery,ai_training,analytics_actions,analytics_failure,audit_line,badge,ban_instance,banned_word,bars,billing_panel,brand_panel,card,content_mix,curve_cards,facts,feature_page_editor,feedback_panel,found_picture,global_account,heatmap,linked_group,list_tools,new_brand,search_form,server_action,server_drawer,server_line,server_members,server_panel,server_sheet,sorted_heading,stat,still_figures,support_pick,tiles,wrapped_announcement}`
 - **Aegis:** `aegis/{member_climate_card,scale}`
 - **Analytics:** `analytics/{bar_list,chart_card,figures,kpi_tile,live_panel,metric_tabs,ring,rising_words,series_chart,share_bar,skeleton,sparkline,tag_joins_card,trend_chart}`
 - **Announcements:** `announcements/preview`
 - **Announcements to every server:** `broadcast/{centre,channels,draft,history,pictures,windows}` (`/admin/broadcast`)
-- **Birthdays:** `birthdays/{extra_message,live_preview,preview,section_header,status_panel}`
+- **Birthdays:** `birthdays/{extra_message,live_preview,status_panel}`
 - **Channels:** `channels_management/{by_channel,pinned_messages,counters,honeypot,access_requests,temp_voice,temp_voice_generators,open_temp_channels,auto_threads,thread_panels,unread}`
 - **Data:** `data/{badge,booster_badge,emoji_text,icon,identity_card,list_row,metric_card,offer_card,server_header,server_tag,skeleton,stat,user}`
 - **Dashboard:** `dashboard/{activity_card,figures_row,health_card,journal_table,log_field,member_card,menu_page,module_off,module_switch,notification,page_header,reason,score,server_icon,setup_card,sidebar,todo_list,todo_task,topbar,trader,update,wellbeing_agenda}` (page-specific components; sidebar/topbar behavior is supplied by their small JS modules)
@@ -25,13 +25,12 @@ These are the current Tera component templates, grouped by domain:
   conversation the bot kept, from `shared/discord_conversation.rs`, read as Markdown by `conversation.js`)
 - **Economy:** `economy/{black_market,currency,difficulties,items,pace_figures,players,reset,settings,shop,shop_forms}`
 - **Game:** `rpg/{adventures,bestiary,dungeons,fields,fishing,guilds,monster_form,quests,raid,recipes,switch,titles}`, `rpg/tower/{clan,map_editor,overview,rewards,rules,shared,simulator,tower}`
-- **Feedback:** `feedback/{callout,empty_state,inline_feedback,instance_blocked_banner,missing_page,privacy_notice,reputation_announcement_preview,simple_mode_notice,discord_events_notice}`
-- **Forms:** `forms/{amount_range,choice,choice_cards,duration_presets,field,file_groups,filter_select,image_file,macro_field,member_search,mode_switch,multi_select,native_choice,number_field,optional_color,options,role_rights,save_bar,runique_field,searchable_select,select_field,settings_row,step_slider,text_field,toggle,usual_or_own}`
-- **Giveaways:** `giveaways/preview` (static layout; trusted server-rendered content)
-- **Layout/navigation:** `layout/{list_group,modal,section_card,settings_group}`; `navigation/{breadcrumbs,page_tabs}`
+- **Feedback:** `feedback/{callout,empty_state,inline_feedback,instance_blocked_banner,missing_page,privacy_notice,simple_mode_notice,discord_events_notice}`
+- **Forms:** `forms/{amount_range,choice,choice_cards,duration_presets,field,file_groups,filter_select,image_file,macro_field,member_search,mode_switch,multi_select,native_choice,number_field,optional_color,options,role_rights,save_bar,runique_field,searchable_select,settings_row,step_slider,text_field,toggle,usual_or_own}`
+- **Layout/navigation:** `layout/{list_group,modal,section_card}`; `navigation/{breadcrumbs,page_tabs}`
 - **Login/staff:** `login/dashboard_sketch`; `staff/warn_meter`
 - **Management centre:** `management/{access,channels,holder,member_file,move,overview,rights_form,search}`
-- **Onboarding:** `onboarding/{action,build_sequence,choice_card,count_up,discord_embed,discord_preview,discord_text,info_tip,kotbo_mark,quick_setup_hub,recovered_content,resume_prompt,screen,toggle_card,track_tip}`
+- **Onboarding:** `onboarding/{action,build_sequence,choice_card,count_up,discord_embed,discord_text,info_tip,kotbo_mark,recovered_content,resume_prompt,screen,toggle_card,track_tip}`
 - **Planning:** `planning/{block,details,forms,poster,share,side,toolbar,views}`; scripts in
   `js/pages/dashboard/staff/planning/`: `planning` (draws again in place), `drag`, `bubble`, `forms`,
   `poster` (the month in an image), `share`
@@ -170,7 +169,7 @@ These are the current Tera component templates, grouped by domain:
   (a ready message and its preview; the three rules kept as the form says and the role of the tag written in the
   protection too; the sequence and the menu checked before they leave, the roles that replace one another; the menu as
   Discord shows it; the letters and shares of the versions of a test)
-- **Site:** `site/{funnel_card,icon,template_thumb}` (`template_thumb` takes server-resolved theme tokens and section silhouettes)
+- **Site:** `site/{funnel_card,template_thumb}` (`template_thumb` takes server-resolved theme tokens and section silhouettes)
 - **Staff:** `staff/{grade_chip,hierarchy_icon,staff_avatar}`; those of `/staff-management`:
   `staff/{activity,blacklist,directory,member_file,member_forms,org_chart,polls,roles,roles_forms,warnings,write_forms}`, with
   `js/pages/dashboard/staff/staff_management/{staff_directory,member_dialogs,roles_tab,org_chart,org_canvas}.js` (the views of the directory, kept in
@@ -191,7 +190,7 @@ These are the current Tera component templates, grouped by domain:
   the board: `{board,board_card,board_tab,cards,entrant,lobby_card,rounds,table,tree}` (`board.js` lights up an
   entrant and turns the rounds on a phone); the sheet: `{duel_sides,entrant_dialogs,entrants,hand_layout,history,match_form,sheet,start_form,to_play,write}`;
   the studio: `{branch,choice,details,format,format_picker,phase_editor,schema,setting,studio}`
-- **Triggers/workflows:** `triggers/{invite_notice,reputation_notice}`; `workflows/step_message_preview`
+- **Triggers/workflows:** `workflows/step_message_preview`
 - **Wrapped:** `wrapped/{emoji,fill,foot,global_slide,hero,lead,logo,rank,ring,stack,sticker}` (sticker outline is precomputed)
 
 Some templates are reusable presentation building blocks rather than a strict

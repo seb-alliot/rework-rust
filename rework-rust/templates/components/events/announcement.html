@@ -24,6 +24,7 @@
     {% <event_setting id="id_event-location" label={text.eve_field_location}> %}{% form.event.location %}{% </event_setting> %}
     {% if announcement.is_custom %}
         {% <event_setting id="id_event-max_entries" label={text.eve_field_max_entries} description={text.eve_field_max_entries_desc}> %}{% form.event.max_entries %}{% </event_setting> %}
+        {% <event_setting id="id_event-team_size" label={text.eve_field_team_size} description={text.eve_field_team_size_desc}> %}{% form.event.team_size %}{% </event_setting> %}
         {% <event_setting id="id_event-reminder_minutes" label={text.eve_field_reminder} description={text.eve_field_reminder_desc}> %}{% form.event.reminder_minutes %}{% </event_setting> %}
     {% endif %}
     {% <event_setting id="id_event-creates_discord_event" label={text.eve_create_discord_event} description={text.eve_create_discord_event_desc}> %}{% form.event.creates_discord_event %}{% </event_setting> %}

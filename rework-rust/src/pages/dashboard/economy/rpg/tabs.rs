@@ -14,6 +14,7 @@ use crate::{
     quests::{self, QuestsTab},
     raid::{self, RaidTab},
     recipes::{self, RecipesTab},
+    rules::RulesTab,
     titles::{self, TitlesTab},
     tower::{self, TowerTab},
 };
@@ -31,6 +32,8 @@ pub(super) enum Read {
     Titles(Option<titles::Read>),
     Adventures(Option<adventures::Read>),
     Guilds(Option<guilds::Read>),
+    /// In the settings of the game, which every tab reads.
+    Rules,
 }
 
 /// The same, as the page writes it.
@@ -47,6 +50,7 @@ pub(super) enum Shown<'a> {
     Titles(Option<Box<TitlesTab<'a>>>),
     Adventures(Option<Box<AdventuresTab<'a>>>),
     Guilds(Option<Box<GuildsTab<'a>>>),
+    Rules(Box<RulesTab>),
 }
 
 impl Read {
@@ -63,6 +67,7 @@ impl Read {
             Tab::Titles => Self::Titles(titles::Read::of(visit).await),
             Tab::Adventures => Self::Adventures(adventures::Read::of(visit).await),
             Tab::Guilds => Self::Guilds(guilds::Read::of(visit).await),
+            Tab::Rules => Self::Rules,
         }
     }
 
@@ -84,6 +89,7 @@ impl Read {
                 Shown::Adventures(boxed(read, |read| AdventuresTab::of(read, known)))
             }
             Self::Guilds(read) => Shown::Guilds(boxed(read, |read| GuildsTab::of(read, known))),
+            Self::Rules => Shown::Rules(Box::new(RulesTab::of(known))),
         }
     }
 

@@ -38,7 +38,8 @@
         {% if levels.presets %}
             {{ <level_presets presets={levels.presets} address={address} may_manage={may_manage} text={text} /> }}
         {% elif levels.gains %}
-            {{ <level_gains gains={levels.gains} address={address} may_manage={may_manage} text={text} /> }}
+            {% set token %}{% csrf %}{% endset %}
+            {{ <level_gains gains={levels.gains} address={address} may_manage={may_manage} text={text} token={token} /> }}
         {% elif levels.progression %}
             {{ <level_progression progression={levels.progression} address={address} api={api} may_manage={may_manage} text={text} /> }}
         {% elif levels.announcements %}

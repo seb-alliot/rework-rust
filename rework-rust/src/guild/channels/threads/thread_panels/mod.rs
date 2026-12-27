@@ -15,6 +15,7 @@ use runique::{
     prelude::*,
     translation::{t, tf},
 };
+use sea_orm::TransactionTrait;
 
 use super::{
     auto_threads::{Doing, enter},
@@ -25,7 +26,7 @@ use base_discord::server_content::server::{self, Server, kind};
 use base_web::{request::JsonBody, response::Failure};
 use base_writing::format::iso_date;
 use entities_channels::thread_panel::{ActiveModel, Entity, Model};
-use guild_core::{access::Own, journal};
+use guild_core::{access::Own, hold_server, journal};
 
 const MOST_PER_SERVER: u64 = 25;
 const JOURNAL: &str = "Auto-Thread";
@@ -165,7 +166,12 @@ pub async fn add(
     let server = server::server(guild_id).await?;
     check_channels((*server).as_ref(), channel_id, &sent)?;
 
-    let kept = search!(Entity => GuildId eq guild_id).count(db).await?;
+    let transaction = db.begin().await?;
+    hold_server(&transaction, guild_id).await?;
+    let kept = search!(Entity => GuildId eq guild_id)
+        .into_select()
+        .count(&transaction)
+        .await?;
     if kept >= MOST_PER_SERVER {
         return Err(refused(&tf("api.thread_panel_limit", &[MOST_PER_SERVER])));
     }
@@ -182,8 +188,9 @@ pub async fn add(
         buttons: Set(sent.buttons),
         ..Default::default()
     }
-    .insert(db)
+    .insert(&transaction)
     .await?;
+    transaction.commit().await?;
 
     let entry = journal::Entry {
         module: JOURNAL,

@@ -200,6 +200,11 @@ impl Known<'_> {
                         "",
                     ),
                     largest_gift: BirthdaySettings::MOST_GIVEN,
+                    largest_boost: BirthdaySettings::MOST_BOOST,
+                    boost_hint: text_with(
+                        "bdy_gift_xp_boost_hint",
+                        &[("max", &BirthdaySettings::MOST_BOOST.to_string())],
+                    ),
                 });
             }
             Tab::Members => {

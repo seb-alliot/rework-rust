@@ -2,6 +2,7 @@
 pub const TEXTS: &[&str] = &[
     "aegis_auto_threshold",
     "aegis_auto_threshold_hint",
+    "aegis_col_topic",
     "aegis_consent_intro",
     "aegis_consent_no",
     "aegis_consent_no_desc",

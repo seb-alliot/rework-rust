@@ -19,6 +19,11 @@ pub struct ResolvedAlert;
 impl ResolvedAlert {
     pub const NAME: &'static str = "resolved_alert";
 
+    /// Whether the suggestion is to be done, rather than left aside.
+    pub fn is_applied(&self) -> bool {
+        self.cleaned_enum::<AlertStatus>("status") == Some(AlertStatus::Applied)
+    }
+
     /// Writes the decision `member_id` took on the alert `alert_id` of the server
     /// `guild_id`; `false` when it has none of this name: another server's alert
     /// could be resolved from here otherwise.

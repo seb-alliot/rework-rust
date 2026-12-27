@@ -1,7 +1,7 @@
 //! `PATCH /economy/config`: what a server changes in the settings of its
 //! game. A field left out stays as it is.
 use runique::{prelude::*, utils::aliases::ADb};
-use sea_orm::ActiveValue::Unchanged;
+use sea_orm::{ActiveValue::Unchanged, TransactionTrait};
 
 use super::settings;
 use crate::{
@@ -57,21 +57,23 @@ pub async fn change(
         ..columns
     };
 
+    let transaction = db.begin().await?;
     let config = if row.is_changed() {
-        row.update(db).await?
+        row.update(&transaction).await?
     } else {
         current
     };
-    if config.raid_enabled {
-        follow_in_next_raid(db, &config).await;
-    }
     if is_on.is_some() || feeds_clans.is_some() {
         let changes = guild::ActiveModel {
             economy_enabled: set_if_present(is_on),
             clan_points_from_rpg: set_if_present(feeds_clans),
             ..Default::default()
         };
-        save(db, guild_id, changes).await?;
+        save(&transaction, guild_id, changes).await?;
+    }
+    transaction.commit().await?;
+    if config.raid_enabled {
+        follow_in_next_raid(db, &config).await;
     }
 
     let details = format!(

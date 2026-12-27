@@ -2,7 +2,7 @@
 use chrono_tz::Tz;
 use runique::prelude::*;
 
-use super::channels::{ALERTS, Channel, Count, OUTCOMES, Raised, STATES, percent_of};
+use super::channels::{ALERTS, Archived, Channel, Count, OUTCOMES, Raised, STATES, percent_of};
 use forms_channels_management::Limits;
 use tools::{
     page::page_links::channel_sheet,
@@ -16,6 +16,16 @@ pub(super) struct Answer {
     pub(super) config: Option<Settings>,
     pub(super) pending_alerts: Vec<Alert>,
     pub(super) history: Vec<Alert>,
+    pub(super) archives: Vec<Archive>,
+}
+
+/// A channel Kotbo archived, which can be restored.
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub(super) struct Archive {
+    channel_id: String,
+    channel_name: String,
+    archived_at: DateTime<Utc>,
 }
 
 #[derive(Deserialize)]
@@ -100,6 +110,18 @@ impl Measured {
             confidence: self.confidence.map_or_else(|| "—".to_string(), percent_of),
             may_split: self.status == "OVERLOADED",
             may_archive: self.status == "DEAD",
+        }
+    }
+}
+
+impl Archive {
+    pub(super) fn shown(self, guild_id: &str, zone: &Tz) -> Archived {
+        let date = day(&self.archived_at, zone);
+        Archived {
+            sheet: channel_sheet(guild_id, &self.channel_id),
+            id: self.channel_id,
+            channel: self.channel_name,
+            date: text_with("channel_health_archived_on", &[("date", &date)]),
         }
     }
 }

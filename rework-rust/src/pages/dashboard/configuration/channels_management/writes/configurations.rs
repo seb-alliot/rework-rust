@@ -18,7 +18,10 @@ use crate::{
     voice::counters,
 };
 use base_web::response::Failure;
-use dashboard_frame::visit::member_visit::{OwnVisit, Visit};
+use dashboard_frame::visit::{
+    member_visit::{OwnVisit, Visit},
+    server_clock::clock_of,
+};
 use forms_channels_management::{AccessToTempChannels, PinnedMessage, TrapChannel};
 use guild_channels::threads::{
     auto_threads::{Doing, enter},
@@ -47,7 +50,8 @@ pub async fn save_settings(
     let sent = match tab {
         Tab::Pinned => {
             let form = sent_form::<PinnedMessage>(&request, PinnedMessage::NAME).await;
-            form.map(|form| form.body())
+            let clock = clock_of(&engine, &visit).await?;
+            form.map(|form| form.body(|zone, at| clock.elsewhere(Some(zone)).instant(at)))
         }
         Tab::AccessRequests => {
             let form =

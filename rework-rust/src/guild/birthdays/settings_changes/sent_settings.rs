@@ -84,6 +84,11 @@ fn gift(sent: &Value) -> Result<i32, Failure> {
         .ok_or_else(|| bad_request("api.bday_bad_gift"))
 }
 
+fn boost(sent: &Value) -> Result<f64, Failure> {
+    let boost = sent.as_f64().and_then(BirthdaySettings::boost_in);
+    boost.ok_or_else(|| bad_request("api.bday_bad_gift"))
+}
+
 fn hour(sent: &Value) -> Result<i32, Failure> {
     whole_in(sent, &(0..=BirthdaySettings::LAST_HOUR))
         .ok_or_else(|| bad_request("api.bday_bad_hour"))
@@ -120,6 +125,7 @@ pub(super) fn changes_in(sent: &Value) -> Result<config::ActiveModel, Failure> {
         })?,
         gift_coins: set_if_sent(sent, "giftCoins", gift)?,
         gift_xp: set_if_sent(sent, "giftXp", gift)?,
+        gift_xp_boost: set_if_sent(sent, "giftXpBoost", boost)?,
         gift_role_id: set_if_sent(sent, "giftRoleId", |sent| role("gift_role_id", sent))?,
         gift_item_id: set_if_sent(sent, "giftItemId", |sent| {
             text("gift_item_id", sent, "api.bday_bad_item")

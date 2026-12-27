@@ -182,6 +182,7 @@ const TABS: &[(&str, &[Tab])] = &[
             tab("titres", "eco_tab_titles", "award"),
             tab("aventures", "eco_tab_events", "compass"),
             tab("guildes", "eco_tab_guilds", "shield"),
+            tab("regles", "eco_tab_rules", "sliders-horizontal"),
         ],
     ),
     (

@@ -2,7 +2,7 @@
 //! `DELETE /api/shop-admin/{guild_id}/offers/{offer_id}`.
 use runique::prelude::serde_json::{Value, json};
 use runique::prelude::*;
-use sea_orm::Condition;
+use sea_orm::{Condition, TransactionTrait};
 
 use super::{MOST_OFFERS, enter};
 use crate::answer_of;
@@ -58,12 +58,15 @@ pub async fn remove(
     let db = &engine.db;
     let data_id = enter(db, &member).await?;
     let removed = json!({ "ok": true, "result": "deleted" });
+    let transaction = db.begin().await?;
+    // Held until the end: nobody subscribes to the offer meanwhile.
     let found = offer::Entity::find_by_id(offer_id.as_str())
         .select_only()
         .column(offer::Column::Id)
         .filter(offer::Column::GuildId.eq(data_id))
+        .lock_exclusive()
         .into_tuple::<String>()
-        .one(db)
+        .one(&transaction)
         .await?;
     if found.is_none() {
         return Ok(Json(removed).into_response());
@@ -77,7 +80,7 @@ pub async fn remove(
         .col_expr(subscription::Column::UpdatedAt, Expr::value(now()))
         .filter(subscription::Column::OfferId.eq(offer_id.as_str()))
         .filter(running)
-        .exec(db)
+        .exec(&transaction)
         .await?
         .rows_affected;
     if ending > 0 {
@@ -86,10 +89,14 @@ pub async fn remove(
             enabled: Set(false),
             ..Default::default()
         }
-        .update(db)
+        .update(&transaction)
         .await?;
+        transaction.commit().await?;
         return Ok(Json(json!({ "ok": true, "result": "disabled" })).into_response());
     }
-    offer::Entity::delete_by_id(offer_id).exec(db).await?;
+    offer::Entity::delete_by_id(offer_id)
+        .exec(&transaction)
+        .await?;
+    transaction.commit().await?;
     Ok(Json(removed).into_response())
 }

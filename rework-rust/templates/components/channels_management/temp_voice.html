@@ -3,6 +3,9 @@
 {% if temp.open %}
     {{ <temp_voice_switch temp={temp} address={address} forms={forms} unsaved={unsaved} may_manage={may_manage} text={text} /> }}
     {{ <open_channels open={temp.open} home={home} address={address} forms={forms} may_manage={may_manage} text={text} /> }}
+{% elif temp.shows_statistics %}
+    {{ <temp_voice_switch temp={temp} address={address} forms={forms} unsaved={unsaved} may_manage={may_manage} text={text} /> }}
+    {{ <temp_voice_statistics statistics={temp.statistics} text={text} /> }}
 {% else %}
     <form class="stack"
       id="temp-voice"

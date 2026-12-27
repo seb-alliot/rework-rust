@@ -2,28 +2,16 @@
    `href`; otherwise its control goes between its tags, under the text when it is
    wide (`stacked`). #}
 {% component list_row(label: string, description: string = "", icon: string = "", href: string = "", stacked: bool = false) %}
-<
+{% set text -%}
+    {% if icon %}<span class="list-row__icon">{{ <icon name={icon} /> }}</span>{% endif %}
+    <span class="list-row__text">
+        <span class="list-row__label">{{ label }}</span>
+        {% if description %}<span class="list-row__description">{{ description }}</span>{% endif %}
+    </span>
+{%- endset %}
 {% if href %}
-    a href="{{ href }}"
+    <a class="list-row{% if stacked %} list-row--stacked{% endif %}" href="{{ href }}">{{ text }}{{ <icon name="chevron-right" size={15} /> }}</a>
 {% else %}
-    div
+    <div class="list-row{% if stacked %} list-row--stacked{% endif %}">{{ text }}{{ body }}</div>
 {% endif %}
-class="list-row{% if stacked %} list-row--stacked{% endif %}">
-{% if icon %}<span class="list-row__icon">{{ <icon name={icon} /> }}</span>{% endif %}
-<span class="list-row__text">
-    <span class="list-row__label">{{ label }}</span>
-    {% if description %}<span class="list-row__description">{{ description }}</span>{% endif %}
-</span>
-{% if href %}
-    {{ <icon name="chevron-right" size={15} /> }}
-{% else %}
-    {{ body }}
-{% endif %}
-</
-{% if href %}
-    a
-{% else %}
-    div
-{% endif %}
->
 {% endcomponent list_row %}

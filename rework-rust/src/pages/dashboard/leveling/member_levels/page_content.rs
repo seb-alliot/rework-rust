@@ -16,7 +16,10 @@ use crate::{
 use base_web::response::Failure;
 use dashboard_frame::{
     layout::page_frame::{self, Shell},
-    visit::member_visit::{Visit, render_page},
+    visit::{
+        member_visit::{Visit, render_page},
+        server_clock::clock_of,
+    },
 };
 use guild_core::access::Own;
 use guild_leveling::{
@@ -144,11 +147,15 @@ pub(super) async fn show(
             Tab::Presets => page.presets = Some(presets::load(visit, config, &request).await),
             Tab::Gains => {
                 let clans = visit.ask_bot::<Clans>("/clans").await;
+                let clock = match clock_of(&visit.engine(), visit).await {
+                    Ok(clock) => clock,
+                    Err(failure) => return failure.into_response(),
+                };
                 let sent = match refused {
                     Some(Refused::Gains(form)) => Some(form),
                     _ => None,
                 };
-                let gains = gains::load(visit, answer, clans.as_ref(), &request, sent);
+                let gains = gains::load(visit, answer, clans.as_ref(), &request, sent, clock);
                 page.gains = Some(gains.await);
             }
             Tab::Progression => {

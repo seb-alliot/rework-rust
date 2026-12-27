@@ -12,11 +12,8 @@ use base_writing::{
     format::strings_in,
     sent_values::{number, whole_in},
 };
-use entities_servers::{
-    guild,
-    guild_regulation_article::{Column, Entity},
-};
-use guild_core::access::Own;
+use entities_servers::guild_regulation_article::{Column, Entity};
+use guild_core::{access::Own, hold_server};
 
 /// The rank sent for an article; `None` for what isn't a number.
 pub(super) fn sent_rank(body: &Value) -> Result<Option<i32>, Failure> {
@@ -26,22 +23,6 @@ pub(super) fn sent_rank(body: &Value) -> Result<Option<i32>, Failure> {
     whole_in(&Value::from(rank), &(i32::MIN..=i32::MAX))
         .map(Some)
         .ok_or_else(|| bad_request("api.payload_invalid"))
-}
-
-/// Holds the server until the transaction ends: two changes at once would give
-/// the same rank twice.
-pub(super) async fn hold_order(
-    transaction: &DatabaseTransaction,
-    data_id: &str,
-) -> Result<(), DbErr> {
-    guild::Entity::find_by_id(data_id)
-        .select_only()
-        .column(guild::Column::Id)
-        .lock(sea_query::LockType::NoKeyUpdate)
-        .into_tuple::<String>()
-        .one(transaction)
-        .await?;
-    Ok(())
 }
 
 /// Numbers the articles from 0: those of `first` in that order, then the others
@@ -102,7 +83,8 @@ pub async fn reorder(
     }
 
     let transaction = db.begin().await?;
-    hold_order(&transaction, &data_id).await?;
+    // Two changes at once would give the same rank twice.
+    hold_server(&transaction, &data_id).await?;
     let count = renumber(&transaction, &data_id, &first).await?;
     transaction.commit().await?;
 

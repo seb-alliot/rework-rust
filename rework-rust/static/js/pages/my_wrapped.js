@@ -112,6 +112,7 @@ async function launch(button) {
   if (isLaunching) return;
   isLaunching = true;
   button.setAttribute('aria-busy', 'true');
+  part('launching').hidden = false;
   const { launches: kind, title, tone } = button.dataset;
   try {
     await throughPortal(kind === 'member' ? button.parentElement : button, async () => {
@@ -122,6 +123,7 @@ async function launch(button) {
     notices.error(told(code === 'wrapped_locked' ? 'wr_locked_title' : 'wr_error_title'));
   } finally {
     button.removeAttribute('aria-busy');
+    part('launching').hidden = true;
     isLaunching = false;
   }
 }

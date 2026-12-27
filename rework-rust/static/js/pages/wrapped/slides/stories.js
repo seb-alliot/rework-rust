@@ -20,7 +20,7 @@ const PRIORITIES = {
   },
   server: {
     intro: 0, activity: 1, recordDay: 3, podium: 2, highlights: 3, eventsGiveaways: 4, rpg: 5, reactions: 5,
-    markdown: 6, climate: 4, roles: 6, staffSummary: 4, kotboMoved: 7, kotboUsed: 8, end: 0,
+    markdown: 6, climate: 4, roles: 6, trophiesTalk: 3, trophiesShare: 4, unusedAssets: 5, staffSummary: 4, kotboMoved: 7, kotboUsed: 8, end: 0,
   },
   global: { servers: 1, totals: 1, topServer: 2, personality: 0 },
   staff: { teamReport: 1, firstResponse: 2, promotions: 3, absences: 3, arrivals: 4, meetingsTasks: 4, mvp: 2 },
@@ -61,6 +61,9 @@ const SERVER_STYLE = {
   markdown: S('blue', 'chill'),
   climate: S('green', 'douce'),
   roles: S('violet', 'douce'),
+  trophiesTalk: S('orange', 'epique', { up: true }),
+  trophiesShare: S('rose', 'epique', { up: true }),
+  unusedAssets: S('cyan', 'chill'),
   staffSummary: S('rose', 'douce'),
   kotboMoved: S('violet', 'epique', { cine: true }),
   kotboUsed: S('cyan', 'douce', { cine: true, up: true }),

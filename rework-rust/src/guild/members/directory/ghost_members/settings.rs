@@ -1,5 +1,6 @@
 //! The settings of the count.
 use runique::{prelude::*, translation::t, utils::aliases::ADb};
+use sea_orm::ConnectionTrait;
 
 use super::{Doing, JOURNAL, enter};
 use crate::formulaires::GhostMembersSettings;
@@ -104,8 +105,8 @@ impl From<settings::Model> for Settings {
 
 /// Writes `changes` over the server's settings, over the usual ones when it had
 /// none: the defaults of the database are the same.
-pub(super) async fn save(
-    db: &ADb,
+pub(super) async fn save<C: ConnectionTrait>(
+    db: &C,
     data_id: &str,
     mut changes: settings::ActiveModel,
 ) -> Result<Settings, DbErr> {

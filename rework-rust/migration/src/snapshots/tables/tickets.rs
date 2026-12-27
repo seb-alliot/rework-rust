@@ -210,6 +210,17 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
             )
             .await?;
 
+        manager
+            .create_index(
+                Index::create()
+                    .name("tickets_guildId_requesterEmail_idx")
+                    .table(Alias::new("tickets"))
+                    .col(Alias::new("guildId"))
+                    .col(Alias::new("requesterEmail"))
+                    .to_owned(),
+            )
+            .await?;
+
         Ok(())
 }
 
@@ -257,6 +268,10 @@ async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
 
         manager
             .drop_index(Index::drop().name("tickets_status_queuedAt_idx").table(Alias::new("tickets")).to_owned())
+            .await?;
+
+        manager
+            .drop_index(Index::drop().name("tickets_guildId_requesterEmail_idx").table(Alias::new("tickets")).to_owned())
             .await?;
 
         manager

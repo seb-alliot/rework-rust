@@ -6,9 +6,10 @@ use runique::prelude::*;
 use guild_events::formulaires::Edited;
 use tools::forms::form_choices::Choice;
 
-/// The most people a custom event takes, and the reminders it offers, in
+/// The most people a custom event takes, its largest teams, and the reminders it offers, in
 /// minutes before it starts: `customEvents/policy.ts` of the bot.
 pub const MOST_ENTRIES: i64 = 1000;
+const LARGEST_TEAM: i64 = 10;
 pub const REMINDERS: [i64; 5] = [15, 30, 60, 180, 1440];
 
 /// `/events/{id}`.
@@ -142,13 +143,14 @@ impl Event {
         if self.kind == "CUSTOM" {
             config["maxEntries"] = custom.0.into();
             config["reminderMinutes"] = custom.1.into();
+            config["teamSize"] = custom.2.into();
         }
         config
     }
 }
 
-/// The places and the reminder of a custom event, within what the bot takes.
-fn custom_settings(config: &serde_json::Map<String, Value>) -> (i64, i64) {
+/// The places, the reminder and the size of the teams of a custom event, within what the bot takes.
+fn custom_settings(config: &serde_json::Map<String, Value>) -> (i64, i64, i64) {
     let number = |name: &str| {
         let value = config.get(name)?;
         value
@@ -160,5 +162,10 @@ fn custom_settings(config: &serde_json::Map<String, Value>) -> (i64, i64) {
         .map(|minutes| minutes as i64)
         .filter(|minutes| REMINDERS.contains(minutes))
         .unwrap_or(0);
-    (entries.clamp(0, MOST_ENTRIES), reminder)
+    let team = number("teamSize").map_or(1, |size| size.trunc() as i64);
+    (
+        entries.clamp(0, MOST_ENTRIES),
+        reminder,
+        team.clamp(1, LARGEST_TEAM),
+    )
 }

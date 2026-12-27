@@ -15,8 +15,9 @@ use guild_channels::health::channel_health::{Doing, enter};
 use guild_core::network::data_server;
 use tools::{
     answers::refusal_texts,
-    forms::htmx_forms::{is_from_htmx, refused, why_refused},
+    forms::htmx_forms::{is_from_htmx, refused, why_refused, with_failure_message},
     page::page_links::link_to,
+    writing::translated_texts::text,
 };
 
 /// `POST /channel-health`
@@ -51,24 +52,49 @@ pub async fn change_channel(
         _ => return Ok(StatusCode::NOT_FOUND.into_response()),
     };
     let sent = request.form::<JudgedChannel>(JudgedChannel::NAME);
-    let done = match ValidationForm::try_form(sent, &request).await {
-        Ok(channel) => visit
-            .send_to_bot(
-                Method::POST,
-                &format!("{PATH}/{change}"),
-                &json!({ "channelId": channel.channel_id() }),
-            )
-            .await
-            .map(|_| ())
-            .map_err(|refusal| {
-                Failure::refused(refusal.status, &refusal_texts::refusal_text(refusal))
-            }),
-        Err(form) => Err(why_refused(form.forms())),
-    };
+    let done = ask_for_channel(&visit, &request, sent, |_| format!("{PATH}/{change}")).await;
     answer(&engine, &visit, request, Tab::Overview, done).await
 }
 
-/// `POST /channel-health/alerts/{alert_id}`
+/// `POST /channel-health/archives/restore`: the channel back where it was, by the bot.
+pub async fn restore_channel(
+    Extension(engine): Extension<AEngine>,
+    OwnVisit(visit): OwnVisit,
+    request: Page,
+) -> Result<Response, Failure> {
+    enter(&engine.db, &visit.member, Doing::Writing).await?;
+    let sent = request.form::<JudgedChannel>(JudgedChannel::NAME);
+    let path = |channel_id: &str| format!("{PATH}/archives/{channel_id}/restore");
+    let done = ask_for_channel(&visit, &request, sent, path).await;
+    let (is_done, is_htmx) = (done.is_ok(), is_from_htmx(&request.headers));
+    let shown = answer(&engine, &visit, request, Tab::Alerts, done).await?;
+    if is_done && is_htmx {
+        let said = text("channel_health_channel_restored_toast");
+        return Ok(with_failure_message(shown, &said));
+    }
+    Ok(shown)
+}
+
+/// Has the bot do, at the `path` of the channel that was sent, what only it does.
+async fn ask_for_channel(
+    visit: &Visit,
+    request: &Page,
+    sent: JudgedChannel,
+    path: impl Fn(&str) -> String,
+) -> Result<(), Failure> {
+    let form = ValidationForm::try_form(sent, request).await;
+    let channel = form.map_err(|form| why_refused(form.forms()))?;
+    let channel_id = channel.channel_id();
+    let body = json!({ "channelId": channel_id });
+    let path = path(&channel_id);
+    let done = visit.send_to_bot(Method::POST, &path, &body);
+    done.await
+        .map(|_| ())
+        .map_err(refusal_texts::refused_by_bot)
+}
+
+/// `POST /channel-health/alerts/{alert_id}`: a suggestion is left aside here; the bot
+/// splits or archives the channel of the one that is applied.
 pub async fn resolve_alert(
     Extension(engine): Extension<AEngine>,
     OwnVisit(visit): OwnVisit,
@@ -79,22 +105,40 @@ pub async fn resolve_alert(
     let done = match ValidationForm::try_form(sent, &request).await {
         Ok(decision) => {
             let alert_id = request.get_path("alert_id").unwrap_or_default();
-            let data_id = data_server(&engine.db, visit.guild_id()).await;
-            let member_id = &visit.member.session.user_id;
-            if decision
-                .resolve(&engine.db, &data_id, alert_id, member_id)
-                .await?
-            {
-                forget_server_at_once(&engine, visit.guild_id()).await;
-                Ok(())
+            if decision.is_applied() {
+                let path = format!("{PATH}/alerts/{}/resolve", urlencoding::encode(alert_id));
+                let body = json!({ "action": "APPLIED" });
+                let done = visit.send_to_bot(Method::POST, &path, &body);
+                done.await
+                    .map(|_| ())
+                    .map_err(refusal_texts::refused_by_bot)
             } else {
-                let why = t("api.channel_health_alert_not_found");
-                Err(Failure::refused(StatusCode::NOT_FOUND, &why))
+                dismiss(&engine, &visit, &decision, alert_id).await
             }
         }
         Err(form) => Err(why_refused(form.forms())),
     };
     answer(&engine, &visit, request, Tab::Alerts, done).await
+}
+
+/// Leaves the alert aside, one of this server.
+async fn dismiss(
+    engine: &AEngine,
+    visit: &Visit,
+    decision: &ResolvedAlert,
+    alert_id: &str,
+) -> Result<(), Failure> {
+    let data_id = data_server(&engine.db, visit.guild_id()).await;
+    let member_id = &visit.member.session.user_id;
+    if !decision
+        .resolve(&engine.db, &data_id, alert_id, member_id)
+        .await?
+    {
+        let why = t("api.channel_health_alert_not_found");
+        return Err(Failure::refused(StatusCode::NOT_FOUND, &why));
+    }
+    forget_server_at_once(engine, visit.guild_id()).await;
+    Ok(())
 }
 
 /// `tab` as it is once the button did its work: alone for htmx, opened again

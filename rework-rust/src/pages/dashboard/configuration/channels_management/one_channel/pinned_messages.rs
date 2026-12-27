@@ -33,6 +33,8 @@ struct Pinned {
     message_threshold: i64,
     cooldown_seconds: i64,
     idle_repost_minutes: i64,
+    /// An instant: the browser writes it on its own clock.
+    expires_at: Option<String>,
     json_enabled: bool,
     json_payload: Option<String>,
     webhook_enabled: bool,
@@ -53,6 +55,7 @@ impl Default for Pinned {
             message_threshold: 5,
             cooldown_seconds: 10,
             idle_repost_minutes: 0,
+            expires_at: None,
             json_enabled: false,
             json_payload: None,
             webhook_enabled: false,

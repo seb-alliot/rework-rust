@@ -7,6 +7,7 @@ use runique::{
     translation::t,
     utils::aliases::ADb,
 };
+use sea_orm::{DatabaseTransaction, TransactionTrait};
 
 use base_cache::shared_with_bot::forget_server_at_once;
 use base_database::db::now;
@@ -104,7 +105,7 @@ pub async fn add(
 }
 
 /// A line of the journal for each, the counts of the day and the names of the
-/// sanctioned.
+/// sanctioned: all of it, or nothing.
 async fn record_import(
     db: &ADb,
     member: &InGuild,
@@ -117,10 +118,11 @@ async fn record_import(
     }
     let guild_id = member.guild_id.as_str();
     let lines = added.iter().map(|row| row.log(guild_id, source));
+    let transaction = db.begin().await?;
     log::Entity::insert_many(lines)
-        .exec_without_returning(db)
+        .exec_without_returning(&transaction)
         .await?;
-    count(db, guild_id, added).await?;
+    count(&transaction, guild_id, added).await?;
 
     // The last name of each.
     let named: HashMap<&str, &str> = added
@@ -151,13 +153,17 @@ async fn record_import(
                 ])
                 .to_owned(),
         )
-        .exec_without_returning(db)
+        .exec_without_returning(&transaction)
         .await?;
-    Ok(())
+    transaction.commit().await
 }
 
 /// Adds them to the counts of the day, which the bot writes in its own time zone.
-async fn count(db: &ADb, guild_id: &str, added: &[Row]) -> Result<(), DbErr> {
+async fn count(
+    transaction: &DatabaseTransaction,
+    guild_id: &str,
+    added: &[Row],
+) -> Result<(), DbErr> {
     let of = |is_one: fn(&SanctionType) -> bool| {
         let of = added.iter().filter(|row| is_one(&row.kind));
         i32::try_from(of.count()).unwrap_or(i32::MAX)
@@ -200,7 +206,7 @@ async fn count(db: &ADb, guild_id: &str, added: &[Row]) -> Result<(), DbErr> {
     }
     stat::Entity::insert(row)
         .on_conflict(already_counted)
-        .exec_without_returning(db)
+        .exec_without_returning(transaction)
         .await?;
     Ok(())
 }

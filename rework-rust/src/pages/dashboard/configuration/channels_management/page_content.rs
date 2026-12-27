@@ -21,6 +21,7 @@ use crate::{
 use base_web::response::Failure;
 use dashboard_frame::{
     layout::page_frame,
+    people::shown_members::MemberFiles,
     visit::member_visit::{Visit, render_page},
 };
 use forms_channels_management::{
@@ -158,8 +159,14 @@ pub(super) async fn show(
             Tab::Counters => page.counters = Box::pin(counters::load(visit)).await,
             Tab::TempVoice => {
                 let here = link_to(id, &tab.path());
-                page.temp_voice =
-                    Box::pin(temp_voice::load(visit, &here, asked.sub.as_deref())).await;
+                let members = MemberFiles::of(visit, &state);
+                page.temp_voice = Box::pin(temp_voice::load(
+                    visit,
+                    &members,
+                    &here,
+                    asked.sub.as_deref(),
+                ))
+                .await;
             }
             Tab::AccessRequests => page.access = Box::pin(access_requests::load(visit)).await,
             Tab::Honeypot => page.honeypot = honeypot::load(visit).await,

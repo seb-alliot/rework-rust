@@ -18,7 +18,7 @@ use runique::{
     utils::aliases::ADb,
 };
 
-use sea_orm::QueryTrait;
+use sea_orm::{QueryTrait, TransactionTrait};
 
 use super::thread_rows;
 use base_database::{db::now, places::numbered};
@@ -33,7 +33,7 @@ use entities_servers::guild;
 use guild_core::{
     access::{InGuild, Own},
     features::sections::{self, Sections},
-    journal,
+    hold_server, journal,
 };
 
 /// The module, and its section.
@@ -124,11 +124,13 @@ pub async fn reorder(
     let ordered: Vec<&str> = sent
         .map(|ids| ids.iter().filter_map(Value::as_str).collect())
         .unwrap_or_default();
+    let transaction = db.begin().await?;
+    hold_server(&transaction, guild_id).await?;
     let known: Vec<String> = of_channel(guild_id, channel_id)
         .select_only()
         .column(Column::Id)
         .into_tuple()
-        .all(db)
+        .all(&transaction)
         .await?;
     // Each configuration of the channel once: a partial order, or one naming a
     // configuration twice, would leave two at the same place.
@@ -146,8 +148,9 @@ pub async fn reorder(
         Some(Column::UpdatedAt),
         &places,
     )
-    .exec(db)
+    .exec(&transaction)
     .await?;
+    transaction.commit().await?;
 
     changed(&engine, guild_id).await;
     let entry = journal::Entry {
@@ -172,6 +175,9 @@ pub async fn duplicate(
     let db = &engine.db;
     enter(db, &member, Doing::Writing).await?;
     let guild_id = member.guild_id.as_str();
+    let transaction = db.begin().await?;
+    hold_server(&transaction, guild_id).await?;
+    let original = find_configuration(&transaction, guild_id, &id).await?;
     let channel = Entity::find()
         .select_only()
         .column(Column::ChannelId)
@@ -184,9 +190,8 @@ pub async fn duplicate(
         .filter(Column::GuildId.eq(guild_id))
         .filter(Column::ChannelId.in_subquery(channel))
         .into_tuple::<i32>()
-        .all(db);
-    let (original, places) = tokio::join!(find_configuration(db, guild_id, &id), places);
-    let (original, places) = (original?, places?);
+        .all(&transaction)
+        .await?;
     if places.len() >= MOST_IN_CHANNEL {
         let why = t("api.auto_thread_channel_full");
         return Err(Failure::refused(StatusCode::BAD_REQUEST, &why));
@@ -213,8 +218,9 @@ pub async fn duplicate(
         reject_message: Set(original.reject_message),
         ..Default::default()
     }
-    .insert(db)
+    .insert(&transaction)
     .await?;
+    transaction.commit().await?;
 
     changed(&engine, guild_id).await;
     let entry = journal::Entry {
@@ -265,13 +271,14 @@ pub async fn turn_in_channel(
     channel_id: &str,
     is_on: bool,
 ) -> Result<(), DbErr> {
-    let db = &engine.db;
+    let transaction = engine.db.begin().await?;
+    hold_server(&transaction, guild_id).await?;
     let turned = Entity::update_many()
         .col_expr(Column::Enabled, Expr::value(is_on))
         .col_expr(Column::UpdatedAt, Expr::value(now()))
         .filter(Column::GuildId.eq(guild_id))
         .filter(Column::ChannelId.eq(channel_id))
-        .exec(db)
+        .exec(&transaction)
         .await?;
     if is_on && turned.rows_affected == 0 {
         ActiveModel {
@@ -280,9 +287,10 @@ pub async fn turn_in_channel(
             naming_mode: Set("first_line".to_string()),
             ..Default::default()
         }
-        .insert(db)
+        .insert(&transaction)
         .await?;
     }
+    transaction.commit().await?;
     changed(engine, guild_id).await;
     Ok(())
 }

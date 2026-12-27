@@ -33,6 +33,8 @@ struct Item {
     id: String,
     name: Option<String>,
     avatar_url: Option<String>,
+    /// Who opened it, for a temporary voice channel.
+    owner_name: Option<String>,
     value: f64,
     previous: f64,
     spark: Vec<f64>,
@@ -179,12 +181,7 @@ fn rows_of(
         .enumerate()
         .map(|(at, item)| {
             let (name, member) = match ranking.dimension {
-                Dimension::Channels => (
-                    item.name
-                        .as_ref()
-                        .map_or_else(|| text("anx_channel_deleted"), |name| format!("#{name}")),
-                    None,
-                ),
+                Dimension::Channels => (channel_name(item), None),
                 Dimension::Members => {
                     let name = item
                         .name
@@ -212,4 +209,17 @@ fn rows_of(
             }
         })
         .collect()
+}
+
+fn channel_name(item: &Item) -> String {
+    let Some(name) = &item.name else {
+        return text("anx_channel_deleted");
+    };
+    let name = format!("#{name}");
+    match item.owner_name.as_deref() {
+        Some(owner) if !owner.is_empty() => {
+            text_with("anx_channel_owner", &[("name", &name), ("owner", owner)])
+        }
+        _ => name,
+    }
 }

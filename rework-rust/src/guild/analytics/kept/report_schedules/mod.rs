@@ -11,6 +11,7 @@ use runique::{
     prelude::*,
     translation::{t, tf},
 };
+use sea_orm::TransactionTrait;
 
 use crate::{
     discord_id, discord_ids, enter, enter_to_configure,
@@ -23,7 +24,10 @@ use base_web::{request::JsonBody, response::Failure};
 use base_writing::{format::iso_date, sent_values::number};
 use entities_measures::analytics_report_schedule::{ActiveModel, Column, Entity, Model};
 use form_shared::why_refused;
-use guild_core::access::{InGuild, Own};
+use guild_core::{
+    access::{InGuild, Own},
+    hold_server,
+};
 use guild_members::member_file::member_profile::reading_zone;
 
 const MOST_PER_SERVER: u64 = 10;
@@ -130,7 +134,12 @@ async fn insert(engine: &AEngine, member: &InGuild, sent: Schedule) -> Result<Mo
     let guild_id = member.guild_id.as_str();
     let zone = reading_zone(db, guild_id, "").await?;
     let next_run_at = next_sending(&sent, zone, Utc::now().naive_utc());
-    let kept = search!(Entity => GuildId eq guild_id).count(db).await?;
+    let transaction = db.begin().await?;
+    hold_server(&transaction, guild_id).await?;
+    let kept = search!(Entity => GuildId eq guild_id)
+        .into_select()
+        .count(&transaction)
+        .await?;
     if kept >= MOST_PER_SERVER {
         let why = tf("api.analytics_report_limit", &[MOST_PER_SERVER]);
         return Err(Failure::refused(StatusCode::CONFLICT, &why));
@@ -149,8 +158,9 @@ async fn insert(engine: &AEngine, member: &InGuild, sent: Schedule) -> Result<Mo
         created_by_id: Set(member.session.user_id.clone()),
         ..Default::default()
     }
-    .insert(db)
+    .insert(&transaction)
     .await?;
+    transaction.commit().await?;
     forget_server_at_once(engine, guild_id).await;
     Ok(schedule)
 }

@@ -10,6 +10,7 @@ pub use routes::routes;
 use runique::prelude::serde_json::{Value, json};
 use runique::translation::t;
 use runique::{prelude::*, utils::aliases::ADb};
+use sea_orm::TransactionTrait;
 
 use self::acquisition::Step;
 use base_cache::shared_with_bot::forget_server_at_once;
@@ -72,7 +73,16 @@ pub async fn save_setup(
         ));
     }
 
-    let Some(previous) = saved_setup(&engine, &member.guild_id).await? else {
+    let transaction = engine.db.begin().await?;
+    // Held until it is written again: the steps are told by what it was.
+    let previous: Option<Option<Value>> = guild::Entity::find_by_id(member.guild_id.as_str())
+        .select_only()
+        .column(guild::Column::OnboardingState)
+        .lock(sea_query::LockType::NoKeyUpdate)
+        .into_tuple()
+        .one(&transaction)
+        .await?;
+    let Some(previous) = previous else {
         return Ok(not_found());
     };
     let steps = state
@@ -82,7 +92,8 @@ pub async fn save_setup(
         onboarding_state: Set(state),
         ..Default::default()
     };
-    save(&engine.db, &member.guild_id, changes).await?;
+    save(&transaction, &member.guild_id, changes).await?;
+    transaction.commit().await?;
     forget_server_at_once(&engine, &member.guild_id).await;
     if !steps.is_empty() {
         acquisition::reached(&engine.db, &member.guild_id, steps);
@@ -99,6 +110,7 @@ pub async fn complete(
 ) -> Result<Response, Failure> {
     let deferred = body.get("deferred") == Some(&Value::Bool(true));
     let guild_id = member.guild_id.as_str();
+    let transaction = engine.db.begin().await?;
     let known: Option<Known> = guild::Entity::find_by_id(guild_id)
         .select_only()
         .columns([
@@ -108,8 +120,9 @@ pub async fn complete(
             guild::Column::ActivationCode,
             guild::Column::OnboardingState,
         ])
+        .lock(sea_query::LockType::NoKeyUpdate)
         .into_tuple()
-        .one(&engine.db)
+        .one(&transaction)
         .await?;
     let Some((plan, subscription, access_type, code, state)) = known else {
         return Ok(not_found());
@@ -139,16 +152,12 @@ pub async fn complete(
             onboarding_state: Set(Some(state.clone().into())),
             ..Default::default()
         };
-        save(&engine.db, guild_id, changes).await?;
+        save(&transaction, guild_id, changes).await?;
     }
-    let closed = if SETTINGS.onboarding {
-        close(&engine.db, guild_id).await
-    } else {
-        Ok(false)
-    };
-    // Before looking at the failure: `deferred` may be saved already.
+    let closed = SETTINGS.onboarding && close(&transaction, guild_id).await?;
+    transaction.commit().await?;
     forget_server_at_once(&engine, guild_id).await;
-    if closed? {
+    if closed {
         let completed = Step::completed(reason, &state.into());
         acquisition::reached(&engine.db, guild_id, vec![completed]);
     }
@@ -187,7 +196,7 @@ pub fn gift_redeemed(db: &ADb, guild_id: &str, plan: &'static str, months: u32, 
 }
 
 /// Marks the setup as done; `false` when it already was.
-async fn close(db: &ADb, guild_id: &str) -> Result<bool, DbErr> {
+async fn close<C: ConnectionTrait>(db: &C, guild_id: &str) -> Result<bool, DbErr> {
     let now = now();
     let closed = guild::Entity::update_many()
         .set(guild::ActiveModel {

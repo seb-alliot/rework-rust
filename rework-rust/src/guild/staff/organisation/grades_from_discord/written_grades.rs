@@ -1,6 +1,6 @@
 //! Writing the grades the Discord roles give, and keeping them for the yearly
 //! review.
-use runique::{prelude::*, utils::aliases::ADb};
+use runique::prelude::*;
 use sea_orm::TryInsertResult;
 use sea_query::CaseStatement;
 
@@ -26,7 +26,10 @@ fn place_of(row: pole_grade::Model) -> Written {
 }
 
 /// Gives their new grade to those already in the pole, all in one write.
-pub(super) async fn move_up(db: &ADb, moves: &[&Change<'_>]) -> Result<Vec<Written>, DbErr> {
+pub(super) async fn move_up<C: ConnectionTrait>(
+    db: &C,
+    moves: &[&Change<'_>],
+) -> Result<Vec<Written>, DbErr> {
     use pole_grade::{Column, Entity};
     let places = || {
         moves
@@ -50,7 +53,10 @@ pub(super) async fn move_up(db: &ADb, moves: &[&Change<'_>]) -> Result<Vec<Writt
 
 /// Puts the others in the pole, all in one write. Those the bot wrote first are
 /// left out of the answer.
-pub(super) async fn bring_in(db: &ADb, arrivals: &[&Change<'_>]) -> Result<Vec<Written>, DbErr> {
+pub(super) async fn bring_in<C: ConnectionTrait>(
+    db: &C,
+    arrivals: &[&Change<'_>],
+) -> Result<Vec<Written>, DbErr> {
     use pole_grade::{ActiveModel, Column, Entity};
     if arrivals.is_empty() {
         return Ok(Vec::new());
@@ -74,12 +80,12 @@ pub(super) async fn bring_in(db: &ADb, arrivals: &[&Change<'_>]) -> Result<Vec<W
     })
 }
 
-/// Kept for the yearly review; the grades are written with or without it.
-pub(super) async fn record<'a>(
-    db: &ADb,
+/// Kept for the yearly review, with the grades themselves.
+pub(super) async fn record<'a, C: ConnectionTrait>(
+    db: &C,
     data_id: &str,
     written: impl Iterator<Item = &'a Change<'a>>,
-) {
+) -> Result<(), DbErr> {
     let rows: Vec<_> = written
         .map(|written| change::ActiveModel {
             id: Set(Uuid::now_v7().to_string()),
@@ -93,12 +99,10 @@ pub(super) async fn record<'a>(
         })
         .collect();
     if rows.is_empty() {
-        return;
+        return Ok(());
     }
-    let recorded = change::Entity::insert_many(rows)
+    change::Entity::insert_many(rows)
         .exec_without_returning(db)
-        .await;
-    if let Err(error) = recorded {
-        tracing::warn!(%error, "changements de grade non journalisés");
-    }
+        .await?;
+    Ok(())
 }

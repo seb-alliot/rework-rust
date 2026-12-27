@@ -33,8 +33,8 @@ pub(super) struct Backup {
 
 #[derive(Serialize)]
 pub(super) struct Card {
-    id: String,
-    name: String,
+    pub(super) id: String,
+    pub(super) name: String,
     description: Option<String>,
     server: String,
     icon_url: Option<String>,
@@ -43,7 +43,6 @@ pub(super) struct Card {
     is_preset: bool,
     facts: Vec<Fact>,
     parts: Vec<String>,
-    restore_question: String,
     delete_question: String,
 }
 
@@ -70,20 +69,14 @@ struct Part {
 
 impl Backup {
     pub(super) fn shown(self, date: String) -> Card {
-        let named = |name: &str| text_with(name, &[("name", &self.name)]);
         let fact = |icon, name: &str, count: i64| Fact {
             icon,
             label: text_with(name, &[("count", &number(count))]),
         };
         Card {
-            restore_question: format!(
-                "{}\n\n{}",
-                named("backups_restore_confirm"),
-                text("backups_restore_warning")
-            ),
             delete_question: format!(
                 "{}\n\n{}",
-                named("backups_delete_confirm"),
+                text_with("backups_delete_confirm", &[("name", &self.name)]),
                 text("backups_irreversible")
             ),
             facts: vec![

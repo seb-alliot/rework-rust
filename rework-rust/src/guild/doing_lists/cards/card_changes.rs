@@ -11,7 +11,7 @@ use sea_orm::{ActiveValue::Unchanged, TransactionTrait};
 use super::{CardInPath, place_card, sent_fields::changes_in};
 use crate::{
     Board, Doing, answer_of, note,
-    planning_tasks::{self, progress_in, steps_of},
+    planning_tasks::{GivenTask, give, priority_of, progress_in, steps_of, tell_assignee},
     refused,
     sent::{self, TASKS},
     shown::Around,
@@ -75,32 +75,43 @@ pub async fn change(
         let step_id = moved_to.map_or(before.column_id.as_str(), |step| step.id.as_str());
         place_card(&transaction, &before.id, step_id, index).await?;
     }
-    transaction.commit().await?;
-
     let changing = Changing {
-        db,
         member: &member,
         board: &board,
         steps: &steps,
         before: &before,
         given,
     };
-    let card = board.card(db, &before.id).await?;
-    let (card, follows) = changing.give_out(card).await?;
-    changing.tell(&card, fields).await;
-
+    let card = board.card(&transaction, &before.id).await?;
+    let (card, handed) = changing.give_out(&transaction, card).await?;
     // The task follows the card: its title, its details, how far it is.
+    let follows = matches!(handed, Handed::Again);
     if let Some(task_id) = card.staff_task_id.clone().filter(|_| !follows) {
-        following(task_id, &card, &steps).update(db).await?;
+        following(task_id, &card, &steps)
+            .update(&transaction)
+            .await?;
     }
+    transaction.commit().await?;
+
+    changing.tell_handed(db, &card, handed).await;
+    changing.tell(db, &card, fields).await;
     live_updates::tell_pages(&member.guild_id, live_updates::PLANNING);
     let around = Around::of(db, std::slice::from_ref(&card)).await?;
     Ok(answer_of("item", around.shown(&card)))
 }
 
+/// What became of who holds a card.
+enum Handed {
+    Unchanged,
+    TakenBack,
+    /// Its task goes to someone else, and already follows the card.
+    Again,
+    /// To someone, by a task just made.
+    Out(GivenTask),
+}
+
 /// A card whose fields and place are written.
 struct Changing<'a> {
-    db: &'a ADb,
     member: &'a InGuild,
     board: &'a Board,
     steps: &'a [step::Model],
@@ -111,15 +122,17 @@ struct Changing<'a> {
 impl Changing<'_> {
     /// Gives the card, or takes it back. Who it is given to is held by a task of the
     /// planning: taking the card back removes the task, giving a card that has none
-    /// makes one. The card, and whether its task already follows it.
-    async fn give_out(&self, mut card: card::Model) -> Result<(card::Model, bool), Failure> {
-        let (db, member) = (self.db, self.member);
-        let details = || format!("« {} » dans « {} ».", card.title, self.board.list.name);
+    /// makes one.
+    async fn give_out<C: ConnectionTrait>(
+        &self,
+        db: &C,
+        mut card: card::Model,
+    ) -> Result<(card::Model, Handed), DbErr> {
         match (&self.given, card.staff_task_id.clone()) {
             (Some(Given::Nobody), Some(task_id)) => {
                 task::Entity::delete_by_id(task_id).exec(db).await?;
-                note(db, member, "Attribution retirée", &details()).await;
                 card.staff_task_id = None;
+                Ok((card, Handed::TakenBack))
             }
             (Some(Given::To(assignee)), Some(task_id)) => {
                 task::ActiveModel {
@@ -128,30 +141,42 @@ impl Changing<'_> {
                 }
                 .update(db)
                 .await?;
-                note(db, member, "Carte réattribuée", &details()).await;
-                return Ok((card, true));
+                Ok((card, Handed::Again))
             }
             (Some(Given::To(assignee)), None) => {
                 let data_id = &self.board.data_id;
-                let task = planning_tasks::give(db, member, data_id, &card, assignee).await?;
+                let given = give(db, self.member, data_id, &card, assignee).await?;
                 card = card::ActiveModel {
                     id: Unchanged(card.id),
-                    staff_task_id: Set(Some(task.id)),
+                    staff_task_id: Set(Some(given.task_id.clone())),
                     ..Default::default()
                 }
                 .update(db)
                 .await?;
-                let details = format!("« {} » dans « {} ».", card.title, self.board.list.name);
-                note(db, member, "Carte attribuée", &details).await;
+                Ok((card, Handed::Out(given)))
             }
-            (Some(Given::Nobody) | None, _) => {}
+            (Some(Given::Nobody) | None, _) => Ok((card, Handed::Unchanged)),
         }
-        Ok((card, false))
+    }
+
+    /// The journal, and who a card is newly given to.
+    async fn tell_handed(&self, db: &ADb, card: &card::Model, handed: Handed) {
+        let action = match &handed {
+            Handed::Unchanged => return,
+            Handed::TakenBack => "Attribution retirée",
+            Handed::Again => "Carte réattribuée",
+            Handed::Out(_) => "Carte attribuée",
+        };
+        if let (Handed::Out(given), Some(Given::To(assignee))) = (&handed, &self.given) {
+            tell_assignee(db, self.member, card, assignee, given).await;
+        }
+        let details = format!("« {} » dans « {} ».", card.title, self.board.list.name);
+        note(db, self.member, action, &details).await;
     }
 
     /// The thread of the card: what changed, a new place in its step aside.
-    async fn tell(&self, card: &card::Model, fields: Vec<&str>) {
-        let tell = |kind, data| tell_thread(self.db, self.member, self.board, &card.id, kind, data);
+    async fn tell(&self, db: &ADb, card: &card::Model, fields: Vec<&str>) {
+        let tell = |kind, data| tell_thread(db, self.member, self.board, &card.id, kind, data);
         if card.column_id != self.before.column_id {
             let places = json!({
                 "from": name_among(self.steps, &self.before.column_id),
@@ -185,7 +210,7 @@ fn following(task_id: String, card: &card::Model, steps: &[step::Model]) -> task
         id: Unchanged(task_id),
         title: Set(card.title.clone()),
         description: Set(card.description.clone()),
-        priority: Set(planning_tasks::priority_of(card)),
+        priority: Set(priority_of(card)),
         due_date: Set(card.due_date),
         status: Set(progress_in(steps, &card.column_id)),
         ..Default::default()

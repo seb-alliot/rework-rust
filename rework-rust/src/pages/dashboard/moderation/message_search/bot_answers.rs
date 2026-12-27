@@ -69,6 +69,7 @@ pub(super) struct Recording {
     pub(super) total: i64,
     pub(super) enabled: bool,
     retention_days: i64,
+    cache_enabled: bool,
     pub(super) status: Option<Indexing>,
 }
 
@@ -124,6 +125,7 @@ impl Recording {
         Settings {
             label: format!("{} {}", text("ms_logging_label"), text(state)),
             recorded: text_with("ms_messages_recorded", &[("count", &number(self.total))]),
+            is_cached: self.cache_enabled,
             form,
             action,
         }

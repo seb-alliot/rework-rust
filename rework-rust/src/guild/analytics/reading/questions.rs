@@ -5,7 +5,7 @@ use runique::{
     prelude::*,
     translation::{t, tf},
 };
-use sea_orm::Condition;
+use sea_orm::{Condition, TransactionTrait};
 use sea_query::ExprTrait;
 
 use crate::{enter, is_on_free_plan};
@@ -36,13 +36,14 @@ pub async fn count(
     // The servers of a network share the count.
     let data_id = data_server(db, &member.guild_id).await;
     let month = Utc::now().format("%Y-%m").to_string();
+    let transaction = db.begin().await?;
     Entity::insert_many([ActiveModel {
         guild_id: Set(data_id.clone()),
         month_key: Set(month.clone()),
         count: Set(0),
     }])
     .on_conflict_do_nothing()
-    .exec_without_returning(db)
+    .exec_without_returning(&transaction)
     .await?;
     let this_month = || {
         Condition::all()
@@ -52,15 +53,16 @@ pub async fn count(
     Entity::update_many()
         .col_expr(Column::Count, Expr::col(Column::Count).add(1))
         .filter(this_month())
-        .exec(db)
+        .exec(&transaction)
         .await?;
     let used: Option<i32> = Entity::find()
         .select_only()
         .column(Column::Count)
         .filter(this_month())
         .into_tuple()
-        .one(db)
+        .one(&transaction)
         .await?;
+    transaction.commit().await?;
     let used = used.unwrap_or(1);
 
     forget_server_at_once(&engine, &member.guild_id).await;

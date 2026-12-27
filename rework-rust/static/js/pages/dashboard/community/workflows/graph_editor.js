@@ -11,6 +11,7 @@ import {
   resolveNodeOutputs,
 } from '../../../../shared/workflow/catalog.js';
 import { asks } from 'kotbo/notices';
+import { asChannels } from 'kotbo/server-channels';
 import { PORT_COLORS, canConnect } from '../../../../shared/workflow/types.js';
 import { isModulePaused } from '../../../../shared/workflow/modules.js';
 import { layoutGraph, placeNewNode } from '../../../../shared/workflow/layout.js';
@@ -200,6 +201,38 @@ export function graphEditor(host, {
     revalidate({ quiet });
   }
 
+  let isWiringAsked = false;
+  /** The menus of channels change the height of the cards: the wires follow, once. */
+  function drawEdgesSoon() {
+    if (isWiringAsked) return;
+    isWiringAsked = true;
+    requestAnimationFrame(() => {
+      isWiringAsked = false;
+      if (host.isConnected) drawEdges();
+    });
+  }
+
+  /** `ChannelSelect.svelte`. The card offers no empty choice, the side panel does. */
+  function channelSelect({ id, value, compact, onPick }) {
+    const select = el('select', {
+      id,
+      class: compact ? 'input input--sm wf-node__input' : 'input input--sm',
+      'data-channel-list': true,
+      'aria-label': compact ? text.wfn_pick_channel : text.lg_select_channel_ph,
+    },
+    el('option', { value: '', disabled: compact }, compact ? text.wfn_pick_channel : '-'),
+    editing.channels.map((choice) => el('option', { value: choice.id }, `#${bare(choice.name)}`)));
+    const picked = String(value ?? '');
+    // Gone from Discord: said so rather than shown as nothing picked.
+    if (/^\d{17,20}$/.test(picked) && !editing.channels.some((choice) => choice.id === picked)) {
+      select.append(el('option', { value: picked }, picked));
+    }
+    select.value = picked;
+    select.addEventListener('change', () => onPick(select.value));
+    asChannels(select).then(drawEdgesSoon);
+    return select;
+  }
+
   /** A config field, on the card (`compact`) or in the side panel. */
   function configField(node, field, idPrefix, compact) {
     const value = node.config?.[field.key];
@@ -210,13 +243,11 @@ export function graphEditor(host, {
       select.addEventListener('change', () => set(select.value));
       return select;
     };
-    if (field.type === 'role' || field.type === 'channel') {
-      const choices = field.type === 'role' ? editing.roles : editing.channels;
-      const mark = field.type === 'role' ? '@' : '#';
-      const empty = compact ? (field.type === 'role' ? text.wfn_pick_role : text.wfn_pick_channel) : '-';
+    if (field.type === 'channel') return channelSelect({ id, value, compact, onPick: (next) => set(next) });
+    if (field.type === 'role') {
       const select = el('select', { id, class: small },
-        el('option', { value: '' }, empty),
-        choices.map((choice) => el('option', { value: choice.id }, `${mark}${bare(choice.name)}`)));
+        el('option', { value: '' }, compact ? text.wfn_pick_role : '-'),
+        editing.roles.map((choice) => el('option', { value: choice.id }, `@${bare(choice.name)}`)));
       select.value = String(value ?? '');
       return onSelect(select);
     }
@@ -343,15 +374,19 @@ export function graphEditor(host, {
         if (port.type === 'Channel' || port.type === 'Role') {
           const isChannel = port.type === 'Channel';
           const key = isChannel ? 'channelId' : 'roleId';
-          const select = el('select', { id, class: 'input input--sm wf-node__input' },
-            el('option', { value: '' }, isChannel ? text.wfn_pick_channel : text.wfn_pick_role),
-            (isChannel ? editing.channels : editing.roles).map((choice) => el('option', { value: choice.id }, `${isChannel ? '#' : '@'}${bare(choice.name)}`)));
-          select.value = String(node.config?.[key] ?? node.config?.[port.id] ?? '');
-          select.addEventListener('change', () => {
-            nodes = nodes.map((each) => (each.id === node.id ? { ...each, config: { ...each.config, [port.id]: select.value, [key]: select.value } } : each));
+          const value = String(node.config?.[key] ?? node.config?.[port.id] ?? '');
+          const pick = (next) => {
+            nodes = nodes.map((each) => (each.id === node.id ? { ...each, config: { ...each.config, [port.id]: next, [key]: next } } : each));
             revalidate();
-          });
-          control = select;
+          };
+          if (isChannel) control = channelSelect({ id, value, compact: true, onPick: pick });
+          else {
+            control = el('select', { id, class: 'input input--sm wf-node__input' },
+              el('option', { value: '' }, text.wfn_pick_role),
+              editing.roles.map((choice) => el('option', { value: choice.id }, `@${bare(choice.name)}`)));
+            control.value = value;
+            control.addEventListener('change', () => pick(control.value));
+          }
         } else if (port.type === 'String' || port.type === 'Number') {
           const number = port.type === 'Number';
           const rich = !number && (port.id === 'text' || port.id === 'description');
@@ -713,6 +748,8 @@ export function graphEditor(host, {
   });
 
   canvas.addEventListener('wheel', (event) => {
+    // Over the menu of a card, the wheel scrolls its list.
+    if (event.target.closest('.channel-select')) return;
     event.preventDefault();
     zoomBy(event.deltaY < 0 ? 1.1 : 1 / 1.1, event.clientX, event.clientY);
   }, { passive: false });

@@ -4,6 +4,7 @@
 //! settings, and what Discord's own AutoMod stopped. `writes.rs` says what is
 //! written from it.
 mod detections;
+mod groups;
 mod links;
 mod network;
 mod page_content;
@@ -27,6 +28,7 @@ use tools::{
     page::page_links::link_to,
 };
 
+pub use self::groups::choose_main_account;
 pub use self::writes::{
     change_link, decide_detection, deploy_identity, keep_messages, save_identity, save_settings,
     scan_members,

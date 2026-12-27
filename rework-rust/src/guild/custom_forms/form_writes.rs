@@ -19,6 +19,7 @@ use entities_servers::guild;
 use entities_team::staff_hierarchy as pole;
 use guild_core::{
     access::{InGuild, Own},
+    hold_server,
     modules::plan::{FREE, opened_plan},
 };
 use guild_recruitment_forms as recruitment_forms;
@@ -159,13 +160,7 @@ async fn added(
     let transaction = db.begin().await?;
     // The server is held meanwhile: two requests at once could pass the limit
     // of the free plan.
-    guild::Entity::find_by_id(data_id)
-        .select_only()
-        .column(guild::Column::Id)
-        .lock(sea_query::LockType::NoKeyUpdate)
-        .into_tuple::<String>()
-        .one(&transaction)
-        .await?;
+    hold_server(&transaction, data_id).await?;
     if on_free_plan {
         let (count, limit) = if is_recruitment {
             (

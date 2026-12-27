@@ -73,6 +73,20 @@
                         hint={text.cmx_hp_grace_hint}
                     /> }}
                 </div>
+                {% <field id="honeypot-notice-title" label={text.cmx_hp_notice_title}> %}
+                <input class="input"
+                       id="honeypot-notice-title"
+                       type="text"
+                       name="honeypotNoticeTitle"
+                       maxlength="256"
+                       value="{{ honeypot.notice_title or "" }}"
+                       placeholder="{{ text.cmx_hp_notice_default }}">
+                {% </field> %}
+                {% <field
+                    id="honeypot-notice-desc"
+                    label={text.cmx_hp_notice_desc}
+                    hint={honeypot.notice_hint}
+                > %}<textarea class="input" id="honeypot-notice-desc" name="honeypotNoticeDesc" rows="4" maxlength="2000" placeholder="{{ text.cmx_hp_notice_default }}" aria-describedby="honeypot-notice-desc-help">{{ honeypot.notice_text or "" }}</textarea>{% </field> %}
                 <div class="settings-list">
                     {% <settings_row
                         label={text.cmx_hp_show_count}

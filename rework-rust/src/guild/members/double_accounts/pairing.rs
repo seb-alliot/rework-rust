@@ -2,6 +2,7 @@
 //! from the sheet of a member, and `/members/{user_id}/link`.
 use runique::prelude::serde_json::{Value, json};
 use runique::{prelude::*, utils::aliases::ADb};
+use sea_orm::ConnectionTrait;
 
 use super::{
     MemberInPath,
@@ -69,18 +70,15 @@ struct Accounts {
     user2_id: String,
 }
 
-/// Saves the link as confirmed by `member`, tells both accounts, and lets the
-/// bot learn from it and give them the same clan.
-pub async fn link(
-    db: &ADb,
+/// Saves the link as confirmed by `member`. [`tell_linked`] follows, once it is
+/// saved for good.
+pub async fn write_link<C: ConnectionTrait>(
+    db: &C,
     member: &InGuild,
     data_id: &str,
     linking: Linking<'_>,
 ) -> Result<(), DbErr> {
     let [first, second] = linking.pair.accounts();
-    let moderator_id = member.session.user_id.as_str();
-    let guild_id = member.guild_id.as_str();
-
     let link = ActiveModel {
         guild_id: Set(data_id.to_string()),
         user1_id: Set(first.to_string()),
@@ -88,12 +86,21 @@ pub async fn link(
         kind: Set(linking.kind),
         status: Set(LinkedAccountStatus::Validated),
         reason: Set(Some(linking.reason.to_string())),
-        linked_by_user_id: Set(Some(moderator_id.to_string())),
+        linked_by_user_id: Set(Some(member.session.user_id.clone())),
         metadata: set_if_present(linking.metadata.map(Some)),
         ..Default::default()
     };
     let key = [Column::GuildId, Column::User1Id, Column::User2Id];
     create_or_change(db, link, &key).await?;
+    Ok(())
+}
+
+/// Tells both accounts they are linked, and lets the bot learn from it and give
+/// them the same clan.
+pub async fn tell_linked(db: &ADb, member: &InGuild, data_id: &str, pair: &Pair) {
+    let [first, second] = pair.accounts();
+    let moderator_id = member.session.user_id.as_str();
+    let guild_id = member.guild_id.as_str();
 
     // A link confirms the detections waiting on these accounts.
     let server = Server {
@@ -119,13 +126,12 @@ pub async fn link(
         severity: Severity::Success,
         actor_id: Some(moderator_id),
     };
-    tell_both(db, guild_id, linking.pair, told).await;
+    tell_both(db, guild_id, pair, told).await;
     let about = Accounts {
         user1_id: first.to_string(),
         user2_id: second.to_string(),
     };
     tell_bot_about(guild_id, after_write::LINKED_ACCOUNTS, about);
-    Ok(())
 }
 
 /// Removes the link between the two accounts and tells them. `false` when
@@ -236,7 +242,8 @@ pub async fn link_member(
         reason,
         metadata: Some(metadata),
     };
-    link(db, &member, &data_id, linking).await?;
+    write_link(db, &member, &data_id, linking).await?;
+    tell_linked(db, &member, &data_id, &pair).await;
     forget_server_at_once(&engine, &member.guild_id).await;
     Ok(Json(json!({ "success": true })).into_response())
 }

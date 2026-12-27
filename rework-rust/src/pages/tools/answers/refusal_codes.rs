@@ -59,6 +59,11 @@ const KNOWN: &[Known] = &[
         &[],
     ),
     (
+        "tv_sticky_expiry_invalid",
+        "api_err_tv_sticky_expiry_invalid",
+        &[],
+    ),
+    (
         "tv_sticky_json_invalid",
         "api_err_tv_sticky_json_invalid",
         &[],

@@ -1,5 +1,7 @@
 //! What the modules of `static/js/pages/wrapped/` say.
-pub const SAID: &[&str] = &[
+use super::server_said::OF_SERVERS;
+
+const EVERYWHERE: [&str; 209] = [
     "wr_arch_adventurer_label",
     "wr_arch_adventurer_phrase",
     "wr_arch_connector_label",
@@ -163,82 +165,6 @@ pub const SAID: &[&str] = &[
     "wr_recap_trailer_title",
     "wr_recap_view",
     "wr_recap_view_server",
-    "wr_s_act_after",
-    "wr_s_act_joined",
-    "wr_s_act_lead",
-    "wr_s_act_left",
-    "wr_s_act_peak",
-    "wr_s_cl_emo_anger",
-    "wr_s_cl_emo_fear",
-    "wr_s_cl_emo_joy",
-    "wr_s_cl_emo_neutral",
-    "wr_s_cl_emo_sad",
-    "wr_s_cl_emo_surprise",
-    "wr_s_cl_label",
-    "wr_s_cl_lead",
-    "wr_s_cl_trend",
-    "wr_s_cl_trend_DOWN",
-    "wr_s_cl_trend_STABLE",
-    "wr_s_cl_trend_UP",
-    "wr_s_end_hero",
-    "wr_s_end_lead",
-    "wr_s_end_sub",
-    "wr_s_ev_giveaways",
-    "wr_s_ev_lead",
-    "wr_s_ev_parts",
-    "wr_s_ev_people",
-    "wr_s_ev_unit",
-    "wr_s_ev_winners",
-    "wr_s_hi_giveaway",
-    "wr_s_hi_giveaway_sub",
-    "wr_s_hi_lead",
-    "wr_s_hi_raid",
-    "wr_s_hi_raid_sub",
-    "wr_s_hi_react",
-    "wr_s_hi_react_sub",
-    "wr_s_intro_after",
-    "wr_s_intro_lead",
-    "wr_s_md_after",
-    "wr_s_md_lead",
-    "wr_s_moved_after",
-    "wr_s_moved_lead",
-    "wr_s_moved_unit",
-    "wr_s_pod_lead",
-    "wr_s_re_lead",
-    "wr_s_re_mentions",
-    "wr_s_re_peak",
-    "wr_s_re_total",
-    "wr_s_re_unit",
-    "wr_s_rec_after",
-    "wr_s_rec_lead",
-    "wr_s_ro_lead",
-    "wr_s_ro_unit",
-    "wr_s_rpg_battles",
-    "wr_s_rpg_dungeons",
-    "wr_s_rpg_guild",
-    "wr_s_rpg_lead",
-    "wr_s_rpg_unit",
-    "wr_s_small_after",
-    "wr_s_small_desc",
-    "wr_s_small_hero",
-    "wr_s_small_lead",
-    "wr_s_st_after",
-    "wr_s_st_after_nomedian",
-    "wr_s_st_lead",
-    "wr_s_st_members",
-    "wr_s_st_poles",
-    "wr_s_used_giveaways",
-    "wr_s_used_giveaways_sub",
-    "wr_s_used_lead",
-    "wr_s_used_quests",
-    "wr_s_used_quests_sub",
-    "wr_s_used_shield",
-    "wr_s_used_shield_sub",
-    "wr_s_used_site",
-    "wr_s_used_site_sub",
-    "wr_s_used_tickets",
-    "wr_s_used_tickets_sub",
-    "wr_s_used_trailer",
     "wr_share",
     "wr_slide_of",
     "wr_sound_off",
@@ -286,3 +212,19 @@ pub const SAID: &[&str] = &[
     "wr_tile_voice",
     "wr_tile_weekday",
 ];
+
+const ALL: [&str; EVERYWHERE.len() + OF_SERVERS.len()] = {
+    let mut all = [""; EVERYWHERE.len() + OF_SERVERS.len()];
+    let mut at = 0;
+    while at < all.len() {
+        all[at] = if at < EVERYWHERE.len() {
+            EVERYWHERE[at]
+        } else {
+            OF_SERVERS[at - EVERYWHERE.len()]
+        };
+        at += 1;
+    }
+    all
+};
+
+pub const SAID: &[&str] = &ALL;

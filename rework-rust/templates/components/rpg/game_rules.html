@@ -29,6 +29,17 @@
     </details>
 </div>
 {% endcomponent rpg_rules %}
+{# `rules`: a `RulesTab` of `pages/dashboard/economy/rpg/rules/mod.rs`, which also says
+   where they are saved. #}
+{% component rpg_rules_form(rules, may_manage: bool, text, @csrf_token: string) %}
+{% <sent_form name="game_settings" address={rules.saves} id="rules-form" guards={true} keeps="yes"> %}
+    <input type="hidden"
+           name="shown"
+           value="arenaEnabled,campaignEnabled,villageEnabled">
+    {{ <rpg_rules rules={rules} may_manage={may_manage} text={text} /> }}
+    {{ <edits_bar may_save={may_manage} text={text} /> }}
+{% </sent_form> %}
+{% endcomponent rpg_rules_form %}
 {% component rpg_rule_card(card, steps, may_manage: bool, text) %}
 <fieldset class="rpg-rule-card"
           data-rule-card

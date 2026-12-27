@@ -1,8 +1,15 @@
 //! `GET /economy/config`: the settings of the game, with the three modules
 //! the page needs to know about and that live elsewhere.
 use runique::prelude::Serialize;
-use runique::{prelude::*, utils::aliases::ADb};
+use runique::{
+    prelude::{
+        serde_json::{Map, Value},
+        *,
+    },
+    utils::aliases::ADb,
+};
 
+use super::rules;
 use crate::{answer_of, enter};
 use base_database::db::read_column;
 use base_web::response::Failure;
@@ -101,6 +108,8 @@ pub struct ShownSettings<'a> {
     pub clans_enabled: bool,
     pub clan_points_from_rpg: bool,
     pub leveling_enabled: bool,
+    #[serde(flatten)]
+    pub rules: Map<String, Value>,
 }
 
 /// The settings with the modules beside the game. Clans are a setting of the
@@ -194,6 +203,7 @@ pub(crate) async fn with_modules<'a>(
         clans_enabled,
         clan_points_from_rpg,
         leveling_enabled: levels.unwrap_or(false),
+        rules: rules::shown(settings),
     })
 }
 

@@ -6,9 +6,8 @@ use runique::{
     db::sql_dialect::like_pattern,
     prelude::*,
     translation::{t, tf},
-    utils::aliases::ADb,
 };
-use sea_orm::{ActiveValue, Condition, DerivePartialModel};
+use sea_orm::{ActiveValue, Condition, DatabaseTransaction, DerivePartialModel, TransactionTrait};
 
 use super::{
     Doing, appearance, enter,
@@ -23,7 +22,10 @@ use entities_community_life::{
     giveaway_template::{ActiveModel, Column, Entity, Model},
 };
 use entities_games::rpg_item as item;
-use guild_core::access::{InGuild, Own};
+use guild_core::{
+    access::{InGuild, Own},
+    hold_server,
+};
 
 #[derive(Deserialize)]
 pub struct TemplateInPath {
@@ -127,7 +129,7 @@ struct Before {
 /// server and a name already taken. `before` is the template being changed: what
 /// it already had isn't checked again.
 async fn check(
-    db: &ADb,
+    transaction: &DatabaseTransaction,
     data_id: &str,
     template: &ActiveModel,
     before: Option<&Before>,
@@ -135,41 +137,43 @@ async fn check(
     let item_id = chosen(&template.rpg_item_id);
     let had = before.and_then(|before| before.rpg_item_id.as_deref());
     let new_item = item_id.filter(|id| had != Some(*id));
-    let has_item = async {
-        let Some(item_id) = new_item else {
-            return Ok(true);
-        };
+    if let Some(item_id) = new_item {
         let given_here = Condition::any()
             .add(item::Column::GuildId.is_null())
             .add(item::Column::GuildId.eq(data_id));
-        let known = item::Entity::find_by_id(item_id).filter(given_here);
-        Ok(known.count(db).await? > 0)
-    };
+        let known = item::Entity::find_by_id(item_id)
+            .filter(given_here)
+            .count(transaction)
+            .await
+            .map_err(not_written)?;
+        if known == 0 {
+            return Err(refused("api.giveaway_template_item_unknown"));
+        }
+    }
     let preset_id = chosen(&template.preset_id);
     let had = before.and_then(|before| before.preset_id.as_deref());
     let new_preset = preset_id.filter(|id| had != Some(*id));
-    let has_preset = async {
-        let Some(preset_id) = new_preset else {
-            return Ok(true);
-        };
-        let known =
-            preset::Entity::find_by_id(preset_id).filter(preset::Column::GuildId.eq(data_id));
-        Ok(known.count(db).await? > 0)
-    };
+    if let Some(preset_id) = new_preset {
+        let known = preset::Entity::find_by_id(preset_id)
+            .filter(preset::Column::GuildId.eq(data_id))
+            .count(transaction)
+            .await
+            .map_err(not_written)?;
+        if known == 0 {
+            return Err(refused("api.giveaway_template_preset_unknown"));
+        }
+    }
     let name: &String = template.name.as_ref();
     let mut same_name = search!(Entity => GuildId eq data_id)
         .filter(Column::Name.ilike(like_pattern("", name, "")));
     if let Some(before) = before {
         same_name = same_name.filter(Column::Id.ne(before.id.as_str()));
     }
-    let checked: Result<_, DbErr> = tokio::try_join!(has_item, has_preset, same_name.count(db));
-    let (has_item, has_preset, same_name) = checked.map_err(not_written)?;
-    if !has_item {
-        return Err(refused("api.giveaway_template_item_unknown"));
-    }
-    if !has_preset {
-        return Err(refused("api.giveaway_template_preset_unknown"));
-    }
+    let same_name = same_name
+        .into_select()
+        .count(transaction)
+        .await
+        .map_err(not_written)?;
     if same_name > 0 {
         return Err(refused("api.giveaway_template_name_taken"));
     }
@@ -197,9 +201,14 @@ pub async fn add(
     let db = &engine.db;
     let data_id = enter(db, &member, Doing::ChangingTemplate).await?;
     let mut template = sent_template(&sent)?;
-    check(db, &data_id, &template, None).await?;
+    let transaction = db.begin().await.map_err(not_written)?;
+    hold_server(&transaction, &data_id)
+        .await
+        .map_err(not_written)?;
+    check(&transaction, &data_id, &template, None).await?;
     template.guild_id = Set(data_id);
-    let template = template.insert(db).await.map_err(not_written)?;
+    let template = template.insert(&transaction).await.map_err(not_written)?;
+    transaction.commit().await.map_err(not_written)?;
 
     let details = format!("Modèle « {} » : {}", template.name, template.prize);
     note(db, &member, "Modèle de giveaway créé", &details).await;
@@ -226,16 +235,21 @@ pub async fn change(
     let db = &engine.db;
     let data_id = enter(db, &member, Doing::ChangingTemplate).await?;
     let mut template = sent_template(&sent)?;
+    let transaction = db.begin().await.map_err(not_written)?;
+    hold_server(&transaction, &data_id)
+        .await
+        .map_err(not_written)?;
     let before = Entity::find_by_id(template_id)
         .filter(Column::GuildId.eq(data_id.as_str()))
         .into_partial_model::<Before>()
-        .one(db)
+        .one(&transaction)
         .await
         .map_err(not_written)?
         .ok_or_else(|| refused("api.giveaway_template_not_found"))?;
-    check(db, &data_id, &template, Some(&before)).await?;
+    check(&transaction, &data_id, &template, Some(&before)).await?;
     template.id = Set(before.id);
-    let template = template.update(db).await.map_err(not_written)?;
+    let template = template.update(&transaction).await.map_err(not_written)?;
+    transaction.commit().await.map_err(not_written)?;
 
     let details = format!("Modèle « {} » : {}", template.name, template.prize);
     note(db, &member, "Modèle de giveaway modifié", &details).await;
@@ -252,13 +266,12 @@ pub async fn remove(
     Own(member): Own,
     Path(TemplateInPath { template_id }): Path<TemplateInPath>,
 ) -> Result<Response, Failure> {
-    let db = &engine.db;
-    let data_id = enter(db, &member, Doing::RemovingTemplate).await?;
+    let data_id = enter(&engine.db, &member, Doing::RemovingTemplate).await?;
 
     let removed = Entity::delete_many()
         .filter(Column::Id.eq(template_id))
         .filter(Column::GuildId.eq(data_id))
-        .exec(db)
+        .exec(&engine.db)
         .await?;
     if removed.rows_affected == 0 {
         let why = t("api.giveaway_template_not_found");
@@ -278,11 +291,10 @@ pub async fn read(
     Extension(engine): Extension<AEngine>,
     member: InGuild,
 ) -> Result<Response, Failure> {
-    let db = &engine.db;
-    let data_id = enter(db, &member, Doing::Reading).await?;
+    let data_id = enter(&engine.db, &member, Doing::Reading).await?;
 
     let rows = search!(Entity => GuildId eq data_id, asc Name)
-        .all(db)
+        .all(&engine.db)
         .await?;
 
     let templates: Vec<_> = rows.iter().map(template_as_json).collect();

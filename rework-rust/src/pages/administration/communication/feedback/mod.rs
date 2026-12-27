@@ -9,7 +9,7 @@ use runique::prelude::*;
 use administration_frame::{console::Console, visit::Visit};
 use bot_answers::{Opened, Reports};
 use guild_core::user::feedback as reports;
-use page_content::{FeedbackPage, Line, Panel};
+use page_content::{BulkStatus, FeedbackPage, Line, Panel};
 use tools::{
     answers::route_answers::{path_with, query_in, read_long_answer_or_say},
     figures::measures::PageTab,
@@ -38,6 +38,7 @@ const TYPES: [(&str, &str); 4] = [
 ];
 
 const TEXTS: &[&str] = &[
+    "cns_fb_bulk_statuses",
     "cns_fb_none",
     "cns_fb_none_about",
     "cns_fb_reply",
@@ -51,6 +52,10 @@ const TEXTS: &[&str] = &[
     "cns_refresh",
     "common_close",
     "d1_fb_download_failed",
+    "ppan_apply",
+    "sev_select_all",
+    "sev_selected_one",
+    "sev_selected_other",
     "toast_reply_sent",
 ];
 
@@ -111,6 +116,7 @@ pub async fn feedback(Query(asked): Query<Asked>, visit: Visit) -> Response {
             .into_iter()
             .map(|report| Line::of(report, picked))
             .collect(),
+        bulk_statuses: BulkStatus::all(),
         panel,
         text: kept_texts(TEXTS),
     };

@@ -7,7 +7,10 @@ use super::{
     saved::{Question, Submission, Submissions, answer_text, answerable_questions},
 };
 use crate::statistics::Statistics;
-use dashboard_frame::people::shown_members::{MemberFiles, ShownMember};
+use dashboard_frame::{
+    people::shown_members::{MemberFiles, ShownMember},
+    visit::network_origins::NetworkOrigins,
+};
 use tools::{
     figures::measures::CountedTab,
     writing::translated_texts::{date_and_time, text, text_with},
@@ -46,6 +49,8 @@ struct Row {
     member: Option<ShownMember>,
     tag: Option<String>,
     date: String,
+    /// The server of the network it comes from.
+    origin: String,
     answers: Vec<Written>,
 }
 
@@ -113,6 +118,7 @@ impl Content {
         address: &str,
         from: usize,
         files: &MemberFiles,
+        origins: &NetworkOrigins,
         zone: &Tz,
     ) -> Self {
         let shown = from + submissions.len();
@@ -129,7 +135,7 @@ impl Content {
                 }),
                 responses: submissions
                     .into_iter()
-                    .map(|one| Row::of(one, questions, files, zone))
+                    .map(|one| Row::of(one, questions, files, origins, zone))
                     .collect(),
             }),
             ..Self::of(total, Some(shown), address)
@@ -138,7 +144,13 @@ impl Content {
 }
 
 impl Row {
-    fn of(one: Submission, questions: &[Question], files: &MemberFiles, zone: &Tz) -> Self {
+    fn of(
+        one: Submission,
+        questions: &[Question],
+        files: &MemberFiles,
+        origins: &NetworkOrigins,
+        zone: &Tz,
+    ) -> Self {
         let data = one.data.iter().flatten();
         let mut answers: Vec<(usize, Written)> = data
             .map(|(id, answer)| {
@@ -171,6 +183,7 @@ impl Row {
             date: DateTime::parse_from_rfc3339(&one.created_at)
                 .map(|date| date_and_time(&date.with_timezone(&Utc), zone))
                 .unwrap_or_default(),
+            origin: origins.name_of(one.origin_guild_id.as_deref()),
             answers: answers.into_iter().map(|(_, written)| written).collect(),
             id: one.id,
         }

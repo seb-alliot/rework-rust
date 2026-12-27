@@ -18,6 +18,7 @@ forms_server_settings.workspace = true
 guild_absences.workspace = true
 guild_analytics.workspace = true
 guild_core.workspace = true
+guild_custom_domains.workspace = true
 guild_home.workspace = true
 guild_preferences.workspace = true
 guild_staff.workspace = true

@@ -19,6 +19,7 @@ export const ISSUE_TEXTS = [
   { code: "MISSING_SCHEDULE", says: ["La planification n'est pas renseignée."], holes: [], text: T.ISSUE_MISSING_SCHEDULE },
   { code: "INVALID_SCHEDULE", says: ["Planification illisible : « "," »."], holes: ["pattern"], text: T.ISSUE_INVALID_SCHEDULE },
   { code: "INVALID_MEMBER_DAYS", says: ["Le nombre de jours doit être un entier entre 1 et ","."], holes: ["max"], text: T.ISSUE_INVALID_MEMBER_DAYS },
+  { code: "INVALID_THRESHOLD", says: ["Le palier doit être un entier entre "," et ","."], holes: ["min","max"], text: T.ISSUE_INVALID_THRESHOLD },
   { code: "COOLDOWN_SCOPE", says: ["Le déclencheur ne précise aucun membre : le délai prévu pour "," vaudra pour tout le serveur."], holes: ["scope"], text: T.ISSUE_COOLDOWN_SCOPE_MEMBER },
   { code: "COOLDOWN_SCOPE", says: ["Le déclencheur ne précise aucun salon : le délai prévu pour "," vaudra pour tout le serveur."], holes: ["scope"], text: T.ISSUE_COOLDOWN_SCOPE_OTHERWISE },
   { code: "SERVER_WIDE_DELETE", says: ["Aucun salon n'est choisi sur le déclencheur : chaque message posté sur le serveur sera supprimé."], holes: [], text: T.ISSUE_SERVER_WIDE_DELETE },

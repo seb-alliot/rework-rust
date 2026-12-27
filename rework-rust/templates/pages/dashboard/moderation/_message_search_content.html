@@ -47,6 +47,15 @@
                         form="message-changes"
                         formaction="{{ search.address }}/recording/{% if search.is_on %}off{% else %}on{% endif %}?in=settings"></button>
                 {% </settings_row> %}
+                {% <settings_row label={text.ms_cache_label} description={text.ms_cache_help}> %}
+                <button class="toggle"
+                        type="submit"
+                        role="switch"
+                        aria-checked="{{ settings.is_cached }}"
+                        aria-label="{{ text.ms_cache_label }}"
+                        form="message-changes"
+                        formaction="{{ search.address }}/cache/{% if settings.is_cached %}off{% else %}on{% endif %}"></button>
+                {% </settings_row> %}
                 {% </section_card> %}
                 {# Every field is written: the first brings the token, the last the trap for robots. #}
                 <form method="post"

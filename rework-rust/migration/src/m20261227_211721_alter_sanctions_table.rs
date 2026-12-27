@@ -1,4 +1,3 @@
-// runique: waiting migrate up
 // runique: from m20261224_004349_alter_sanctions_table
 use sea_orm_migration::prelude::*;
 

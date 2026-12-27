@@ -16,6 +16,7 @@ base_security.workspace = true
 base_settings.workspace = true
 base_web.workspace = true
 base_writing.workspace = true
+entities_servers.workspace = true
 entities_settings.workspace = true
 form_shared.workspace = true
 guild_core.workspace = true

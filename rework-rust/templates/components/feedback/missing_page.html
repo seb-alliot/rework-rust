@@ -1,7 +1,9 @@
 {# What an address that leads nowhere says: where to search, the way home, and
    how to report the link. `text`: the `nf_…` texts. The first and the last
-   need an account. #}
-{% component missing_page(text, signed_in: bool = true) %}
+   need an account. `is_winter`: a lost reindeer takes the place of the icon, unless the
+   member turned the ornaments of the season off (`theme.js`). #}
+{% component missing_page(text, signed_in: bool = true, is_winter: bool = false) %}
+{% if is_winter %}<div class="missing__reindeer">{{ <lost_reindeer /> }}</div>{% endif %}
 <span class="missing__icon">{{ <icon name="alert-triangle" size={64} /> }}</span>
 <h1>{{ text.nf_title }}</h1>
 <p>{{ text.nf_desc }}</p>

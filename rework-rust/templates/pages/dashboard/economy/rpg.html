@@ -23,6 +23,10 @@
           href='{% static "components/feedback/empty_state.css" %}'>
     <link rel="stylesheet"
           href='{% static "components/feedback/inline_feedback.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/feedback/simple_mode_notice.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/forms/color_picker.css" %}'>
     <link rel="stylesheet" href='{% static "components/forms/emojis.css" %}'>
     <link rel="stylesheet" href='{% static "components/forms/field.css" %}'>
     <link rel="stylesheet" href='{% static "components/forms/save_bar.css" %}'>
@@ -33,6 +37,8 @@
     <link rel="stylesheet" href='{% static "components/forms/toggle.css" %}'>
     <link rel="stylesheet" href='{% static "components/layout/modal.css" %}'>
     <link rel="stylesheet"
+          href='{% static "components/rpg/game_rules.css" %}'>
+    <link rel="stylesheet"
           href='{% static "css/pages/dashboard/economy/rpg.css" %}'>
     <link rel="stylesheet"
           href='{% static "css/pages/dashboard/economy/rpg/tower.css" %}'>
@@ -41,6 +47,7 @@
     {% include "pages/dashboard/economy/_rpg_content.html" %}
     {% if rpg.emojis %}
         {{ <emojis emojis={rpg.emojis} lang={lang} /> }}
+        {{ <color_window text={rpg.text} /> }}
     {% endif %}
 {% endblock content %}
 {# The tabs change in place: the scripts of them all are there. #}
@@ -55,6 +62,12 @@
         <script {% csp %}
                 type="module"
                 src='{% static "components/layout/modal.js" %}'></script>
+        <script {% csp %}
+                type="module"
+                src='{% static "components/forms/simple_mode.js" %}'></script>
+        <script {% csp %}
+                type="module"
+                src='{% static "components/rpg/game_rules.js" %}'></script>
         <script {% csp %}
                 type="module"
                 src='{% static "components/forms/dependent_fields.js" %}'></script>
@@ -86,6 +99,9 @@
             <script {% csp %}
                     type="module"
                     src='{% static "components/forms/emojis.js" %}'></script>
+            <script {% csp %}
+                    type="module"
+                    src='{% static "components/forms/color_picker.js" %}'></script>
         {% endif %}
     {% endif %}
 {% endblock scripts %}

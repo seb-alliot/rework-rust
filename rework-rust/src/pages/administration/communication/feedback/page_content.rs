@@ -24,6 +24,8 @@ pub(super) struct FeedbackPage {
     pub(super) statuses: Vec<PageTab>,
     pub(super) types: Vec<PageTab>,
     pub(super) lines: Vec<Line>,
+    /// What the lines picked may all be given.
+    pub(super) bulk_statuses: Vec<BulkStatus>,
     pub(super) panel: Option<Panel>,
     pub(super) text: &'static Texts,
 }
@@ -34,8 +36,21 @@ pub(super) struct Badge {
     tone: &'static str,
 }
 
+/// A status for every line picked. The script writes `{count}` in what is asked first.
+#[derive(Serialize)]
+pub(super) struct BulkStatus {
+    value: &'static str,
+    label: String,
+    asks_one: String,
+    asks_many: String,
+    /// `{updated}` is read in the answer of the bot.
+    changed: String,
+}
+
 #[derive(Serialize)]
 pub(super) struct Line {
+    id: String,
+    picks: String,
     opens: String,
     pub(super) status: Badge,
     pub(super) kind: String,
@@ -104,6 +119,30 @@ impl Badge {
     }
 }
 
+impl BulkStatus {
+    pub(super) fn all() -> Vec<Self> {
+        let told = text("cns_fb_bulk_told");
+        let changed = text_with("admin_feedback_bulk_done", &[("count", "{updated}")]);
+        STATUSES
+            .into_iter()
+            .map(|(value, name, _)| {
+                let label = text(name);
+                let ask = |question: &str| {
+                    let question = text_with(question, &[("status", &label)]);
+                    format!("{question}\n{told}")
+                };
+                Self {
+                    value,
+                    asks_one: ask("cns_fb_bulk_ask_one"),
+                    asks_many: ask("cns_fb_bulk_ask_many"),
+                    changed: changed.clone(),
+                    label,
+                }
+            })
+            .collect()
+    }
+}
+
 impl Line {
     pub(super) fn of(report: Report, picked: Picked) -> Self {
         let answers = report.count.messages;
@@ -111,6 +150,7 @@ impl Line {
             opens: picked.address("open", &report.id),
             status: Badge::of(&report.status),
             kind: type_name(&report.kind),
+            picks: text_with("cns_fb_bulk_pick", &[("name", &report.username)]),
             author: report.username,
             date: moment(&report.created_at),
             message: report.message,
@@ -119,6 +159,7 @@ impl Line {
             } else {
                 String::new()
             },
+            id: report.id,
         }
     }
 }

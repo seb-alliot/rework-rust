@@ -33,6 +33,20 @@ if (widget) {
   show();
 }
 
+// ── How the server talks ────────────────────────────────────────────────────
+
+function countTone() {
+  const form = document.querySelector('#ai-tone');
+  if (!form) return;
+  const { value, maxLength } = form.elements.mcp_tone;
+  form.querySelector('[data-tone-length]').textContent = `${value.length} / ${maxLength}`;
+}
+document.addEventListener('input', ({ target }) => {
+  if (target.closest('#ai-tone')) countTone();
+});
+document.addEventListener('kotbo:added', countTone);
+countTone();
+
 // ── A new key ───────────────────────────────────────────────────────────────
 
 /** The form of a new key, in the dialog htmx puts in the page. */

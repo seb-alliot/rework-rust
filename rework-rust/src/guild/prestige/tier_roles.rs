@@ -2,6 +2,7 @@
 //! on Discord, and gives them to the members.
 use runique::prelude::serde_json::{Value, json};
 use runique::{prelude::*, translation::t};
+use sea_orm::TransactionTrait;
 
 use super::{
     Doing,
@@ -51,12 +52,14 @@ pub async fn link(
         role_id: Set(role.to_string()),
         ..Default::default()
     };
-    create_or_change(db, link, &[Column::GuildId, Column::TierKey]).await?;
-    if settings.is_some_and(|settings| settings.tier_roles_enabled) {
-        forget_server_at_once(&engine, guild_id).await;
-    } else {
-        change_settings::apply(&engine, &member, &json!({ "tierRolesEnabled": true })).await?;
+    let transaction = db.begin().await?;
+    create_or_change(&transaction, link, &[Column::GuildId, Column::TierKey]).await?;
+    if !settings.is_some_and(|settings| settings.tier_roles_enabled) {
+        let turned_on = json!({ "tierRolesEnabled": true });
+        change_settings::write(&transaction, guild_id, &data_id, &turned_on).await?;
     }
+    transaction.commit().await?;
+    change_settings::forget_ranking(&engine, guild_id, &data_id).await;
     let mapping = ListedRole {
         tier_key,
         role_id: role.to_string(),

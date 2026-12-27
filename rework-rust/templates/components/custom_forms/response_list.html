@@ -61,7 +61,10 @@
             <i>{{ text.cfr_anonymous }}</i>
         {% endif %}
     </td>
-    <td class="table__quiet">{{ response.date }}</td>
+    <td class="table__quiet">
+        {{ response.date }}
+        {% if response.origin %}<div class="responses__origin">{{ <origin_badge name={response.origin} /> }}</div>{% endif %}
+    </td>
     <td>
         <button class="btn btn-ghost btn-sm btn-icon"
                 type="button"

@@ -1,12 +1,14 @@
 /* Colours and fonts of the dashboard (`app.css`), for the pages written with
    Tera. What a component needs is in its own sheet, in `static/components/`. */
-@font-face { font-family: "SN Pro"; font-weight: 400; font-display: swap; src: url("../../fonts/sn-pro-latin-400-normal.woff2") format("woff2"); }
-@font-face { font-family: "SN Pro"; font-weight: 600; font-display: swap; src: url("../../fonts/sn-pro-latin-600-normal.woff2") format("woff2"); }
-@font-face { font-family: "SN Pro"; font-weight: 700; font-display: swap; src: url("../../fonts/sn-pro-latin-700-normal.woff2") format("woff2"); }
+@font-face { font-family: "Host Grotesk"; font-weight: 400; font-display: swap; src: url("../../fonts/host-grotesk-latin-400-normal.woff2") format("woff2"); }
+@font-face { font-family: "Host Grotesk"; font-weight: 500; font-display: swap; src: url("../../fonts/host-grotesk-latin-500-normal.woff2") format("woff2"); }
+@font-face { font-family: "Host Grotesk"; font-weight: 600; font-display: swap; src: url("../../fonts/host-grotesk-latin-600-normal.woff2") format("woff2"); }
+@font-face { font-family: "Host Grotesk"; font-weight: 700; font-display: swap; src: url("../../fonts/host-grotesk-latin-700-normal.woff2") format("woff2"); }
+@font-face { font-family: "Host Grotesk"; font-weight: 800; font-display: swap; src: url("../../fonts/host-grotesk-latin-800-normal.woff2") format("woff2"); }
 
 :root {
-  --font-headline: "SN Pro", "Outfit", "Inter", system-ui, -apple-system, sans-serif;
-  --font-body: "SN Pro", "Inter", system-ui, -apple-system, sans-serif;
+  --font-headline: "Host Grotesk", "Outfit", "Inter", system-ui, -apple-system, sans-serif;
+  --font-body: "Host Grotesk", "Inter", system-ui, -apple-system, sans-serif;
   --series-1: #2a78d6;
   --series-2: #eb6834;
   --series-3: #1baf7a;

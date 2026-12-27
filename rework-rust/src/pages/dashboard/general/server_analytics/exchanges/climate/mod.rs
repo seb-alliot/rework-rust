@@ -7,6 +7,7 @@ mod bot_answers;
 mod curve;
 mod emotions;
 mod page_parts;
+mod topics;
 mod touchy_hours;
 
 use runique::prelude::*;
@@ -16,7 +17,7 @@ use curve::curve_card;
 use dashboard_frame::people::shown_members::MemberFiles;
 use emotions::{emotion_label, emotions_by_day, emotions_mix};
 use guild_analytics as analytics;
-use page_parts::{ChannelRow, MemberRow, Mood};
+use page_parts::{ChannelMood, ChannelRow, MemberRow, ViewChoice};
 use server_analytics_frame::{
     drawing::{
         chart_card::{SERIES_NEUTRAL, written_number},
@@ -33,6 +34,7 @@ use tools::{
     page::page_links::link_to,
     writing::translated_texts::{percent, text},
 };
+use topics::{channel_name, channel_topics, topic_rows};
 use touchy_hours::{heat_rows, hour_labels};
 
 pub use page_parts::Climate;
@@ -47,6 +49,13 @@ const EMOTIONS: [(&str, &str); 6] = [
     ("sad", "var(--series-1)"),
     ("fear", "var(--series-4)"),
     ("anger", ERROR),
+];
+
+/// The models, each with its own view: they aren't mixed.
+const VIEWS: [(&str, &str); 3] = [
+    ("toxicity", "aegis_view_toxicity"),
+    ("emotions", "aegis_view_emotions"),
+    ("topics", "aegis_view_topics"),
 ];
 
 const DAYS: [&str; 7] = [
@@ -82,6 +91,7 @@ pub async fn load(ask: &Ask<'_>, members: &MemberFiles<'_>) -> Option<Climate> {
     let mut climate = Climate {
         off_settings: None,
         is_empty: false,
+        views: Vec::new(),
         card: None,
         figures: Vec::new(),
         emotions: None,
@@ -93,8 +103,17 @@ pub async fn load(ask: &Ask<'_>, members: &MemberFiles<'_>) -> Option<Climate> {
         members: Vec::new(),
         kinds: Vec::new(),
         statuses: Vec::new(),
+        moods: Vec::new(),
+        topics: Vec::new(),
+        channel_topics: Vec::new(),
     };
-    if now.analyzed == 0.0 && before.analyzed == 0.0 {
+    let counted_messages = [
+        now.analyzed,
+        before.analyzed,
+        now.emotion_analyzed,
+        answer.topics.classified,
+    ];
+    if counted_messages.iter().all(|count| *count == 0.0) {
         if answer.enabled {
             climate.is_empty = true;
         } else {
@@ -103,6 +122,13 @@ pub async fn load(ask: &Ask<'_>, members: &MemberFiles<'_>) -> Option<Climate> {
         return Some(climate);
     }
 
+    climate.views = VIEWS
+        .into_iter()
+        .map(|(value, label)| ViewChoice {
+            value,
+            label: text(label),
+        })
+        .collect();
     climate.card = curve_card(ask, &answer, &annotations);
 
     let detections = &answer.detections;
@@ -121,6 +147,9 @@ pub async fn load(ask: &Ask<'_>, members: &MemberFiles<'_>) -> Option<Climate> {
     climate.heat = heat_rows(&answer.heatmap, ask.zone);
 
     climate.channels = channel_rows(&answer.channels);
+    climate.moods = channel_moods(&answer.channels);
+    climate.topics = topic_rows(&answer.topics);
+    climate.channel_topics = channel_topics(&answer.topics);
     climate.members = answer
         .members
         .iter()
@@ -161,10 +190,6 @@ fn figures(answer: &Answer, compare: bool) -> Vec<Figure> {
     let (now, before) = (&answer.current, &answer.previous);
     let detections = &answer.detections;
     vec![
-        Figure::new(
-            "aegis_metric_dominant",
-            emotion_label(now.dominant.as_deref().unwrap_or_default()),
-        ),
         Figure::new("aegis_zone_auto", written_number(now.severe))
             .changed(compare.then(|| Change::since(now.severe, before.severe).inverted())),
         Figure::new("aegis_detections_title", written_number(detections.total)),
@@ -196,13 +221,7 @@ fn channel_rows(channels: &[Channel]) -> Vec<ChannelRow> {
     channels
         .iter()
         .map(|channel| ChannelRow {
-            name: format!(
-                "#{}",
-                channel
-                    .name
-                    .clone()
-                    .unwrap_or_else(|| text("aegis_unknown_channel"))
-            ),
+            name: channel_name(channel.name.as_deref()),
             bar: (channel.toxic / most_toxic * 100.0).max(2.0),
             toxic: written_number(channel.toxic),
             analyzed: written_number(channel.analyzed),
@@ -213,16 +232,25 @@ fn channel_rows(channels: &[Channel]) -> Vec<ChannelRow> {
             average: channel
                 .avg_toxicity
                 .map_or_else(|| "—".to_string(), written_points),
-            mood: channel.dominant.as_deref().map(|emotion| Mood {
+            spark: spark(&channel.spark),
+        })
+        .collect()
+}
+
+/// The main emotion of each channel that has one.
+fn channel_moods(channels: &[Channel]) -> Vec<ChannelMood> {
+    channels
+        .iter()
+        .filter_map(|channel| {
+            let emotion = channel.dominant.as_deref()?;
+            Some(ChannelMood {
+                name: channel_name(channel.name.as_deref()),
                 label: emotion_label(emotion),
                 color: EMOTIONS
                     .iter()
                     .find(|(known, _)| *known == emotion)
                     .map_or(SERIES_NEUTRAL, |(_, color)| *color),
-                share: 0.0,
-                share_label: String::new(),
-            }),
-            spark: spark(&channel.spark),
+            })
         })
         .collect()
 }

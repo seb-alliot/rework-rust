@@ -178,8 +178,10 @@ pub async fn receive_mail(
 
     let data_id = data_server(db, &guild_id).await;
     if let Some((answered, status)) = ticket_answered(db, &data_id, &mail).await? {
-        mail.said_in(&answered).insert(db).await?;
-        waits_for_staff(db, &answered, status).await?;
+        let transaction = db.begin().await?;
+        mail.said_in(&answered).insert(&transaction).await?;
+        waits_for_staff(&transaction, &answered, status).await?;
+        transaction.commit().await?;
         tracing::info!(ticket = %answered, %guild_id, "réponse par e-mail ajoutée au ticket");
         let answer = json!({ "ok": true, "ticketId": answered, "appended": true });
         return Ok(Json(answer).into_response());

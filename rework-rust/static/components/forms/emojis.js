@@ -118,6 +118,7 @@ function drawServer({ emojis: all, slots, canUpload }) {
   part('slots').textContent = filled(text.d1_emoji_server_slots, { used: slots.staticUsed, total: slots.total });
   part('server-note').textContent = ofServer.length ? '' : text.d1_emoji_server_empty;
   part('opens-upload').hidden = !canUpload;
+  part('studio').hidden = !canUpload;
   drawRecent();
 }
 
