@@ -4,6 +4,9 @@
 //   Ctrl or Cmd + F goes to it. The filter by type counts the rows shown.
 //   `[data-more]` adds the next ones. The words looked for are highlighted.
 //   The reader looks in its conversation as it is typed, 200 messages at a time.
+import { onPage, onPart } from 'kotbo/page';
+import { openPage } from 'kotbo/show';
+
 const WAIT = 300;
 const PAGE_SIZE = 200;
 const HIGHLIGHT = 'tkr-hit';
@@ -93,7 +96,7 @@ async function ask(query) {
     history.replaceState(null, '', address);
     shown(fresh);
   } catch {
-    if (now === turn) location.assign(address);
+    if (now === turn) openPage(address);
   }
 }
 
@@ -140,8 +143,10 @@ function dressList(box) {
     if (!more) return;
     event.preventDefault();
     more.setAttribute('aria-busy', 'true');
+    const now = turn;
     try {
       const fresh = (await read(more.href)).getElementById('ticket-transcripts');
+      if (now !== turn) return;
       const added = [...fresh.querySelectorAll('[data-items] > *')];
       list().querySelector('[data-items]').append(...added);
       const next = fresh.querySelector('.tk-transcripts__more');
@@ -150,7 +155,7 @@ function dressList(box) {
       added[0]?.querySelector('a')?.focus({ preventScroll: true });
     } catch {
       more.removeAttribute('aria-busy');
-      location.assign(more.href);
+      if (now === turn) openPage(more.href);
     }
   });
   apply();
@@ -210,11 +215,15 @@ function dressReader(reader) {
   show();
 }
 
-function dress(within) {
-  within.querySelectorAll('[data-transcripts]').forEach(dressList);
-  within.querySelectorAll('[data-reader]').forEach(dressReader);
-}
-
-dress(document);
-if (search?.value) search.focus({ preventScroll: true });
-document.addEventListener('kotbo:added', ({ target }) => dress(target));
+onPart('[data-transcripts]', dressList);
+onPart('[data-reader]', dressReader);
+onPage('[data-transcripts]', (_, signal) => {
+  if (search?.value) search.focus({ preventScroll: true });
+  signal.addEventListener('abort', () => {
+    clearTimeout(timer);
+    turn += 1;
+    type = '';
+    painted.clear();
+    globalThis.CSS?.highlights?.delete(HIGHLIGHT);
+  }, { once: true });
+});

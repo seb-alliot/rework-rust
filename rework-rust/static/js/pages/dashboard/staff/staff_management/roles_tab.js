@@ -1,6 +1,7 @@
 // The grades tab of `pages/dashboard/staff/_staff_management_content.html`: a grade
 // moved by its handle, with the mouse or the arrow keys; the dialogs of a grade and of
 // a pole.
+import { onPart } from 'kotbo/page';
 import { move as ask } from 'kotbo/staff-moves';
 
 const plain = (text) => text.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase().trim();
@@ -202,5 +203,4 @@ function dress(part) {
   part.querySelectorAll('[data-grade-form]').forEach(dressGrade);
   part.querySelectorAll('[data-pole-form]').forEach(dressPole);
 }
-dress(document);
-document.addEventListener('kotbo:added', ({ target }) => target.id === 'staff' && dress(target));
+onPart('#staff', dress);

@@ -12,12 +12,24 @@ const PAGES: &[&str] = &[
     "/modules",
     "/notifications",
     "/social-networks",
+    "/staff-management",
+    "/evaluations",
+    "/recruitment",
+    "/tutoring",
+    "/doing-lists",
+    "/planning",
+    "/tickets",
 ];
+
+/// Those which have others under them, besides tabs.
+const WITH_MORE: &[&str] = &["/tutoring", "/doing-lists"];
 
 /// `/analytics/*` stands for the tabs of a page.
 pub(super) fn in_place_pages() -> &'static [String] {
     static LISTED: LazyLock<Vec<String>> = LazyLock::new(|| {
-        let tabbed = PAGES.iter().filter(|page| !tabs_of(page).is_empty());
+        let tabbed = PAGES
+            .iter()
+            .filter(|page| WITH_MORE.contains(page) || !tabs_of(page).is_empty());
         PAGES
             .iter()
             .map(ToString::to_string)

@@ -1,6 +1,6 @@
 // What the pointer does on the grids of the planning: a block is moved, made
 // longer or dropped beside, a task without a day is put on a day, and hours left
-// empty are drawn. `planning.js` starts it once; it follows the grids drawn
+// empty are drawn. `planning.js` starts it with the page; it follows the grids drawn
 // again after. A finger scrolls: it only taps.
 //   [data-track="down"|"across"][data-day]     a day, along its hours; `data-first`
 //                                              and `data-last`: its minutes shown
@@ -81,8 +81,8 @@ let gesture;
 export const isDragging = () => Boolean(gesture?.hasMoved);
 
 /** `adds(track, from, until)`: hours were drawn. `asks(link)`: what to remove
-    with a meeting has to be asked. */
-export function followPointer({ zone, texts, adds, asks }) {
+    with a meeting has to be asked. Until `signal`. */
+export function followPointer({ zone, texts, adds, asks, signal }) {
   function clashesWith(track, key, from, until) {
     const titles = [...track.querySelectorAll(EXCLUSIVE)]
       .filter(({ dataset }) => dataset.item !== key && Number(dataset.from) < until && from < Number(dataset.until))
@@ -256,7 +256,7 @@ export function followPointer({ zone, texts, adds, asks }) {
     const started = gestureFrom(event);
     if (!started) return;
     gesture = { ...started, pointer: event.pointerId, x: event.clientX, y: event.clientY, hasMoved: false };
-  });
+  }, { signal });
 
   let last;
   document.addEventListener('pointermove', (event) => {
@@ -270,9 +270,9 @@ export function followPointer({ zone, texts, adds, asks }) {
     }
     last = event;
     gesture.show(event);
-  });
+  }, { signal });
   // The grid scrolls under a pointer that stays.
-  document.addEventListener('scroll', () => { if (isDragging()) gesture.show(last); }, { capture: true, passive: true });
+  document.addEventListener('scroll', () => { if (isDragging()) gesture.show(last); }, { capture: true, passive: true, signal });
 
   function finish(isDropped) {
     const done = gesture;
@@ -289,19 +289,21 @@ export function followPointer({ zone, texts, adds, asks }) {
     if (event.pointerId !== gesture?.pointer) return;
     if (gesture.hasMoved) skipNextClick();
     finish(true);
-  });
-  document.addEventListener('pointercancel', ({ pointerId }) => { if (pointerId === gesture?.pointer) finish(false); });
+  }, { signal });
+  document.addEventListener('pointercancel', ({ pointerId }) => { if (pointerId === gesture?.pointer) finish(false); }, { signal });
   addEventListener('keydown', (event) => {
     if (event.key !== 'Escape' || !gesture) return;
     event.preventDefault();
     event.stopPropagation();
     if (gesture.hasMoved) addEventListener('pointerup', skipNextClick, { capture: true, once: true });
     finish(false);
-  }, { capture: true });
+  }, { capture: true, signal });
   // Links would be dragged by the browser.
   document.addEventListener('dragstart', (event) => {
     if (event.target.closest?.('[data-item], [data-todo]')) event.preventDefault();
-  });
+  }, { signal });
+
+  signal.addEventListener('abort', () => finish(false), { once: true });
 
   return { placeTodo };
 }

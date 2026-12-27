@@ -3,7 +3,6 @@
 // again. Used by `roles_tab.js`, `org_chart.js` and `org_canvas.js`.
 import { showPart } from 'kotbo/show';
 
-
 /**
  * Asks for a move. `what`: `grades`, `poles` or `members`. `to`: `before`, the one it
  * goes before; `pole`, where it goes, a parent for a pole; `from` and `grade` for a member.
@@ -20,7 +19,7 @@ export function move(what, id, to) {
 document.addEventListener('htmx:afterRequest', ({ target, detail }) => {
   if (target.id !== 'staff-move' || detail.successful) return;
   const part = document.getElementById('staff');
-  showPart(location.href, part);
+  if (part) showPart(location.href, part);
 });
 
 const byOrder = (left, right) => left.sort - right.sort || left.name.localeCompare(right.name);

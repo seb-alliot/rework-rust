@@ -1,6 +1,8 @@
 // The directory of `components/staff/directory.html`: by pole or as one list,
 // each member once or in every pole they are in, the poles folded. Kept for the
 // next visit, as the Svelte dashboard keeps it.
+import { onPart } from 'kotbo/page';
+
 const GROUPED = 'kotbo_staff_dir_grouped';
 const ONCE = 'kotbo_staff_dir_once';
 const FOLDED = 'kotbo_staff_dir_collapsed';
@@ -57,5 +59,4 @@ function dress(part) {
   });
   show();
 }
-dress(document);
-document.addEventListener('kotbo:added', ({ target }) => target.id === 'staff' && dress(target));
+onPart('#staff', dress);

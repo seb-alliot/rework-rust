@@ -491,10 +491,10 @@ function dress() {
   drawAll();
 }
 
-dress();
+if (document.getElementById('ticket-settings')) dress();
 // After the shared options and the searches, which listen on the document too.
 document.addEventListener('kotbo:added', ({ target }) => {
   if (target.querySelector('#ticket-settings')) dress();
-  else if (form.contains(target) && target.matches('[data-row]')) welcomeLine(target);
+  else if (form?.contains(target) && target.matches('[data-row]')) welcomeLine(target);
   else if (target.id === 'ticket-ai-key') drawAll();
 });

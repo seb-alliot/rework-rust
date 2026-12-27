@@ -1,10 +1,10 @@
 // The planning in another calendar, and its absences and notes in a file.
 import { notices } from 'kotbo/notices';
+import { onPage } from 'kotbo/page';
 
 const MINUTE = 60_000;
 
-const link = document.querySelector('[data-plan-link]');
-if (link) {
+onPage('[data-plan-link]', (link) => {
   const address = new URL(link.dataset.planLink, location.origin).href;
   const webcal = address.replace(/^https?:/, 'webcal:');
   link.textContent = address;
@@ -14,7 +14,7 @@ if (link) {
     outlook: `https://outlook.live.com/calendar/0/addfromweb?url=${encodeURIComponent(address)}&name=Kotbo`,
   };
   for (const button of document.querySelectorAll('[data-follows]')) button.href = places[button.dataset.follows];
-}
+});
 
 /* The absences and the notes, in a file. */
 const cell = (value) => {
@@ -37,8 +37,7 @@ function download(name, type, content) {
   setTimeout(() => URL.revokeObjectURL(anchor.href), MINUTE);
 }
 
-const exports = document.querySelector('[data-plan-exports]');
-exports?.addEventListener('click', async ({ target }) => {
+onPage('[data-plan-exports]', (exports) => exports.addEventListener('click', async ({ target }) => {
   const button = target.closest('[data-exports]');
   if (!button) return;
   const { planExports, columns, empty } = exports.dataset;
@@ -52,4 +51,4 @@ exports?.addEventListener('click', async ({ target }) => {
   if (button.dataset.exports === 'json') return download(`${name}.json`, 'application/json', JSON.stringify(found, null, 2));
   // The mark tells spreadsheets that it is UTF-8.
   download(`${name}.csv`, 'text/csv', `\ufeff${[JSON.parse(columns), ...rows].map((row) => row.map(cell).join(',')).join('\r\n')}`);
-});
+}));

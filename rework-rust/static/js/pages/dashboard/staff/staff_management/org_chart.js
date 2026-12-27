@@ -3,11 +3,13 @@
 // on this browser; « Réorganiser » drags poles, grades and members, each move
 // also in the menu of what moves; the exports of what is shown.
 import { confirms, notices } from 'kotbo/notices';
+import { onPart } from 'kotbo/page';
 import { canAttach, move, siblingsOf } from 'kotbo/staff-moves';
 import { downloadSheet } from 'kotbo/xlsx';
 
-/** Whether it is being reorganised: a move draws the chart again. */
+/** Whether it is being reorganised: a move draws the chart again, another page ends it. */
 let editing = false;
+document.addEventListener('kotbo:leaves', () => { editing = false; });
 
 function dress(chart) {
   const texts = chart.dataset;
@@ -292,8 +294,7 @@ function dress(chart) {
     }
   });
 }
-document.querySelectorAll('[data-org-chart]').forEach(dress);
-document.addEventListener('kotbo:added', ({ target }) => target.id === 'staff' && target.querySelectorAll('[data-org-chart]').forEach(dress));
+onPart('[data-org-chart]', dress);
 
 /** The cards of a tree as it is drawn, with their children. */
 function cardsOf(list) {

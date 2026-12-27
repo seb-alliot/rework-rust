@@ -29,6 +29,19 @@ export function onPage(selector, start) {
   run(starter);
 }
 
+/**
+ * Calls `start(part)` for each `selector` of the page, now and each time one is added or
+ * drawn again, with its page or alone.
+ */
+export function onPart(selector, start) {
+  const startAll = (within) => {
+    if (within !== document && within.matches(selector)) start(within);
+    within.querySelectorAll(selector).forEach((part) => start(part));
+  };
+  startAll(document);
+  document.addEventListener('kotbo:added', ({ target }) => startAll(target));
+}
+
 /** Calls `tick` every `ms`, until `signal`. */
 export function every(ms, tick, signal) {
   const timer = setInterval(tick, ms);

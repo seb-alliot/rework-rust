@@ -1,4 +1,5 @@
 // The next meeting without an answer, over the planning, and what puts it off.
+import { every, onPage } from 'kotbo/page';
 import { sendForm } from 'kotbo/planning-forms';
 import { runLater } from 'kotbo/undo';
 
@@ -31,7 +32,7 @@ export function showInvite() {
   const now = Date.now();
   invite.hidden = now >= Date.parse(invite.dataset.starts) || (stored(localStorage, LATER_KEY)[invite.dataset.planInvite] ?? 0) > now;
 }
-setInterval(showInvite, MINUTE / 2);
+onPage('#plan', (_, signal) => every(MINUTE / 2, showInvite, signal));
 
 /** `later`: how many minutes from now, or `before` for a quarter of an hour before it. */
 export function putOff(later, zone) {

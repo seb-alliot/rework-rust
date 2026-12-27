@@ -1,9 +1,8 @@
 // The dialogs of `pages/dashboard/staff/_staff_management_content.html`: what one more
 // warning leads to, what is still missing, and the page behind the settings. Also in the
 // file of a member, for its tab of the staff.
+import { onPart } from 'kotbo/page';
 import { showPart } from 'kotbo/show';
-
-const PARTS = '#staff, #member-case';
 
 function dress(part) {
   const warning = part.querySelector('#warn-member form');
@@ -48,5 +47,4 @@ function dress(part) {
   }
 }
 
-dress(document.querySelector(PARTS) ?? document);
-document.addEventListener('kotbo:added', ({ target }) => target.matches(PARTS) && dress(target));
+onPart('#staff, #member-case', dress);

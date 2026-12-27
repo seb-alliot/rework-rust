@@ -3,10 +3,15 @@
 // A text already written, in `data-markdown`, is drawn the same way.
 import { markdownOf, readMarkdown } from 'kotbo/markdown';
 import { confirms } from 'kotbo/notices';
+import { onPart } from 'kotbo/page';
 
 const SHORTCUTS = { b: '**', i: '*', u: '__' };
 
-for (const field of document.querySelectorAll('[data-markdown-field]')) {
+const dressed = new WeakSet();
+
+function dress(field) {
+  if (dressed.has(field)) return;
+  dressed.add(field);
   const text = field.querySelector('textarea');
   const shown = field.querySelector('[data-shown-markdown]');
   const preview = field.querySelector('[data-previews]');
@@ -69,4 +74,9 @@ for (const field of document.querySelectorAll('[data-markdown-field]')) {
   count();
 }
 
-for (const element of document.querySelectorAll('[data-markdown]')) readMarkdown(element);
+onPart('[data-markdown-field]', dress);
+onPart('[data-markdown]', (element) => {
+  if (dressed.has(element)) return;
+  dressed.add(element);
+  readMarkdown(element);
+});

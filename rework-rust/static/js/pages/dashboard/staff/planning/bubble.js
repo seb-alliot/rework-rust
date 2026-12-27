@@ -1,14 +1,16 @@
 // The bubble of the planning: an item in short, or the few fields of a new one,
 // beside what it is about. The server draws it alone when its address has `part`.
+import { onPage } from 'kotbo/page';
+import { openPage } from 'kotbo/show';
 import { applyComputedStyles } from 'kotbo/styles';
 import { draftOf, fillDraft, prepareForms, saveDraft, withDates } from 'kotbo/planning-forms';
 
 const GAP = 8;
 
-const bubble = document.getElementById('plan-bubble');
+/** Those of the page shown. */
+let bubble;
 // A dialog shown from the bubble closes it, and would go away inside it.
-const dialogs = document.getElementById('plan-bubble-dialogs');
-bubble.tabIndex = -1;
+let dialogs;
 
 /** A button of `part` whose click still waits (`data-undo`) has to outlive it. */
 export function keepWaiting(part) {
@@ -30,7 +32,7 @@ async function partOf(address) {
   if (asked !== turn) return undefined;
   const { body } = new DOMParser().parseFromString(html, 'text/html');
   if (!body.children.length) {
-    location.assign(address);
+    openPage(address);
     return undefined;
   }
   keepWaiting(dialogs);
@@ -97,22 +99,31 @@ export async function askRemoval(address) {
   if (await partOf(address)) dialogs.querySelector('dialog')?.showModal();
 }
 
-bubble.addEventListener('toggle', ({ newState }) => {
-  if (newState !== 'closed') return;
-  whenClosed?.();
-  whenClosed = undefined;
-});
+onPage('#plan-bubble', (part, signal) => {
+  bubble = part;
+  dialogs = document.getElementById('plan-bubble-dialogs');
+  bubble.tabIndex = -1;
+  bubble.addEventListener('toggle', ({ newState }) => {
+    if (newState !== 'closed') return;
+    whenClosed?.();
+    whenClosed = undefined;
+  });
 
-bubble.addEventListener('click', async (event) => {
-  const link = event.target.closest('a');
-  if (!link || event.ctrlKey || event.metaKey || event.shiftKey) return;
-  if (link.matches('[data-whole]')) {
-    event.preventDefault();
-    saveDraft(draftOf(bubble));
-    location.assign(withDates(link.href, bubble));
-  } else if (link.closest('.tabs')) {
-    event.preventDefault();
-    const isShown = await fill(withDates(link.href, bubble), draftOf(bubble));
-    if (isShown) bubble.querySelector('.tabs [aria-current]')?.focus({ preventScroll: true });
-  }
+  bubble.addEventListener('click', async (event) => {
+    const link = event.target.closest('a');
+    if (!link || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    if (link.matches('[data-whole]')) {
+      event.preventDefault();
+      saveDraft(draftOf(bubble));
+      openPage(withDates(link.href, bubble));
+    } else if (link.closest('.tabs')) {
+      event.preventDefault();
+      const isShown = await fill(withDates(link.href, bubble), draftOf(bubble));
+      if (isShown) bubble.querySelector('.tabs [aria-current]')?.focus({ preventScroll: true });
+    }
+  });
+  signal.addEventListener('abort', () => {
+    turn += 1;
+    whenClosed = undefined;
+  }, { once: true });
 });

@@ -1,7 +1,7 @@
 // The dialogs of the members tab of `pages/dashboard/staff/_staff_management_content.html`:
 // the member they are opened for, the grade their Discord roles give, the grades
 // of a pole, the clearances added. Also in the file of a member, for its tab of the staff.
-const PARTS = '#staff, #member-case';
+import { onPart } from 'kotbo/page';
 
 /** What names its member to each dialog. */
 const picks = new WeakMap();
@@ -118,5 +118,4 @@ function dress(part) {
   part.querySelectorAll('#member-poles form').forEach(dressPoles);
   part.querySelectorAll('[data-adds-access]').forEach(dressAccess);
 }
-dress(document);
-document.addEventListener('kotbo:added', ({ target }) => target.matches(PARTS) && dress(target));
+onPart('#staff, #member-case', dress);

@@ -6,9 +6,12 @@
 // `{query}`), else `data-says-filter`. Ctrl or Cmd + F goes to the search, Escape
 // empties it, Enter opens the first row's `[data-first-action]`. A list drawn again
 // keeps what was looked for.
+import { onPart } from 'kotbo/page';
+
 const isMac = /Mac|iPhone|iPad/.test(navigator.platform);
 
 const kept = { query: '', filter: '' };
+document.addEventListener('kotbo:leaves', () => Object.assign(kept, { query: '', filter: '' }));
 
 function dress(box) {
   const search = box.querySelector('[data-list-search]');
@@ -83,9 +86,7 @@ function dress(box) {
   apply();
 }
 
-const dressAll = (within) => within.querySelectorAll('[data-search-list]').forEach(dress);
-dressAll(document);
-document.addEventListener('kotbo:added', ({ target }) => dressAll(target));
+onPart('[data-search-list]', dress);
 
 addEventListener('keydown', (event) => {
   const isShortcut = (event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'f';

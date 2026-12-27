@@ -3,6 +3,7 @@
 // Where they stand is saved apart (`staff-management/canvas`); only a pole's
 // parent is real data.
 import { notices } from 'kotbo/notices';
+import { onPart } from 'kotbo/page';
 import { canAttach, move } from 'kotbo/staff-moves';
 
 function dress(board) {
@@ -281,6 +282,4 @@ function dress(board) {
   });
 }
 
-const dressAll = (within) => within.querySelectorAll('[data-org-board][data-edits="true"]').forEach(dress);
-dressAll(document);
-document.addEventListener('kotbo:added', ({ target }) => target.id === 'staff' && dressAll(target));
+onPart('[data-org-board][data-edits="true"]', dress);
