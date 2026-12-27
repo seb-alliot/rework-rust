@@ -46,10 +46,7 @@ pub async fn read(
         .unwrap_or(USUAL_PAGE)
         .trunc()
         .clamp(1.0, LONGEST_PAGE) as u64;
-    let mut sessions = session::Entity::find()
-        .filter(session::Column::GuildId.eq(data_id))
-        .order_by_desc(session::Column::StartedAt)
-        .limit(take);
+    let mut sessions = search!(session::Entity => GuildId eq data_id, desc StartedAt).limit(take);
     if let Some(trainee_id) = asked.trainee_id {
         sessions = sessions.filter(session::Column::TraineeId.eq(trainee_id));
     }
@@ -86,10 +83,8 @@ pub async fn read_one(
         .one(db)
         .await?
         .ok_or_else(|| refused(StatusCode::NOT_FOUND, "api.simulation_session_not_found"))?;
-    let answers = answer::Entity::find()
-        .filter(answer::Column::SessionId.eq(session.id.as_str()))
-        .order_by_asc(answer::Column::StepIndex)
-        .all(db);
+    let answers =
+        search!(answer::Entity => SessionId eq session.id.as_str(), asc StepIndex).all(db);
     let scenarios = scenarios_of(db, std::slice::from_ref(&session));
     let (answers, scenarios) = tokio::try_join!(answers, scenarios)?;
     let session = SessionInFull {

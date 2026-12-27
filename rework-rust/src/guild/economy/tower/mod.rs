@@ -133,15 +133,10 @@ pub async fn read(
     }
     let day = Utc::now().with_timezone(&zone).date_naive().to_string();
 
-    let rewards = reward::Entity::find()
-        .filter(reward::Column::GuildId.eq(data_id))
-        .order_by_asc(reward::Column::Kind)
-        .order_by_asc(reward::Column::Floor)
-        .order_by_asc(reward::Column::Price)
-        .all(db);
-    let players = climber::Entity::find()
-        .filter(climber::Column::GuildId.eq(data_id))
-        .count(db);
+    let rewards = search!(reward::Entity =>
+        GuildId eq data_id, asc Kind, asc Floor, asc Price)
+    .all(db);
+    let players = search!(climber::Entity => GuildId eq data_id).count(db);
     let runs = runs_by_status(db, data_id);
     let ranked = ranking(db, data_id);
     let daily = daily_ranking(db, data_id, &day);

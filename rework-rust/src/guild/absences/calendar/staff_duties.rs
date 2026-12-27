@@ -143,21 +143,18 @@ impl<'a> Reminders<'a> {
 
 /// The meetings of the period with their reminders and who was there.
 pub(super) async fn meetings(db: &ADb, period: Period<'_>) -> Result<Meetings, DbErr> {
-    let meetings = meeting::Entity::find()
-        .filter(meeting::Column::GuildId.eq(period.data_id))
-        .filter(meeting::Column::ScheduledAt.between(period.start, period.end))
-        .all(db)
-        .await?;
+    let meetings = search!(
+        meeting::Entity => GuildId eq period.data_id, ScheduledAt range (period.start, period.end)
+    )
+    .all(db)
+    .await?;
     if meetings.is_empty() {
         return Ok(Meetings::default());
     }
-    let ids = || meetings.iter().map(|meeting| meeting.id.as_str());
+    let ids: Vec<&str> = meetings.iter().map(|meeting| meeting.id.as_str()).collect();
     let (reminders, presences) = tokio::try_join!(
-        reminder::Entity::find()
-            .filter(reminder::Column::MeetingId.is_in(ids()))
-            .all(db),
-        presence::Entity::find()
-            .filter(presence::Column::MeetingId.is_in(ids()))
+        search!(reminder::Entity => MeetingId in (ids)).all(db),
+        search!(presence::Entity => MeetingId in (ids))
             .filter(presence::Column::StaffUserId.not_in_subquery(blacklisted()))
             .all(db),
     )?;
@@ -180,22 +177,18 @@ pub(super) async fn meetings(db: &ADb, period: Period<'_>) -> Result<Meetings, D
 /// The calls of the period with who planned them, their reminders and who is
 /// invited.
 pub(super) async fn calls(db: &ADb, period: Period<'_>) -> Result<Calls, DbErr> {
-    let calls = call::Entity::find()
-        .filter(call::Column::GuildId.eq(period.data_id))
-        .filter(call::Column::ScheduledAt.between(period.start, period.end))
-        .all(db)
-        .await?;
+    let calls = search!(
+        call::Entity => GuildId eq period.data_id, ScheduledAt range (period.start, period.end)
+    )
+    .all(db)
+    .await?;
     if calls.is_empty() {
         return Ok(Calls::default());
     }
-    let ids = || calls.iter().map(|call| call.id.as_str());
+    let ids: Vec<&str> = calls.iter().map(|call| call.id.as_str()).collect();
     let (reminders, invitees) = tokio::try_join!(
-        reminder::Entity::find()
-            .filter(reminder::Column::CallId.is_in(ids()))
-            .all(db),
-        invitee::Entity::find()
-            .filter(invitee::Column::CallId.is_in(ids()))
-            .all(db),
+        search!(reminder::Entity => CallId in (ids)).all(db),
+        search!(invitee::Entity => CallId in (ids)).all(db),
     )?;
     let people = calls.iter().map(|call| call.creator_id.as_str()).chain(
         invitees
@@ -214,8 +207,7 @@ pub(super) async fn calls(db: &ADb, period: Period<'_>) -> Result<Calls, DbErr> 
 
 /// The tasks due in the period, and those without a date.
 pub(super) async fn tasks(db: &ADb, period: Period<'_>) -> Result<Tasks, DbErr> {
-    let mut tasks = task::Entity::find()
-        .filter(task::Column::GuildId.eq(period.data_id))
+    let mut tasks = search!(task::Entity => GuildId eq period.data_id)
         .filter(
             Condition::any()
                 .add(task::Column::DueDate.between(period.start, period.end))
@@ -232,10 +224,9 @@ pub(super) async fn tasks(db: &ADb, period: Period<'_>) -> Result<Tasks, DbErr> 
     let people = tasks
         .iter()
         .flat_map(|task| [task.assignee_id.as_str(), task.creator_id.as_str()]);
+    let task_ids: Vec<&str> = tasks.iter().map(|task| task.id.as_str()).collect();
     let (reminders, staff) = tokio::try_join!(
-        reminder::Entity::find()
-            .filter(reminder::Column::TaskId.is_in(tasks.iter().map(|task| task.id.as_str())))
-            .all(db),
+        search!(reminder::Entity => TaskId in (task_ids)).all(db),
         staff_by_id(db, people),
     )?;
 

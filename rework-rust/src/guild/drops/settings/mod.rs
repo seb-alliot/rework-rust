@@ -128,10 +128,10 @@ pub async fn read(
 
     let data_id = data_server(db, guild_id).await;
     let since = now() - TimeDelta::days(DAYS_JUDGED);
-    let abandoned = drop_claim::Entity::find()
-        .filter(drop_claim::Column::GuildId.eq(data_id.as_str()))
-        .filter(drop_claim::Column::AbandonedAt.gte(since))
-        .count(db);
+    let abandoned = search!(
+        drop_claim::Entity => GuildId eq data_id.as_str(), AbandonedAt gte since
+    )
+    .count(db);
     let (kinds, closed, lang, abandoned, latest) = tokio::join!(
         of_each_kind(db, guild_id),
         closed_by_kind(db, &data_id, since),

@@ -67,7 +67,7 @@ pub async fn read(
     let page = asked.page();
     let data_id = data_server(db, &member.guild_id).await;
 
-    let mut events = Entity::find().filter(Column::GuildId.eq(data_id));
+    let mut events = search!(Entity => GuildId eq data_id);
     if let Some(before) = before {
         events = events.filter(Column::CreatedAt.lt(before));
     }

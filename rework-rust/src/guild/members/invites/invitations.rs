@@ -102,14 +102,8 @@ pub async fn read(
     }
     let guild_id = member.guild_id.as_str();
 
-    let links = link::Entity::find()
-        .filter(link::Column::GuildId.eq(guild_id))
-        .order_by_desc(link::Column::CreatedAt)
-        .all(db);
-    let suspended = suspended::Entity::find()
-        .filter(suspended::Column::GuildId.eq(guild_id))
-        .order_by_desc(suspended::Column::CreatedAt)
-        .all(db);
+    let links = search!(link::Entity => GuildId eq guild_id, desc CreatedAt).all(db);
+    let suspended = search!(suspended::Entity => GuildId eq guild_id, desc CreatedAt).all(db);
     let by_link = arrival::Entity::find()
         .select_only()
         .column(arrival::Column::InviteCode)

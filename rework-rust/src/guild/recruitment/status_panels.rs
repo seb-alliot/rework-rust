@@ -22,9 +22,7 @@ pub async fn read(
     let db = &engine.db;
     enter(db, &member, Doing::Reading).await?;
     // A panel is a Discord message: it stays with its own server in a network.
-    let panels = panel::Entity::find()
-        .filter(panel::Column::GuildId.eq(member.guild_id.as_str()))
-        .order_by_asc(panel::Column::CreatedAt)
+    let panels = search!(panel::Entity => GuildId eq member.guild_id.as_str(), asc CreatedAt)
         .all(db)
         .await?;
     let panels: Vec<_> = panels.iter().map(ShownPanel::from).collect();

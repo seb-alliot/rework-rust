@@ -178,10 +178,8 @@ pub async fn read(
     let guild_id = member.guild_id.as_str();
     let ticket = find_ticket(db, data_id, ticket_id).await?;
 
-    let written = written_elsewhere::Entity::find()
-        .filter(written_elsewhere::Column::TicketId.eq(ticket.id.as_str()))
-        .order_by_asc(written_elsewhere::Column::CreatedAt)
-        .all(db);
+    let written =
+        search!(written_elsewhere::Entity => TicketId eq ticket.id.as_str(), asc CreatedAt).all(db);
     let channel_id = ticket.channel_id.as_deref().or(ticket.thread_id.as_deref());
     let claimed_by = ticket.claimed_by_id.as_deref();
     let read = async {

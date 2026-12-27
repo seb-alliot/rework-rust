@@ -38,10 +38,8 @@ pub async fn read(
     let db = &engine.db;
     let data_id = data_server(db, &member.guild_id).await;
     let settings = config::Entity::find_by_id(data_id.as_str()).one(db);
-    let scenarios = scenario::Entity::find()
-        .filter(scenario::Column::GuildId.eq(data_id.as_str()))
-        .order_by_desc(scenario::Column::UpdatedAt)
-        .all(db);
+    let scenarios =
+        search!(scenario::Entity => GuildId eq data_id.as_str(), desc UpdatedAt).all(db);
     let (settings, scenarios) = tokio::try_join!(settings, scenarios)?;
     let config = settings.as_ref().map_or_else(
         // A server that never set anything: the simulator is off.

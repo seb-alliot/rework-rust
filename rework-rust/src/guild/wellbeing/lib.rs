@@ -91,14 +91,14 @@ impl Cell {
             });
         // Only one approved and still running counts.
         let emergency = if is_director && !is_in_team {
-            emergency::Entity::find()
-                .filter(emergency::Column::GuildId.eq(id))
-                .filter(emergency::Column::ActorId.eq(user_id))
-                .filter(emergency::Column::Status.eq("APPROVED"))
-                .filter(emergency::Column::ExpiresAt.gt(now()))
-                .order_by_desc(emergency::Column::ExpiresAt)
-                .one(db)
-                .await?
+            search!(emergency::Entity =>
+                GuildId eq id,
+                ActorId eq user_id,
+                Status eq "APPROVED",
+                ExpiresAt gt now(),
+                desc ExpiresAt)
+            .first(db)
+            .await?
         } else {
             None
         };

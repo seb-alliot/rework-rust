@@ -56,10 +56,9 @@ pub async fn read(
     }
     let data_id = data_server(db, &member.guild_id).await;
 
-    let known = lottery::Entity::find()
-        .filter(lottery::Column::Id.eq(lottery_id.as_str()))
-        .filter(lottery::Column::GuildId.eq(data_id))
-        .count(db);
+    let known = search!(lottery::Entity =>
+        Id eq lottery_id.as_str(), GuildId eq data_id)
+    .count(db);
 
     let held = entry::Entity::find()
         .select_only()
@@ -68,11 +67,11 @@ pub async fn read(
         .filter(entry::Column::UserId.eq(user_id.as_str()))
         .into_tuple::<i32>()
         .one(db);
-    let bought = purchase::Entity::find()
-        .filter(purchase::Column::LotteryId.eq(lottery_id.as_str()))
-        .filter(purchase::Column::UserId.eq(user_id.as_str()))
-        .order_by_desc(purchase::Column::CreatedAt)
-        .all(db);
+    let bought = search!(purchase::Entity =>
+        LotteryId eq lottery_id.as_str(),
+        UserId eq user_id.as_str(),
+        desc CreatedAt)
+    .all(db);
     let (known, held, bought) = tokio::try_join!(known, held, bought)?;
     if known == 0 {
         let why = "Loterie introuvable.";

@@ -137,8 +137,8 @@ async fn add_sent(
 }
 
 async fn check_cards_left<C: ConnectionTrait>(db: &C, list_id: &str) -> Result<(), Failure> {
-    let cards = card::Entity::find()
-        .filter(card::Column::ListId.eq(list_id))
+    let cards = search!(card::Entity => ListId eq list_id)
+        .into_select()
         .count(db)
         .await?;
     if cards < MOST_CARDS {

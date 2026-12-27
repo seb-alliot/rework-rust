@@ -56,9 +56,7 @@ pub async fn read(
     let db = &engine.db;
     let data_id = enter(db, &member, Doing::Reading).await?;
 
-    let saved = Entity::find()
-        .filter(Column::GuildId.eq(data_id))
-        .order_by_desc(Column::UpdatedAt)
+    let saved = search!(Entity => GuildId eq data_id, desc UpdatedAt)
         .all(db)
         .await?;
 
@@ -111,8 +109,7 @@ pub async fn add(
             appearance::kept_settings(&json!(in_force.shown(&member.guild_id)))
         }
     };
-    let same_name = Entity::find()
-        .filter(Column::GuildId.eq(data_id.as_str()))
+    let same_name = search!(Entity => GuildId eq data_id.as_str())
         .filter(Column::Name.ilike(like_pattern("", name, "")))
         .count(db)
         .await

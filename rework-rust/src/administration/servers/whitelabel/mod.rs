@@ -20,7 +20,7 @@ use base_writing::format::{iso_date, merged};
 use bot_administrators::{Admin, server_names};
 use entities_servers::{
     guild,
-    white_label_instance::{Column, Entity, Model},
+    white_label_instance::{Entity, Model},
 };
 use served_servers::{plans_of, servers_by_instance, states_of};
 
@@ -117,10 +117,7 @@ pub struct ShownWhitelabel<'a> {
 /// server's own bot comes with its server and its state.
 pub async fn read(Extension(engine): Extension<AEngine>, _: Admin) -> Result<Response, Failure> {
     let db = &engine.db;
-    let instances = Entity::find()
-        .order_by_desc(Column::CreatedAt)
-        .all(db)
-        .await?;
+    let instances = search!(Entity => desc CreatedAt).all(db).await?;
     let servers: HashSet<&str> = instances
         .iter()
         .filter_map(|instance| instance.slug.strip_prefix(OF_SERVER))

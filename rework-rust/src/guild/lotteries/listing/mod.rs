@@ -82,17 +82,17 @@ struct Gathered {
 
 impl Gathered {
     async fn of(db: &ADb, lotteries: &[lottery::Model]) -> Result<Self, DbErr> {
-        let all = lotteries.iter().map(|lottery| lottery.id.as_str());
+        let all: Vec<&str> = lotteries
+            .iter()
+            .map(|lottery| lottery.id.as_str())
+            .collect();
         let those = |status: &'static str| {
             lotteries
                 .iter()
                 .filter(move |lottery| lottery.status == status)
                 .map(|lottery| lottery.id.as_str())
         };
-        let winners = winner::Entity::find()
-            .filter(winner::Column::LotteryId.is_in(all.clone()))
-            .order_by_asc(winner::Column::Rank)
-            .all(db);
+        let winners = search!(winner::Entity => LotteryId in (all), asc Rank).all(db);
         let players = entry::Entity::find()
             .select_only()
             .column(entry::Column::LotteryId)
@@ -112,11 +112,10 @@ impl Gathered {
             .group_by(purchase::Column::LotteryId)
             .into_tuple::<(String, i64)>()
             .all(db);
-        let requests = purchase::Entity::find()
-            .filter(purchase::Column::LotteryId.is_in(those("OPEN")))
-            .filter(purchase::Column::Status.eq("PENDING"))
-            .order_by_asc(purchase::Column::CreatedAt)
-            .all(db);
+        let open: Vec<&str> = those("OPEN").collect();
+        let requests = search!(purchase::Entity =>
+            LotteryId in (open), Status eq "PENDING", asc CreatedAt)
+        .all(db);
         let (winners, players, unrefunded, requests) =
             tokio::try_join!(winners, players, unrefunded, requests)?;
         Ok(Self {
@@ -190,9 +189,7 @@ pub async fn read(
     let guild_id = member.guild_id.as_str();
     let data_id = data_server(db, guild_id).await;
 
-    let lotteries = lottery::Entity::find()
-        .filter(lottery::Column::GuildId.eq(data_id.as_str()))
-        .order_by_desc(lottery::Column::CreatedAt)
+    let lotteries = search!(lottery::Entity => GuildId eq data_id.as_str(), desc CreatedAt)
         .limit(MOST_SHOWN)
         .all(db);
     let currency = economy::Entity::find_by_id(data_id.clone())

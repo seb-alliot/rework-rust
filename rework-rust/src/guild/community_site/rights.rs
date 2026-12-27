@@ -124,9 +124,8 @@ impl SiteMember {
     /// The member and the site, which is the server's own even inside a
     /// network.
     async fn without_rights(db: &ADb, guild_id: &str, user_id: &str) -> Result<Self, Failure> {
-        let site = site::Entity::find()
-            .filter(site::Column::GuildId.eq(guild_id))
-            .one(db)
+        let site = search!(site::Entity => GuildId eq guild_id)
+            .first(db)
             .await?;
         Ok(Self {
             user_id: user_id.to_string(),

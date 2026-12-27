@@ -84,11 +84,10 @@ pub async fn read(
     member: InGuild,
 ) -> Result<Response, Failure> {
     let db = &engine.db;
-    let subscriptions = Entity::find()
-        .filter(Column::GuildId.eq(member.guild_id.as_str()))
-        .order_by_desc(Column::CreatedAt)
-        .all(db)
-        .await?;
+    let subscriptions = search!(Entity =>
+        GuildId eq member.guild_id.as_str(), desc CreatedAt)
+    .all(db)
+    .await?;
 
     let mine = subscriptions
         .iter()

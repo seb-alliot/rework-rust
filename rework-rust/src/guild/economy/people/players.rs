@@ -109,9 +109,7 @@ pub async fn read(
         .order_by_desc(Column::Level)
         .order_by_desc(Column::Xp)
         .all(db);
-    let teams = rpg_guild::Entity::find()
-        .filter(rpg_guild::Column::GuildId.eq(data_id))
-        .all(db);
+    let teams = search!(rpg_guild::Entity => GuildId eq data_id).all(db);
     let items = rpg_item::Entity::find()
         .select_only()
         .columns([

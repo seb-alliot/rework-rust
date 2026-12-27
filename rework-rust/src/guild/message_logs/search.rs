@@ -44,7 +44,7 @@ pub struct Search {
 
 impl Search {
     fn matching(&self, guild_id: &str) -> Select<Entity> {
-        let mut messages = Entity::find().filter(Column::GuildId.eq(guild_id));
+        let mut messages = search!(Entity => GuildId eq guild_id).into_select();
         let text = self.q.trim();
         if !text.is_empty() {
             // On the column itself: `lower(content)` would miss its index.
@@ -229,12 +229,12 @@ pub async fn found_channels(
     guild_id: &str,
     author_id: &str,
 ) -> Result<FoundChannels, DbErr> {
-    let mut messages = Entity::find()
+    let mut messages = search!(Entity => GuildId eq guild_id)
+        .into_select()
         .select_only()
         .columns([Column::ChannelId, Column::ChannelName])
         .column_as(Column::Id.count(), "messages")
-        .column_as(Column::CreatedAt.max(), "last_message")
-        .filter(Column::GuildId.eq(guild_id));
+        .column_as(Column::CreatedAt.max(), "last_message");
     if !author_id.is_empty() {
         messages = messages.filter(Column::AuthorId.eq(author_id));
     }

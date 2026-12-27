@@ -185,14 +185,12 @@ async fn added(
                 .one(&transaction)
                 .await?
                 .flatten();
-            let mut counted = form::Entity::find()
-                .filter(form::Column::GuildId.eq(data_id))
-                .filter(form::Column::IsRecruitment.eq(false));
+            let mut counted = search!(form::Entity => GuildId eq data_id, IsRecruitment eq false);
             if let Some(of_appeals) = of_appeals {
                 counted = counted.filter(form::Column::Id.ne(of_appeals));
             }
             (
-                counted.count(&transaction).await?,
+                counted.into_select().count(&transaction).await?,
                 (NAMED_ON_FREE_PLAN, MOST_ON_FREE_PLAN),
             )
         };

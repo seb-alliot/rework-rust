@@ -15,7 +15,7 @@ use base_web::{request::VisitorIp, response::Failure};
 use base_writing::sent_values::cut_text;
 use entities_websites::{
     community_site as site,
-    site_report::{ActiveModel, Column, Entity},
+    site_report::{ActiveModel, Entity},
 };
 use guild_core::network::data_server;
 
@@ -84,11 +84,11 @@ pub async fn add(
     let day = Utc::now().date_naive();
     let mut reporter = sha256_hex(&format!("site-report:{day}:{}", visitor.key()));
     reporter.truncate(DIGEST_LENGTH);
-    let already = Entity::find()
-        .filter(Column::SiteId.eq(site_id.as_str()))
-        .filter(Column::ReporterHash.eq(reporter.as_str()))
-        .count(db)
-        .await?;
+    let already = search!(
+        Entity => SiteId eq site_id.as_str(), ReporterHash eq reporter.as_str()
+    )
+    .count(db)
+    .await?;
     if already >= MOST_A_DAY {
         let why = lang.get("api.site_report_limit");
         return Err(Failure::refused(StatusCode::TOO_MANY_REQUESTS, &why));

@@ -118,15 +118,17 @@ pub async fn between(
     (from, to): (Instant, Instant),
     most: u64,
 ) -> Result<Vec<Model>, DbErr> {
-    Entity::find()
-        .filter(Column::GuildId.eq(guild_id))
-        .filter(Column::CreatedAt.gte(from.naive_utc()))
-        .filter(Column::CreatedAt.lt(to.naive_utc()))
-        .order_by_desc(Column::CreatedAt)
-        .order_by_desc(Column::Id)
-        .limit(most)
-        .all(db)
-        .await
+    search!(
+        Entity =>
+        GuildId eq guild_id,
+        CreatedAt gte from.naive_utc(),
+        CreatedAt lt to.naive_utc(),
+        desc CreatedAt,
+        desc Id
+    )
+    .limit(most)
+    .all(db)
+    .await
 }
 
 /// The change `id` of the server.
@@ -169,9 +171,8 @@ pub async fn read(
     let wanted = asked.wanted(&member.guild_id);
 
     let (events, total) = tokio::try_join!(
-        Entity::find()
+        search!(Entity => desc CreatedAt)
             .filter(wanted.clone())
-            .order_by_desc(Column::CreatedAt)
             .offset((page - 1) * page_size)
             .limit(page_size)
             .all(db),

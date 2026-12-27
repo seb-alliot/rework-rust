@@ -120,10 +120,7 @@ pub async fn read(
     }
     let data_id = data_server(db, &member.guild_id).await;
 
-    let rules = Entity::find()
-        .filter(Column::GuildId.eq(data_id))
-        .order_by_desc(Column::CreatedAt)
-        .all(db);
+    let rules = search!(Entity => GuildId eq data_id, desc CreatedAt).all(db);
     let (rules, has_jail) = tokio::try_join!(rules, jail::is_set_up(db, &member.guild_id))?;
 
     let rules: Vec<_> = rules.iter().map(shown_rule).collect();

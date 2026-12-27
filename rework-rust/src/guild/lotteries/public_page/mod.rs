@@ -162,11 +162,10 @@ pub async fn read_one(
         return Ok(Json(closed).into_response());
     }
     let data_id = data_server(db, &guild_id).await;
-    let row = lottery::Entity::find()
-        .filter(lottery::Column::Id.eq(lottery_id.as_str()))
-        .filter(lottery::Column::GuildId.eq(data_id.as_str()))
-        .one(db)
-        .await?;
+    let row = search!(lottery::Entity =>
+        Id eq lottery_id.as_str(), GuildId eq data_id.as_str())
+    .first(db)
+    .await?;
     let rows: Vec<lottery::Model> = row.into_iter().collect();
     let shown = ShownLotteries::of(db, &guild_id, &data_id, rows).await?;
     let lottery = shown.lotteries(&guild_id).into_iter().next();

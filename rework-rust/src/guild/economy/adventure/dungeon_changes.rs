@@ -129,9 +129,7 @@ pub async fn save_dungeon(
 
     let name = text(body.get("name"));
     let id = Some(text(body.get("id"))).filter(|id| !id.is_empty());
-    let mut twin = Entity::find()
-        .filter(Column::GuildId.eq(data_id.as_str()))
-        .filter(Column::Name.eq(name));
+    let mut twin = search!(Entity => GuildId eq data_id.as_str(), Name eq name);
     if let Some(id) = id {
         twin = twin.filter(Column::Id.ne(id));
     }
@@ -140,7 +138,7 @@ pub async fn save_dungeon(
         match id {
             Some(id) => find(db, &member, &data_id, id).await.map(|_| 0),
             None => {
-                let of_server = Entity::find().filter(Column::GuildId.eq(data_id.as_str()));
+                let of_server = search!(Entity => GuildId eq data_id.as_str());
                 Ok(of_server.count(db).await?)
             }
         }
@@ -218,10 +216,9 @@ pub async fn remove(
     let db = &engine.db;
     enter(db, &member).await?;
     let data_id = data_server(db, &member.guild_id).await;
-    let under_way = run::Entity::find()
-        .filter(run::Column::DungeonId.eq(dungeon_id.as_str()))
-        .filter(run::Column::Status.eq("ACTIVE"))
-        .count(db);
+    let under_way = search!(run::Entity =>
+        DungeonId eq dungeon_id.as_str(), Status eq "ACTIVE")
+    .count(db);
     let (name, under_way) = tokio::join!(find(db, &member, &data_id, &dungeon_id), under_way);
     let (name, under_way) = (name?, under_way?);
     if under_way > 0 {

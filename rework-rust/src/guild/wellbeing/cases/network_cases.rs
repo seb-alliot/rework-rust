@@ -234,9 +234,7 @@ pub async fn read_one(
         journal::note_in(db, &cell.member, &case.guild_id, entry, context).await;
     }
 
-    let notes = note::Entity::find()
-        .filter(note::Column::CaseId.eq(case_id.as_str()))
-        .order_by_asc(note::Column::CreatedAt)
+    let notes = search!(note::Entity => CaseId eq case_id.as_str(), asc CreatedAt)
         .all(db)
         .await?;
     let (of_server, of_case) = (case.guild_id.as_str(), context(&case_id));
@@ -290,13 +288,14 @@ async fn viewed(db: &ADb, cell: &Cell, case_id: &str) -> Result<bool, DbErr> {
         .into_tuple::<String>()
         .one(&transaction)
         .await?;
-    let lately = event::Entity::find()
-        .filter(event::Column::CaseId.eq(case_id))
-        .filter(event::Column::Kind.eq(VIEWED))
-        .filter(event::Column::ActorId.eq(cell.user_id()))
-        .filter(event::Column::CreatedAt.gt(now() - TimeDelta::minutes(SAME_VIEW)))
-        .count(&transaction)
-        .await?;
+    let lately = search!(event::Entity =>
+        CaseId eq case_id,
+        Kind eq VIEWED,
+        ActorId eq cell.user_id(),
+        CreatedAt gt now() - TimeDelta::minutes(SAME_VIEW))
+    .into_select()
+    .count(&transaction)
+    .await?;
     if lately > 0 {
         return Ok(false);
     }

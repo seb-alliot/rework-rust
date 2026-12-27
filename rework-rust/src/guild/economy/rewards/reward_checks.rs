@@ -68,9 +68,7 @@ pub(crate) async fn check_titles(
     }
     let count = wanted.len() as u64;
     let wanted: Vec<&str> = wanted.into_iter().collect();
-    let known = title::Entity::find()
-        .filter(title::Column::GuildId.eq(data_id))
-        .filter(title::Column::Id.is_in(wanted))
+    let known = search!(title::Entity => GuildId eq data_id, Id in (wanted))
         .count(db)
         .await?;
     if known < count {

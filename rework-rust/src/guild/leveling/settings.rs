@@ -114,10 +114,7 @@ pub async fn read(
         .one(db);
     let (config, rewards, barred, totals) = tokio::try_join!(
         config::Entity::find_by_id(guild_id).one(db),
-        reward::Entity::find()
-            .filter(reward::Column::GuildId.eq(guild_id))
-            .order_by_asc(reward::Column::Level)
-            .all(db),
+        search!(reward::Entity => GuildId eq guild_id, asc Level).all(db),
         barred,
         totals,
     )?;

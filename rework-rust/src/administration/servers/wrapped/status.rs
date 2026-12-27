@@ -128,7 +128,8 @@ pub async fn read_status(
     let since = Expr::col(snapshot::Column::Data)
         .get_json_field("meta")
         .get_json_field("since");
-    let mut made = snapshot::Entity::find()
+    let mut made = search!(snapshot::Entity => Year eq YEAR, desc ComputedAt)
+        .into_select()
         .select_only()
         .columns([
             snapshot::Column::Kind,
@@ -141,17 +142,11 @@ pub async fn read_status(
             snapshot::Column::SizeBytes,
             snapshot::Column::SchemaVersion,
         ])
-        .expr_as(since, "since")
-        .filter(snapshot::Column::Year.eq(YEAR));
+        .expr_as(since, "since");
     if let Some(guild_id) = guild_id {
         made = made.filter(snapshot::Column::GuildId.eq(guild_id));
     }
-    let made: Vec<Row> = made
-        .order_by_desc(snapshot::Column::ComputedAt)
-        .limit(MOST_SHOWN)
-        .into_tuple()
-        .all(db)
-        .await?;
+    let made: Vec<Row> = made.limit(MOST_SHOWN).into_tuple().all(db).await?;
 
     let made: Vec<ShownMade> = made
         .iter()

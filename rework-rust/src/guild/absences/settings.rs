@@ -33,15 +33,9 @@ pub async fn read(
     };
     let id = saved.id.as_str();
     let (level_rules, role_rules, targets) = tokio::try_join!(
-        level_rule::Entity::find()
-            .filter(level_rule::Column::FeatureId.eq(id))
-            .all(db),
-        role_rule::Entity::find()
-            .filter(role_rule::Column::FeatureId.eq(id))
-            .all(db),
-        target::Entity::find()
-            .filter(target::Column::FeatureId.eq(id))
-            .all(db),
+        search!(level_rule::Entity => FeatureId eq id).all(db),
+        search!(role_rule::Entity => FeatureId eq id).all(db),
+        search!(target::Entity => FeatureId eq id).all(db),
     )?;
     let config = SettingsInFull {
         settings: (&saved).into(),

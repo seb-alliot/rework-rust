@@ -79,21 +79,10 @@ pub async fn read(
     }
 
     let (lines, level_rules, role_rules, targets, key_rules) = tokio::try_join!(
-        settings::Entity::find()
-            .filter(settings::Column::GuildId.eq(guild_id))
-            .order_by_asc(settings::Column::CreatedAt)
-            .all(db),
-        level_rule::Entity::find()
-            .filter(level_rule::Column::GuildId.eq(guild_id))
-            .order_by_asc(level_rule::Column::StaffRoleLevel)
-            .all(db),
-        role_rule::Entity::find()
-            .filter(role_rule::Column::GuildId.eq(guild_id))
-            .order_by_asc(role_rule::Column::RoleId)
-            .all(db),
-        target::Entity::find()
-            .filter(target::Column::GuildId.eq(guild_id))
-            .all(db),
+        search!(settings::Entity => GuildId eq guild_id, asc CreatedAt).all(db),
+        search!(level_rule::Entity => GuildId eq guild_id, asc StaffRoleLevel).all(db),
+        search!(role_rule::Entity => GuildId eq guild_id, asc RoleId).all(db),
+        search!(target::Entity => GuildId eq guild_id).all(db),
         key_rules(db, guild_id),
     )?;
 
@@ -148,10 +137,8 @@ async fn key_rules(db: &ADb, guild_id: &str) -> Result<Vec<key_rule::Model>, DbE
         .from(mcp_api_key::Entity)
         .and_where(mcp_api_key::Column::IsActive.eq(true))
         .to_owned();
-    key_rule::Entity::find()
-        .filter(key_rule::Column::GuildId.eq(guild_id))
+    search!(key_rule::Entity => GuildId eq guild_id, asc KeyId)
         .filter(key_rule::Column::KeyId.in_subquery(active_keys))
-        .order_by_asc(key_rule::Column::KeyId)
         .all(db)
         .await
 }

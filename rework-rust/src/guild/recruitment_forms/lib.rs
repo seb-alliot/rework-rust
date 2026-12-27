@@ -115,9 +115,7 @@ pub async fn read(
 ) -> Result<Response, Failure> {
     let db = &engine.db;
     let data_id = enter(db, &member, Doing::Reading).await?;
-    let forms = form::Entity::find()
-        .filter(form::Column::GuildId.eq(data_id))
-        .order_by_desc(form::Column::CreatedAt)
+    let forms = search!(form::Entity => GuildId eq data_id, desc CreatedAt)
         .all(db)
         .await?;
     let answered = candidature::Entity::find()

@@ -73,16 +73,11 @@ pub async fn read_deliveries(
     Query(asked): Query<Asked>,
 ) -> Result<Response, Failure> {
     let mut deliveries =
-        delivery::Entity::find().filter(delivery::Column::BroadcastId.eq(announcement_id));
+        search!(delivery::Entity => BroadcastId eq announcement_id, asc Status, asc GuildName);
     if let Some(status) = asked.status.filter(|status| status != "ALL") {
         deliveries = deliveries.filter(delivery::Column::Status.eq(status));
     }
-    let deliveries = deliveries
-        .order_by_asc(delivery::Column::Status)
-        .order_by_asc(delivery::Column::GuildName)
-        .limit(MOST_DELIVERIES)
-        .all(&engine.db)
-        .await?;
+    let deliveries = deliveries.limit(MOST_DELIVERIES).all(&engine.db).await?;
     let deliveries: Vec<Value> = deliveries.iter().map(whole_row).collect();
     Ok(Json(DeliveriesAnswer { deliveries }).into_response())
 }

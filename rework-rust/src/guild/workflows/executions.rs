@@ -74,9 +74,7 @@ pub async fn read(
 ) -> Result<Response, Failure> {
     let db = &engine.db;
     let data_id = enter(db, &member, Doing::Reading).await?.data_id;
-    let mut executions = execution::Entity::find()
-        .filter(execution::Column::GuildId.eq(data_id))
-        .order_by_desc(execution::Column::StartedAt)
+    let mut executions = search!(execution::Entity => GuildId eq data_id, desc StartedAt)
         .limit(page_of(asked.take.as_deref()));
     if let Some(workflow_id) = asked.workflow_id {
         executions = executions.filter(execution::Column::WorkflowId.eq(workflow_id));
@@ -88,7 +86,11 @@ pub async fn read(
     if let Some(before) = asked.before.as_deref().and_then(date_in) {
         executions = executions.filter(execution::Column::StartedAt.lt(before));
     }
-    let executions = executions.into_partial_model::<Listed>().all(db).await?;
+    let executions = executions
+        .into_select()
+        .into_partial_model::<Listed>()
+        .all(db)
+        .await?;
     let failed = failed_steps(db, &executions).await?;
     let executions: Vec<_> = executions
         .iter()
@@ -201,9 +203,7 @@ pub async fn read_one(
         .one(db)
         .await?
         .ok_or_else(|| refused(StatusCode::NOT_FOUND, "api.workflow_execution_not_found"))?;
-    let steps = step::Entity::find()
-        .filter(step::Column::ExecutionId.eq(execution.id.as_str()))
-        .order_by_asc(step::Column::Order)
+    let steps = search!(step::Entity => ExecutionId eq execution.id.as_str(), asc Order)
         .all(db)
         .await?;
     let steps: Vec<_> = steps

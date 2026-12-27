@@ -74,9 +74,7 @@ fn cents(number: &Value) -> i64 {
 }
 
 fn collected(from: NaiveDateTime, to: NaiveDateTime) -> Select<invoice::Entity> {
-    invoice::Entity::find()
-        .filter(invoice::Column::Status.eq(PAID))
-        .filter(invoice::Column::PaidAt.between(from, to))
+    search!(invoice::Entity => Status eq PAID, PaidAt range (from, to)).into_select()
 }
 
 #[derive(Serialize)]
@@ -176,10 +174,10 @@ pub async fn read(
     let db = &engine.db;
     let period = Period::asked(&asked)?;
     let (from, to) = (period.from, period.to);
-    let new = lifecycle::Entity::find()
-        .filter(lifecycle::Column::FirstPaidAt.between(from, to))
-        .filter(lifecycle::Column::Plan.ne(FREE));
-    let lost = lifecycle::Entity::find().filter(lifecycle::Column::ChurnedAt.between(from, to));
+    let new =
+        search!(lifecycle::Entity => FirstPaidAt range (from, to), Plan ne FREE).into_select();
+    // The last comma matters: alone and without it, `range` does not compile.
+    let lost = search!(lifecycle::Entity => ChurnedAt range (from, to),).into_select();
     let collected_before = async {
         if !compares(&asked) {
             return Ok(None);

@@ -19,9 +19,8 @@ pub async fn read(
     let db = &engine.db;
     enter(db, &member).await?;
     // Each server of a network keeps its own settings.
-    let saved = settings::Entity::find()
-        .filter(settings::Column::GuildId.eq(member.guild_id.as_str()))
-        .one(db)
+    let saved = search!(settings::Entity => GuildId eq member.guild_id.as_str())
+        .first(db)
         .await?;
     let config = match saved {
         Some(saved) => Some(shown_settings(db, saved).await?),

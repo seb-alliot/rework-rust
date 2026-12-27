@@ -28,9 +28,8 @@ impl SectionLine {
         guild_id: &str,
         key: &str,
     ) -> Result<bool, DbErr> {
-        let line = section::Entity::find()
-            .filter(section::Column::GuildId.eq(guild_id))
-            .filter(section::Column::FeatureKey.eq(key))
+        let line = search!(section::Entity => GuildId eq guild_id, FeatureKey eq key)
+            .into_select()
             .one(db)
             .await?;
         let Some(line) = line else {

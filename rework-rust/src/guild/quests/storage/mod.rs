@@ -60,33 +60,27 @@ pub struct ListedQuest {
 pub async fn all_quests(db: &ADb, guild_id: &str) -> Result<QuestsAnswer, DbErr> {
     let guild_id = data_server(db, guild_id).await;
     let guild_id = guild_id.as_str();
-    let quests = Entity::find()
-        .filter(Column::GuildId.eq(guild_id))
-        .order_by_asc(Column::Scope)
-        .order_by_asc(Column::Name)
-        .all(db);
+    let quests = search!(Entity => GuildId eq guild_id, asc Scope, asc Name).all(db);
     // A team's quest is paid once for the team: only the others count as claimed.
     let alone = Condition::all().add(progress::Column::TeamKey.eq(""));
     let claimed = Func::sum(Expr::col(progress::Column::Completions)).filter(alone);
-    let followed = progress::Entity::find()
+    let followed = search!(progress::Entity => GuildId eq guild_id)
+        .into_select()
         .select_only()
         .column(progress::Column::QuestId)
         .column_as(progress::Column::Id.count(), "participants")
         .expr_as(claimed, "claimed")
-        .filter(progress::Column::GuildId.eq(guild_id))
         .group_by(progress::Column::QuestId)
         .into_tuple::<(String, i64, Option<i64>)>()
         .all(db);
-    let giveaways = giveaway::Entity::find()
-        .select_only()
-        .columns([giveaway::Column::Id, giveaway::Column::Prize])
-        .filter(giveaway::Column::GuildId.eq(guild_id))
-        .filter(giveaway::Column::Ended.eq(false))
-        .filter(giveaway::Column::EndsAt.gt(now()))
-        .order_by_asc(giveaway::Column::EndsAt)
-        .limit(MOST_GIVEAWAYS)
-        .into_tuple::<(String, String)>()
-        .all(db);
+    let giveaways = search!(giveaway::Entity =>
+        GuildId eq guild_id, Ended eq false, EndsAt gt now(), asc EndsAt)
+    .limit(MOST_GIVEAWAYS)
+    .into_select()
+    .select_only()
+    .columns([giveaway::Column::Id, giveaway::Column::Prize])
+    .into_tuple::<(String, String)>()
+    .all(db);
     // Those of the bot belong to no server.
     let items = rpg_item::Entity::find()
         .select_only()
@@ -191,10 +185,9 @@ pub fn quest_as_json(quest: Model) -> ShownQuest {
 }
 
 pub async fn find(db: &ADb, guild_id: &str, id: &str) -> Result<Model, Failure> {
-    Entity::find()
-        .filter(Column::Id.eq(id))
-        .filter(Column::GuildId.eq(data_server(db, guild_id).await))
-        .one(db)
+    let data_id = data_server(db, guild_id).await;
+    search!(Entity => Id eq id, GuildId eq data_id)
+        .first(db)
         .await?
         .ok_or_else(unknown)
 }
@@ -208,14 +201,16 @@ pub async fn save(
 ) -> Result<Model, Failure> {
     let data_id = data_server(db, guild_id).await;
     let name = quest.name.clone();
-    let mut twin = Entity::find()
-        .select_only()
-        .column(Column::Id)
-        .filter(Column::GuildId.eq(data_id.as_str()))
-        .filter(Column::Name.eq(name.as_str()));
+    let mut twin = search!(Entity => GuildId eq data_id.as_str(), Name eq name.as_str());
     if let Some(id) = id {
         twin = twin.filter(Column::Id.ne(id));
     }
+    let twin = twin
+        .into_select()
+        .select_only()
+        .column(Column::Id)
+        .into_tuple::<String>()
+        .one(db);
     let owner = async {
         match id {
             Some(id) => check_owner(db, &data_id, id).await,
@@ -223,7 +218,7 @@ pub async fn save(
         }
     };
     let (twin, prerequisite, team, owner) = tokio::join!(
-        twin.into_tuple::<String>().one(db),
+        twin,
         check_prerequisite(db, &data_id, &quest, id),
         check_team(db, guild_id, &data_id, &quest),
         owner,

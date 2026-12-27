@@ -166,12 +166,11 @@ pub async fn of_closed_season(
     data_id: &str,
     season_id: &str,
 ) -> Result<ClosedSeason, DbErr> {
-    let entries = archived::Entity::find()
-        .filter(archived::Column::GuildId.eq(data_id))
-        .filter(archived::Column::SeasonId.eq(season_id))
-        .order_by_asc(archived::Column::Rank)
-        .limit(ARCHIVED_SHOWN)
-        .all(db);
+    let entries = search!(
+        archived::Entity => GuildId eq data_id, SeasonId eq season_id, asc Rank
+    )
+    .limit(ARCHIVED_SHOWN)
+    .all(db);
     let (settings, entries) = tokio::join!(cache::ranked::settings(db, data_id), entries);
     // Without its ladder, the season is still shown, without the tiers.
     let tiers = settings.map(|settings| ladder::in_force(settings.as_ref()));

@@ -23,8 +23,7 @@ pub async fn create(
     let db = &engine.db;
     let data_id = enter(db, &member).await?;
     let mut code = PromoCode::read(&body, None).map_err(bad_request)?;
-    let codes = Entity::find()
-        .filter(Column::GuildId.eq(data_id.as_str()))
+    let codes = search!(Entity => GuildId eq data_id.as_str())
         .count(db)
         .await?;
     if codes >= MOST_CODES {

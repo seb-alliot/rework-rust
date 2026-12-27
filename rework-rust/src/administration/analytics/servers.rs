@@ -149,10 +149,8 @@ pub(super) async fn list(
     skipped: u64,
     limit: u64,
 ) -> Result<Vec<Listed>, DbErr> {
-    let servers = Entity::find()
+    let servers = search!(Entity => desc InvitedAt, asc GuildId)
         .filter(matching_servers(asked))
-        .order_by_desc(Column::InvitedAt)
-        .order_by_asc(Column::GuildId)
         .offset(skipped)
         .limit(limit)
         .all(db)

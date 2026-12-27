@@ -66,9 +66,7 @@ pub async fn read(
 ) -> Result<Response, Failure> {
     let db = &engine.db;
     let data_id = data_server(db, &member.guild_id).await;
-    let mut tasks = task::Entity::find()
-        .filter(task::Column::GuildId.eq(data_id))
-        .order_by_asc(task::Column::DueDate);
+    let mut tasks = search!(task::Entity => GuildId eq data_id, asc DueDate);
     if !asked.assignee_id.is_empty() {
         tasks = tasks.filter(task::Column::AssigneeId.eq(asked.assignee_id.as_str()));
     }

@@ -39,12 +39,12 @@ pub async fn read(
     let db = &engine.db;
     enter(db, &member).await?;
     // A code names a channel of the server it was made on, even in a network.
-    let invites = invite::Entity::find()
-        .filter(invite::Column::GuildId.eq(member.guild_id.as_str()))
-        .order_by_desc(invite::Column::CreatedAt)
-        .limit(MOST_INVITES)
-        .all(db)
-        .await?;
+    let invites = search!(
+        invite::Entity => GuildId eq member.guild_id.as_str(), desc CreatedAt
+    )
+    .limit(MOST_INVITES)
+    .all(db)
+    .await?;
     let invites: Vec<_> = invites.iter().map(invite_as_json).collect();
     Ok(Json(invites).into_response())
 }

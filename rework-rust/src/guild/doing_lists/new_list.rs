@@ -76,8 +76,8 @@ pub(super) async fn add(db: &ADb, member: &InGuild, body: &Value) -> Result<list
         .into_tuple::<String>()
         .one(&transaction)
         .await?;
-    let lists = list::Entity::find()
-        .filter(list::Column::GuildId.eq(data_id))
+    let lists = search!(list::Entity => GuildId eq data_id)
+        .into_select()
         .count(&transaction)
         .await?;
     if lists >= MOST_LISTS {
@@ -213,11 +213,10 @@ pub(super) async fn free_key<C: ConnectionTrait>(
     if !is_key(&wanted) {
         return Ok(None);
     }
-    let mut taken = list::Entity::find()
+    let mut taken = search!(list::Entity => GuildId eq data_id, Key startswith wanted.as_str())
+        .into_select()
         .select_only()
-        .column(list::Column::Key)
-        .filter(list::Column::GuildId.eq(data_id))
-        .filter(list::Column::Key.starts_with(wanted.as_str()));
+        .column(list::Column::Key);
     if let Some(list_id) = but_of {
         taken = taken.filter(list::Column::Id.ne(list_id));
     }

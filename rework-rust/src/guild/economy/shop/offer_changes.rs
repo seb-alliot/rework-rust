@@ -73,9 +73,7 @@ pub async fn create(
     let db = &engine.db;
     let data_id = enter(db, &member).await?;
     let offer = ShopOffer::read(&body).map_err(|code| refused(WRONG, code))?;
-    let offers = Entity::find()
-        .filter(Column::GuildId.eq(data_id.as_str()))
-        .count(db);
+    let offers = search!(Entity => GuildId eq data_id.as_str()).count(db);
     let (checked, offers) = tokio::join!(check(db, &member.guild_id, &data_id, &offer), offers);
     checked?;
     let offers = offers?;

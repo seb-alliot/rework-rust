@@ -110,20 +110,10 @@ pub async fn read(
     // inside a network.
     let guild_id = member.guild_id.as_str();
     let (youtube, twitch, github, hugging_face) = tokio::try_join!(
-        youtube::Entity::find()
-            .filter(youtube::Column::GuildId.eq(guild_id))
-            .all(db),
-        twitch::Entity::find()
-            .filter(twitch::Column::GuildId.eq(guild_id))
-            .all(db),
-        github::Entity::find()
-            .filter(github::Column::GuildId.eq(guild_id))
-            .order_by_asc(github::Column::CreatedAt)
-            .all(db),
-        hugging_face::Entity::find()
-            .filter(hugging_face::Column::GuildId.eq(guild_id))
-            .order_by_asc(hugging_face::Column::CreatedAt)
-            .all(db),
+        search!(youtube::Entity => GuildId eq guild_id).all(db),
+        search!(twitch::Entity => GuildId eq guild_id).all(db),
+        search!(github::Entity => GuildId eq guild_id, asc CreatedAt).all(db),
+        search!(hugging_face::Entity => GuildId eq guild_id, asc CreatedAt).all(db),
     )?;
     let youtube: Vec<_> = youtube.iter().map(shown_youtube).collect();
     let twitch: Vec<_> = twitch.iter().map(shown_twitch).collect();

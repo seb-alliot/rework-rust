@@ -42,12 +42,10 @@ pub async fn read(
 
 /// The presets `user_id` keeps on this server, the latest change first.
 pub async fn kept_by(db: &ADb, guild_id: &str, user_id: &str) -> Result<Vec<Model>, DbErr> {
-    Entity::find()
-        .filter(Column::GuildId.eq(guild_id))
-        .filter(Column::CreatorId.eq(user_id))
-        .order_by_desc(Column::UpdatedAt)
-        .all(db)
-        .await
+    search!(Entity =>
+        GuildId eq guild_id, CreatorId eq user_id, desc UpdatedAt)
+    .all(db)
+    .await
 }
 
 /// `POST /layout-presets`
@@ -195,11 +193,10 @@ pub async fn read_shared(
     SignedIn(_): SignedIn,
     Path(SharedInPath { share_token }): Path<SharedInPath>,
 ) -> Result<Response, Failure> {
-    let preset = Entity::find()
-        .filter(Column::ShareToken.eq(share_token.as_str()))
-        .filter(Column::IsPublic.eq(true))
-        .one(&engine.db)
-        .await?;
+    let preset = search!(Entity =>
+        ShareToken eq share_token.as_str(), IsPublic eq true)
+    .first(&engine.db)
+    .await?;
     let Some(preset) = preset else {
         let why = t("api.shared_preset_not_found");
         return Err(Failure::refused(StatusCode::NOT_FOUND, &why));

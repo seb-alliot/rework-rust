@@ -34,12 +34,14 @@ pub async fn read(
         return Ok(Json(json!({ "keys": [] })).into_response());
     };
     // The keys stay with the server they were made on, even inside a network.
-    let keys = api_key::Entity::find()
-        .filter(api_key::Column::GuildId.eq(member.guild_id.as_str()))
-        .filter(api_key::Column::IsActive.eq(true))
-        .filter(api_key::Column::CreatedByUserId.eq(staff_id))
-        .all(db)
-        .await?;
+    let keys = search!(
+        api_key::Entity =>
+        GuildId eq member.guild_id.as_str(),
+        IsActive eq true,
+        CreatedByUserId eq staff_id
+    )
+    .all(db)
+    .await?;
     let keys: Vec<_> = keys.iter().map(key_as_json).collect();
     Ok(Json(KeysAnswer { keys }).into_response())
 }

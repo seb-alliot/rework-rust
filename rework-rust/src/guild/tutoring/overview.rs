@@ -263,9 +263,7 @@ pub async fn read(
     let (line, settings, objectives) = tokio::try_join!(
         staff_line(db, &data_id, &member.session.user_id),
         settings::of_server(db, &data_id),
-        objective::Entity::find()
-            .filter(objective::Column::GuildId.eq(data_id.as_str()))
-            .all(db),
+        search!(objective::Entity => GuildId eq data_id.as_str()).all(db),
     )?;
     let is_tutor = line.as_ref().is_some_and(|(_, is_tutor)| *is_tutor);
     let can_manage = is_in_charge(&member, is_tutor);

@@ -62,10 +62,8 @@ pub async fn change(
     let db = &engine.db;
     let data_id = data_server(db, &member.guild_id).await;
     let refused = |status, why: &str| Failure::refused(status, &t(why));
-    let report = Entity::find()
-        .filter(Column::Id.eq(id))
-        .filter(Column::GuildId.eq(data_id.as_str()))
-        .one(db)
+    let report = search!(Entity => Id eq id, GuildId eq data_id.as_str())
+        .first(db)
         .await?
         .ok_or_else(|| refused(StatusCode::NOT_FOUND, "api.sanction_report_not_found"))?;
     let session = &member.session;

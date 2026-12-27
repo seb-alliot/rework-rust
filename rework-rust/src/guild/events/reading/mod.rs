@@ -51,9 +51,7 @@ pub async fn read(
     let db = &engine.db;
     Sections::of(db, &member, EVENTS).await?;
     let data_id = data_server(db, &member.guild_id).await;
-    let events = event::Entity::find()
-        .filter(event::Column::GuildId.eq(data_id))
-        .order_by_desc(event::Column::CreatedAt)
+    let events = search!(event::Entity => GuildId eq data_id, desc CreatedAt)
         .all(db)
         .await?;
     if events.is_empty() {
@@ -163,23 +161,13 @@ pub async fn read_one(
     };
 
     let (questions, challenges, participants, registrations) = tokio::try_join!(
-        question::Entity::find()
-            .filter(question::Column::EventId.eq(event_id.as_str()))
-            .order_by_asc(question::Column::SortOrder)
-            .all(db),
-        challenge::Entity::find()
-            .filter(challenge::Column::EventId.eq(event_id.as_str()))
-            .order_by_asc(challenge::Column::SortOrder)
-            .all(db),
-        participant::Entity::find()
-            .filter(participant::Column::EventId.eq(event_id.as_str()))
-            .order_by_desc(participant::Column::Score)
-            .order_by_asc(participant::Column::LastSolveAt)
-            .all(db),
-        registration::Entity::find()
-            .filter(registration::Column::EventId.eq(event_id.as_str()))
-            .order_by_asc(registration::Column::CreatedAt)
-            .all(db),
+        search!(question::Entity => EventId eq event_id.as_str(), asc SortOrder).all(db),
+        search!(challenge::Entity => EventId eq event_id.as_str(), asc SortOrder).all(db),
+        search!(
+            participant::Entity => EventId eq event_id.as_str(), desc Score, asc LastSolveAt
+        )
+        .all(db),
+        search!(registration::Entity => EventId eq event_id.as_str(), asc CreatedAt).all(db),
     )?;
     let form = async {
         match event.form_id.as_deref() {
@@ -195,12 +183,11 @@ pub async fn read_one(
             .iter()
             .map(|player| player.guild_id.as_str())
             .collect();
-        profile::Entity::find()
-            .filter(profile::Column::GuildId.is_in(servers))
-            .filter(
-                profile::Column::UserId
-                    .is_in(participants.iter().map(|player| player.user_id.as_str())),
-            )
+        let user_ids: Vec<&str> = participants
+            .iter()
+            .map(|player| player.user_id.as_str())
+            .collect();
+        search!(profile::Entity => GuildId in (servers), UserId in (user_ids))
             .all(db)
             .await
     };

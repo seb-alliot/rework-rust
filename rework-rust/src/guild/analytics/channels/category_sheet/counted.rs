@@ -13,19 +13,21 @@ pub(super) async fn by_day(
     channels: &[&str],
     (start, end): Days,
 ) -> Result<HashMap<String, Activity>, DbErr> {
-    let days: Vec<(String, i64, i64)> = by_channel::Entity::find()
-        .select_only()
-        .column(by_channel::Column::DateKey)
-        .column_as(by_channel::Column::MessagesCount.sum(), "messages")
-        .column_as(by_channel::Column::VoiceMinutes.sum(), "minutes")
-        .filter(by_channel::Column::GuildId.eq(guild_id))
-        .filter(by_channel::Column::DateKey.gte(start))
-        .filter(by_channel::Column::DateKey.lte(end))
-        .filter(by_channel::Column::ChannelId.is_in(channels.iter().copied()))
-        .group_by(by_channel::Column::DateKey)
-        .into_tuple()
-        .all(db)
-        .await?;
+    let days: Vec<(String, i64, i64)> = search!(
+        by_channel::Entity =>
+        GuildId eq guild_id,
+        DateKey range (start, end),
+        ChannelId in (channels)
+    )
+    .into_select()
+    .select_only()
+    .column(by_channel::Column::DateKey)
+    .column_as(by_channel::Column::MessagesCount.sum(), "messages")
+    .column_as(by_channel::Column::VoiceMinutes.sum(), "minutes")
+    .group_by(by_channel::Column::DateKey)
+    .into_tuple()
+    .all(db)
+    .await?;
     let days = days.into_iter().map(|(day, messages, voice_minutes)| {
         let activity = Activity {
             messages,
@@ -42,16 +44,16 @@ pub(super) async fn of_server(
     guild_id: &str,
     (start, end): Days,
 ) -> Result<Activity, DbErr> {
-    let sums: Option<(Option<i64>, Option<i64>)> = whole::Entity::find()
-        .select_only()
-        .column_as(whole::Column::MessagesCount.sum(), "messages")
-        .column_as(whole::Column::VoiceMinutes.sum(), "minutes")
-        .filter(whole::Column::GuildId.eq(guild_id))
-        .filter(whole::Column::DateKey.gte(start))
-        .filter(whole::Column::DateKey.lte(end))
-        .into_tuple()
-        .one(db)
-        .await?;
+    let sums: Option<(Option<i64>, Option<i64>)> = search!(
+        whole::Entity => GuildId eq guild_id, DateKey range (start, end)
+    )
+    .into_select()
+    .select_only()
+    .column_as(whole::Column::MessagesCount.sum(), "messages")
+    .column_as(whole::Column::VoiceMinutes.sum(), "minutes")
+    .into_tuple()
+    .one(db)
+    .await?;
     let (messages, voice_minutes) = sums.unwrap_or_default();
     Ok(Activity {
         messages: messages.unwrap_or(0),

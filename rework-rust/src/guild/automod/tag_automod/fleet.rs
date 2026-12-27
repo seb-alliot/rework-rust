@@ -10,22 +10,23 @@ pub async fn warnings_about(db: &ADb, servers: &[&str]) -> Result<HashMap<String
     if servers.is_empty() {
         return Ok(HashMap::new());
     }
-    let reported = report::Entity::find()
+    let reported = search!(report::Entity => TagGuildId in (servers))
+        .into_select()
         .select_only()
         .columns([report::Column::TagGuildId, report::Column::ReporterGuildId])
-        .filter(report::Column::TagGuildId.is_in(servers.iter().copied()))
         .into_tuple::<(String, String)>()
         .all(db);
-    let blocked = rule::Entity::find()
-        .select_only()
-        .columns([rule::Column::TargetGuildId, rule::Column::GuildId])
-        .filter(rule::Column::TargetGuildId.is_in(servers.iter().copied()))
-        .filter(rule::Column::TargetType.eq("SERVER"))
-        .filter(rule::Column::Effect.eq("BLOCK"))
-        .filter(rule::Column::Enabled.eq(true))
-        .filter(rule::Column::Source.ne("WAVE"))
-        .into_tuple::<(Option<String>, String)>()
-        .all(db);
+    let blocked = search!(rule::Entity =>
+        TargetGuildId in (servers),
+        TargetType eq "SERVER",
+        Effect eq "BLOCK",
+        Enabled eq true,
+        Source ne "WAVE")
+    .into_select()
+    .select_only()
+    .columns([rule::Column::TargetGuildId, rule::Column::GuildId])
+    .into_tuple::<(Option<String>, String)>()
+    .all(db);
     let (reported, blocked) = tokio::try_join!(reported, blocked)?;
 
     let blocked = blocked

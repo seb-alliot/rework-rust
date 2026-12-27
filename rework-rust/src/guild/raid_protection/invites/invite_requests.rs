@@ -6,7 +6,7 @@ use runique::prelude::*;
 use crate::{Doing, MOST_LISTED, enter};
 use base_web::response::Failure;
 use base_writing::format::iso_date;
-use entities_protection::invite_approval_request::{Column, Entity, Model};
+use entities_protection::invite_approval_request::{Entity, Model};
 use guild_core::access::Own;
 
 #[derive(Serialize)]
@@ -22,9 +22,7 @@ pub async fn read(
     enter(db, &member, Doing::Reading).await?;
 
     // The invitations of a server stay its own in a network.
-    let requests = Entity::find()
-        .filter(Column::GuildId.eq(member.guild_id.as_str()))
-        .order_by_desc(Column::CreatedAt)
+    let requests = search!(Entity => GuildId eq member.guild_id.as_str(), desc CreatedAt)
         .limit(MOST_LISTED)
         .all(db)
         .await?;

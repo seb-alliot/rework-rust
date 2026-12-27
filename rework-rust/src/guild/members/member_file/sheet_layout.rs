@@ -40,9 +40,7 @@ const MOST_RULES: usize = 20;
 const LONGEST_NAME: usize = 60;
 
 async fn rules_of(db: &ADb, data_id: &str) -> Result<Vec<Model>, DbErr> {
-    Entity::find()
-        .filter(Column::GuildId.eq(data_id))
-        .order_by_asc(Column::Position)
+    search!(Entity => GuildId eq data_id, asc Position)
         .all(db)
         .await
 }

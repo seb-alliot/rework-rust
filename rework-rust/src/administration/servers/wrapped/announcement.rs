@@ -67,9 +67,7 @@ pub async fn read_status(
     Extension(engine): Extension<AEngine>,
     _: Admin,
 ) -> Result<Response, Failure> {
-    let rows = Entity::find()
-        .filter(Column::Status.ne(NONE))
-        .order_by_desc(Column::UpdatedAt)
+    let rows = search!(Entity => Status ne NONE, desc UpdatedAt)
         .limit(MOST_SHOWN)
         .all(&engine.db)
         .await?;

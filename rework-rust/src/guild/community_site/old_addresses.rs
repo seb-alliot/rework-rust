@@ -95,12 +95,11 @@ pub async fn read(
 /// The site older pages lead to: published, not suspended, its module on and
 /// the redirection left on.
 async fn site_of(db: &ADb, guild_id: &str) -> Result<Option<site::Model>, DbErr> {
-    let found = site::Entity::find()
-        .filter(site::Column::GuildId.eq(guild_id))
-        .filter(site::Column::Published.eq(true))
-        .filter(site::Column::SuspendedAt.is_null())
-        .one(db)
-        .await?;
+    let found = search!(
+        site::Entity => GuildId eq guild_id, Published eq true, SuspendedAt isnull
+    )
+    .first(db)
+    .await?;
     let Some(found) = found.filter(|site| site.settings["legacyRedirect"] != false) else {
         return Ok(None);
     };

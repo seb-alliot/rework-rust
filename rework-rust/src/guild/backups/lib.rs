@@ -78,9 +78,7 @@ pub async fn read(
 
     // A backup holds roles and channels of this server: it stays its own in
     // a network.
-    let backups = Entity::find()
-        .filter(Column::GuildId.eq(member.guild_id.as_str()))
-        .order_by_desc(Column::CreatedAt)
+    let backups = search!(Entity => GuildId eq member.guild_id.as_str(), desc CreatedAt)
         .all(db)
         .await?;
 
@@ -157,6 +155,32 @@ struct ListedBackup<'a> {
 
 fn backup_as_json(backup: &Model) -> ListedBackup<'_> {
     ListedBackup {
-id: &backup.id,guild_id: &backup.guild_id,name: &backup.name,description: backup.description.as_deref(),data: &backup.data,include_messages: backup.include_messages,include_members: backup.include_members,include_roles: backup.include_roles,include_channels: backup.include_channels,include_emojis: backup.include_emojis,include_stickers: backup.include_stickers,created_by_user_id: &backup.created_by_user_id,created_by_username: &backup.created_by_username,created_by_tag: backup.created_by_tag.as_deref(),server_name: &backup.server_name,server_icon: backup.server_icon.as_deref(),size_bytes: backup.size_bytes,roles_count: backup.roles_count,channels_count: backup.channels_count,members_count: backup.members_count,messages_count: backup.messages_count,emojis_count: backup.emojis_count,stickers_count: backup.stickers_count,is_preset: backup.is_preset,preset_tags: backup.preset_tags.as_deref().unwrap_or_default(),created_at: iso_date(&backup.created_at),updated_at: iso_date(&backup.updated_at),
-}
+        id: &backup.id,
+        guild_id: &backup.guild_id,
+        name: &backup.name,
+        description: backup.description.as_deref(),
+        data: &backup.data,
+        include_messages: backup.include_messages,
+        include_members: backup.include_members,
+        include_roles: backup.include_roles,
+        include_channels: backup.include_channels,
+        include_emojis: backup.include_emojis,
+        include_stickers: backup.include_stickers,
+        created_by_user_id: &backup.created_by_user_id,
+        created_by_username: &backup.created_by_username,
+        created_by_tag: backup.created_by_tag.as_deref(),
+        server_name: &backup.server_name,
+        server_icon: backup.server_icon.as_deref(),
+        size_bytes: backup.size_bytes,
+        roles_count: backup.roles_count,
+        channels_count: backup.channels_count,
+        members_count: backup.members_count,
+        messages_count: backup.messages_count,
+        emojis_count: backup.emojis_count,
+        stickers_count: backup.stickers_count,
+        is_preset: backup.is_preset,
+        preset_tags: backup.preset_tags.as_deref().unwrap_or_default(),
+        created_at: iso_date(&backup.created_at),
+        updated_at: iso_date(&backup.updated_at),
+    }
 }

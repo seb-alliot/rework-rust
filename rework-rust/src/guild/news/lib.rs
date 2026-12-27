@@ -42,9 +42,7 @@ pub async fn read(
 ) -> Result<Response, Failure> {
     let db = &engine.db;
     let data_id = enter_to_read(db, &member).await?;
-    let articles = article::Entity::find()
-        .filter(article::Column::GuildId.eq(data_id))
-        .order_by_desc(article::Column::PublishedAt)
+    let articles = search!(article::Entity => GuildId eq data_id, desc PublishedAt)
         .all(db)
         .await?;
     let articles: Vec<_> = articles.iter().map(article_as_json).collect();
@@ -58,9 +56,7 @@ pub async fn read_category_channels(
 ) -> Result<Response, Failure> {
     let db = &engine.db;
     let data_id = enter_to_read(db, &member).await?;
-    let channels = category_channel::Entity::find()
-        .filter(category_channel::Column::GuildId.eq(data_id))
-        .order_by_asc(category_channel::Column::Category)
+    let channels = search!(category_channel::Entity => GuildId eq data_id, asc Category)
         .all(db)
         .await?;
     let channels: Vec<_> = channels.iter().map(shown_category_channel).collect();
@@ -98,10 +94,7 @@ pub async fn read_public(
 }
 
 async fn published_articles(db: &ADb, data_id: &str) -> Result<Vec<article::Model>, DbErr> {
-    article::Entity::find()
-        .filter(article::Column::GuildId.eq(data_id))
-        .filter(article::Column::Published.eq(true))
-        .order_by_desc(article::Column::PublishedAt)
+    search!(article::Entity => GuildId eq data_id, Published eq true, desc PublishedAt)
         .all(db)
         .await
 }

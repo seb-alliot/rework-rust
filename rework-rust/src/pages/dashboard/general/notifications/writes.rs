@@ -16,7 +16,7 @@ use dashboard_frame::{
         opened_page::OpenedPage,
     },
 };
-use entities_settings::notification::{Column, Entity};
+use entities_settings::notification::Entity;
 use member_notifications as notifications;
 use tools::{
     forms::htmx_forms::{check_action, is_from_htmx, refused, with_failure_message},
@@ -99,10 +99,8 @@ async fn decide(
     id: &str,
     answer: &str,
 ) -> Result<&'static str, Failure> {
-    let entry = Entity::find()
-        .filter(Column::Id.eq(id))
-        .filter(Column::UserId.eq(visit.member.session.user_id.as_str()))
-        .one(&engine.db)
+    let entry = search!(Entity => Id eq id, UserId eq visit.member.session.user_id.as_str())
+        .first(&engine.db)
         .await?;
     let Some(Decision { url, field }) = entry.as_ref().and_then(Decision::asked_by) else {
         let why = t("api.notification_not_found");

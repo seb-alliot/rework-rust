@@ -7,7 +7,6 @@ use runique::{
     prelude::*,
     translation::{t, tf},
 };
-use sea_orm::Condition;
 
 use crate::{enter, enter_to_write};
 use base_cache::shared_with_bot::forget_server_at_once;
@@ -65,16 +64,15 @@ pub async fn read(
     let db = &engine.db;
     enter(db, &member).await?;
     let reader_id = member.session.user_id.as_str();
-    let mine_or_shared = Condition::any()
-        .add(Column::UserId.eq(reader_id))
-        .add(Column::Shared.eq(true));
-    let views = Entity::find()
-        .filter(Column::GuildId.eq(member.guild_id.as_str()))
-        .filter(mine_or_shared)
-        .order_by_asc(Column::CreatedAt)
-        .limit(MOST_SHOWN)
-        .all(db)
-        .await?;
+    let views = search!(
+        Entity =>
+        GuildId eq member.guild_id.as_str(),
+        or(UserId eq reader_id, Shared eq true),
+        asc CreatedAt
+    )
+    .limit(MOST_SHOWN)
+    .all(db)
+    .await?;
     let views: Vec<_> = views
         .iter()
         .map(|view| view_as_json(view, reader_id))
@@ -102,9 +100,7 @@ pub async fn save(
     };
 
     let reader_id = member.session.user_id.as_str();
-    let kept = Entity::find()
-        .filter(Column::GuildId.eq(member.guild_id.as_str()))
-        .filter(Column::UserId.eq(reader_id))
+    let kept = search!(Entity => GuildId eq member.guild_id.as_str(), UserId eq reader_id)
         .count(db)
         .await?;
     if kept >= MOST_PER_MEMBER {

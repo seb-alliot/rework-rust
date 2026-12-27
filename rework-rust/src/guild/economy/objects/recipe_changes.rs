@@ -76,9 +76,7 @@ pub async fn save_recipe(
 
     let data_id = data_server(db, &member.guild_id).await;
     let id = Some(text(body.get("id"))).filter(|id| !id.is_empty());
-    let mut twin = Entity::find()
-        .filter(Column::GuildId.eq(data_id.as_str()))
-        .filter(Column::ResultItemId.eq(crafted_id));
+    let mut twin = search!(Entity => GuildId eq data_id.as_str(), ResultItemId eq crafted_id);
     if let Some(id) = id {
         twin = twin.filter(Column::Id.ne(id));
     }

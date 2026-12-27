@@ -141,10 +141,7 @@ pub async fn read(
     let data_id = data_server(db, &member.guild_id).await;
     let data_id = data_id.as_str();
 
-    let of_member = Entity::find()
-        .filter(Column::GuildId.eq(data_id))
-        .filter(Column::UserId.eq(user_id.as_str()))
-        .one(db);
+    let of_member = search!(Entity => GuildId eq data_id, UserId eq user_id.as_str()).first(db);
     // Someone who can't be named is shown without a name.
     let identity = async {
         let who = identities::of_members(db, &member.guild_id, &[&user_id], PICTURE).await;

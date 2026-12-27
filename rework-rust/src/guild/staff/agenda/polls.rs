@@ -112,21 +112,13 @@ pub async fn read(
     enter(db, &member).await?;
     let data_id = data_server(db, &member.guild_id).await;
 
-    let polls = poll::Entity::find()
-        .filter(poll::Column::GuildId.eq(data_id))
-        .order_by_desc(poll::Column::CreatedAt)
+    let polls = search!(poll::Entity => GuildId eq data_id, desc CreatedAt)
         .all(db)
         .await?;
     let poll_ids: Vec<&str> = polls.iter().map(|poll| poll.id.as_str()).collect();
 
-    let options = option::Entity::find()
-        .filter(option::Column::PollId.is_in(poll_ids.iter().copied()))
-        .order_by_asc(option::Column::SortOrder)
-        .all(db);
-    let votes = vote::Entity::find()
-        .filter(vote::Column::PollId.is_in(poll_ids.iter().copied()))
-        .order_by_asc(vote::Column::CreatedAt)
-        .all(db);
+    let options = search!(option::Entity => PollId in (poll_ids), asc SortOrder).all(db);
+    let votes = search!(vote::Entity => PollId in (poll_ids), asc CreatedAt).all(db);
     let (options, votes) = tokio::try_join!(options, votes)?;
 
     // Authors and voters are lines of the staff: their names and Discord
@@ -257,10 +249,7 @@ pub async fn cast_vote(
         .filter(poll::Column::GuildId.eq(data_id.as_str()))
         .into_tuple::<(PollStatus, Option<NaiveDateTime>)>()
         .one(db);
-    let offered = option::Entity::find()
-        .filter(option::Column::Id.eq(option_id))
-        .filter(option::Column::PollId.eq(poll_id))
-        .count(db);
+    let offered = search!(option::Entity => Id eq option_id, PollId eq poll_id).count(db);
     let voter = staff_line(db, &data_id, &member.session.user_id);
     let (voter, asked, offered) = tokio::try_join!(voter, asked, offered)?;
     let Some(voter) = voter else {

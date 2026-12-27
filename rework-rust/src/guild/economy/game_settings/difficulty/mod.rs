@@ -220,14 +220,10 @@ pub async fn of_prices(
     enter(db, &member).await?;
     let (to, is_preview) = asked_difficulty(&body)?;
     let data_id = data_server(db, &member.guild_id).await;
-    let items = item::Entity::find()
-        .filter(item::Column::GuildId.eq(data_id.as_str()))
-        .order_by_asc(item::Column::Price)
-        .order_by_asc(item::Column::Name)
-        .all(db);
-    let shipped = item::Entity::find()
-        .filter(item::Column::GuildId.is_null())
-        .count(db);
+    let items = search!(item::Entity =>
+        GuildId eq data_id.as_str(), asc Price, asc Name)
+    .all(db);
+    let shipped = search!(item::Entity => GuildId isnull).count(db);
     let (settings, items, shipped) =
         tokio::try_join!(settings::of_server(db, &data_id), items, shipped)?;
     let from = known(&settings.shop_difficulty);

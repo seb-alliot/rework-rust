@@ -69,9 +69,7 @@ fn shown<'a>(page: &'a Model, content: &'a Content) -> ShownPage<'a> {
 
 /// `GET /api/admin/feature-pages`: all of them, drafts included.
 pub async fn read(Extension(engine): Extension<AEngine>, _: Admin) -> Result<Response, Failure> {
-    let pages = Entity::find()
-        .order_by_asc(Column::Position)
-        .order_by_asc(Column::Key)
+    let pages = search!(Entity => asc Position, asc Key)
         .all(&engine.db)
         .await?;
     let contents: Vec<Content> = pages
@@ -90,10 +88,7 @@ pub async fn read(Extension(engine): Extension<AEngine>, _: Admin) -> Result<Res
 
 /// `GET /api/public/feature-pages`: what the website shows, in its order.
 pub async fn read_published(Extension(engine): Extension<AEngine>) -> Response {
-    let pages = Entity::find()
-        .filter(Column::Published.eq(true))
-        .order_by_asc(Column::Position)
-        .order_by_asc(Column::Key)
+    let pages = search!(Entity => Published eq true, asc Position, asc Key)
         .all(&engine.db)
         .await;
     let pages = match pages {

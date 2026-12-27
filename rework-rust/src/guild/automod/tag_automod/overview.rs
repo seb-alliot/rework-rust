@@ -74,12 +74,12 @@ pub async fn read(
         .filter(known_server::Column::GuildId.eq(guild_id))
         .into_tuple::<(Option<String>, Option<String>)>()
         .one(db);
-    let with_another_tag = profile::Entity::find()
-        .filter(profile::Column::GuildId.eq(data_id.as_str()))
-        .filter(profile::Column::GuildLeftAt.is_null())
-        .filter(profile::Column::PrimaryGuildId.is_not_null())
-        .filter(profile::Column::PrimaryGuildId.ne(guild_id))
-        .count(db);
+    let with_another_tag = search!(profile::Entity =>
+        GuildId eq data_id.as_str(),
+        GuildLeftAt isnull,
+        PrimaryGuildId not_null,
+        PrimaryGuildId ne guild_id)
+    .count(db);
     let by_status = event::Entity::find()
         .select_only()
         .column(event::Column::Status)
@@ -91,16 +91,11 @@ pub async fn read(
         .all(db);
     let (saved, rules, own_tag, with_another_tag, by_status, waves, has_jail) = tokio::try_join!(
         config::Entity::find_by_id(guild_id).one(db),
-        rule::Entity::find()
-            .filter(rule::Column::GuildId.eq(data_id.as_str()))
-            .order_by_asc(rule::Column::CreatedAt)
-            .all(db),
+        search!(rule::Entity => GuildId eq data_id.as_str(), asc CreatedAt).all(db),
         own_tag,
         with_another_tag,
         by_status,
-        wave::Entity::find()
-            .filter(wave::Column::GuildId.eq(data_id.as_str()))
-            .order_by_desc(wave::Column::CreatedAt)
+        search!(wave::Entity => GuildId eq data_id.as_str(), desc CreatedAt)
             .limit(MOST_WAVES)
             .all(db),
         jail::is_set_up(db, guild_id),

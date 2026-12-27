@@ -43,16 +43,14 @@ pub async fn read(
 ) -> Result<Response, Failure> {
     let db = &engine.db;
     let data_id = data_server(db, &member.guild_id).await;
-    let calls = call::Entity::find()
-        .filter(call::Column::GuildId.eq(data_id))
-        .order_by_desc(call::Column::ScheduledAt)
+    let calls = search!(call::Entity => GuildId eq data_id, desc ScheduledAt)
         .all(db)
         .await?;
     if calls.is_empty() {
         return Ok(Json(json!({ "calls": [] })).into_response());
     }
-    let invitees = invitee::Entity::find()
-        .filter(invitee::Column::CallId.is_in(calls.iter().map(|call| call.id.as_str())))
+    let call_ids: Vec<&str> = calls.iter().map(|call| call.id.as_str()).collect();
+    let invitees = search!(invitee::Entity => CallId in (call_ids))
         .all(db)
         .await?;
     let people = calls.iter().map(|call| call.creator_id.as_str()).chain(

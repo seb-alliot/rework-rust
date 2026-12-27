@@ -98,13 +98,13 @@ pub async fn read(
     enter(db, &member).await?;
     let data_id = data_server(db, &member.guild_id).await;
 
-    let listings = listing::Entity::find()
-        .filter(listing::Column::GuildId.eq(data_id.as_str()))
-        .filter(listing::Column::Status.eq(ListingStatus::Active))
-        .filter(listing::Column::ExpiresAt.gt(now()))
-        .order_by_desc(listing::Column::CreatedAt)
-        .limit(LISTINGS_SHOWN)
-        .all(db);
+    let listings = search!(listing::Entity =>
+        GuildId eq data_id.as_str(),
+        Status eq ListingStatus::Active,
+        ExpiresAt gt now(),
+        desc CreatedAt)
+    .limit(LISTINGS_SHOWN)
+    .all(db);
     let of_server = || sale::Entity::find().filter(sale::Column::GuildId.eq(data_id.as_str()));
     let sales = of_server()
         .order_by_desc(sale::Column::CreatedAt)

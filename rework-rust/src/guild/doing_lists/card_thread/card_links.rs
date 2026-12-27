@@ -41,8 +41,7 @@ impl Links {
             return Self::with_ends(db, Vec::new()).await;
         }
         let ids = || cards.iter().map(|card| card.id.as_str());
-        let links = link::Entity::find()
-            .filter(link::Column::GuildId.eq(data_id))
+        let links = search!(link::Entity => GuildId eq data_id)
             .filter(
                 Condition::any()
                     .add(link::Column::FromId.is_in(ids()))
@@ -141,10 +140,7 @@ pub async fn add_link(
     if kind == RELATES {
         same = same.add(one_way(to_id, from_id));
     }
-    let exists = link::Entity::find()
-        .filter(link::Column::Kind.eq(kind))
-        .filter(same)
-        .count(db);
+    let exists = search!(link::Entity => Kind eq kind).filter(same).count(db);
     let links = link::Entity::find().filter(touching(&card_id)).count(db);
     let (exists, links) = tokio::try_join!(exists, links)?;
     if exists > 0 {

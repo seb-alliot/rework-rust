@@ -6,7 +6,7 @@ use runique::{
     translation::{t, tf},
     utils::aliases::ADb,
 };
-use sea_orm::{Condition, DerivePartialModel};
+use sea_orm::DerivePartialModel;
 
 use super::{Actor, Event, MODERATION, Page, shortened, span};
 use entities_protection::{
@@ -122,14 +122,16 @@ fn sanction_name(kind: &SanctionType) -> Cow<'static, str> {
 }
 
 pub async fn reports(db: &ADb, page: Page<'_>) -> Result<Vec<Event>, DbErr> {
-    let reports = report::Entity::find()
-        .filter(report::Column::GuildId.eq(page.servers.data))
-        .filter(report::Column::TargetId.eq(page.user_id))
-        .filter(report::Column::CreatedAt.lt(page.before))
-        .order_by_desc(report::Column::CreatedAt)
-        .limit(page.size)
-        .all(db)
-        .await?;
+    let reports = search!(
+        report::Entity =>
+        GuildId eq page.servers.data,
+        TargetId eq page.user_id,
+        CreatedAt lt page.before,
+        desc CreatedAt
+    )
+    .limit(page.size)
+    .all(db)
+    .await?;
     let events = reports.into_iter().map(|report| {
         let title = match report.status.as_str() {
             "PENDING" => "api.member_event_reported_pending",
@@ -219,18 +221,16 @@ pub async fn appeals(db: &ADb, page: Page<'_>) -> Result<Vec<Event>, DbErr> {
 }
 
 pub async fn linked_accounts(db: &ADb, page: Page<'_>) -> Result<Vec<Event>, DbErr> {
-    let links = linked_account::Entity::find()
-        .filter(linked_account::Column::GuildId.eq(page.servers.data))
-        .filter(
-            Condition::any()
-                .add(linked_account::Column::User1Id.eq(page.user_id))
-                .add(linked_account::Column::User2Id.eq(page.user_id)),
-        )
-        .filter(linked_account::Column::CreatedAt.lt(page.before))
-        .order_by_desc(linked_account::Column::CreatedAt)
-        .limit(page.size)
-        .all(db)
-        .await?;
+    let links = search!(
+        linked_account::Entity =>
+        GuildId eq page.servers.data,
+        or(User1Id eq page.user_id, User2Id eq page.user_id),
+        CreatedAt lt page.before,
+        desc CreatedAt
+    )
+    .limit(page.size)
+    .all(db)
+    .await?;
     let events = links.into_iter().map(|link| {
         let other = if link.user1_id == page.user_id {
             link.user2_id

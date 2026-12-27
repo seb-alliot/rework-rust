@@ -19,7 +19,7 @@ use base_writing::{
     sent_values::{number, text},
 };
 use bot_administrators::{Admin, Decision, server_names};
-use entities_kotbo_admin::activation_code::{ActiveModel, Column, Entity};
+use entities_kotbo_admin::activation_code::{ActiveModel, Entity};
 use entities_servers::guild;
 
 const ALPHABET: &[u8; 36] = b"0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ";
@@ -44,10 +44,7 @@ struct ListedCode {
 /// that used it and until when it is open.
 pub async fn read(Extension(engine): Extension<AEngine>, _: Admin) -> Result<Response, Failure> {
     let db = &engine.db;
-    let codes = Entity::find()
-        .order_by_desc(Column::CreatedAt)
-        .all(db)
-        .await?;
+    let codes = search!(Entity => desc CreatedAt).all(db).await?;
     let used_by: HashSet<&str> = codes
         .iter()
         .filter_map(|code| code.used_by_guild_id.as_deref())

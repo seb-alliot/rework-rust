@@ -6,7 +6,7 @@ use super::history::DROPS;
 use base_discord_people::{identities::once_each, present_members::known_members};
 use base_web::response::Failure;
 use base_writing::format::iso_date;
-use entities_games::drop_claim::{Column, Entity};
+use entities_games::drop_claim::Entity;
 use guild_core::{access::InGuild, features::sections::Sections, network::data_server};
 use guild_lotteries::{WithIdentity, with_identity};
 
@@ -41,10 +41,8 @@ pub async fn read(
     let db = &engine.db;
     Sections::to_see(db, &member, DROPS).await?;
     let guild_id = member.guild_id.as_str();
-    let claims = Entity::find()
-        .filter(Column::DropId.eq(drop_id))
-        .filter(Column::GuildId.eq(data_server(db, guild_id).await))
-        .order_by_asc(Column::CreatedAt)
+    let data_id = data_server(db, guild_id).await;
+    let claims = search!(Entity => DropId eq drop_id, GuildId eq data_id, asc CreatedAt)
         .limit(MOST_WINNERS)
         .all(db)
         .await?;

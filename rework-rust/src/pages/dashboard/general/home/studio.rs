@@ -99,10 +99,10 @@ pub(super) struct Saved {
 impl Saved {
     pub(super) async fn read(engine: &AEngine, visit: &Visit) -> Result<Self, DbErr> {
         let (guild_id, user_id) = (visit.guild_id(), &visit.member.session.user_id);
-        let settings = dashboard_user_settings::Entity::find()
-            .filter(dashboard_user_settings::Column::GuildId.eq(guild_id))
-            .filter(dashboard_user_settings::Column::UserId.eq(user_id.as_str()))
-            .one(&engine.db);
+        let settings = search!(
+            dashboard_user_settings::Entity => GuildId eq guild_id, UserId eq user_id.as_str()
+        )
+        .first(&engine.db);
         let (settings, aside) = tokio::try_join!(
             settings,
             preferences::home_todo(&engine.db, guild_id, user_id)

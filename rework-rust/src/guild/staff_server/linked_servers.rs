@@ -2,7 +2,6 @@
 //! as its staff's, with the roles that stand for each other.
 use runique::prelude::serde_json::json;
 use runique::{prelude::*, utils::aliases::ADb};
-use sea_orm::Condition;
 
 use super::{
     STAFF_SERVER,
@@ -13,7 +12,7 @@ use base_discord_people::identities::icon_of;
 use base_web::response::Failure;
 use entities_team::{
     staff_hierarchy as hierarchy, staff_role as grade, staff_server_link as link,
-    staff_server_link::Column, staff_server_role_mapping as mapping,
+    staff_server_role_mapping as mapping,
 };
 use guild_core::{
     access::InGuild,
@@ -40,14 +39,13 @@ pub async fn read(
     }
 
     let guild_id = member.guild_id.as_str();
-    let either_end = Condition::any()
-        .add(Column::MainGuildId.eq(guild_id))
-        .add(Column::StaffGuildId.eq(guild_id));
-    let links = link::Entity::find()
-        .filter(either_end)
-        .order_by_desc(Column::CreatedAt)
-        .all(db)
-        .await?;
+    let links = search!(
+        link::Entity =>
+        or(MainGuildId eq guild_id, StaffGuildId eq guild_id),
+        desc CreatedAt
+    )
+    .all(db)
+    .await?;
     if links.is_empty() {
         return Ok(Json(json!([])).into_response());
     }
@@ -172,10 +170,7 @@ async fn hierarchies_of(
     if ids.is_empty() {
         return Ok(HashMap::new());
     }
-    let hierarchies = hierarchy::Entity::find()
-        .filter(hierarchy::Column::Id.is_in(ids))
-        .all(db)
-        .await?;
+    let hierarchies = search!(hierarchy::Entity => Id in (ids)).all(db).await?;
     Ok(hierarchies
         .into_iter()
         .map(|hierarchy| (hierarchy.id.clone(), hierarchy))

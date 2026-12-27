@@ -61,10 +61,9 @@ pub async fn risk_of_member(
     rules: Rules,
 ) -> Result<Risk, DbErr> {
     // Archiving a warning turns it off, unless the server decided otherwise.
-    let mut warns = Entity::find()
-        .filter(Column::GuildId.eq(data_id))
-        .filter(Column::TargetUserId.is_in(accounts.iter().copied()))
-        .filter(Column::Kind.eq(SanctionType::Warn));
+    let mut warns = search!(
+        Entity => GuildId eq data_id, TargetUserId in (accounts), Kind eq SanctionType::Warn
+    );
     if !rules.counts_archived_warns {
         warns = warns.filter(Column::ArchivedAt.is_null());
     }
@@ -74,6 +73,7 @@ pub async fn risk_of_member(
         alive = alive.add(Column::CreatedAt.gte(now() - TimeDelta::days(days.into())));
     }
     let of_member = warns
+        .into_select()
         .select_only()
         .expr_as(Func::count(Expr::col(Asterisk)).filter(real), "warns")
         .expr_as(Func::sum(Expr::col(Column::Weight)).filter(alive), "score")

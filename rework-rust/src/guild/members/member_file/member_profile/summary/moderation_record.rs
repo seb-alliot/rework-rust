@@ -52,20 +52,17 @@ pub(super) async fn moderation(
         .filter(sanction::Column::ArchivedAt.is_null())
         .into_tuple::<(i64, i64)>()
         .one(db);
-    let pending_reports = report::Entity::find()
-        .filter(report::Column::GuildId.eq(data_id))
-        .filter(report::Column::TargetId.eq(user_id))
-        .filter(report::Column::Status.eq(PENDING))
-        .count(db);
-    let linked_accounts = linked_account::Entity::find()
-        .filter(linked_account::Column::GuildId.eq(data_id))
-        .filter(linked_account::Column::Status.eq(LinkedAccountStatus::Validated))
-        .filter(
-            Condition::any()
-                .add(linked_account::Column::User1Id.eq(user_id))
-                .add(linked_account::Column::User2Id.eq(user_id)),
-        )
-        .count(db);
+    let pending_reports = search!(
+        report::Entity => GuildId eq data_id, TargetId eq user_id, Status eq PENDING
+    )
+    .count(db);
+    let linked_accounts = search!(
+        linked_account::Entity =>
+        GuildId eq data_id,
+        Status eq LinkedAccountStatus::Validated,
+        or(User1Id eq user_id, User2Id eq user_id)
+    )
+    .count(db);
     let (sanctions, pending_reports, linked_accounts) =
         tokio::try_join!(sanctions, pending_reports, linked_accounts)?;
     let (active_sanctions, recent_warns) = sanctions.unwrap_or_default();
@@ -79,9 +76,7 @@ pub(super) async fn moderation(
 
 /// How many times they joined the server.
 pub(super) async fn joins(db: &ADb, guild_id: &str, user_id: &str) -> Result<u64, DbErr> {
-    arrival::Entity::find()
-        .filter(arrival::Column::GuildId.eq(guild_id))
-        .filter(arrival::Column::UserId.eq(user_id))
+    search!(arrival::Entity => GuildId eq guild_id, UserId eq user_id)
         .count(db)
         .await
 }

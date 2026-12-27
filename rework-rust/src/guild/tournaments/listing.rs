@@ -13,7 +13,7 @@ use base_cache::scheduled_events;
 use base_discord::rights::bot_rights;
 use base_web::response::Failure;
 use entities_community_life::{
-    tournament::{Column, Entity, Model},
+    tournament::{Entity, Model},
     tournament_entrant as entrant,
 };
 use guild_core::{access::InGuild, features::sections::Sections, network::data_server};
@@ -62,9 +62,8 @@ pub async fn read(
     let db = &engine.db;
     Sections::to_see(db, &member, TOURNAMENTS).await?;
     let guild_id = member.guild_id.as_str();
-    let tournaments = Entity::find()
-        .filter(Column::GuildId.eq(data_server(db, guild_id).await))
-        .order_by_desc(Column::CreatedAt)
+    let data_id = data_server(db, guild_id).await;
+    let tournaments = search!(Entity => GuildId eq data_id, desc CreatedAt)
         .limit(LISTED)
         .all(db)
         .await?;

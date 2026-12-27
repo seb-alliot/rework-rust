@@ -149,10 +149,10 @@ pub async fn read(
         return Err(admins_only());
     }
     let guild_id = member.guild_id.as_str();
-    let known = lottery::Entity::find()
-        .filter(lottery::Column::Id.eq(lottery_id.as_str()))
-        .filter(lottery::Column::GuildId.eq(data_server(db, guild_id).await))
-        .count(db);
+    let data_id = data_server(db, guild_id).await;
+    let known = search!(lottery::Entity =>
+        Id eq lottery_id.as_str(), GuildId eq data_id)
+    .count(db);
     // In the order they were made: the first buyer and the first offer win a tie.
     let sales = purchase::Entity::find()
         .select_only()

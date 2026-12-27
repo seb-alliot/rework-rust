@@ -193,9 +193,7 @@ pub async fn read_runs(
         .unwrap_or(USUAL_RUNS)
         .clamp(1.0, MOST_RUNS) as u64;
     // Each server of a network keeps its own.
-    let runs = run::Entity::find()
-        .filter(run::Column::GuildId.eq(member.guild_id.as_str()))
-        .order_by_desc(run::Column::StartedAt)
+    let runs = search!(run::Entity => GuildId eq member.guild_id.as_str(), desc StartedAt)
         .limit(most)
         .all(db)
         .await?;

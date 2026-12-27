@@ -107,10 +107,7 @@ impl Rows {
             if !sees_discipline {
                 return Ok(Vec::new());
             }
-            warning::Entity::find()
-                .filter(warning::Column::GuildId.eq(data_id))
-                .filter(warning::Column::StaffUserId.eq(line))
-                .filter(warning::Column::IsActive.eq(true))
+            search!(warning::Entity => GuildId eq data_id, StaffUserId eq line, IsActive eq true)
                 .all(db)
                 .await
         };
@@ -119,19 +116,14 @@ impl Rows {
             if !sees_tutoring {
                 return Ok(Vec::new());
             }
-            period::Entity::find()
-                .filter(period::Column::GuildId.eq(member.guild_id.as_str()))
-                .filter(period::Column::StaffUserId.eq(line))
+            search!(period::Entity => GuildId eq member.guild_id.as_str(), StaffUserId eq line)
                 .all(db)
                 .await
         };
         let (staff, warnings, activities, periods) = tokio::try_join!(
             staff_member::Entity::find_by_id(line).one(db),
             warnings,
-            activity::Entity::find()
-                .filter(activity::Column::GuildId.eq(data_id))
-                .filter(activity::Column::StaffUserId.eq(line))
-                .order_by_desc(activity::Column::ActivityDate)
+            search!(activity::Entity => GuildId eq data_id, StaffUserId eq line, desc ActivityDate)
                 .limit(DAYS_SHOWN)
                 .all(db),
             periods,
@@ -139,11 +131,8 @@ impl Rows {
         let reports = if periods.is_empty() {
             Vec::new()
         } else {
-            let ids = periods.iter().map(|period| period.id.as_str());
-            report::Entity::find()
-                .filter(report::Column::PeriodId.is_in(ids))
-                .all(db)
-                .await?
+            let ids: Vec<&str> = periods.iter().map(|period| period.id.as_str()).collect();
+            search!(report::Entity => PeriodId in (ids)).all(db).await?
         };
         let people = staff_by_id(db, people_of(&periods, &reports).into_iter()).await?;
         Ok(Self {

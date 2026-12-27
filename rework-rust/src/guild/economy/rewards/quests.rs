@@ -91,10 +91,7 @@ pub async fn read(
     enter(db, &member).await?;
     let data_id = data_server(db, &member.guild_id).await;
 
-    let quests = Entity::find()
-        .filter(Column::GuildId.eq(data_id))
-        .order_by_asc(Column::Scope)
-        .order_by_asc(Column::Name)
+    let quests = search!(Entity => GuildId eq data_id, asc Scope, asc Name)
         .all(db)
         .await?;
     let now = Utc::now();

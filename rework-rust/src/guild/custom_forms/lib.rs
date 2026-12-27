@@ -127,13 +127,15 @@ pub async fn read(
     let db = &engine.db;
     let data_id = enter(db, &member, Doing::Reading).await?;
     let with_structure = asked.include_structure.as_deref() == Some("true");
-    let forms = form::Entity::find()
-        .filter(form::Column::GuildId.eq(data_id))
-        .order_by_desc(form::Column::CreatedAt);
+    let forms = search!(form::Entity => GuildId eq data_id, desc CreatedAt);
     let forms = if with_structure {
         forms.all(db).await?
     } else {
-        let forms = forms.into_partial_model::<Listed>().all(db).await?;
+        let forms = forms
+            .into_select()
+            .into_partial_model::<Listed>()
+            .all(db)
+            .await?;
         forms.into_iter().map(form::Model::from).collect()
     };
     let ids = || forms.iter().map(|form| form.id.as_str());
@@ -153,11 +155,11 @@ pub async fn read(
         .group_by(event::Column::FormId)
         .into_tuple::<(Option<String>, i64)>()
         .all(db);
-    let poles = pole::Entity::find()
-        .filter(
-            pole::Column::Id.is_in(forms.iter().filter_map(|form| form.hierarchy_id.as_deref())),
-        )
-        .all(db);
+    let pole_ids: Vec<&str> = forms
+        .iter()
+        .filter_map(|form| form.hierarchy_id.as_deref())
+        .collect();
+    let poles = search!(pole::Entity => Id in (pole_ids)).all(db);
     let (answers, events, poles) = tokio::try_join!(answers, events, poles)?;
 
     let answers: HashMap<&str, i64> = answers
@@ -218,12 +220,8 @@ pub async fn read_one(
         .filter(event::Column::FormId.eq(form.id.as_str()))
         .into_tuple::<(String, String, EventStatus)>()
         .all(db);
-    let answers = answer::Entity::find()
-        .filter(answer::Column::FormId.eq(form.id.as_str()))
-        .count(db);
-    let poles = pole::Entity::find()
-        .filter(pole::Column::Id.is_in(form.hierarchy_id.as_deref()))
-        .all(db);
+    let answers = search!(answer::Entity => FormId eq form.id.as_str()).count(db);
+    let poles = search!(pole::Entity => Id in (form.hierarchy_id.as_deref())).all(db);
     let (events, answers, poles) = tokio::try_join!(events, answers, poles)?;
 
     let events: Vec<_> = events

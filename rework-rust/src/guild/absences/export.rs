@@ -73,17 +73,12 @@ pub async fn read(
         member.access.can_manage_settings() || directory.can_moderate || directory.can_configure;
 
     let data_id = data_server(db, &member.guild_id).await;
-    let absences = absence::Entity::find()
-        .filter(absence::Column::GuildId.eq(data_id.as_str()))
-        .order_by_desc(absence::Column::StartDate)
-        .all(db);
+    let absences = search!(absence::Entity => GuildId eq data_id.as_str(), desc StartDate).all(db);
     let notes = async {
         if !reads_notes {
             return Ok(Vec::new());
         }
-        note::Entity::find()
-            .filter(note::Column::GuildId.eq(data_id.as_str()))
-            .order_by_desc(note::Column::CreatedAt)
+        search!(note::Entity => GuildId eq data_id.as_str(), desc CreatedAt)
             .all(db)
             .await
     };

@@ -37,9 +37,7 @@ pub async fn read_thread(
     let db = &engine.db;
     let board = Board::open(db, &member, &path.list_id, Doing::Reading).await?;
     let card_id = board.card_id(db, &path.item_id).await?;
-    let lines = event::Entity::find()
-        .filter(event::Column::ItemId.eq(card_id))
-        .order_by_asc(event::Column::CreatedAt)
+    let lines = search!(event::Entity => ItemId eq card_id, asc CreatedAt)
         .limit(MOST_LINES)
         .all(db)
         .await?;

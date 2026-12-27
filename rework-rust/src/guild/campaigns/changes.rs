@@ -279,9 +279,8 @@ async fn steps_of(
     transaction: &DatabaseTransaction,
     campaign_id: &str,
 ) -> Result<Vec<step::Model>, DbErr> {
-    step::Entity::find()
-        .filter(step::Column::CampaignId.eq(campaign_id))
-        .order_by_asc(step::Column::Position)
+    search!(step::Entity => CampaignId eq campaign_id, asc Position)
+        .into_select()
         .all(transaction)
         .await
 }

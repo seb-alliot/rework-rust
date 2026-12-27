@@ -104,6 +104,9 @@ def main() -> None:
         path = CRATE / "library" / name
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(content)
+    # As the CI checks it, whatever the renaming did to the length of the lines.
+    written = [CRATE / "library" / name for name in files if name.endswith(".rs")]
+    subprocess.run(["rustfmt", "--edition", "2024", *written], check=True)
     print(f"{len(files)} files written, {len(renamer.names)} classes")
     print("classes the library's own stylesheet doesn't have:", " ".join(sorted(renamer.unknown)))
 

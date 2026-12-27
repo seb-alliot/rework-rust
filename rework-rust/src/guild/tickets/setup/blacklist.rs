@@ -103,9 +103,7 @@ pub async fn read(
         .filter(Column::ExpiresAt.lte(now()))
         .exec(db)
         .await?;
-    let entries = Entity::find()
-        .filter(Column::GuildId.eq(data_id.as_str()))
-        .order_by_desc(Column::CreatedAt)
+    let entries = search!(Entity => GuildId eq data_id.as_str(), desc CreatedAt)
         .limit(MOST_ENTRIES)
         .all(db)
         .await?;

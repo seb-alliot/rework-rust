@@ -130,10 +130,7 @@ pub async fn read(
 ) -> Result<Response, Failure> {
     let db = &engine.db;
     let data_id = enter(db, &member).await?;
-    let articles = Entity::find()
-        .filter(Column::GuildId.eq(data_id))
-        .order_by_asc(Column::Position)
-        .order_by_asc(Column::Title)
+    let articles = search!(Entity => GuildId eq data_id, asc Position, asc Title)
         .all(db)
         .await?;
     let articles = articles.iter().map(ShownArticle::from).collect();

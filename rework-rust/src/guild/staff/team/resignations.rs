@@ -59,10 +59,7 @@ pub async fn read(
     enter(db, &member).await?;
     let data_id = data_server(db, &member.guild_id).await;
 
-    let mut asked = Entity::find()
-        .filter(Column::GuildId.eq(data_id))
-        .order_by_asc(Column::Status)
-        .order_by_desc(Column::CreatedAt);
+    let mut asked = search!(Entity => GuildId eq data_id, asc Status, desc CreatedAt);
     if !member.access.can_manage_settings() {
         let own_lines = staff_member::Entity::find()
             .select_only()

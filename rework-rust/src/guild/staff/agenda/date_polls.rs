@@ -116,17 +116,12 @@ pub async fn read(
 ) -> Result<Response, Failure> {
     let db = &engine.db;
     let data_id = staff_only(db, &member).await?;
-    let polls = poll::Entity::find()
-        .filter(poll::Column::GuildId.eq(data_id))
-        .order_by_desc(poll::Column::CreatedAt)
+    let polls = search!(poll::Entity => GuildId eq data_id, desc CreatedAt)
         .limit(MOST_SHOWN)
         .all(db)
         .await?;
-    let ids = polls.iter().map(|poll| poll.id.as_str());
-    let votes = vote::Entity::find()
-        .filter(vote::Column::PollId.is_in(ids))
-        .all(db)
-        .await?;
+    let ids: Vec<&str> = polls.iter().map(|poll| poll.id.as_str()).collect();
+    let votes = search!(vote::Entity => PollId in (ids)).all(db).await?;
     let mut votes_of: HashMap<String, Vec<vote::Model>> = HashMap::new();
     for vote in votes {
         votes_of.entry(vote.poll_id.clone()).or_default().push(vote);

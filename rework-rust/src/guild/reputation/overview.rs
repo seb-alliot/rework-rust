@@ -133,11 +133,11 @@ async fn leaders(
     data_id: &str,
     since: Option<NaiveDateTime>,
 ) -> Result<Vec<(String, Option<i64>)>, DbErr> {
-    let mut received = vote::Entity::find()
+    let mut received = search!(vote::Entity => GuildId eq data_id)
+        .into_select()
         .select_only()
         .column(vote::Column::ReceiverId)
-        .column_as(vote::Column::Value.sum(), "received")
-        .filter(vote::Column::GuildId.eq(data_id));
+        .column_as(vote::Column::Value.sum(), "received");
     if let Some(since) = since {
         received = received.filter(vote::Column::CreatedAt.gte(since));
     }

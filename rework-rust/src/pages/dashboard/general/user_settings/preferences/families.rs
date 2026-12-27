@@ -1,7 +1,7 @@
 //! Where each family of notifications reaches the member.
 use runique::{prelude::*, utils::aliases::ADb};
 
-use entities_settings::notification_preference::{Column, Entity, Model};
+use entities_settings::notification_preference::{Entity, Model};
 use member_notifications::CATEGORIES;
 use tools::{
     page::icon_names::category_icon,
@@ -43,10 +43,8 @@ impl FamilyRow {
         let Some(category) = CATEGORIES.into_iter().find(|known| *known == category) else {
             return Ok(None);
         };
-        let saved = Entity::find()
-            .filter(Column::UserId.eq(user_id))
-            .filter(Column::Category.eq(category))
-            .one(db)
+        let saved = search!(Entity => UserId eq user_id, Category eq category)
+            .first(db)
             .await?;
         Ok(Some(Self {
             family: Family::of(category, saved.as_ref()),

@@ -32,14 +32,8 @@ pub(super) async fn waiting(db: &ADb, data_id: &str) -> Waiting {
         .one(db);
     let (sanctions, double_accounts, reports) = tokio::join!(
         sanctions,
-        sample::Entity::find()
-            .filter(sample::Column::GuildId.eq(data_id))
-            .filter(sample::Column::Label.is_null())
-            .count(db),
-        report::Entity::find()
-            .filter(report::Column::GuildId.eq(data_id))
-            .filter(report::Column::Status.eq("PENDING"))
-            .count(db),
+        search!(sample::Entity => GuildId eq data_id, Label isnull).count(db),
+        search!(report::Entity => GuildId eq data_id, Status eq "PENDING").count(db),
     );
     Waiting {
         sanctions: sanctions.ok().map(|counted| {

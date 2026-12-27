@@ -132,26 +132,11 @@ pub async fn case_answer(
     status: StatusCode,
     added: Option<usize>,
 ) -> Result<Response, Failure> {
-    let notes = note::Entity::find()
-        .filter(note::Column::CaseId.eq(id))
-        .order_by_asc(note::Column::CreatedAt)
-        .all(db);
-    let events = event::Entity::find()
-        .filter(event::Column::CaseId.eq(id))
-        .order_by_asc(event::Column::CreatedAt)
-        .all(db);
-    let attachments = attachment::Entity::find()
-        .filter(attachment::Column::CaseId.eq(id))
-        .order_by_asc(attachment::Column::CreatedAt)
-        .all(db);
-    let tasks = task::Entity::find()
-        .filter(task::Column::CaseId.eq(id))
-        .order_by_asc(task::Column::CreatedAt)
-        .all(db);
-    let messages = message::Entity::find()
-        .filter(message::Column::CaseId.eq(id))
-        .order_by_asc(message::Column::CreatedAt)
-        .all(db);
+    let notes = search!(note::Entity => CaseId eq id, asc CreatedAt).all(db);
+    let events = search!(event::Entity => CaseId eq id, asc CreatedAt).all(db);
+    let attachments = search!(attachment::Entity => CaseId eq id, asc CreatedAt).all(db);
+    let tasks = search!(task::Entity => CaseId eq id, asc CreatedAt).all(db);
+    let messages = search!(message::Entity => CaseId eq id, asc CreatedAt).all(db);
     let case = case::Entity::find_by_id(id).one(db);
     let (case, notes, events, attachments, tasks, messages) =
         tokio::try_join!(case, notes, events, attachments, tasks, messages)?;

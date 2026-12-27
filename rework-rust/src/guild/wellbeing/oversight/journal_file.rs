@@ -99,12 +99,10 @@ pub async fn read(
         .limit(MOST_ENTRIES)
         .into_tuple::<Row>()
         .all(db);
-    let emergencies = emergency::Entity::find()
-        .filter(emergency::Column::GuildId.eq(cell.guild_id()))
-        .filter(emergency::Column::CreatedAt.gte(since))
-        .order_by_desc(emergency::Column::CreatedAt)
-        .limit(MOST_EMERGENCIES)
-        .all(db);
+    let emergencies = search!(emergency::Entity =>
+        GuildId eq cell.guild_id(), CreatedAt gte since, desc CreatedAt)
+    .limit(MOST_EMERGENCIES)
+    .all(db);
     let (entries, emergencies) = tokio::try_join!(entries, emergencies)?;
 
     let mut lines: Vec<Line> = entries

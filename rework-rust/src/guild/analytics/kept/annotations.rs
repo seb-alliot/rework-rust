@@ -69,10 +69,7 @@ pub async fn add(
     }
 
     let guild_id = member.guild_id.as_str();
-    let kept = Entity::find()
-        .filter(Column::GuildId.eq(guild_id))
-        .count(db)
-        .await?;
+    let kept = search!(Entity => GuildId eq guild_id).count(db).await?;
     if kept >= MOST_PER_SERVER {
         let why = t("api.annotation_limit");
         return Err(Failure::refused(StatusCode::CONFLICT, &why));
@@ -143,15 +140,16 @@ pub async fn read(
     let guild_id = member.guild_id.as_str();
 
     // The notes stay with their own server, even inside a network.
-    let notes = Entity::find()
-        .filter(Column::GuildId.eq(guild_id))
-        .filter(Column::DateKey.gte(periods::key(range.start)))
-        .filter(Column::DateKey.lte(periods::key(range.end)))
-        .order_by_asc(Column::DateKey)
-        .order_by_asc(Column::CreatedAt)
-        .limit(MOST_LISTED)
-        .all(db)
-        .await?;
+    let notes = search!(
+        Entity =>
+        GuildId eq guild_id,
+        DateKey range (periods::key(range.start), periods::key(range.end)),
+        asc DateKey,
+        asc CreatedAt
+    )
+    .limit(MOST_LISTED)
+    .all(db)
+    .await?;
 
     let mut met = HashSet::new();
     let author_ids: Vec<&str> = notes

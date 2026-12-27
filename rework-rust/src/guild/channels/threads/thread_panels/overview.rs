@@ -63,10 +63,7 @@ pub async fn read(
         .group_by(thread::Column::PanelId)
         .into_tuple::<(String, i64, i64)>()
         .all(db);
-    let panels = panel::Entity::find()
-        .filter(panel::Column::GuildId.eq(guild_id))
-        .order_by_asc(panel::Column::CreatedAt)
-        .all(db);
+    let panels = search!(panel::Entity => GuildId eq guild_id, asc CreatedAt).all(db);
     let (read, server) = tokio::join!(
         async { tokio::try_join!(panels, threads) },
         server::server(guild_id)

@@ -46,10 +46,7 @@ pub async fn read(
     enter(db, &member).await?;
     let data_id = data_server(db, &member.guild_id).await;
 
-    let titles = Entity::find()
-        .filter(Column::GuildId.eq(data_id.as_str()))
-        .order_by_asc(Column::Name)
-        .all(db);
+    let titles = search!(Entity => GuildId eq data_id.as_str(), asc Name).all(db);
     let to_title: RelationDef = owned::Entity::belongs_to(Entity)
         .from(owned::Column::TitleId)
         .to(Column::Id)

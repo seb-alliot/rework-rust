@@ -118,14 +118,12 @@ pub(super) async fn staff_of_period(
         .group_by(candidate::Column::Status)
         .into_tuple::<(CandidatureStatus, i64)>()
         .all(db);
-    let absences = absence::Entity::find()
-        .filter(absence::Column::GuildId.eq(data_id))
-        .filter(absence::Column::Status.is_in([
-            AbsenceStatus::Pending,
-            AbsenceStatus::Approved,
-            AbsenceStatus::Acknowledged,
-        ]))
-        .count(db);
+    let counted = [
+        AbsenceStatus::Pending,
+        AbsenceStatus::Approved,
+        AbsenceStatus::Acknowledged,
+    ];
+    let absences = search!(absence::Entity => GuildId eq data_id, Status in (counted)).count(db);
     let (members, activities, reports, candidates, absences, (meetings, attendance)) = tokio::try_join!(
         members,
         activities,
@@ -171,11 +169,11 @@ async fn attendance(db: &ADb, data_id: &str, period: &Period) -> Result<(usize, 
         return Ok((0, 0.0));
     }
     let held = meetings.len();
-    let came = presence::Entity::find()
-        .filter(presence::Column::MeetingId.is_in(meetings))
-        .filter(presence::Column::Status.eq(PresenceStatus::Present))
-        .count(db)
-        .await?;
+    let came = search!(
+        presence::Entity => MeetingId in (meetings), Status eq PresenceStatus::Present
+    )
+    .count(db)
+    .await?;
     Ok((held, rounded(came as f64 / held as f64 * 10.0) / 10.0))
 }
 

@@ -97,10 +97,7 @@ pub async fn add(
         max_guilds: Set(size("maxGuilds")?.unwrap_or(1)),
         ..Default::default()
     };
-    let taken = Entity::find()
-        .filter(Column::Slug.eq(slug.as_str()))
-        .count(db)
-        .await?;
+    let taken = search!(Entity => Slug eq slug.as_str()).count(db).await?;
     if taken > 0 {
         let why = tf("api.whitelabel_slug_taken", &[&slug]);
         return Err(Failure::refused(StatusCode::CONFLICT, &why));
@@ -196,9 +193,7 @@ pub async fn edit(
     slug_of(db, &instance_id).await?;
     let changes = changes_in(&body)?;
     if let Some(slug) = body.get("slug").and_then(Value::as_str) {
-        let taken = Entity::find()
-            .filter(Column::Slug.eq(slug))
-            .filter(Column::Id.ne(instance_id.as_str()))
+        let taken = search!(Entity => Slug eq slug, Id ne instance_id.as_str())
             .count(db)
             .await?;
         if taken > 0 {
@@ -242,8 +237,7 @@ pub async fn remove(
 ) -> Result<Response, Failure> {
     let db = &engine.db;
     let slug = slug_of(db, &instance_id).await?;
-    let servers = guild::Entity::find()
-        .filter(guild::Column::InstanceId.eq(instance_id.as_str()))
+    let servers = search!(guild::Entity => InstanceId eq instance_id.as_str())
         .count(db)
         .await?;
     if servers > 0 {

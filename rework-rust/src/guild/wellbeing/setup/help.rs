@@ -128,14 +128,14 @@ pub async fn read_signals(
     let db = &engine.db;
     let cell = Cell::enter_as_team(db, member).await?;
     let guild_id = cell.guild_id();
-    let signals = signal::Entity::find()
-        .filter(signal::Column::GuildId.eq(guild_id))
-        .filter(signal::Column::HandledAt.is_null())
-        .filter(signal::Column::UserId.ne(cell.user_id()))
-        .order_by_desc(signal::Column::CreatedAt)
-        .limit(MOST_SIGNALS)
-        .all(db)
-        .await?;
+    let signals = search!(signal::Entity =>
+        GuildId eq guild_id,
+        HandledAt isnull,
+        UserId ne cell.user_id(),
+        desc CreatedAt)
+    .limit(MOST_SIGNALS)
+    .all(db)
+    .await?;
     let authors: HashSet<&str> = signals
         .iter()
         .map(|signal| signal.user_id.as_str())

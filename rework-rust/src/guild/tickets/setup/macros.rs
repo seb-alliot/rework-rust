@@ -142,10 +142,7 @@ pub async fn read(
     let db = &engine.db;
     let data_id = enter(db, &member).await?;
 
-    let macros = Entity::find()
-        .filter(Column::GuildId.eq(data_id))
-        .order_by_asc(Column::Position)
-        .order_by_asc(Column::Name)
+    let macros = search!(Entity => GuildId eq data_id, asc Position, asc Name)
         .all(db)
         .await?;
     let macros: Vec<_> = macros.iter().map(macro_as_json).collect();

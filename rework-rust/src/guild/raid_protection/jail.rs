@@ -52,9 +52,7 @@ pub async fn read_members(
     let db = &engine.db;
     enter(db, &member, Doing::Reading).await?;
     let data_id = data_server(db, &member.guild_id).await;
-    let jails = jail::Entity::find()
-        .filter(jail::Column::GuildId.eq(data_id))
-        .order_by_desc(jail::Column::CreatedAt)
+    let jails = search!(jail::Entity => GuildId eq data_id, desc CreatedAt)
         .limit(MOST_MEMBERS)
         .all(db)
         .await?;

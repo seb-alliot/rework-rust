@@ -27,10 +27,7 @@ pub async fn staff_by_id<'a>(
     if ids.is_empty() {
         return Ok(HashMap::new());
     }
-    let members = member_row::Entity::find()
-        .filter(member_row::Column::Id.is_in(ids))
-        .all(db)
-        .await?;
+    let members = search!(member_row::Entity => Id in (ids)).all(db).await?;
     Ok(members
         .into_iter()
         .map(|member| (member.id.clone(), member))

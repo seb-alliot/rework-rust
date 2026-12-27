@@ -52,18 +52,14 @@ pub async fn read(
         return Err(sections::closed(MEETINGS));
     }
     let data_id = data_server(db, &member.guild_id).await;
-    let meetings = meeting::Entity::find()
-        .filter(meeting::Column::GuildId.eq(data_id))
-        .order_by_desc(meeting::Column::ScheduledAt)
+    let meetings = search!(meeting::Entity => GuildId eq data_id, desc ScheduledAt)
         .all(db)
         .await?;
     if meetings.is_empty() {
         return Ok(Json(json!({ "meetings": [] })).into_response());
     }
-    let presences = presence::Entity::find()
-        .filter(
-            presence::Column::MeetingId.is_in(meetings.iter().map(|meeting| meeting.id.as_str())),
-        )
+    let meeting_ids: Vec<&str> = meetings.iter().map(|meeting| meeting.id.as_str()).collect();
+    let presences = search!(presence::Entity => MeetingId in (meeting_ids))
         .all(db)
         .await?;
     let answering: HashSet<&str> = presences

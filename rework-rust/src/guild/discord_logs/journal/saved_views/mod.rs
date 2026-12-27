@@ -10,13 +10,13 @@ use runique::{
     translation::t,
     utils::aliases::ADb,
 };
-use sea_orm::{ActiveValue::Unchanged, Condition};
+use sea_orm::ActiveValue::Unchanged;
 
 pub use self::view::{NewView, SavedFilters, SavedPeriod, SavedView, ViewChanges};
 use crate::LOGS;
 use base_web::{request::JsonBody, response::Failure};
 use base_writing::sent_values::cut_text;
-use entities_settings::log_saved_view::{ActiveModel, Column, Entity, Model};
+use entities_settings::log_saved_view::{ActiveModel, Entity, Model};
 use guild_core::{access::InGuild, features::sections::Sections};
 
 const MOST_BY_MEMBER: u64 = 50;
@@ -46,16 +46,12 @@ fn unknown() -> Failure {
 
 /// The views of the member, and those of the others they may read.
 pub async fn list(db: &ADb, guild_id: &str, user_id: &str) -> Result<Vec<SavedView>, DbErr> {
-    let readable = Condition::any()
-        .add(Column::OwnerId.eq(user_id))
-        .add(Column::Visibility.ne(PRIVATE));
-    let rows = Entity::find()
-        .filter(Column::GuildId.eq(guild_id))
-        .filter(readable)
-        .order_by_desc(Column::UpdatedAt)
-        .limit(MOST_LISTED)
-        .all(db)
-        .await?;
+    let rows = search!(
+        Entity => GuildId eq guild_id, or(OwnerId eq user_id, Visibility ne PRIVATE), desc UpdatedAt
+    )
+    .limit(MOST_LISTED)
+    .all(db)
+    .await?;
     Ok(rows.into_iter().map(SavedView::from).collect())
 }
 
@@ -117,11 +113,8 @@ pub async fn update(
 
 /// The view a link opens, on its own server only.
 pub async fn shared(db: &ADb, guild_id: &str, token: &str) -> Result<Option<SavedView>, DbErr> {
-    let row = Entity::find()
-        .filter(Column::GuildId.eq(guild_id))
-        .filter(Column::ShareToken.eq(token))
-        .filter(Column::Visibility.eq(LINK))
-        .one(db)
+    let row = search!(Entity => GuildId eq guild_id, ShareToken eq token, Visibility eq LINK)
+        .first(db)
         .await?;
     Ok(row.map(SavedView::from))
 }

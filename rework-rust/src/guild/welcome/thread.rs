@@ -35,14 +35,8 @@ pub async fn read(
     let guild_id = member.guild_id.as_str();
     let (saved, steps, pages) = tokio::try_join!(
         thread::Entity::find_by_id(guild_id).one(db),
-        step::Entity::find()
-            .filter(step::Column::GuildId.eq(guild_id))
-            .order_by_asc(step::Column::Order)
-            .all(db),
-        page::Entity::find()
-            .filter(page::Column::GuildId.eq(guild_id))
-            .order_by_asc(page::Column::Order)
-            .all(db),
+        search!(step::Entity => GuildId eq guild_id, asc Order).all(db),
+        search!(page::Entity => GuildId eq guild_id, asc Order).all(db),
     )?;
     let saved = match saved {
         Some(saved) => saved,

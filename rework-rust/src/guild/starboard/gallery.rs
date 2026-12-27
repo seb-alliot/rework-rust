@@ -86,8 +86,7 @@ pub async fn read(
     } else {
         Column::CreatedAt
     };
-    let mut entries = Entity::find()
-        .filter(Column::GuildId.eq(guild_id))
+    let mut entries = search!(Entity => GuildId eq guild_id)
         .order_by_desc(order)
         .order_by_desc(Column::Id)
         .limit(PAGE as u64 + 1);

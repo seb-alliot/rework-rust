@@ -27,9 +27,8 @@ pub struct InstanceInPath {
 }
 
 async fn known(db: &ADb, client_id: &str) -> Result<Option<instance::Model>, DbErr> {
-    instance::Entity::find()
-        .filter(instance::Column::BotClientId.eq(client_id))
-        .one(db)
+    search!(instance::Entity => BotClientId eq client_id)
+        .first(db)
         .await
 }
 
@@ -47,13 +46,8 @@ fn not_found(why: &str) -> Failure {
 /// it can still be lifted.
 pub async fn read(Extension(engine): Extension<AEngine>, _: Admin) -> Result<Response, Failure> {
     let db = &engine.db;
-    let instances = instance::Entity::find()
-        .order_by_desc(instance::Column::LastPingAt)
-        .all(db);
-    let bans = ban::Entity::find()
-        .filter(ban::Column::UnbannedAt.is_null())
-        .order_by_asc(ban::Column::CreatedAt)
-        .all(db);
+    let instances = search!(instance::Entity => desc LastPingAt).all(db);
+    let bans = search!(ban::Entity => UnbannedAt isnull, asc CreatedAt).all(db);
     let allowed = allowed::Entity::find()
         .select_only()
         .column(allowed::Column::BotClientId)

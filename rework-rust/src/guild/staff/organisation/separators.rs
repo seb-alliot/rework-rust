@@ -72,11 +72,8 @@ pub async fn apply(
     let separated = Condition::any()
         .add(Column::SeparatorStyle.is_not_null())
         .add(Column::SeparatorRoleId.is_not_null());
-    let poles = Entity::find()
-        .filter(Column::GuildId.eq(data_id))
-        .filter(Column::Enabled.eq(true))
+    let poles = search!(Entity => GuildId eq data_id, Enabled eq true, asc SortOrder)
         .filter(separated)
-        .order_by_asc(Column::SortOrder)
         .all(db)
         .await?;
     let none = || Json(json!({ "separators": [] })).into_response();

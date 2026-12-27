@@ -175,12 +175,11 @@ pub async fn read_revision(
     let site = site_of_editable(db, &member, &page_id).await?;
     let data_id = data_server(db, &site.guild_id).await;
 
-    let kept = revision::Entity::find()
-        .filter(revision::Column::Id.eq(revision_id))
-        .filter(revision::Column::PageId.eq(page_id.as_str()))
-        .filter(revision::Column::GuildId.eq(data_id))
-        .one(db)
-        .await?;
+    let kept = search!(
+        revision::Entity => Id eq revision_id, PageId eq page_id.as_str(), GuildId eq data_id
+    )
+    .first(db)
+    .await?;
     let Some(kept) = kept else {
         return Err(refused(StatusCode::NOT_FOUND, "revision_missing"));
     };

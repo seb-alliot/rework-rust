@@ -48,10 +48,7 @@ pub async fn read(
     let (settings, report_stats, pending_invites, scam_images) = tokio::try_join!(
         of_server(db, guild_id),
         report_stats(db, &data_id),
-        invite_request::Entity::find()
-            .filter(invite_request::Column::GuildId.eq(guild_id))
-            .filter(invite_request::Column::Status.eq("PENDING"))
-            .count(db),
+        search!(invite_request::Entity => GuildId eq guild_id, Status eq "PENDING").count(db),
         scam_image::Entity::find()
             .filter(
                 Condition::any()

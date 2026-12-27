@@ -6,7 +6,6 @@ mod staff_duties;
 use std::future::Future;
 
 use runique::{prelude::*, translation::t, utils::aliases::ADb};
-use sea_orm::Condition;
 
 use super::{Doing, enter};
 use base_web::response::Failure;
@@ -181,20 +180,19 @@ pub(super) fn blacklisted() -> SelectStatement {
 
 /// The absences that touch the period, unless refused, canceled or ended.
 async fn absences(db: &ADb, period: Period<'_>) -> Result<Lines<absence::Model>, DbErr> {
-    let mut absences = absence::Entity::find()
-        .filter(absence::Column::GuildId.eq(period.data_id))
-        .filter(absence::Column::Status.is_in([
-            AbsenceStatus::Approved,
-            AbsenceStatus::Acknowledged,
-            AbsenceStatus::Pending,
-        ]))
-        .filter(absence::Column::StartDate.lte(period.end))
-        .filter(
-            Condition::any()
-                .add(absence::Column::EndDate.gte(period.start))
-                .add(absence::Column::IsIndefinite.eq(true)),
-        )
-        .filter(absence::Column::StaffUserId.not_in_subquery(blacklisted()));
+    let shown = [
+        AbsenceStatus::Approved,
+        AbsenceStatus::Acknowledged,
+        AbsenceStatus::Pending,
+    ];
+    let mut absences = search!(
+        absence::Entity =>
+        GuildId eq period.data_id,
+        Status in (shown),
+        StartDate lte period.end,
+        or(EndDate gte period.start, IsIndefinite eq true)
+    )
+    .filter(absence::Column::StaffUserId.not_in_subquery(blacklisted()));
     if !period.staff_ids.is_empty() {
         absences =
             absences.filter(absence::Column::StaffUserId.is_in(period.staff_ids.iter().copied()));
@@ -217,10 +215,12 @@ async fn voice_sessions(
     db: &ADb,
     period: Period<'_>,
 ) -> Result<Lines<voice_session::Model>, DbErr> {
-    let mut sessions = voice_session::Entity::find()
-        .filter(voice_session::Column::GuildId.eq(period.data_id))
-        .filter(voice_session::Column::JoinedAt.between(period.start, period.end))
-        .filter(voice_session::Column::StaffUserId.not_in_subquery(blacklisted()));
+    let mut sessions = search!(
+        voice_session::Entity =>
+        GuildId eq period.data_id,
+        JoinedAt range (period.start, period.end)
+    )
+    .filter(voice_session::Column::StaffUserId.not_in_subquery(blacklisted()));
     if !period.staff_ids.is_empty() {
         sessions = sessions
             .filter(voice_session::Column::StaffUserId.is_in(period.staff_ids.iter().copied()));

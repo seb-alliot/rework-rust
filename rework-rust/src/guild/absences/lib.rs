@@ -83,9 +83,7 @@ pub async fn read(
     let db = &engine.db;
     enter(db, &member, Doing::Reading).await?;
     let data_id = data_server(db, &member.guild_id).await;
-    let absences = absence::Entity::find()
-        .filter(absence::Column::GuildId.eq(data_id.as_str()))
-        .order_by_desc(absence::Column::StartDate)
+    let absences = search!(absence::Entity => GuildId eq data_id.as_str(), desc StartDate)
         .all(db)
         .await?;
 
@@ -104,11 +102,11 @@ pub async fn read(
         if superior_ids.is_empty() {
             return Ok(Vec::new());
         }
-        staff_member::Entity::find()
-            .filter(staff_member::Column::GuildId.eq(data_id.as_str()))
-            .filter(staff_member::Column::UserId.is_in(superior_ids.iter().copied()))
-            .all(db)
-            .await
+        search!(
+            staff_member::Entity => GuildId eq data_id.as_str(), UserId in (superior_ids)
+        )
+        .all(db)
+        .await
     };
     let (mut away, mut superiors) = tokio::try_join!(away, superiors)?;
 

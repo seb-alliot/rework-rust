@@ -47,10 +47,8 @@ pub struct ShownModeration {
 }
 
 pub async fn read(reading: &Reading<'_>, zone: Tz) -> Result<ShownModeration, DbErr> {
-    let cleanable = ban::Entity::find()
-        .filter(ban::Column::GuildId.eq(reading.data_id))
-        .filter(ban::Column::UnbannedAt.is_null())
-        .count(reading.db);
+    let cleanable =
+        search!(ban::Entity => GuildId eq reading.data_id, UnbannedAt isnull).count(reading.db);
     let (pressure, recidivism, moderators, hours, ages, sources, cleanable) = tokio::try_join!(
         pressure(reading),
         recidivism(reading),

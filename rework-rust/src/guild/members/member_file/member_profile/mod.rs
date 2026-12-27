@@ -172,8 +172,7 @@ pub async fn reading_zone(db: &ADb, guild_id: &str, sent: &str) -> Result<Tz, Db
 /// Whether the server ever set Aegis up. A failure hides the climate instead of
 /// the whole sheet.
 async fn is_aegis_used(db: &ADb, data_id: &str) -> bool {
-    aegis_config::Entity::find()
-        .filter(aegis_config::Column::GuildId.eq(data_id))
+    search!(aegis_config::Entity => GuildId eq data_id)
         .count(db)
         .await
         .is_ok_and(|configs| configs > 0)

@@ -6,7 +6,7 @@ use runique::prelude::*;
 use crate::Cell;
 use base_web::response::Failure;
 use base_writing::format::IsoDate;
-use entities_support::wellbeing_break_glass_log::{Column, Entity, Model};
+use entities_support::wellbeing_break_glass_log::{Entity, Model};
 use guild_core::access::InGuild;
 
 const MOST_LISTED: u64 = 100;
@@ -21,9 +21,7 @@ pub async fn read(
     member: InGuild,
 ) -> Result<Response, Failure> {
     let cell = Cell::enter_as_team_or_director(&engine.db, member).await?;
-    let accesses = Entity::find()
-        .filter(Column::GuildId.eq(cell.guild_id()))
-        .order_by_desc(Column::CreatedAt)
+    let accesses = search!(Entity => GuildId eq cell.guild_id(), desc CreatedAt)
         .limit(MOST_LISTED)
         .all(&engine.db)
         .await?;

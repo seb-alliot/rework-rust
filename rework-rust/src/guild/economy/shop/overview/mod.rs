@@ -170,15 +170,10 @@ pub async fn read(
     let guild_id = member.guild_id.as_str();
 
     let set = shop_settings::Entity::find_by_id(data_id).one(db);
-    let offers = offer::Entity::find()
-        .filter(offer::Column::GuildId.eq(data_id))
-        .order_by_asc(offer::Column::SortOrder)
-        .order_by_asc(offer::Column::CreatedAt)
-        .all(db);
-    let codes = code::Entity::find()
-        .filter(code::Column::GuildId.eq(data_id))
-        .order_by_desc(code::Column::CreatedAt)
-        .all(db);
+    let offers = search!(offer::Entity =>
+        GuildId eq data_id, asc SortOrder, asc CreatedAt)
+    .all(db);
+    let codes = search!(code::Entity => GuildId eq data_id, desc CreatedAt).all(db);
     let pending = orders(data_id)
         .filter(order::Column::Status.eq(ShopOrderStatus::Pending))
         .limit(MOST_PENDING)

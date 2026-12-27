@@ -62,12 +62,14 @@ pub async fn read_own(
     let Some((staff_id, _)) = staff_line(db, &data_id, &member.session.user_id).await? else {
         return Ok(nothing());
     };
-    let tutoring = period::Entity::find()
-        .filter(period::Column::GuildId.eq(member.guild_id.as_str()))
-        .filter(period::Column::StaffUserId.eq(staff_id.as_str()))
-        .filter(period::Column::Status.eq(TestingPeriodStatus::Ongoing))
-        .one(db)
-        .await?;
+    let tutoring = search!(
+        period::Entity =>
+        GuildId eq member.guild_id.as_str(),
+        StaffUserId eq staff_id.as_str(),
+        Status eq TestingPeriodStatus::Ongoing
+    )
+    .first(db)
+    .await?;
     let Some(tutoring) = tutoring else {
         return Ok(nothing());
     };
@@ -92,9 +94,11 @@ pub async fn read_tutored(
 ) -> Result<Response, Failure> {
     let db = &engine.db;
     let data_id = enter(db, &member, Doing::Reading).await?;
-    let mut tutorings = period::Entity::find()
-        .filter(period::Column::GuildId.eq(member.guild_id.as_str()))
-        .filter(period::Column::Status.eq(TestingPeriodStatus::Ongoing));
+    let mut tutorings = search!(
+        period::Entity =>
+        GuildId eq member.guild_id.as_str(),
+        Status eq TestingPeriodStatus::Ongoing
+    );
     if !member.access.can_manage_settings() {
         let Some((staff_id, _)) = staff_line(db, &data_id, &member.session.user_id).await? else {
             return Ok(Json(json!({ "apprentices": [] })).into_response());
@@ -138,31 +142,24 @@ async fn read_rows(
     if tutorings.is_empty() {
         return Ok(Rows::default());
     }
-    let ids = || tutorings.iter().map(|tutoring| tutoring.id.as_str());
+    let ids: Vec<&str> = tutorings
+        .iter()
+        .map(|tutoring| tutoring.id.as_str())
+        .collect();
     let people = people_of(tutorings, &[]);
     let logs = async {
         if !shows.logs {
             return Ok(Vec::new());
         }
-        log::Entity::find()
-            .filter(log::Column::PeriodId.is_in(ids()))
-            .order_by_desc(log::Column::CreatedAt)
+        search!(log::Entity => PeriodId in (ids), desc CreatedAt)
             .all(db)
             .await
     };
     let (staff, objectives, states, reports, logs) = tokio::try_join!(
         staff_by_id(db, people.into_iter()),
-        objective::Entity::find()
-            .filter(objective::Column::GuildId.eq(data_id))
-            .order_by_asc(objective::Column::SortOrder)
-            .all(db),
-        progress::Entity::find()
-            .filter(progress::Column::PeriodId.is_in(ids()))
-            .all(db),
-        report::Entity::find()
-            .filter(report::Column::PeriodId.is_in(ids()))
-            .order_by_desc(report::Column::CreatedAt)
-            .all(db),
+        search!(objective::Entity => GuildId eq data_id, asc SortOrder).all(db),
+        search!(progress::Entity => PeriodId in (ids)).all(db),
+        search!(report::Entity => PeriodId in (ids), desc CreatedAt).all(db),
         logs,
     )?;
 
@@ -175,6 +172,7 @@ async fn read_rows(
     if shows.open_ended_absences {
         coming = coming.add(absence::Column::IsIndefinite.eq(true));
     }
+    let newcomer_ids: Vec<&str> = newcomers().map(|line| line.id.as_str()).collect();
     let (voice, absences) = tokio::try_join!(
         profile::Entity::find()
             .select_only()
@@ -187,12 +185,11 @@ async fn read_rows(
             .filter(profile::Column::UserId.is_in(newcomers().map(|line| line.user_id.as_str())))
             .into_tuple::<(String, i32, i32)>()
             .all(db),
-        absence::Entity::find()
-            .filter(absence::Column::GuildId.eq(data_id))
-            .filter(absence::Column::StaffUserId.is_in(newcomers().map(|line| line.id.as_str())))
-            .filter(coming)
-            .order_by_asc(absence::Column::StartDate)
-            .all(db),
+        search!(
+            absence::Entity => GuildId eq data_id, StaffUserId in (newcomer_ids), asc StartDate
+        )
+        .filter(coming)
+        .all(db),
     )?;
     let voice = voice
         .into_iter()

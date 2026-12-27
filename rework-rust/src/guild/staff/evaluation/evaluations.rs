@@ -47,18 +47,16 @@ pub async fn read(
     }
 
     let data_id = data_server(db, &member.guild_id).await;
-    let evaluations = evaluation::Entity::find()
-        .filter(evaluation::Column::GuildId.eq(data_id.as_str()))
-        .order_by_desc(evaluation::Column::PeriodEnd)
+    let evaluations = search!(evaluation::Entity => GuildId eq data_id.as_str(), desc PeriodEnd)
         .limit(MOST_SHOWN)
         .all(db);
-    let staff = staff_member::Entity::find()
+    let staff = search!(staff_member::Entity => GuildId eq data_id.as_str())
+        .into_select()
         .select_only()
         .columns([
             staff_member::Column::UserId,
             staff_member::Column::DisplayName,
         ])
-        .filter(staff_member::Column::GuildId.eq(data_id.as_str()))
         .into_tuple::<(String, Option<String>)>()
         .all(db);
     let (evaluations, staff) = tokio::try_join!(evaluations, staff)?;

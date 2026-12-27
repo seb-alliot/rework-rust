@@ -13,7 +13,7 @@ use base_discord_people::{
 };
 use base_web::response::Failure;
 use base_writing::format::iso_date;
-use entities_community_life::tournament_result_change::{Column, Entity};
+use entities_community_life::tournament_result_change::Entity;
 use guild_core::{access::InGuild, features::sections::Sections, network::data_server};
 
 const LISTED: u64 = 100;
@@ -62,15 +62,14 @@ pub async fn read(
     let db = &engine.db;
     Sections::to_see(db, &member, TOURNAMENTS).await?;
     let guild_id = member.guild_id.as_str();
-    let changes = Entity::find()
-        .filter(Column::TournamentId.eq(tournament_id))
-        .filter(Column::GuildId.eq(data_server(db, guild_id).await))
-        .order_by_desc(Column::CreatedAt)
-        .order_by_desc(Column::Id)
-        .limit(LISTED)
-        .into_partial_model::<Change>()
-        .all(db)
-        .await?;
+    let data_id = data_server(db, guild_id).await;
+    let changes = search!(Entity =>
+        TournamentId eq tournament_id, GuildId eq data_id, desc CreatedAt, desc Id)
+    .limit(LISTED)
+    .into_select()
+    .into_partial_model::<Change>()
+    .all(db)
+    .await?;
     let staff_ids = once_each(changes.iter().filter_map(|one| one.changed_by.as_deref()));
     let staff = known_members(db, guild_id, &staff_ids, PICTURE).await?;
 

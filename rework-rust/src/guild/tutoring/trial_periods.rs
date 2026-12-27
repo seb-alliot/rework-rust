@@ -45,17 +45,14 @@ pub async fn read(
     }
 
     // The periods stay with their own server, even inside a network.
-    let periods = period::Entity::find()
-        .filter(period::Column::GuildId.eq(member.guild_id.as_str()))
-        .order_by_desc(period::Column::CreatedAt)
+    let periods = search!(period::Entity => GuildId eq member.guild_id.as_str(), desc CreatedAt)
         .all(db)
         .await?;
     if periods.is_empty() {
         return Ok(Json(json!({ "periods": [] })).into_response());
     }
-    let reports = report::Entity::find()
-        .filter(report::Column::PeriodId.is_in(periods.iter().map(|period| period.id.as_str())))
-        .order_by_desc(report::Column::CreatedAt)
+    let ids: Vec<&str> = periods.iter().map(|period| period.id.as_str()).collect();
+    let reports = search!(report::Entity => PeriodId in (ids), desc CreatedAt)
         .all(db)
         .await?;
     let staff = staff_by_id(db, people_of(&periods, &reports).into_iter()).await?;

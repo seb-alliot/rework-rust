@@ -49,13 +49,8 @@ pub async fn read(
     let db = &engine.db;
     enter(db, &member).await?;
     let guild_id = member.guild_id.as_str();
-    let rules = Entity::find()
-        .filter(Column::GuildId.eq(guild_id))
-        .order_by_asc(Column::CreatedAt)
-        .all(db);
-    let events = event::Entity::find()
-        .filter(event::Column::GuildId.eq(guild_id))
-        .order_by_desc(event::Column::TriggeredAt)
+    let rules = search!(Entity => GuildId eq guild_id, asc CreatedAt).all(db);
+    let events = search!(event::Entity => GuildId eq guild_id, desc TriggeredAt)
         .limit(EVENTS_SHOWN)
         .all(db);
     let (rules, events) = tokio::try_join!(rules, events)?;
@@ -67,10 +62,7 @@ pub async fn read(
 }
 
 async fn check_has_room(db: &ADb, guild_id: &str) -> Result<(), Failure> {
-    let kept = Entity::find()
-        .filter(Column::GuildId.eq(guild_id))
-        .count(db)
-        .await?;
+    let kept = search!(Entity => GuildId eq guild_id).count(db).await?;
     if kept >= MOST_PER_SERVER {
         let why = tf("api.analytics_alert_limit", &[MOST_PER_SERVER]);
         return Err(Failure::refused(StatusCode::CONFLICT, &why));

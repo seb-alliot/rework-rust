@@ -24,15 +24,17 @@ pub(super) const CANCELLED: &str = "CANCELLED";
 /// The member's own reminders, without those about a meeting, a call or a
 /// task: the planning shows them there.
 pub(super) async fn reminders(period: Period<'_>, user_id: &str) -> Items {
-    let reminders = reminder::Entity::find()
-        .filter(reminder::Column::GuildId.eq(period.data_id))
-        .filter(reminder::Column::UserId.eq(user_id))
-        .filter(reminder::Column::TaskId.is_null())
-        .filter(reminder::Column::CallId.is_null())
-        .filter(reminder::Column::MeetingId.is_null())
-        .filter(reminder::Column::TargetTime.between(period.start, period.end))
-        .all(period.db)
-        .await?;
+    let reminders = search!(
+        reminder::Entity =>
+        GuildId eq period.data_id,
+        UserId eq user_id,
+        TaskId isnull,
+        CallId isnull,
+        MeetingId isnull,
+        TargetTime range (period.start, period.end)
+    )
+    .all(period.db)
+    .await?;
     let shown = reminders.into_iter().map(|reminder| {
         let first_line = reminder.message.split('\n').next().unwrap_or_default();
         Item {

@@ -188,10 +188,8 @@ pub async fn read(
         .map(|session| session.user_id);
     let server = shown_server(&guild_id).await;
 
-    let questions = question::Entity::find()
-        .filter(question::Column::EventId.eq(event_id.as_str()))
-        .order_by_asc(question::Column::SortOrder)
-        .all(db);
+    let questions =
+        search!(question::Entity => EventId eq event_id.as_str(), asc SortOrder).all(db);
     let (questions, leaderboard) = tokio::try_join!(questions, leaders_of(db, &event_id))?;
     let current_at = questions
         .iter()

@@ -72,11 +72,11 @@ pub(super) async fn given(db: &ADb, data_id: &str, period: &Period) -> Result<Ve
 
 /// How many sanctions of the server are in force, whatever the period.
 pub(super) async fn active(db: &ADb, data_id: &str) -> Result<u64, DbErr> {
-    sanction::Entity::find()
-        .filter(sanction::Column::GuildId.eq(data_id))
-        .filter(sanction::Column::Status.eq(SanctionStatus::Active))
-        .count(db)
-        .await
+    search!(
+        sanction::Entity => GuildId eq data_id, Status eq SanctionStatus::Active
+    )
+    .count(db)
+    .await
 }
 
 /// How many of each kind; a temporary ban is a ban.

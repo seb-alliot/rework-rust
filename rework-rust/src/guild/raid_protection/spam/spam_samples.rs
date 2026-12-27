@@ -43,18 +43,14 @@ pub async fn read(
     enter(db, &member, Doing::Reading).await?;
     let data_id = data_server(db, &member.guild_id).await;
 
-    let mut samples = Entity::find().filter(Column::GuildId.eq(data_id));
+    let mut samples = search!(Entity => GuildId eq data_id, desc CreatedAt);
     if asked.pending.as_deref() == Some("1") {
         samples = samples.filter(Column::Label.is_null());
     }
     if let Some(score) = asked.lowest_score() {
         samples = samples.filter(Column::Score.gte(score));
     }
-    let samples = samples
-        .order_by_desc(Column::CreatedAt)
-        .limit(MOST_LISTED)
-        .all(db)
-        .await?;
+    let samples = samples.limit(MOST_LISTED).all(db).await?;
 
     let samples: Vec<_> = samples.iter().map(sample_as_json).collect();
     Ok(Json(SamplesAnswer { samples }).into_response())

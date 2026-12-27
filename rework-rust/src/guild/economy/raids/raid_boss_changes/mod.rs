@@ -65,9 +65,7 @@ pub async fn save_boss(
     let name = text(body.get("name"));
     let id = Some(text(body.get("id"))).filter(|id| !id.is_empty());
     let data_id = data_server(db, &member.guild_id).await;
-    let mut twin = Entity::find()
-        .filter(Column::GuildId.eq(data_id.as_str()))
-        .filter(Column::Name.eq(name));
+    let mut twin = search!(Entity => GuildId eq data_id.as_str(), Name eq name);
     if let Some(id) = id {
         twin = twin.filter(Column::Id.ne(id));
     }

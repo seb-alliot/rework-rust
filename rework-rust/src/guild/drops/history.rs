@@ -85,7 +85,7 @@ pub(super) async fn page(
     kind: Option<&str>,
     before: Option<NaiveDateTime>,
 ) -> Result<(bool, Vec<ShownHistory>), DbErr> {
-    let mut drops = drop::Entity::find().filter(drop::Column::GuildId.eq(data_id));
+    let mut drops = search!(drop::Entity => GuildId eq data_id, desc CreatedAt);
     if let Some(kind) = kind {
         drops = drops.filter(drop::Column::Kind.eq(kind));
     }
@@ -93,11 +93,7 @@ pub(super) async fn page(
         drops = drops.filter(drop::Column::CreatedAt.lt(before));
     }
     // One more than the page, to know whether another follows.
-    let mut drops = drops
-        .order_by_desc(drop::Column::CreatedAt)
-        .limit(PAGE as u64 + 1)
-        .all(db)
-        .await?;
+    let mut drops = drops.limit(PAGE as u64 + 1).all(db).await?;
     let has_more = drops.len() > PAGE;
     drops.truncate(PAGE);
 

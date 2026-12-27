@@ -7,7 +7,7 @@ use base_cache::member_directory;
 use base_discord::server_content::server;
 use base_discord_people::presence_status::PresenceStatus;
 use base_web::response::Failure;
-use entities_servers::member_profile::{Column, Entity};
+use entities_servers::member_profile::Entity;
 use guild_core::{access::InGuild, network::data_server};
 
 /// Only humans are counted, except in `total_members` and `bots_count`.
@@ -102,9 +102,8 @@ pub async fn counted(engine: &AEngine, guild_id: &str) -> Result<LiveCounts, DbE
 
 /// The members the database holds on the server, for when Discord is silent.
 async fn known_members(db: &ADb, guild_id: &str) -> Result<i64, DbErr> {
-    let count = Entity::find()
-        .filter(Column::GuildId.eq(data_server(db, guild_id).await))
-        .filter(Column::GuildLeftAt.is_null())
+    let data_id = data_server(db, guild_id).await;
+    let count = search!(Entity => GuildId eq data_id, GuildLeftAt isnull)
         .count(db)
         .await?;
     Ok(i64::try_from(count).unwrap_or(i64::MAX))

@@ -8,7 +8,7 @@ use runique::prelude::*;
 
 use base_web::response::Failure;
 use base_writing::format::iso_date;
-use entities_sanctions::sanction_deletion::{Column, Entity, Model};
+use entities_sanctions::sanction_deletion::{Entity, Model};
 use guild_core::{
     access::InGuild,
     features::sections::{self, Sections},
@@ -38,10 +38,7 @@ pub async fn read(
     }
     let data_id = data_server(db, &member.guild_id).await;
 
-    let deleted = Entity::find()
-        .filter(Column::GuildId.eq(data_id))
-        .filter(Column::RestoredAt.is_null())
-        .order_by_desc(Column::DeletedAt)
+    let deleted = search!(Entity => GuildId eq data_id, RestoredAt isnull, desc DeletedAt)
         .limit(MOST_LISTED)
         .all(db)
         .await?;

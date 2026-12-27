@@ -42,9 +42,7 @@ fn asked_number(sent: &str, usual: i64, most: i64) -> i64 {
 
 /// The events since then, of the member and the rule asked.
 fn triggers_since(guild_id: &str, start: NaiveDateTime, asked: &Asked) -> Select<Entity> {
-    let mut events = Entity::find()
-        .filter(Column::GuildId.eq(guild_id))
-        .filter(Column::CreatedAt.gte(start));
+    let mut events = search!(Entity => GuildId eq guild_id, CreatedAt gte start);
     let (user_id, rule_id) = (asked.user_id.trim(), asked.rule_id.trim());
     if !user_id.is_empty() {
         events = events.filter(Column::UserId.eq(user_id));
@@ -52,7 +50,7 @@ fn triggers_since(guild_id: &str, start: NaiveDateTime, asked: &Asked) -> Select
     if !rule_id.is_empty() {
         events = events.filter(Column::RuleId.eq(rule_id));
     }
-    events
+    events.into_select()
 }
 
 /// The events between two instants, the latest first, `most` at the most. They are
@@ -64,15 +62,15 @@ pub async fn between(
     most: u64,
 ) -> Result<Vec<Model>, DbErr> {
     let oldest = now() - chrono::TimeDelta::days(MOST_DAYS);
-    Entity::find()
-        .filter(Column::GuildId.eq(guild_id))
-        .filter(Column::CreatedAt.gte(from.naive_utc().max(oldest)))
-        .filter(Column::CreatedAt.lt(to.naive_utc()))
-        .order_by_desc(Column::CreatedAt)
-        .order_by_desc(Column::Id)
-        .limit(most)
-        .all(db)
-        .await
+    search!(Entity =>
+        GuildId eq guild_id,
+        CreatedAt gte from.naive_utc().max(oldest),
+        CreatedAt lt to.naive_utc(),
+        desc CreatedAt,
+        desc Id)
+    .limit(most)
+    .all(db)
+    .await
 }
 
 /// The event `id` of the server.

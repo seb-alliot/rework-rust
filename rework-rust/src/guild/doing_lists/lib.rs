@@ -67,10 +67,7 @@ pub async fn read(
     ListRights::to(db, &member, Doing::Reading).await?;
     let data_id = data_server(db, &member.guild_id).await;
     let data_id = data_id.as_str();
-    let lists = list::Entity::find()
-        .filter(list::Column::GuildId.eq(data_id))
-        .order_by_asc(list::Column::CreatedAt)
-        .all(db);
+    let lists = search!(list::Entity => GuildId eq data_id, asc CreatedAt).all(db);
     let steps = step::Entity::find()
         .select_only()
         .columns([step::Column::Id, step::Column::ListId])
@@ -168,11 +165,7 @@ pub async fn read_one(
     let board = Board::open(db, &member, &list_id, Doing::Reading).await?;
     let list_id = board.list.id.as_str();
     let steps = planning_tasks::steps_of(db, list_id);
-    let cards = card::Entity::find()
-        .filter(card::Column::ListId.eq(list_id))
-        .order_by_asc(card::Column::Position)
-        .order_by_asc(card::Column::CreatedAt)
-        .all(db);
+    let cards = search!(card::Entity => ListId eq list_id, asc Position, asc CreatedAt).all(db);
     let (steps, cards) = tokio::try_join!(steps, cards)?;
     let (links, around) = tokio::try_join!(
         Links::of(db, &board.data_id, &cards),

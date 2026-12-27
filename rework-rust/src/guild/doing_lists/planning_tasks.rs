@@ -22,10 +22,8 @@ pub async fn steps_of<C: ConnectionTrait>(
     db: &C,
     list_id: &str,
 ) -> Result<Vec<step::Model>, DbErr> {
-    step::Entity::find()
-        .filter(step::Column::ListId.eq(list_id))
-        .order_by_asc(step::Column::Position)
-        .order_by_asc(step::Column::CreatedAt)
+    search!(step::Entity => ListId eq list_id, asc Position, asc CreatedAt)
+        .into_select()
         .all(db)
         .await
 }

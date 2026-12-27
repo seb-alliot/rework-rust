@@ -95,8 +95,8 @@ impl AccessRules {
         may_hold: impl Fn(&str) -> bool,
     ) -> Result<Vec<WrittenSection>, DbErr> {
         let sent = self.sent();
-        let sections = section::Entity::find()
-            .filter(section::Column::GuildId.eq(guild_id))
+        let sections = search!(section::Entity => GuildId eq guild_id)
+            .into_select()
             .all(db)
             .await?;
         let sections = sections

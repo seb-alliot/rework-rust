@@ -36,13 +36,15 @@ pub async fn read(
 ) -> Result<Response, Failure> {
     let db = &engine.db;
     let data_id = data_server(db, &member.guild_id).await;
-    let reminders = reminder::Entity::find()
-        .filter(reminder::Column::GuildId.eq(data_id))
-        .filter(reminder::Column::UserId.eq(member.session.user_id.as_str()))
-        .filter(reminder::Column::Fired.eq(false))
-        .order_by_asc(reminder::Column::TargetTime)
-        .all(db)
-        .await?;
+    let reminders = search!(
+        reminder::Entity =>
+        GuildId eq data_id,
+        UserId eq member.session.user_id.as_str(),
+        Fired eq false,
+        asc TargetTime
+    )
+    .all(db)
+    .await?;
     let reminders = reminders.iter().map(ShownReminder::from).collect();
     Ok(Json(RemindersAnswer { reminders }).into_response())
 }

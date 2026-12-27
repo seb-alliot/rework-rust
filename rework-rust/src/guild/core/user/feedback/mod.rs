@@ -37,9 +37,7 @@ pub async fn read_mine(
     SignedIn(session): SignedIn,
 ) -> Result<Response, Failure> {
     let db = &engine.db;
-    let reports = feedback::Entity::find()
-        .filter(feedback::Column::UserId.eq(session.user_id.as_str()))
-        .order_by_desc(feedback::Column::CreatedAt)
+    let reports = search!(feedback::Entity => UserId eq session.user_id.as_str(), desc CreatedAt)
         .limit(MOST_OF_MINE)
         .all(db)
         .await?;
@@ -83,9 +81,7 @@ pub async fn read_one(
     let Some(report) = report.filter(|report| is_admin || report.user_id == session.user_id) else {
         return Err(not_found());
     };
-    let messages = message::Entity::find()
-        .filter(message::Column::FeedbackId.eq(id.as_str()))
-        .order_by_asc(message::Column::CreatedAt)
+    let messages = search!(message::Entity => FeedbackId eq id.as_str(), asc CreatedAt)
         .limit(MOST_MESSAGES)
         .all(db);
     // Their bytes stay in the database.
@@ -187,9 +183,7 @@ pub async fn read_all(
         let why = t("api.bot_admins_only");
         return Err(Failure::refused(StatusCode::FORBIDDEN, &why));
     }
-    let mut reports = feedback::Entity::find()
-        .order_by_desc(feedback::Column::CreatedAt)
-        .limit(MOST_FOR_ADMINS);
+    let mut reports = search!(feedback::Entity => desc CreatedAt).limit(MOST_FOR_ADMINS);
     if let Some(status) = asked
         .status
         .as_deref()

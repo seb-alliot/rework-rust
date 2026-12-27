@@ -145,11 +145,7 @@ pub async fn read_shared(
         return Ok(gone());
     }
     let db = &engine.db;
-    let Some(shared) = Entity::find()
-        .filter(Column::ShareToken.eq(token))
-        .one(db)
-        .await?
-    else {
+    let Some(shared) = search!(Entity => ShareToken eq token).first(db).await? else {
         return Ok(gone());
     };
     if shared.kind != MEMBER || shared.shared_at.is_none() || shared.revoked_at.is_some() {

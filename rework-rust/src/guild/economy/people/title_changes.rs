@@ -59,9 +59,7 @@ pub async fn save_title(
             None => Ok(None),
         }
     };
-    let mut twin = Entity::find()
-        .filter(Column::GuildId.eq(data_id.as_str()))
-        .filter(Column::Name.eq(name));
+    let mut twin = search!(Entity => GuildId eq data_id.as_str(), Name eq name);
     if let Some(id) = id {
         twin = twin.filter(Column::Id.ne(id));
     }

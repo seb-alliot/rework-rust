@@ -187,11 +187,13 @@ pub async fn climate_of_member(
 ) -> Result<ShownClimateOfMember, DbErr> {
     let end = now().date();
     let start = end - TimeDelta::days(days - 1);
-    let counters = daily::Entity::find()
-        .filter(daily::Column::GuildId.eq(guild_id))
-        .filter(daily::Column::UserId.eq(user_id))
-        .filter(daily::Column::DateKey.between(day_key(start), day_key(end)))
-        .all(db);
+    let counters = search!(
+        daily::Entity =>
+        GuildId eq guild_id,
+        UserId eq user_id,
+        DateKey range (day_key(start), day_key(end))
+    )
+    .all(db);
     let detections = detection::Entity::find()
         .filter(detection::Column::GuildId.eq(guild_id))
         .filter(detection::Column::AuthorId.eq(user_id))

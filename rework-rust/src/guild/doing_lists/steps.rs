@@ -49,11 +49,11 @@ pub async fn check_room<C: ConnectionTrait>(
     let Some(limit) = step.wip_limit.filter(|limit| *limit != 0) else {
         return Ok(());
     };
-    let mut held = card::Entity::find().filter(card::Column::ColumnId.eq(step.id.as_str()));
+    let mut held = search!(card::Entity => ColumnId eq step.id.as_str());
     if let Some(card_id) = but {
         held = held.filter(card::Column::Id.ne(card_id));
     }
-    if held.count(db).await? < u64::try_from(limit).unwrap_or(0) {
+    if held.into_select().count(db).await? < u64::try_from(limit).unwrap_or(0) {
         return Ok(());
     }
     let why = tf(

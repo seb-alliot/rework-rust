@@ -5,7 +5,7 @@ use runique::{prelude::*, translation::t, utils::aliases::ADb};
 
 use base_web::response::Failure;
 use base_writing::format::IsoDate;
-use entities_support::ticket::{Column, Entity, Model};
+use entities_support::ticket::{Entity, Model};
 
 #[derive(Deserialize)]
 pub struct TicketInPath {
@@ -37,10 +37,8 @@ pub(crate) async fn find_ticket(
     data_id: &str,
     ticket_id: String,
 ) -> Result<Model, Failure> {
-    let ticket = Entity::find()
-        .filter(Column::Id.eq(ticket_id))
-        .filter(Column::GuildId.eq(data_id))
-        .one(db)
+    let ticket = search!(Entity => Id eq ticket_id, GuildId eq data_id)
+        .first(db)
         .await?;
     ticket.ok_or_else(|| Failure::refused(StatusCode::NOT_FOUND, &t("api.ticket_not_found")))
 }

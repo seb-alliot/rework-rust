@@ -28,9 +28,7 @@ pub async fn read(
 ) -> Result<Response, Failure> {
     let db = &engine.db;
     let data_id = enter(db, &member, Doing::Reading).await?;
-    let candidatures = candidature::Entity::find()
-        .filter(candidature::Column::GuildId.eq(data_id))
-        .order_by_desc(candidature::Column::CreatedAt)
+    let candidatures = search!(candidature::Entity => GuildId eq data_id, desc CreatedAt)
         .all(db)
         .await?;
     let candidatures: Vec<_> = candidatures.iter().map(ShownCandidature::from).collect();

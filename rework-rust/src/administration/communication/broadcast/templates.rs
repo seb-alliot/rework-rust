@@ -10,7 +10,7 @@ use base_writing::{
     sent_values::{cut_text, length, text},
 };
 use bot_administrators::Admin;
-use entities_kotbo_admin::broadcast_template::{ActiveModel, Column, Entity};
+use entities_kotbo_admin::broadcast_template::{ActiveModel, Entity};
 
 const MOST_LISTED: u64 = 100;
 const LONGEST_NAME: usize = 120;
@@ -37,8 +37,7 @@ fn refused(why: &str) -> Failure {
 
 /// `GET /api/admin/broadcast/templates`: the latest changed first.
 pub async fn read(Extension(engine): Extension<AEngine>, _: Admin) -> Result<Response, Failure> {
-    let templates = Entity::find()
-        .order_by_desc(Column::UpdatedAt)
+    let templates = search!(Entity => desc UpdatedAt)
         .limit(MOST_LISTED)
         .all(&engine.db)
         .await?;

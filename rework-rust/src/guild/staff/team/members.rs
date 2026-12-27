@@ -72,12 +72,10 @@ pub async fn read(
     let data_id = data_server(db, &member.guild_id).await;
     grades_from_discord::follow(&engine, &member.guild_id, &data_id).await;
 
-    let staff = staff_member::Entity::find()
-        .filter(staff_member::Column::GuildId.eq(data_id.as_str()))
-        .order_by_asc(staff_member::Column::Grade)
-        .order_by_asc(staff_member::Column::CreatedAt)
-        .all(db)
-        .await?;
+    let staff =
+        search!(staff_member::Entity => GuildId eq data_id.as_str(), asc Grade, asc CreatedAt)
+            .all(db)
+            .await?;
     if staff.is_empty() {
         return Ok(Json(json!({ "members": [] })).into_response());
     }
@@ -86,18 +84,13 @@ pub async fn read(
         if !sees_discipline {
             return Ok(Vec::new());
         }
-        warning::Entity::find()
-            .filter(warning::Column::StaffUserId.is_in(lines.iter().copied()))
-            .filter(warning::Column::IsActive.eq(true))
+        search!(warning::Entity => StaffUserId in (lines), IsActive eq true)
             .all(db)
             .await
     };
     let blacklisted = blacklist_entries(db, &lines, sees_discipline);
     let periods = ongoing_periods(db, &lines, sees_tutoring);
-    let grades = pole_grade::Entity::find()
-        .filter(pole_grade::Column::StaffMemberId.is_in(lines.iter().copied()))
-        .order_by_asc(pole_grade::Column::CreatedAt)
-        .all(db);
+    let grades = search!(pole_grade::Entity => StaffMemberId in (lines), asc CreatedAt).all(db);
     let (warnings, mut blacklisted, mut periods, grades) =
         tokio::try_join!(warnings, blacklisted, periods, grades)?;
 
@@ -109,10 +102,7 @@ pub async fn read(
     let known_poles = if pole_ids.is_empty() {
         Vec::new()
     } else {
-        pole::Entity::find()
-            .filter(pole::Column::Id.is_in(pole_ids))
-            .all(db)
-            .await?
+        search!(pole::Entity => Id in (pole_ids)).all(db).await?
     };
     let known_poles: HashMap<&str, _> = known_poles
         .iter()
@@ -156,9 +146,7 @@ fn told_of(rows: impl Iterator<Item = (String, Value)>) -> ToldOf {
 /// The active entries of the blacklist about `lines`. Not `in_full`, only what tells that there is one is read.
 async fn blacklist_entries(db: &ADb, lines: &[&str], in_full: bool) -> Result<ToldOf, DbErr> {
     use blacklist::{Column, Entity};
-    let entries = Entity::find()
-        .filter(Column::StaffUserId.is_in(lines.iter().copied()))
-        .filter(Column::IsActive.eq(true));
+    let entries = search!(Entity => StaffUserId in (lines), IsActive eq true);
     if in_full {
         let entries = entries.all(db).await?;
         return Ok(told_of(entries.iter().map(|entry| {
@@ -167,6 +155,7 @@ async fn blacklist_entries(db: &ADb, lines: &[&str], in_full: bool) -> Result<To
         })));
     }
     let entries = entries
+        .into_select()
         .select_only()
         .columns([Column::StaffUserId, Column::Id, Column::IsActive])
         .into_tuple::<(String, String, bool)>()
@@ -180,9 +169,7 @@ async fn blacklist_entries(db: &ADb, lines: &[&str], in_full: bool) -> Result<To
 /// The ongoing trial periods of `lines`, in the same way.
 async fn ongoing_periods(db: &ADb, lines: &[&str], in_full: bool) -> Result<ToldOf, DbErr> {
     use period::{Column, Entity};
-    let periods = Entity::find()
-        .filter(Column::StaffUserId.is_in(lines.iter().copied()))
-        .filter(Column::Status.eq(TestingPeriodStatus::Ongoing));
+    let periods = search!(Entity => StaffUserId in (lines), Status eq TestingPeriodStatus::Ongoing);
     if in_full {
         let periods = periods.all(db).await?;
         return Ok(told_of(periods.iter().map(|period| {
@@ -191,6 +178,7 @@ async fn ongoing_periods(db: &ADb, lines: &[&str], in_full: bool) -> Result<Told
         })));
     }
     let periods = periods
+        .into_select()
         .select_only()
         .columns([Column::StaffUserId, Column::Id])
         .into_tuple::<(String, String)>()

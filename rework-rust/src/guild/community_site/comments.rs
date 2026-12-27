@@ -85,7 +85,8 @@ pub async fn read(
         .from(Column::PageId)
         .to(page::Column::Id)
         .into();
-    let mut comments = Entity::find()
+    let mut comments = search!(Entity => GuildId eq data_id, desc CreatedAt)
+        .into_select()
         .select_only()
         .columns([
             Column::Id,
@@ -101,8 +102,6 @@ pub async fn read(
         .column_as(page::Column::Title, "page_title")
         .column_as(page::Column::Slug, "page_slug")
         .join(JoinType::LeftJoin, to_page)
-        .filter(Column::GuildId.eq(data_id))
-        .order_by_desc(Column::CreatedAt)
         .limit(MOST_COMMENTS);
     if let Some(status) = status {
         comments = comments.filter(Column::Status.eq(status));

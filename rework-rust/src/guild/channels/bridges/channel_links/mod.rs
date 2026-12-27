@@ -87,9 +87,8 @@ pub async fn read(
         .column(linked::Column::GroupId)
         .filter(linked::Column::GuildId.eq(guild_id))
         .into_query();
-    let groups = group::Entity::find()
+    let groups = search!(group::Entity => desc CreatedAt)
         .filter(group::Column::Id.in_subquery(joined))
-        .order_by_desc(group::Column::CreatedAt)
         .all(db)
         .await?;
     if groups.is_empty() {
@@ -97,10 +96,7 @@ pub async fn read(
     }
 
     let group_ids: Vec<&str> = groups.iter().map(|group| group.id.as_str()).collect();
-    let members = linked::Entity::find()
-        .filter(linked::Column::GroupId.is_in(group_ids.iter().copied()))
-        .order_by_asc(linked::Column::CreatedAt)
-        .all(db);
+    let members = search!(linked::Entity => GroupId in (group_ids), asc CreatedAt).all(db);
     let (members, traffic) = tokio::try_join!(members, traffic_of(db, &group_ids))?;
     let servers = servers_of(&members).await;
 

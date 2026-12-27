@@ -4,7 +4,6 @@ use runique::prelude::{
     serde_json::{Value, json},
     *,
 };
-use sea_orm::Condition;
 
 use super::refused;
 use base_auth::signed_in::SignedIn;
@@ -41,15 +40,11 @@ pub async fn read_reported_templates(
     let db = &engine.db;
     enter(db, &session).await?;
     let nobody: Vec<String> = Vec::new();
-    let hidden_or_reported = Condition::any()
-        .add(template::Column::Hidden.eq(true))
-        .add(template::Column::ReporterIds.ne(nobody));
-    let templates = template::Entity::find()
-        .filter(hidden_or_reported)
-        .order_by_desc(template::Column::UpdatedAt)
-        .limit(MOST_TEMPLATES)
-        .all(db)
-        .await?;
+    let templates = search!(template::Entity =>
+        or(Hidden eq true, ReporterIds ne nobody), desc UpdatedAt)
+    .limit(MOST_TEMPLATES)
+    .all(db)
+    .await?;
     let templates: Vec<_> = templates
         .iter()
         .map(|template| ListedTemplate {

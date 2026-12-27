@@ -18,11 +18,13 @@ use guild_core::{access::InGuild, network::data_server};
 /// Gives the server whose data is used.
 async fn staff_only(db: &ADb, member: &InGuild) -> Result<String, Failure> {
     let data_id = data_server(db, &member.guild_id).await;
-    let lines = staff_member::Entity::find()
-        .filter(staff_member::Column::GuildId.eq(data_id.as_str()))
-        .filter(staff_member::Column::UserId.eq(member.session.user_id.as_str()))
-        .count(db)
-        .await?;
+    let lines = search!(
+        staff_member::Entity =>
+        GuildId eq data_id.as_str(),
+        UserId eq member.session.user_id.as_str()
+    )
+    .count(db)
+    .await?;
     if lines == 0 {
         return Err(refused(StatusCode::FORBIDDEN, "api.staff_only"));
     }

@@ -122,30 +122,21 @@ impl SheetRows {
             .add(absence::Column::IsIndefinite.eq(true));
         let (settings, objectives, states, reports, logs, absences, newcomer_user_id) = tokio::try_join!(
             settings::of_server(db, data_id),
-            objective::Entity::find()
-                .filter(objective::Column::GuildId.eq(data_id))
-                .order_by_asc(objective::Column::SortOrder)
-                .order_by_asc(objective::Column::CreatedAt)
-                .all(db),
-            progress::Entity::find()
-                .filter(progress::Column::PeriodId.eq(period_id))
-                .all(db),
-            report::Entity::find()
-                .filter(report::Column::PeriodId.eq(period_id))
-                .order_by_desc(report::Column::CreatedAt)
-                .all(db),
-            log::Entity::find()
-                .filter(log::Column::PeriodId.eq(period_id))
-                .order_by_desc(log::Column::Date)
+            search!(objective::Entity => GuildId eq data_id, asc SortOrder, asc CreatedAt).all(db),
+            search!(progress::Entity => PeriodId eq period_id).all(db),
+            search!(report::Entity => PeriodId eq period_id, desc CreatedAt).all(db),
+            search!(log::Entity => PeriodId eq period_id, desc Date)
                 .limit(MOST_LOGS)
                 .all(db),
-            absence::Entity::find()
-                .filter(absence::Column::GuildId.eq(data_id))
-                .filter(absence::Column::StaffUserId.eq(tutoring.staff_user_id.as_str()))
-                .filter(coming)
-                .order_by_asc(absence::Column::StartDate)
-                .limit(MOST_ABSENCES)
-                .all(db),
+            search!(
+                absence::Entity =>
+                GuildId eq data_id,
+                StaffUserId eq tutoring.staff_user_id.as_str(),
+                asc StartDate
+            )
+            .filter(coming)
+            .limit(MOST_ABSENCES)
+            .all(db),
             staff_member::Entity::find_by_id(tutoring.staff_user_id.as_str())
                 .select_only()
                 .column(staff_member::Column::UserId)

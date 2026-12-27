@@ -210,10 +210,8 @@ impl ShownLotteries {
             .group_by(entry::Column::LotteryId)
             .into_tuple::<(String, i64)>()
             .all(db);
-        let winners = winner::Entity::find()
-            .filter(winner::Column::LotteryId.is_in(ids()))
-            .order_by_asc(winner::Column::Rank)
-            .all(db);
+        let lottery_ids: Vec<&str> = ids().collect();
+        let winners = search!(winner::Entity => LotteryId in (lottery_ids), asc Rank).all(db);
         let currency = economy_config::Entity::find_by_id(data_id.to_string())
             .select_only()
             .columns([

@@ -235,11 +235,9 @@ pub async fn read(
     let data_id = data_server(db, guild_id).await;
 
     let climb_that_is = |status: &str| {
-        climb::Entity::find()
-            .filter(climb::Column::GuildId.eq(data_id.as_str()))
-            .filter(climb::Column::Status.eq(status))
-            .order_by_desc(climb::Column::StartsAt)
-            .one(db)
+        search!(climb::Entity =>
+            GuildId eq data_id.as_str(), Status eq status, desc StartsAt)
+        .first(db)
     };
     let clans = clan::Entity::find()
         .select_only()

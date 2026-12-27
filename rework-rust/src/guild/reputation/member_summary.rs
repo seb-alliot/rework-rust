@@ -112,11 +112,13 @@ pub async fn read(
     }
     let guild_id = member.guild_id.as_str();
     let data_id = data_server(db, guild_id).await;
-    let given = Entity::find()
-        .filter(Column::GuildId.eq(data_id.as_str()))
-        .filter(Column::GiverId.eq(user_id.as_str()))
-        .filter(Column::Kind.eq(ReputationVoteKind::Vote))
-        .count(db);
+    let given = search!(
+        Entity =>
+        GuildId eq data_id.as_str(),
+        GiverId eq user_id.as_str(),
+        Kind eq ReputationVoteKind::Vote
+    )
+    .count(db);
     let latest = Entity::find()
         .filter(Column::GuildId.eq(data_id.as_str()))
         .filter(Column::ReceiverId.eq(user_id.as_str()))

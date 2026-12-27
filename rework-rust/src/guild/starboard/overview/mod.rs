@@ -83,11 +83,8 @@ async fn figures(db: &ADb, guild_id: &str) -> Result<Figures, DbErr> {
 }
 
 async fn best_messages(db: &ADb, guild_id: &str) -> Result<Vec<Model>, DbErr> {
-    Entity::find()
-        .filter(Column::GuildId.eq(guild_id))
+    search!(Entity => GuildId eq guild_id, desc PeakScore, desc Id)
         .filter(recent())
-        .order_by_desc(Column::PeakScore)
-        .order_by_desc(Column::Id)
         .limit(TOP_MESSAGES)
         .all(db)
         .await

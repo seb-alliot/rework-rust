@@ -27,18 +27,19 @@ pub async fn read(
     Extension(engine): Extension<AEngine>,
     SignedIn(session): SignedIn,
 ) -> Result<Response, Failure> {
-    let saved: Vec<(String, bool, bool, bool)> = Entity::find()
-        .select_only()
-        .columns([
-            Column::Category,
-            Column::Dashboard,
-            Column::Dm,
-            Column::Digest,
-        ])
-        .filter(Column::UserId.eq(session.user_id.as_str()))
-        .into_tuple()
-        .all(&engine.db)
-        .await?;
+    let saved: Vec<(String, bool, bool, bool)> =
+        search!(Entity => UserId eq session.user_id.as_str())
+            .into_select()
+            .select_only()
+            .columns([
+                Column::Category,
+                Column::Dashboard,
+                Column::Dm,
+                Column::Digest,
+            ])
+            .into_tuple()
+            .all(&engine.db)
+            .await?;
     let categories = CATEGORIES.map(|category| {
         let saved = saved.iter().find(|(saved, ..)| saved == category);
         Preference {

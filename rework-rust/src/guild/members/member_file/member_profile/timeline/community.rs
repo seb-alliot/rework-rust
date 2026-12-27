@@ -1,6 +1,6 @@
 //! Suggestions, answers to forms, giveaways won and reputation.
 use runique::{prelude::*, translation::tf, utils::aliases::ADb};
-use sea_orm::{Condition, DerivePartialModel};
+use sea_orm::DerivePartialModel;
 
 use super::{Actor, COMMUNITY, Event, Page, shortened};
 use crate::member_file::member_profile::summary::won_by;
@@ -124,18 +124,16 @@ pub async fn giveaway_wins(db: &ADb, page: Page<'_>) -> Result<Vec<Event>, DbErr
 }
 
 pub async fn reputation(db: &ADb, page: Page<'_>) -> Result<Vec<Event>, DbErr> {
-    let votes = vote::Entity::find()
-        .filter(vote::Column::GuildId.eq(page.servers.data))
-        .filter(
-            Condition::any()
-                .add(vote::Column::ReceiverId.eq(page.user_id))
-                .add(vote::Column::GiverId.eq(page.user_id)),
-        )
-        .filter(vote::Column::CreatedAt.lt(page.before))
-        .order_by_desc(vote::Column::CreatedAt)
-        .limit(page.size)
-        .all(db)
-        .await?;
+    let votes = search!(
+        vote::Entity =>
+        GuildId eq page.servers.data,
+        or(ReceiverId eq page.user_id, GiverId eq page.user_id),
+        CreatedAt lt page.before,
+        desc CreatedAt
+    )
+    .limit(page.size)
+    .all(db)
+    .await?;
     let events = votes.into_iter().map(|vote| {
         let is_received = vote.receiver_id == page.user_id;
         let other = if is_received {

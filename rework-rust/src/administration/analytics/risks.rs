@@ -88,15 +88,14 @@ pub(super) async fn find(db: &ADb) -> Result<Risks, DbErr> {
         .filter(guild::Column::StripeSubscriptionStatus.is_in(["past_due", "unpaid"]))
         .into_tuple::<(String, String)>()
         .all(db);
-    let ending = guild::Entity::find()
+    let ending = search!(guild::Entity => StripeCancelAtPeriodEnd eq true, Plan ne FREE)
+        .into_select()
         .select_only()
         .columns([
             guild::Column::Id,
             guild::Column::Plan,
             guild::Column::StripeCurrentPeriodEnd,
         ])
-        .filter(guild::Column::StripeCancelAtPeriodEnd.eq(true))
-        .filter(guild::Column::Plan.ne(FREE))
         .into_tuple::<(String, String, Option<NaiveDateTime>)>()
         .all(db);
     let (past_due, ending, trials, unused) = tokio::try_join!(

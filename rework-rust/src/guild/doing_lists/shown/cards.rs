@@ -75,12 +75,12 @@ impl Around {
             .iter()
             .filter_map(|card| card.staff_task_id.as_deref())
             .collect();
-        let comments = event::Entity::find()
+        let card_ids: Vec<&str> = cards.iter().map(|card| card.id.as_str()).collect();
+        let comments = search!(event::Entity => ItemId in (card_ids), Kind eq COMMENT)
+            .into_select()
             .select_only()
             .column(event::Column::ItemId)
             .column_as(event::Column::Id.count(), "comments")
-            .filter(event::Column::ItemId.is_in(cards.iter().map(|card| card.id.as_str())))
-            .filter(event::Column::Kind.eq(COMMENT))
             .group_by(event::Column::ItemId)
             .into_tuple::<(String, i64)>()
             .all(db);
@@ -141,15 +141,16 @@ async fn given_tasks(
         .from(task::Column::AssigneeId)
         .to(staff_member::Column::Id)
         .into();
-    let tasks: Vec<(String, TaskStatus, String, String, Name, Name, Name)> = task::Entity::find()
-        .select_only()
-        .columns([task::Column::Id, task::Column::Status])
-        .columns(ASSIGNEE)
-        .join(JoinType::InnerJoin, to_assignee)
-        .filter(task::Column::Id.is_in(task_ids))
-        .into_tuple()
-        .all(db)
-        .await?;
+    let tasks: Vec<(String, TaskStatus, String, String, Name, Name, Name)> =
+        search!(task::Entity => Id in (task_ids))
+            .into_select()
+            .select_only()
+            .columns([task::Column::Id, task::Column::Status])
+            .columns(ASSIGNEE)
+            .join(JoinType::InnerJoin, to_assignee)
+            .into_tuple()
+            .all(db)
+            .await?;
     let tasks = tasks.into_iter();
     Ok(tasks
         .map(|(task_id, status, id, user_id, username, name, picture)| {

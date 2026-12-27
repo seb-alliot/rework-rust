@@ -172,23 +172,22 @@ async fn of_server(db: &ADb, guild_id: &str) -> Result<settings::Model, DbErr> {
 /// signals fired the most.
 async fn calibration(db: &ADb, data_id: &str, days: f64) -> Result<Calibration, DbErr> {
     let since = now() - chrono::TimeDelta::milliseconds((days * 86_400_000.0) as i64);
-    let samples = sample::Entity::find()
-        .select_only()
-        .columns([
-            sample::Column::Score,
-            sample::Column::Shadow,
-            sample::Column::Label,
-        ])
-        .expr_as(
-            Expr::col(sample::Column::Features).get_json_field("signals"),
-            "signals",
-        )
-        .filter(sample::Column::GuildId.eq(data_id))
-        .filter(sample::Column::CreatedAt.gte(since))
-        .order_by_desc(sample::Column::CreatedAt)
-        .limit(MOST_SAMPLES)
-        .into_tuple::<(i32, bool, Option<String>, Option<Value>)>()
-        .all(db);
+    let samples =
+        search!(sample::Entity => GuildId eq data_id, CreatedAt gte since, desc CreatedAt)
+            .into_select()
+            .select_only()
+            .columns([
+                sample::Column::Score,
+                sample::Column::Shadow,
+                sample::Column::Label,
+            ])
+            .expr_as(
+                Expr::col(sample::Column::Features).get_json_field("signals"),
+                "signals",
+            )
+            .limit(MOST_SAMPLES)
+            .into_tuple::<(i32, bool, Option<String>, Option<Value>)>()
+            .all(db);
     let (samples, weights) = tokio::join!(samples, weights(db, data_id));
     let samples = samples?;
 

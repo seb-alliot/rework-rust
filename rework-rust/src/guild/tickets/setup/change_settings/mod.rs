@@ -181,9 +181,7 @@ async fn check_is_free(db: &ADb, guild_id: &str, address: Option<&str>) -> Resul
     let Some(address) = address else {
         return Ok(());
     };
-    let taken = Entity::find()
-        .filter(Column::TicketWebSlug.eq(address))
-        .filter(Column::Id.ne(guild_id))
+    let taken = search!(Entity => TicketWebSlug eq address, Id ne guild_id)
         .count(db)
         .await?;
     if taken > 0 {

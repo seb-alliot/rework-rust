@@ -55,11 +55,9 @@ pub async fn read(
     };
 
     let guild_id = member.guild_id.as_str();
-    let mut suggestions = Entity::find()
-        .filter(Column::GuildId.eq(data_server(db, guild_id).await))
-        .order_by_desc(Column::CreatedAt)
-        .order_by_desc(Column::Id)
-        .limit(PAGE as u64 + 1);
+    let data_id = data_server(db, guild_id).await;
+    let mut suggestions =
+        search!(Entity => GuildId eq data_id, desc CreatedAt, desc Id).limit(PAGE as u64 + 1);
     if let Some(status) = status {
         suggestions = suggestions.filter(Column::Status.eq(status));
     }
@@ -74,7 +72,11 @@ pub async fn read(
     if let Some(after) = after {
         suggestions = suggestions.filter(after.under(Column::CreatedAt, Column::Id));
     }
-    let mut suggestions = suggestions.into_partial_model::<Listed>().all(db).await?;
+    let mut suggestions = suggestions
+        .into_select()
+        .into_partial_model::<Listed>()
+        .all(db)
+        .await?;
     // One more line than shown says whether the list goes on.
     let goes_on = suggestions.len() > PAGE;
     suggestions.truncate(PAGE);

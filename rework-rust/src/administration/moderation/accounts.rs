@@ -104,8 +104,7 @@ pub async fn read_admins(
     Extension(engine): Extension<AEngine>,
     _: Admin,
 ) -> Result<Response, Failure> {
-    let admins = global_admin::Entity::find()
-        .order_by_desc(global_admin::Column::CreatedAt)
+    let admins = search!(global_admin::Entity => desc CreatedAt)
         .all(&engine.db)
         .await?;
     let rows = admins
@@ -125,8 +124,7 @@ pub async fn read_blacklist(
     Extension(engine): Extension<AEngine>,
     _: Admin,
 ) -> Result<Response, Failure> {
-    let refused = global_blacklist::Entity::find()
-        .order_by_desc(global_blacklist::Column::CreatedAt)
+    let refused = search!(global_blacklist::Entity => desc CreatedAt)
         .all(&engine.db)
         .await?;
     let rows = refused

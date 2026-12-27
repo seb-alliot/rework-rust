@@ -177,8 +177,7 @@ async fn source_for(
     language: Option<&str>,
 ) -> Result<Option<Source>, DbErr> {
     let keys = [FRENCH_SOURCE, ENGLISH_SOURCE];
-    let rows = bot_global_config::Entity::find()
-        .filter(bot_global_config::Column::Key.is_in(keys))
+    let rows = search!(bot_global_config::Entity => Key in (keys))
         .all(db)
         .await?;
     let source = |key: &str| {

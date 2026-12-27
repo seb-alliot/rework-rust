@@ -51,10 +51,7 @@ pub async fn read(
     enter(db, &member).await?;
     let data_id = data_server(db, &member.guild_id).await;
 
-    let levels = Entity::find()
-        .filter(Column::GuildId.eq(data_id))
-        .order_by_asc(Column::Rank)
-        .order_by_asc(Column::Name)
+    let levels = search!(Entity => GuildId eq data_id, asc Rank, asc Name)
         .all(db)
         .await?;
     let levels: Vec<_> = levels.iter().map(level_as_json).collect();

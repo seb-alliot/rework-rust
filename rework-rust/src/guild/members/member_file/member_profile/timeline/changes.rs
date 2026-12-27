@@ -94,14 +94,16 @@ fn change_title(kind: &str, fields: &[String]) -> String {
 }
 
 pub async fn identity(db: &ADb, page: Page<'_>) -> Result<Vec<Event>, DbErr> {
-    let changes = identity::Entity::find()
-        .filter(identity::Column::GuildId.eq(page.servers.data))
-        .filter(identity::Column::UserId.eq(page.user_id))
-        .filter(identity::Column::RecordedAt.lt(page.before))
-        .order_by_desc(identity::Column::RecordedAt)
-        .limit(page.size)
-        .all(db)
-        .await?;
+    let changes = search!(
+        identity::Entity =>
+        GuildId eq page.servers.data,
+        UserId eq page.user_id,
+        RecordedAt lt page.before,
+        desc RecordedAt
+    )
+    .limit(page.size)
+    .all(db)
+    .await?;
     let events = changes.into_iter().map(|change| {
         let old = change.old_value.as_deref().filter(|old| !old.is_empty());
         let new = change.new_value.as_deref();

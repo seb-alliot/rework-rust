@@ -165,9 +165,7 @@ pub async fn add(
         let known = sanction::Entity::find_by_id(sanction_id)
             .filter(sanction::Column::GuildId.eq(data_id.as_str()))
             .count(db);
-        let attached = Entity::find()
-            .filter(Column::SanctionId.eq(sanction_id))
-            .count(db);
+        let attached = search!(Entity => SanctionId eq sanction_id).count(db);
         tokio::try_join!(known, attached).map(Some)
     };
     let total = Entity::find()

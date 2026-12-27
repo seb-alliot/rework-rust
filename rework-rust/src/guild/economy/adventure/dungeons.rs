@@ -16,7 +16,7 @@ use base_discord_people::present_members::{Known, known_members};
 use base_web::response::Failure;
 use base_writing::format::iso_date;
 use entities_games::{
-    rpg_dungeon::{Column, Entity, Model},
+    rpg_dungeon::{Entity, Model},
     rpg_dungeon_run as run, rpg_title as title,
 };
 use guild_core::{access::InGuild, network::data_server};
@@ -157,11 +157,9 @@ pub async fn read(
     enter(db, &member).await?;
     let data_id = data_server(db, &member.guild_id).await;
 
-    let dungeons = Entity::find()
-        .filter(Column::GuildId.eq(data_id.as_str()))
-        .order_by_asc(Column::LevelRequired)
-        .order_by_asc(Column::Name)
-        .all(db);
+    let dungeons = search!(Entity =>
+        GuildId eq data_id.as_str(), asc LevelRequired, asc Name)
+    .all(db);
     let runs = run::Entity::find()
         .select_only()
         .column(run::Column::DungeonId)

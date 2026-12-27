@@ -19,7 +19,9 @@ pub fn sparkline(kwargs: Kwargs, _: &State) -> TeraResult<Value> {
         .chars()
         .all(|c| c.is_ascii_alphanumeric() || "#(),.%- ".contains(c))
     {
-        return Err(runique::tera::Error::message("kotbo_spark : couleur invalide"));
+        return Err(runique::tera::Error::message(
+            "kotbo_spark : couleur invalide",
+        ));
     }
 
     let max = values.iter().copied().fold(f64::MIN, f64::max);

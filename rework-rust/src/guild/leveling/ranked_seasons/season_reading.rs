@@ -142,9 +142,7 @@ pub async fn read(
     let guild_id = member.guild_id.as_str();
     let data_id = data_server(db, guild_id).await;
 
-    let seasons = season::Entity::find()
-        .filter(season::Column::GuildId.eq(data_id.as_str()))
-        .order_by_desc(season::Column::Number)
+    let seasons = search!(season::Entity => GuildId eq data_id.as_str(), desc Number)
         .all(db)
         .await?;
     let active_at = seasons

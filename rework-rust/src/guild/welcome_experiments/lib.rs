@@ -101,9 +101,7 @@ pub async fn read(
     let db = &engine.db;
     let can_edit = enter(db, &member, Doing::Reading).await?;
     let guild_id = member.guild_id.as_str();
-    let experiments = experiment::Entity::find()
-        .filter(experiment::Column::GuildId.eq(guild_id))
-        .order_by_desc(experiment::Column::CreatedAt)
+    let experiments = search!(experiment::Entity => GuildId eq guild_id, desc CreatedAt)
         .limit(MOST_LISTED)
         .all(db);
     let given = assignment::Entity::find()

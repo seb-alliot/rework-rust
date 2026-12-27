@@ -118,9 +118,7 @@ pub async fn read(
     if is_on_free_plan(db, &member.guild_id).await? {
         return Err(paid_plan_only());
     }
-    let schedules = Entity::find()
-        .filter(Column::GuildId.eq(member.guild_id.as_str()))
-        .order_by_asc(Column::CreatedAt)
+    let schedules = search!(Entity => GuildId eq member.guild_id.as_str(), asc CreatedAt)
         .all(db)
         .await?;
     let schedules: Vec<_> = schedules.iter().map(schedule_as_json).collect();
@@ -132,10 +130,7 @@ async fn insert(engine: &AEngine, member: &InGuild, sent: Schedule) -> Result<Mo
     let guild_id = member.guild_id.as_str();
     let zone = reading_zone(db, guild_id, "").await?;
     let next_run_at = next_sending(&sent, zone, Utc::now().naive_utc());
-    let kept = Entity::find()
-        .filter(Column::GuildId.eq(guild_id))
-        .count(db)
-        .await?;
+    let kept = search!(Entity => GuildId eq guild_id).count(db).await?;
     if kept >= MOST_PER_SERVER {
         let why = tf("api.analytics_report_limit", &[MOST_PER_SERVER]);
         return Err(Failure::refused(StatusCode::CONFLICT, &why));

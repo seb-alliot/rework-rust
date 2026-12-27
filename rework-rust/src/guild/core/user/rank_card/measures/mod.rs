@@ -164,10 +164,7 @@ async fn first_seen_paying(db: &ADb, user_id: &str) -> Result<Option<supporter::
 
 /// The gifts a member paid for, without those the Kotbo team hands out.
 async fn gifts_offered(db: &ADb, user_id: &str) -> Result<u64, DbErr> {
-    gift::Entity::find()
-        .filter(gift::Column::PurchasedById.eq(user_id))
-        .filter(gift::Column::PaidAt.is_not_null())
-        .filter(gift::Column::Source.ne("ADMIN"))
+    search!(gift::Entity => PurchasedById eq user_id, PaidAt not_null, Source ne "ADMIN")
         .count(db)
         .await
 }
@@ -185,9 +182,7 @@ async fn reputation(db: &ADb, user_id: &str) -> Result<i64, DbErr> {
 
 /// The member's messages posted on a starboard.
 async fn starboard(db: &ADb, user_id: &str) -> Result<u64, DbErr> {
-    starboard_entry::Entity::find()
-        .filter(starboard_entry::Column::AuthorId.eq(user_id))
-        .filter(starboard_entry::Column::PostedAt.is_not_null())
+    search!(starboard_entry::Entity => AuthorId eq user_id, PostedAt not_null)
         .count(db)
         .await
 }

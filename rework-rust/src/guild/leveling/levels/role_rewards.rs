@@ -76,9 +76,7 @@ pub async fn add(
         ));
     };
 
-    let taken = Entity::find()
-        .filter(Column::GuildId.eq(member.guild_id.as_str()))
-        .filter(Column::Level.eq(level))
+    let taken = search!(Entity => GuildId eq member.guild_id.as_str(), Level eq level)
         .count(db)
         .await?;
     if taken > 0 {

@@ -10,7 +10,7 @@ use runique::prelude::*;
 use crate::threads::auto_threads::{Doing, enter};
 use base_web::response::Failure;
 use base_writing::format::iso_date;
-use entities_channels::sticky_message::{Column, Entity, Model};
+use entities_channels::sticky_message::{Entity, Model};
 use guild_core::access::Own;
 
 #[derive(Serialize)]
@@ -26,9 +26,7 @@ pub async fn read(
     enter(db, &member, Doing::Reading).await?;
 
     // A sticky names a channel of this server: it stays its own in a network.
-    let stickies = Entity::find()
-        .filter(Column::GuildId.eq(member.guild_id.as_str()))
-        .order_by_asc(Column::CreatedAt)
+    let stickies = search!(Entity => GuildId eq member.guild_id.as_str(), asc CreatedAt)
         .all(db)
         .await?;
 

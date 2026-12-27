@@ -85,12 +85,15 @@ struct Fights {
 
 impl Fights {
     async fn of(db: &ADb, raids: &Raids) -> Result<Self, DbErr> {
-        let raid_ids = raids.past.iter().chain(&raids.open);
-        let teams = team::Entity::find()
-            .filter(team::Column::RaidId.is_in(raid_ids.map(|raid| raid.id.as_str())))
-            .order_by_asc(team::Column::RemainingHealth)
-            .order_by_asc(team::Column::TeamName)
-            .all(db);
+        let raid_ids: Vec<&str> = raids
+            .past
+            .iter()
+            .chain(&raids.open)
+            .map(|raid| raid.id.as_str())
+            .collect();
+        let teams = search!(team::Entity =>
+            RaidId in (raid_ids), asc RemainingHealth, asc TeamName)
+        .all(db);
         let team_ids = || {
             team::Entity::find()
                 .select_only()
@@ -157,11 +160,9 @@ pub async fn read(
     enter(db, &member).await?;
     let data_id = data_server(db, &member.guild_id).await;
 
-    let bosses = boss::Entity::find()
-        .filter(boss::Column::GuildId.eq(data_id.as_str()))
-        .order_by_asc(boss::Column::Level)
-        .order_by_asc(boss::Column::Name)
-        .all(db);
+    let bosses = search!(boss::Entity =>
+        GuildId eq data_id.as_str(), asc Level, asc Name)
+    .all(db);
     let raids = Raids::of_server(db, &data_id);
     let (bosses, raids) = tokio::try_join!(bosses, raids)?;
     let is_there = |shipped: &Shipped| bosses.iter().any(|boss| boss.name == shipped.name);

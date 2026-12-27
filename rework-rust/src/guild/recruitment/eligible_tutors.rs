@@ -26,15 +26,13 @@ pub async fn read(
         .filter(grade::Column::Enabled.eq(true))
         .filter(grade::Column::Level.gte(LOWEST_TUTORING_LEVEL))
         .into_query();
-    let tutors = staff_member::Entity::find()
-        .filter(staff_member::Column::GuildId.eq(data_id))
+    let tutors = search!(staff_member::Entity => GuildId eq data_id, asc Grade)
         .filter(
             Condition::any()
                 .add(staff_member::Column::Grade.in_subquery(high_enough.clone()))
                 .add(staff_member::Column::IsTutor.eq(true)),
         )
         .filter(Expr::exists(high_enough))
-        .order_by_asc(staff_member::Column::Grade)
         .all(db)
         .await?;
     let tutors = tutors.iter().map(StaffMember::from).collect();

@@ -113,11 +113,10 @@ async fn read_changes(
     let members = async {
         match leader {
             Some(leader) => {
-                player::Entity::find()
-                    .filter(player::Column::RpgGuildId.eq(guild.id.as_str()))
-                    .filter(player::Column::UserId.eq(leader))
-                    .count(db)
-                    .await
+                search!(player::Entity =>
+                    RpgGuildId eq guild.id.as_str(), UserId eq leader)
+                .count(db)
+                .await
             }
             None => Ok(0),
         }
@@ -239,9 +238,7 @@ pub async fn dissolve(
     let db = &engine.db;
     enter(db, &member).await?;
     let data_id = data_server(db, &member.guild_id).await;
-    let members = player::Entity::find()
-        .filter(player::Column::RpgGuildId.eq(rpg_guild_id.as_str()))
-        .count(db);
+    let members = search!(player::Entity => RpgGuildId eq rpg_guild_id.as_str()).count(db);
     let (guild, members) = tokio::join!(find(db, &member, &data_id, &rpg_guild_id), members);
     let (guild, members) = (guild?, members?);
     Entity::delete_by_id(rpg_guild_id.as_str()).exec(db).await?;

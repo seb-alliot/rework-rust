@@ -44,7 +44,7 @@ pub async fn read(
     Query(asked): Query<Asked>,
 ) -> Result<Response, Failure> {
     let db = &engine.db;
-    let mut lines = Entity::find();
+    let mut lines = search!(Entity => desc CreatedAt, desc Id);
     for (column, wanted) in [
         (Column::Action, &asked.action),
         (Column::ActorId, &asked.actor_id),
@@ -89,12 +89,7 @@ pub async fn read(
     let page = page.filter(|page| !page.is_nan() && *page != 0.0);
     let page = page.unwrap_or(USUAL_PAGE).clamp(1.0, LARGEST_PAGE) as usize;
     // One more than the page tells whether there is a next one.
-    let mut lines = lines
-        .order_by_desc(Column::CreatedAt)
-        .order_by_desc(Column::Id)
-        .limit(page as u64 + 1)
-        .all(db)
-        .await?;
+    let mut lines = lines.limit(page as u64 + 1).all(db).await?;
     let has_more = lines.len() > page;
     lines.truncate(page);
     let next = lines.last().filter(|_| has_more).map(|line| &line.id);

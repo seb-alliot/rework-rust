@@ -24,7 +24,7 @@ use super::ANALYTICS;
 use crate::reading::periods::{moved, today};
 use base_cache::shared_with_bot::forget_server_at_once;
 use base_web::response::Failure;
-use entities_measures::pulse_snapshot::{Column, Entity};
+use entities_measures::pulse_snapshot::Entity;
 use guild_core::{
     access::InGuild,
     features::sections::{self, Sections},
@@ -146,9 +146,7 @@ fn left_to_wait(guild_id: &str) -> Option<Duration> {
 async fn pulse_of(db: &ADb, guild_id: &str) -> Result<PulseAnswer, DbErr> {
     let today = today();
     let yesterday = moved(today, -1);
-    let history = Entity::find()
-        .filter(Column::GuildId.eq(guild_id))
-        .order_by_desc(Column::DateKey)
+    let history = search!(Entity => GuildId eq guild_id, desc DateKey)
         .limit(HISTORY_DAYS)
         .all(db);
     let both_days = async {

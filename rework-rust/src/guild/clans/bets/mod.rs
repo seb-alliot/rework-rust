@@ -215,14 +215,8 @@ pub async fn read(
     let debtors: Vec<&str> = owed.iter().map(|debt| debt.user_id.as_str()).collect();
     let bet_ids: Vec<&str> = latest.iter().map(|bet| bet.id.as_str()).collect();
     let (sides, participants, at_stake) = tokio::try_join!(
-        side::Entity::find()
-            .filter(side::Column::BetId.is_in(bet_ids.iter().copied()))
-            .order_by_asc(side::Column::Position)
-            .all(db),
-        participant::Entity::find()
-            .filter(participant::Column::BetId.is_in(bet_ids.iter().copied()))
-            .order_by_asc(participant::Column::JoinedAt)
-            .all(db),
+        search!(side::Entity => BetId in (bet_ids), asc Position).all(db),
+        search!(participant::Entity => BetId in (bet_ids), asc JoinedAt).all(db),
         at_stake(db, &data_id, &debtors),
     )?;
 

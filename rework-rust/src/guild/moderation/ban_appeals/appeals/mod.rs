@@ -48,15 +48,11 @@ pub async fn read(
     };
     let data_id = data_server(db, &member.guild_id).await;
 
-    let mut appeals = appeal::Entity::find().filter(appeal::Column::GuildId.eq(data_id));
+    let mut appeals = search!(appeal::Entity => GuildId eq data_id, desc CreatedAt);
     if let Some(status) = status {
         appeals = appeals.filter(appeal::Column::Status.eq(status));
     }
-    let appeals = appeals
-        .order_by_desc(appeal::Column::CreatedAt)
-        .limit(MOST_APPEALS)
-        .all(db)
-        .await?;
+    let appeals = appeals.limit(MOST_APPEALS).all(db).await?;
 
     let mut contested = contested_by(db, &appeals).await?;
     let appeals = appeals
@@ -127,10 +123,8 @@ pub async fn read_one(
         return Err(Failure::refused(StatusCode::NOT_FOUND, &why));
     };
 
-    let contested = contested::Entity::find()
-        .filter(contested::Column::AppealId.eq(appeal_id.as_str()))
-        .order_by_asc(contested::Column::CreatedAt)
-        .all(db);
+    let contested =
+        search!(contested::Entity => AppealId eq appeal_id.as_str(), asc CreatedAt).all(db);
     let (contested, record, earlier) = tokio::try_join!(
         contested,
         record_of(db, &data_id, &found.user_id),

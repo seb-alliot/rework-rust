@@ -133,8 +133,8 @@ async fn save_tables<C: ConnectionTrait>(
     guild_id: &str,
     tables: Vec<Table>,
 ) -> Result<(), DbErr> {
-    let existing = sanction_table::Entity::find()
-        .filter(sanction_table::Column::GuildId.eq(guild_id))
+    let existing = search!(sanction_table::Entity => GuildId eq guild_id)
+        .into_select()
         .all(db)
         .await?;
     let kept: HashSet<&str> = tables

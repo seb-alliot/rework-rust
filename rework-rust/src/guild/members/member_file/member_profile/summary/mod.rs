@@ -206,11 +206,10 @@ async fn reputation(db: &ADb, data_id: &str, user_id: &str) -> Result<Reputation
         .into_tuple::<Option<i64>>()
         .one(db);
     // An adjustment is written by the staff: only the votes were given.
-    let given = vote::Entity::find()
-        .filter(vote::Column::GuildId.eq(data_id))
-        .filter(vote::Column::GiverId.eq(user_id))
-        .filter(vote::Column::Kind.eq(ReputationVoteKind::Vote))
-        .count(db);
+    let given = search!(
+        vote::Entity => GuildId eq data_id, GiverId eq user_id, Kind eq ReputationVoteKind::Vote
+    )
+    .count(db);
     let (received, given) = tokio::try_join!(received, given)?;
     Ok(Reputation {
         received: received.flatten().unwrap_or(0),
@@ -268,16 +267,10 @@ async fn support(db: &ADb, data_id: &str, user_id: &str) -> Result<Support, DbEr
 }
 
 async fn community(db: &ADb, data_id: &str, user_id: &str) -> Result<Community, DbErr> {
-    let suggestions = suggestion::Entity::find()
-        .filter(suggestion::Column::GuildId.eq(data_id))
-        .filter(suggestion::Column::UserId.eq(user_id))
-        .count(db);
-    let forms = answer::Entity::find()
-        .filter(answer::Column::GuildId.eq(data_id))
-        .filter(answer::Column::UserId.eq(user_id))
-        .count(db);
-    let wins = giveaway::Entity::find()
-        .filter(giveaway::Column::GuildId.eq(data_id))
+    let suggestions =
+        search!(suggestion::Entity => GuildId eq data_id, UserId eq user_id).count(db);
+    let forms = search!(answer::Entity => GuildId eq data_id, UserId eq user_id).count(db);
+    let wins = search!(giveaway::Entity => GuildId eq data_id)
         .filter(won_by(user_id))
         .count(db);
     let (suggestions, forms, giveaway_wins) = tokio::try_join!(suggestions, forms, wins)?;

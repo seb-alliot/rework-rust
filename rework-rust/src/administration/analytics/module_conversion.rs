@@ -108,7 +108,7 @@ async fn servers_by_module(db: &ADb, rows: Select<Entity>) -> Result<HashMap<Str
 pub(super) async fn count(db: &ADb) -> Result<Vec<Module>, DbErr> {
     let lately = now() - TimeDelta::days(USED_DAYS);
     let (servers, tried_count, converted_count, enabled, used, with, with_converted) = tokio::try_join!(
-        guild::Entity::find().count(db),
+        search!(guild::Entity).count(db),
         tried().count(db),
         converted().count(db),
         servers_by_module(db, Entity::find()),

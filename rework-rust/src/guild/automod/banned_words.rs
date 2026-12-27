@@ -70,10 +70,7 @@ pub async fn add(
 ) -> Result<(), Failure> {
     let db = &engine.db;
     let data_id = data_server(db, &member.guild_id).await;
-    let already = Entity::find()
-        .filter(Column::GuildId.eq(data_id.as_str()))
-        .filter(Column::Word.eq(word))
-        .count(db);
+    let already = search!(Entity => GuildId eq data_id.as_str(), Word eq word).count(db);
     let (allowed, already) = tokio::join!(allowed_in_nicknames(db, &member.guild_id), already);
     if allowed?.iter().any(|kept| kept == word) {
         let why = tf("api.banned_word_allowed", &[word]);

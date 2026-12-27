@@ -205,13 +205,8 @@ pub async fn read(
     enter(db, &member).await?;
     let data_id = data_server(db, &member.guild_id).await;
 
-    let rows = rpg_fish::Entity::find()
-        .filter(rpg_fish::Column::GuildId.eq(data_id.as_str()))
-        .order_by_asc(rpg_fish::Column::CreatedAt)
-        .all(db);
-    let given = book_reward::Entity::find()
-        .filter(book_reward::Column::GuildId.eq(data_id.as_str()))
-        .all(db);
+    let rows = search!(rpg_fish::Entity => GuildId eq data_id.as_str(), asc CreatedAt).all(db);
+    let given = search!(book_reward::Entity => GuildId eq data_id.as_str()).all(db);
     let caught = fish_catch::Entity::find()
         .select_only()
         .column(fish_catch::Column::FishName)

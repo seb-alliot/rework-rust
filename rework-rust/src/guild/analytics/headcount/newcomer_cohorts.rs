@@ -129,12 +129,15 @@ async fn read_rows(
     first_week: NaiveDate,
 ) -> Result<(Sizes, Active), DbErr> {
     let data_id = data_server(db, guild_id).await;
-    let newcomers = profile::Entity::find()
-        .select_only()
-        .filter(profile::Column::GuildId.eq(data_id))
-        .filter(profile::Column::IsBot.eq(false))
-        .filter(profile::Column::GuildJoinedAt.gte(start_of_day(first_week)))
-        .filter(scope.of_members(Expr::col((profile::Entity, profile::Column::UserId))));
+    let newcomers = search!(
+        profile::Entity =>
+        GuildId eq data_id,
+        IsBot eq false,
+        GuildJoinedAt gte start_of_day(first_week)
+    )
+    .filter(scope.of_members(Expr::col((profile::Entity, profile::Column::UserId))))
+    .into_select()
+    .select_only();
     let week_of = |instant: Expr| PgFunc::date_trunc(PgDateTruncUnit::Week, instant);
     let sizes = newcomers
         .clone()

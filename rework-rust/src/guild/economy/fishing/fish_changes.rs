@@ -39,10 +39,8 @@ enum Species {
 }
 
 async fn named(db: &ADb, data_id: &str, name: &str) -> Result<Option<Model>, DbErr> {
-    Entity::find()
-        .filter(Column::GuildId.eq(data_id))
-        .filter(Column::Name.eq(name))
-        .one(db)
+    search!(Entity => GuildId eq data_id, Name eq name)
+        .first(db)
         .await
 }
 
@@ -134,11 +132,9 @@ pub async fn save_fish(
     let is_new = species.is_none();
     let fish = match species {
         None => {
-            let shipped = SHIPPED.iter().map(|(name, ..)| *name);
-            let created = Entity::find()
-                .filter(Column::GuildId.eq(data_id.as_str()))
-                .filter(Column::Name.is_not_in(shipped))
-                .count(db);
+            let shipped: Vec<&str> = SHIPPED.iter().map(|(name, ..)| *name).collect();
+            let created =
+                search!(Entity => GuildId eq data_id.as_str(), Name not_in (shipped)).count(db);
             let (free, created) = tokio::join!(check_free(db, &member, &data_id, name), created);
             free?;
             if created? >= MOST_CREATED {

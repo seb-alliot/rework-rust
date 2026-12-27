@@ -9,7 +9,7 @@ use crate::enter;
 use base_web::response::Failure;
 use base_writing::format::IsoDate;
 use entities_team::{
-    staff_hierarchy::{Column, Entity, Model},
+    staff_hierarchy::{Entity, Model},
     staff_member, staff_member_hierarchy_grade as pole_grade, staff_role,
 };
 use guild_core::{access::InGuild, network::data_server};
@@ -133,24 +133,20 @@ pub async fn read(
     enter(db, &member).await?;
     let data_id = data_server(db, &member.guild_id).await;
 
-    let poles = Entity::find()
-        .filter(Column::GuildId.eq(data_id))
-        .order_by_asc(Column::SortOrder)
-        .order_by_asc(Column::CreatedAt)
+    let poles = search!(Entity => GuildId eq data_id, asc SortOrder, asc CreatedAt)
         .all(db)
         .await?;
     let pole_ids: Vec<&str> = poles.iter().map(|pole| pole.id.as_str()).collect();
 
-    let grades = staff_role::Entity::find()
-        .filter(staff_role::Column::HierarchyId.is_in(pole_ids.iter().copied()))
-        .filter(staff_role::Column::Enabled.eq(true))
-        .order_by_desc(staff_role::Column::Level)
-        .order_by_asc(staff_role::Column::SortOrder)
-        .all(db);
-    let places = pole_grade::Entity::find()
-        .filter(pole_grade::Column::HierarchyId.is_in(pole_ids.iter().copied()))
-        .order_by_asc(pole_grade::Column::CreatedAt)
-        .all(db);
+    let grades = search!(
+        staff_role::Entity =>
+        HierarchyId in (pole_ids),
+        Enabled eq true,
+        desc Level,
+        asc SortOrder
+    )
+    .all(db);
+    let places = search!(pole_grade::Entity => HierarchyId in (pole_ids), asc CreatedAt).all(db);
     let (grades, places) = tokio::try_join!(grades, places)?;
 
     let member_ids: HashSet<&str> = places

@@ -146,10 +146,10 @@ async fn signups(db: &ADb, data_id: &str) -> Result<Vec<ShownSignup>, DbErr> {
     };
     let months = (0..SIGNUP_MONTHS).map(|after| since.checked_add_months(Months::new(after)));
     let months: Vec<NaiveDate> = months.flatten().collect();
-    let mut counting = birthday::Entity::find()
-        .select_only()
-        .filter(birthday::Column::GuildId.eq(data_id))
-        .filter(birthday::Column::CreatedAt.gte(since.and_time(NaiveTime::MIN)));
+    let start = since.and_time(NaiveTime::MIN);
+    let mut counting = search!(birthday::Entity => GuildId eq data_id, CreatedAt gte start)
+        .into_select()
+        .select_only();
     // One count for each month, in a single reading.
     for (at, month) in months.iter().enumerate() {
         let end = month.checked_add_months(Months::new(1));

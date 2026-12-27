@@ -30,9 +30,7 @@ pub async fn read(
 ) -> Result<Response, Failure> {
     let db = &engine.db;
     kind_of(db, &member, &event_id).await?;
-    let registrations = Entity::find()
-        .filter(Column::EventId.eq(event_id))
-        .order_by_asc(Column::CreatedAt)
+    let registrations = search!(Entity => EventId eq event_id, asc CreatedAt)
         .all(db)
         .await?;
 

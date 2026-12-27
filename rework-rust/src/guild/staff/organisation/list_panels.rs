@@ -39,9 +39,7 @@ pub async fn read(
     let db = &engine.db;
     enter(db, &member).await?;
 
-    let panels = Entity::find()
-        .filter(Column::GuildId.eq(member.guild_id.as_str()))
-        .order_by_asc(Column::CreatedAt)
+    let panels = search!(Entity => GuildId eq member.guild_id.as_str(), asc CreatedAt)
         .all(db)
         .await?;
     let panels: Vec<_> = panels

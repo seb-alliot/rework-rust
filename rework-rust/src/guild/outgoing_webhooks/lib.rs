@@ -118,10 +118,10 @@ pub async fn read_deliveries(
 ) -> Result<Response, Failure> {
     check_admin(&member)?;
     let db = &engine.db;
-    let known = Entity::find()
-        .filter(Column::Id.eq(webhook_id.as_str()))
-        .filter(Column::GuildId.eq(member.guild_id.as_str()))
-        .count(db);
+    let known = search!(
+        Entity => Id eq webhook_id.as_str(), GuildId eq member.guild_id.as_str()
+    )
+    .count(db);
     let (known, page) = tokio::try_join!(known, log::listed(db, &webhook_id, &asked))?;
     if known == 0 {
         return Err(not_found());

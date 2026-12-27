@@ -89,11 +89,8 @@ pub async fn read(
 
     let guild_id = member.guild_id.as_str();
     let data_id = data_server(db, guild_id).await;
-    let mut votes = Entity::find()
-        .filter(Column::GuildId.eq(data_id))
-        .order_by_desc(Column::CreatedAt)
-        .order_by_desc(Column::Id)
-        .limit(PAGE as u64 + 1);
+    let mut votes =
+        search!(Entity => GuildId eq data_id, desc CreatedAt, desc Id).limit(PAGE as u64 + 1);
     if let Some(since) = start_of(asked.period.as_deref()) {
         votes = votes.filter(Column::CreatedAt.gte(since));
     }
@@ -106,7 +103,11 @@ pub async fn read(
     if let Some(after) = after {
         votes = votes.filter(after.under(Column::CreatedAt, Column::Id));
     }
-    let mut votes = votes.into_partial_model::<Listed>().all(db).await?;
+    let mut votes = votes
+        .into_select()
+        .into_partial_model::<Listed>()
+        .all(db)
+        .await?;
     // One more line than shown says whether the list goes on.
     let goes_on = votes.len() > PAGE;
     votes.truncate(PAGE);

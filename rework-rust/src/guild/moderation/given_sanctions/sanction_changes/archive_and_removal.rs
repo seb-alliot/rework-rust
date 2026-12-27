@@ -105,16 +105,15 @@ pub(super) async fn delete(
     data_id: &str,
     ids: &[&str],
 ) -> Result<u64, DbErr> {
-    let ids = || ids.iter().copied();
     let transaction = db.begin().await?;
-    let deleted = sanction::Entity::find()
-        .filter(sanction::Column::GuildId.eq(data_id))
-        .filter(sanction::Column::Id.is_in(ids()))
+    let deleted = search!(sanction::Entity => GuildId eq data_id, Id in (ids))
+        .into_select()
         .all(&transaction)
         .await?;
     if deleted.is_empty() {
         return Ok(0);
     }
+    let ids = || ids.iter().copied();
     let reports: Vec<Attached> = report::Entity::find()
         .select_only()
         .columns([report::Column::Id, report::Column::SanctionId])

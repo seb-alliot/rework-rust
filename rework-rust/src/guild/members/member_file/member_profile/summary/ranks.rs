@@ -34,8 +34,7 @@ pub(super) async fn level(db: &ADb, data_id: &str, user_id: &str) -> Result<Opti
         .into_tuple::<(i32, i32)>()
         .one(db);
     let own_xp = of_member().column(level::Column::Xp).into_query();
-    let ahead = level::Entity::find()
-        .filter(level::Column::GuildId.eq(data_id))
+    let ahead = search!(level::Entity => GuildId eq data_id)
         .filter(ExprTrait::gt(Expr::col(level::Column::Xp), own_xp))
         .count(db);
     let (reached, ahead) = tokio::try_join!(reached, ahead)?;
@@ -60,8 +59,7 @@ pub(super) async fn economy(
             .filter(wallet::Column::UserId.eq(user_id))
     };
     let balance = own_balance().into_tuple::<i32>().one(db);
-    let ahead = wallet::Entity::find()
-        .filter(wallet::Column::GuildId.eq(data_id))
+    let ahead = search!(wallet::Entity => GuildId eq data_id)
         .filter(ExprTrait::gt(
             Expr::col(wallet::Column::Balance),
             own_balance().into_query(),

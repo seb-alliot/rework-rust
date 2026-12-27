@@ -73,9 +73,7 @@ pub async fn read_reports(
 ) -> Result<Response, Failure> {
     let db = &engine.db;
     enter(db, &session).await?;
-    let mut reports = report::Entity::find()
-        .order_by_desc(report::Column::CreatedAt)
-        .limit(MOST_REPORTS);
+    let mut reports = search!(report::Entity => desc CreatedAt).limit(MOST_REPORTS);
     match asked.status.as_deref() {
         Some("ALL" | "") => {}
         None => reports = reports.filter(report::Column::Status.eq(SiteReportStatus::Open)),

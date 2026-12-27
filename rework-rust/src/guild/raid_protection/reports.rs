@@ -31,15 +31,11 @@ pub async fn read(
     enter(db, &member, Doing::Reading).await?;
     let data_id = data_server(db, &member.guild_id).await;
 
-    let mut reports = Entity::find().filter(Column::GuildId.eq(data_id));
+    let mut reports = search!(Entity => GuildId eq data_id, desc CreatedAt);
     if let Some(status) = asked.status {
         reports = reports.filter(Column::Status.eq(status));
     }
-    let reports = reports
-        .order_by_desc(Column::CreatedAt)
-        .limit(MOST_LISTED)
-        .all(db)
-        .await?;
+    let reports = reports.limit(MOST_LISTED).all(db).await?;
 
     let reports: Vec<_> = reports.iter().map(report_as_json).collect();
     Ok(Json(ReportsAnswer { reports }).into_response())

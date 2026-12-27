@@ -142,16 +142,15 @@ async fn profiles(
     if user_ids.is_empty() {
         return Ok(HashMap::new());
     }
-    let mut asked = profile::Entity::find()
+    let mut asked = search!(profile::Entity => GuildId eq reading.data_id, UserId in (user_ids))
+        .into_select()
         .select_only()
         .columns([
             profile::Column::UserId,
             profile::Column::DisplayName,
             profile::Column::Username,
             profile::Column::AvatarUrl,
-        ])
-        .filter(profile::Column::GuildId.eq(reading.data_id))
-        .filter(profile::Column::UserId.is_in(user_ids.iter().copied()));
+        ]);
     if present_only {
         asked = asked.filter(profile::Column::GuildLeftAt.is_null());
     }

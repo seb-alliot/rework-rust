@@ -14,7 +14,7 @@ use base_discord::{
     server_content::server::{self, Server, kind},
 };
 use base_web::response::Failure;
-use entities_community_life::reaction_role_menu::{Column, Entity, Model};
+use entities_community_life::reaction_role_menu::{Entity, Model};
 use guild_core::{access::InGuild, features::sections::Sections};
 
 /// How many members hold each role of the menus; a role gone from the server
@@ -96,10 +96,7 @@ pub async fn read(
     let db = &engine.db;
     Sections::to_see(db, &member, REACTION_ROLES).await?;
     let guild_id = member.guild_id.as_str();
-    let menus = Entity::find()
-        .filter(Column::GuildId.eq(guild_id))
-        .order_by_desc(Column::CreatedAt)
-        .all(db);
+    let menus = search!(Entity => GuildId eq guild_id, desc CreatedAt).all(db);
     let (menus, asked, bot) = tokio::join!(
         menus,
         server::server(guild_id),

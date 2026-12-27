@@ -119,17 +119,20 @@ pub(super) async fn count(db: &ADb, asked: &Asked) -> Result<Funnel, Failure> {
         Option<Value>,
         Option<i32>,
     );
-    let mut setups = lifecycle::Entity::find()
-        .select_only()
-        .columns([
-            lifecycle::Column::ServerKind,
-            lifecycle::Column::Tracks,
-            lifecycle::Column::OnboardingCompletedAt,
-            lifecycle::Column::OnboardingLastStep,
-            lifecycle::Column::OnboardingSteps,
-            lifecycle::Column::OnboardingSeconds,
-        ])
-        .filter(lifecycle::Column::OnboardingStartedAt.between(period.from, period.to));
+    // The last comma matters: alone and without it, `range` does not compile.
+    let mut setups = search!(
+        lifecycle::Entity => OnboardingStartedAt range (period.from, period.to),
+    )
+    .into_select()
+    .select_only()
+    .columns([
+        lifecycle::Column::ServerKind,
+        lifecycle::Column::Tracks,
+        lifecycle::Column::OnboardingCompletedAt,
+        lifecycle::Column::OnboardingLastStep,
+        lifecycle::Column::OnboardingSteps,
+        lifecycle::Column::OnboardingSeconds,
+    ]);
     if let Some(kind) = text_asked(asked, "serverKind") {
         setups = setups.filter(lifecycle::Column::ServerKind.eq(kind));
     }
@@ -139,16 +142,19 @@ pub(super) async fn count(db: &ADb, asked: &Asked) -> Result<Funnel, Failure> {
     }
     let setups = setups.into_tuple::<Row>().all(db);
     let left = Expr::col(event::Column::Metadata).cast_json_field("from");
-    let backs = event::Entity::find()
-        .select_only()
-        .expr_as(left, "left")
-        .column_as(event::Column::Id.count(), "times")
-        .filter(event::Column::Step.eq("onboarding_back"))
-        .filter(event::Column::OccurredAt.between(period.from, period.to))
-        // By its name in the reading: PostgreSQL compares no `json` column.
-        .group_by(Expr::col("left"))
-        .into_tuple::<(Option<String>, i64)>()
-        .all(db);
+    let backs = search!(
+        event::Entity =>
+        Step eq "onboarding_back",
+        OccurredAt range (period.from, period.to)
+    )
+    .into_select()
+    .select_only()
+    .expr_as(left, "left")
+    .column_as(event::Column::Id.count(), "times")
+    // By its name in the reading: PostgreSQL compares no `json` column.
+    .group_by(Expr::col("left"))
+    .into_tuple::<(Option<String>, i64)>()
+    .all(db);
     let (setups, backs) = tokio::try_join!(setups, backs)?;
 
     let mut backtracks: HashMap<&str, i64> = HashMap::new();

@@ -49,7 +49,8 @@ pub async fn page(db: &ADb, webhook_id: &str, asked: &Asked) -> Result<Value, Db
 
 /// A page of the deliveries of a webhook, the latest first.
 pub async fn listed(db: &ADb, webhook_id: &str, asked: &Asked) -> Result<DeliveriesAnswer, DbErr> {
-    let mut deliveries = Entity::find()
+    let mut deliveries = search!(Entity => WebhookId eq webhook_id, desc CreatedAt, desc Id)
+        .into_select()
         .select_only()
         .columns([
             Column::Id,
@@ -61,8 +62,7 @@ pub async fn listed(db: &ADb, webhook_id: &str, asked: &Asked) -> Result<Deliver
             Column::NextAttemptAt,
             Column::DeliveredAt,
             Column::CreatedAt,
-        ])
-        .filter(Column::WebhookId.eq(webhook_id));
+        ]);
     if [SUCCESS, FAILED, PENDING].contains(&asked.status.as_str()) {
         deliveries = deliveries.filter(Column::Status.eq(asked.status.as_str()));
     }
@@ -103,8 +103,6 @@ pub async fn listed(db: &ADb, webhook_id: &str, asked: &Asked) -> Result<Deliver
     );
     // One more than the page tells whether there is a next one.
     let mut rows: Vec<Row> = deliveries
-        .order_by_desc(Column::CreatedAt)
-        .order_by_desc(Column::Id)
         .limit(PAGE as u64 + 1)
         .into_tuple()
         .all(db)

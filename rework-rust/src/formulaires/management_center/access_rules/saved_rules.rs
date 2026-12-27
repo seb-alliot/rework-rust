@@ -15,8 +15,8 @@ pub(super) async fn keys<C: ConnectionTrait>(
     db: &C,
     guild_id: &str,
 ) -> Result<HashMap<String, bool>, DbErr> {
-    let keys = mcp_api_key::Entity::find()
-        .filter(mcp_api_key::Column::GuildId.eq(guild_id))
+    let keys = search!(mcp_api_key::Entity => GuildId eq guild_id)
+        .into_select()
         .all(db)
         .await?;
     Ok(keys
@@ -30,8 +30,8 @@ pub(super) async fn of_roles<C: ConnectionTrait>(
     db: &C,
     guild_id: &str,
 ) -> Result<BTreeMap<String, Rules>, DbErr> {
-    let rules = role_rule::Entity::find()
-        .filter(role_rule::Column::GuildId.eq(guild_id))
+    let rules = search!(role_rule::Entity => GuildId eq guild_id)
+        .into_select()
         .all(db)
         .await?;
     let mut saved: BTreeMap<String, Rules> = BTreeMap::new();
@@ -54,8 +54,8 @@ pub(super) async fn of_keys<C: ConnectionTrait>(
     guild_id: &str,
     keys: &HashMap<String, bool>,
 ) -> Result<BTreeMap<String, Rules>, DbErr> {
-    let rules = key_rule::Entity::find()
-        .filter(key_rule::Column::GuildId.eq(guild_id))
+    let rules = search!(key_rule::Entity => GuildId eq guild_id)
+        .into_select()
         .all(db)
         .await?;
     let mut saved: BTreeMap<String, Rules> = BTreeMap::new();

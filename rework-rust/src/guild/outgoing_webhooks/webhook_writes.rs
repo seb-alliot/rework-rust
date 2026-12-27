@@ -75,8 +75,8 @@ pub(super) async fn add(
         .into_tuple::<String>()
         .one(&transaction)
         .await?;
-    let count = Entity::find()
-        .filter(Column::GuildId.eq(guild_id))
+    let count = search!(Entity => GuildId eq guild_id)
+        .into_select()
         .count(&transaction)
         .await?;
     if count >= MOST_WEBHOOKS {

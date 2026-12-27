@@ -4,7 +4,7 @@ use runique::prelude::{serde_json::Value, *};
 
 use base_web::response::Failure;
 use dashboard_frame::visit::member_visit::Visit;
-use entities_settings::widget_subscription::{Column, Entity};
+use entities_settings::widget_subscription::Entity;
 use guild_preferences as preferences;
 use tools::{
     answers::route_answers::read_answer,
@@ -49,10 +49,7 @@ pub struct Widget {
 
 impl Widget {
     pub async fn read(engine: &AEngine, visit: &Visit) -> Result<Self, Failure> {
-        let cards = Entity::find()
-            .filter(Column::GuildId.eq(visit.guild_id()))
-            .order_by_desc(Column::CreatedAt)
-            .all(&engine.db);
+        let cards = search!(Entity => GuildId eq visit.guild_id(), desc CreatedAt).all(&engine.db);
         let (cards, zone) = tokio::try_join!(cards, visit.timezone(engine))?;
         let mine = cards
             .iter()

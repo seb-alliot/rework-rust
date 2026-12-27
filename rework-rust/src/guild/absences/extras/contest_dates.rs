@@ -125,14 +125,16 @@ pub(super) async fn lotteries(period: Period<'_>) -> Items {
 /// Without a name, the title is left empty: the page makes one of its
 /// multiplier, in its language.
 pub(super) async fn xp_boosts(period: Period<'_>) -> Items {
-    let boosts = boost::Entity::find()
-        .filter(boost::Column::GuildId.eq(period.data_id))
-        .filter(boost::Column::UserId.is_null())
-        .filter(boost::Column::StartsAt.lte(period.end))
-        .filter(boost::Column::EndsAt.gte(period.start))
-        .limit(MOST_BOOSTS)
-        .all(period.db)
-        .await?;
+    let boosts = search!(
+        boost::Entity =>
+        GuildId eq period.data_id,
+        UserId isnull,
+        StartsAt lte period.end,
+        EndsAt gte period.start
+    )
+    .limit(MOST_BOOSTS)
+    .all(period.db)
+    .await?;
     let shown = boosts.into_iter().map(|boost| Item {
         kind: "xp_boost",
         id: boost.id,

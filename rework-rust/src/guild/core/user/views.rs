@@ -166,13 +166,13 @@ async fn open_guilds<'a>(
     }
     let others: Vec<&str> = ids.iter().copied().filter(|id| !is_admin(id)).collect();
 
-    let mut links = staff_server_link::Entity::find()
+    let mut links = search!(staff_server_link::Entity => Enabled eq true)
+        .into_select()
         .select_only()
         .columns([
             staff_server_link::Column::MainGuildId,
             staff_server_link::Column::StaffGuildId,
-        ])
-        .filter(staff_server_link::Column::Enabled.eq(true));
+        ]);
     // A bot administrator opens every server: all the links are theirs.
     if !is_bot_admin {
         links = links.filter(

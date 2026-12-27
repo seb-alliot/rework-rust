@@ -5,7 +5,7 @@ mod families;
 
 use runique::{prelude::*, utils::aliases::ADb};
 
-use entities_settings::notification_preference::{Column, Entity};
+use entities_settings::notification_preference::Entity;
 use families::Family;
 use member_notifications::CATEGORIES;
 use tools::writing::{
@@ -179,10 +179,7 @@ pub struct Preferences {
 
 impl Preferences {
     pub async fn read(db: &ADb, user_id: &str) -> Result<Self, DbErr> {
-        let saved = Entity::find()
-            .filter(Column::UserId.eq(user_id))
-            .all(db)
-            .await?;
+        let saved = search!(Entity => UserId eq user_id).all(db).await?;
         let families = CATEGORIES.map(|category| {
             let saved = saved.iter().find(|row| row.category == category);
             Family::of(category, saved)

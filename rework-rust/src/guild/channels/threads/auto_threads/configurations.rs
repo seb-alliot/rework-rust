@@ -60,10 +60,8 @@ pub(super) async fn find_configuration(
     guild_id: &str,
     id: &str,
 ) -> Result<Model, Failure> {
-    let found = Entity::find()
-        .filter(Column::Id.eq(id))
-        .filter(Column::GuildId.eq(guild_id))
-        .one(db)
+    let found = search!(Entity => Id eq id, GuildId eq guild_id)
+        .first(db)
         .await?;
     found.ok_or_else(not_found)
 }
@@ -77,13 +75,11 @@ pub(super) async fn all_configurations(
     db: &ADb,
     guild_id: &str,
 ) -> Result<Vec<ShownConfig>, DbErr> {
-    let configs = Entity::find()
-        .filter(Column::GuildId.eq(guild_id))
-        .order_by_asc(Column::ChannelId)
-        .order_by_asc(Column::Position)
-        .order_by_asc(Column::CreatedAt)
-        .all(db)
-        .await?;
+    let configs = search!(
+        Entity => GuildId eq guild_id, asc ChannelId, asc Position, asc CreatedAt
+    )
+    .all(db)
+    .await?;
     Ok(configs.into_iter().map(ShownConfig::from).collect())
 }
 

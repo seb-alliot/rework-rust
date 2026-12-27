@@ -13,7 +13,7 @@ use base_discord_people::{
     present_members::{Known, known_members},
 };
 use base_web::response::Failure;
-use entities_community_life::giveaway::{Column, Entity};
+use entities_community_life::giveaway::Entity;
 use guild_core::access::InGuild;
 
 /// The size of the pictures, in pixels.
@@ -76,9 +76,7 @@ pub async fn read(
 ) -> Result<Response, Failure> {
     let db = &engine.db;
     let data_id = enter(db, &member, Doing::Reading).await?;
-    let draws = Entity::find()
-        .filter(Column::GuildId.eq(data_id))
-        .order_by_desc(Column::CreatedAt)
+    let draws = search!(Entity => GuildId eq data_id, desc CreatedAt)
         .all(db)
         .await?;
     let user_ids = once_each(draws.iter().flat_map(|draw| {

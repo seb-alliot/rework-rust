@@ -24,7 +24,7 @@ use base_cache::shared_with_bot::forget_server_at_once;
 use base_discord::server_content::server::{self, Server, kind};
 use base_web::{request::JsonBody, response::Failure};
 use base_writing::format::iso_date;
-use entities_channels::thread_panel::{ActiveModel, Column, Entity, Model};
+use entities_channels::thread_panel::{ActiveModel, Entity, Model};
 use guild_core::{access::Own, journal};
 
 const MOST_PER_SERVER: u64 = 25;
@@ -165,10 +165,7 @@ pub async fn add(
     let server = server::server(guild_id).await?;
     check_channels((*server).as_ref(), channel_id, &sent)?;
 
-    let kept = Entity::find()
-        .filter(Column::GuildId.eq(guild_id))
-        .count(db)
-        .await?;
+    let kept = search!(Entity => GuildId eq guild_id).count(db).await?;
     if kept >= MOST_PER_SERVER {
         return Err(refused(&tf("api.thread_panel_limit", &[MOST_PER_SERVER])));
     }

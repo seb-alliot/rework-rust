@@ -95,7 +95,7 @@ pub async fn read(
         return Ok(Json(GroupsAnswer { groups }).into_response());
     }
 
-    let mut lines = Entity::find().filter(lines_of(group.as_ref()));
+    let mut lines = search!(Entity => desc CreatedAt, desc Id).filter(lines_of(group.as_ref()));
     if !asked.cursor.is_empty() {
         let Some(after) =
             rows_after::<Entity>(db, Column::CreatedAt, Column::Id, &asked.cursor).await?
@@ -108,12 +108,7 @@ pub async fn read(
     let page = page.filter(|page| *page > 0).unwrap_or(USUAL_PAGE);
     let page = Ord::min(page, LARGEST_PAGE);
     // One more than the page tells whether there is a next one.
-    let mut lines = lines
-        .order_by_desc(Column::CreatedAt)
-        .order_by_desc(Column::Id)
-        .limit(page as u64 + 1)
-        .all(db)
-        .await?;
+    let mut lines = lines.limit(page as u64 + 1).all(db).await?;
     let has_more = lines.len() > page;
     lines.truncate(page);
     let next = lines.last().filter(|_| has_more).map(|line| &line.id);

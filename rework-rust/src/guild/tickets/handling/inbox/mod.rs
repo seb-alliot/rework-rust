@@ -109,10 +109,10 @@ pub async fn read(
     } else {
         Order::Desc
     };
-    let page = Entity::find()
-        .filter(Column::GuildId.eq(data_id.as_str()))
+    let page = search!(Entity => GuildId eq data_id.as_str())
         .filter(chosen)
         .filter(search_condition(searched))
+        .into_select()
         .order_by(Column::CreatedAt, order.clone())
         .order_by(Column::Id, order)
         .offset(offset.unsigned_abs())
@@ -172,23 +172,20 @@ async fn counts_of(
     objectives: &Objectives,
     now: NaiveDateTime,
 ) -> Result<BTreeMap<&'static str, i64>, DbErr> {
-    let mut counting = Entity::find().select_only();
-    for (name, view) in View::COUNTED {
-        let held = view.tickets(my_id, objectives, now);
-        let count = Func::count(Expr::col(Asterisk)).filter(held);
-        counting = counting.expr_as(count, name);
-    }
     let counted = [
         TicketStatus::Open,
         TicketStatus::Claimed,
         TicketStatus::Pending,
     ];
-    let counts: Option<Counts> = counting
-        .filter(Column::GuildId.eq(data_id))
-        .filter(Column::Status.is_in(counted))
-        .into_tuple()
-        .one(db)
-        .await?;
+    let mut counting = search!(Entity => GuildId eq data_id, Status in (counted))
+        .into_select()
+        .select_only();
+    for (name, view) in View::COUNTED {
+        let held = view.tickets(my_id, objectives, now);
+        let count = Func::count(Expr::col(Asterisk)).filter(held);
+        counting = counting.expr_as(count, name);
+    }
+    let counts: Option<Counts> = counting.into_tuple().one(db).await?;
     let (open, unassigned, mine, waiting, breached, pending) = counts.unwrap_or_default();
     let counts = [open, unassigned, mine, waiting, breached, pending];
     let names = View::COUNTED.iter().map(|(name, _)| *name);

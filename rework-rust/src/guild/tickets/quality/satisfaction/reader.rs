@@ -194,7 +194,8 @@ pub(super) async fn people(db: &ADb, data_id: &str, user_ids: &[&str]) -> Result
         .filter(profile::Column::UserId.is_in(user_ids.iter().copied()))
         .into_tuple::<Written>()
         .all(db);
-    let files = staff::Entity::find()
+    let files = search!(staff::Entity => GuildId eq data_id, UserId in (user_ids))
+        .into_select()
         .select_only()
         .columns([
             staff::Column::UserId,
@@ -203,8 +204,6 @@ pub(super) async fn people(db: &ADb, data_id: &str, user_ids: &[&str]) -> Result
             staff::Column::UserTag,
             staff::Column::AvatarUrl,
         ])
-        .filter(staff::Column::GuildId.eq(data_id))
-        .filter(staff::Column::UserId.is_in(user_ids.iter().copied()))
         .into_tuple::<(
             String,
             Option<String>,

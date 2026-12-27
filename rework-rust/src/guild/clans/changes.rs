@@ -69,7 +69,7 @@ async fn has_role(guild_id: &str, role_id: &str) -> Option<bool> {
 
 /// Whether a clan other than `own` has the role, on any server.
 async fn is_role_taken(db: &ADb, role_id: &str, own: Option<&str>) -> Result<bool, DbErr> {
-    let mut others = clan::Entity::find().filter(clan::Column::RoleId.eq(role_id));
+    let mut others = search!(clan::Entity => RoleId eq role_id);
     if let Some(own) = own {
         others = others.filter(clan::Column::Id.ne(own));
     }

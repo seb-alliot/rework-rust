@@ -71,9 +71,7 @@ pub async fn save_item(
     };
     // The database takes a name once a server.
     let name = text(body.get("name"));
-    let mut twin = Entity::find()
-        .filter(Column::GuildId.eq(data_id.as_str()))
-        .filter(Column::Name.eq(name));
+    let mut twin = search!(Entity => GuildId eq data_id.as_str(), Name eq name);
     if let Some(id) = id {
         twin = twin.filter(Column::Id.ne(id));
     }

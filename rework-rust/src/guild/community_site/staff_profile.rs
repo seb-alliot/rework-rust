@@ -22,10 +22,8 @@ async fn is_staff(db: &ADb, member: &SiteMember) -> Result<bool, DbErr> {
 
 /// The member's card; a network's servers share it.
 async fn saved_profile(db: &ADb, data_id: &str, user_id: &str) -> Result<Option<Model>, DbErr> {
-    Entity::find()
-        .filter(Column::GuildId.eq(data_id))
-        .filter(Column::UserId.eq(user_id))
-        .one(db)
+    search!(Entity => GuildId eq data_id, UserId eq user_id)
+        .first(db)
         .await
 }
 

@@ -47,9 +47,7 @@ pub async fn read(
     }
 
     let data_id = data_server(db, &member.guild_id).await;
-    let warnings = warning::Entity::find()
-        .filter(warning::Column::GuildId.eq(data_id.as_str()))
-        .order_by_desc(warning::Column::CreatedAt)
+    let warnings = search!(warning::Entity => GuildId eq data_id.as_str(), desc CreatedAt)
         .all(db)
         .await?;
     let warned: HashSet<&str> = warnings

@@ -83,14 +83,16 @@ pub async fn tickets(db: &ADb, page: Page<'_>) -> Result<Vec<Event>, DbErr> {
 }
 
 pub async fn ratings(db: &ADb, page: Page<'_>) -> Result<Vec<Event>, DbErr> {
-    let ratings = rating::Entity::find()
-        .filter(rating::Column::GuildId.eq(page.servers.data))
-        .filter(rating::Column::UserId.eq(page.user_id))
-        .filter(rating::Column::CreatedAt.lt(page.before))
-        .order_by_desc(rating::Column::CreatedAt)
-        .limit(page.size)
-        .all(db)
-        .await?;
+    let ratings = search!(
+        rating::Entity =>
+        GuildId eq page.servers.data,
+        UserId eq page.user_id,
+        CreatedAt lt page.before,
+        desc CreatedAt
+    )
+    .limit(page.size)
+    .all(db)
+    .await?;
     let events = ratings.into_iter().map(|rating| {
         let tone = match rating.rating {
             stars if stars >= GOOD_RATING => "success",

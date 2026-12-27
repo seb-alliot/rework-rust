@@ -7,7 +7,7 @@ use runique::prelude::*;
 use super::WORKFLOWS;
 use base_web::response::Failure;
 use base_writing::format::iso_date;
-use entities_automations::auto_response::{Column, Entity, Model};
+use entities_automations::auto_response::{Entity, Model};
 use guild_core::{
     access::InGuild,
     features::sections::{self, Sections},
@@ -103,9 +103,7 @@ pub async fn read(
     }
     let data_id = data_server(db, &member.guild_id).await;
 
-    let answers = Entity::find()
-        .filter(Column::GuildId.eq(data_id))
-        .order_by_desc(Column::CreatedAt)
+    let answers = search!(Entity => GuildId eq data_id, desc CreatedAt)
         .all(db)
         .await?;
     let list: Vec<_> = answers.iter().map(answer_as_json).collect();

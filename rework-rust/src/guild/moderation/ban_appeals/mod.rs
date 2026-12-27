@@ -72,9 +72,7 @@ pub async fn read_blacklist(
     let db = &engine.db;
     enter(db, &member).await?;
     let data_id = data_server(db, &member.guild_id).await;
-    let entries = blacklist::Entity::find()
-        .filter(blacklist::Column::GuildId.eq(data_id))
-        .order_by_desc(blacklist::Column::CreatedAt)
+    let entries = search!(blacklist::Entity => GuildId eq data_id, desc CreatedAt)
         .all(db)
         .await?;
     let entries: Vec<_> = entries

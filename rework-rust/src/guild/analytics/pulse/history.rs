@@ -156,10 +156,8 @@ pub struct ListedLastBump {
 /// The last bump seen, on whichever site, and since when another may be made;
 /// `None` when none ever was.
 pub(super) async fn last_bump(db: &ADb, guild_id: &str) -> Result<Option<ListedLastBump>, DbErr> {
-    let bump = bump_state::Entity::find()
-        .filter(bump_state::Column::GuildId.eq(guild_id))
-        .order_by_desc(bump_state::Column::LastBumpAt)
-        .one(db)
+    let bump = search!(bump_state::Entity => GuildId eq guild_id, desc LastBumpAt)
+        .first(db)
         .await?;
     Ok(bump.map(|bump| {
         let waited = now() - bump.next_bump_at;

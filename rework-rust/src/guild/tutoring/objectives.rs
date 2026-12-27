@@ -80,9 +80,7 @@ pub async fn read(
     let db = &engine.db;
     let data_id = enter(db, &member, Doing::Reading).await?;
 
-    let objectives = Entity::find()
-        .filter(Column::GuildId.eq(data_id))
-        .order_by_asc(Column::SortOrder)
+    let objectives = search!(Entity => GuildId eq data_id, asc SortOrder)
         .all(db)
         .await?;
     let items = objectives.iter().map(ShownObjective::from).collect();

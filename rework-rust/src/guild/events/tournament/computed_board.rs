@@ -70,13 +70,8 @@ fn loaded(event: event::Model, (registrations, matches): Entries) -> Result<Load
 /// Those who signed up to `event_id`, the first first, and its scores.
 async fn entries_of(db: &ADb, event_id: &str) -> Result<Entries, DbErr> {
     tokio::try_join!(
-        registration::Entity::find()
-            .filter(registration::Column::EventId.eq(event_id))
-            .order_by_asc(registration::Column::CreatedAt)
-            .all(db),
-        played::Entity::find()
-            .filter(played::Column::EventId.eq(event_id))
-            .all(db),
+        search!(registration::Entity => EventId eq event_id, asc CreatedAt).all(db),
+        search!(played::Entity => EventId eq event_id).all(db),
     )
 }
 

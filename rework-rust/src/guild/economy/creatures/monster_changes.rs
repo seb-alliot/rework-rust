@@ -44,9 +44,7 @@ async fn find(db: &ADb, data_id: &str, monster_id: &str) -> Result<Model, Failur
 
 /// Whether a shipped monster has this name.
 async fn is_shipped(db: &ADb, name: &str) -> Result<bool, DbErr> {
-    let shipped = Entity::find()
-        .filter(Column::GuildId.is_null())
-        .filter(Column::Name.eq(name))
+    let shipped = search!(Entity => GuildId isnull, Name eq name)
         .count(db)
         .await?;
     Ok(shipped > 0)
@@ -59,19 +57,21 @@ async fn check_free(
     name: &str,
     except: Option<&str>,
 ) -> Result<(), Failure> {
-    let mut twin = Entity::find()
-        .select_only()
-        .column(Column::GuildId)
-        .filter(
-            Condition::any()
-                .add(Column::GuildId.is_null())
-                .add(Column::GuildId.eq(data_id)),
-        )
-        .filter(Column::Name.eq(name));
+    let mut twin = search!(Entity => Name eq name).filter(
+        Condition::any()
+            .add(Column::GuildId.is_null())
+            .add(Column::GuildId.eq(data_id)),
+    );
     if let Some(except) = except {
         twin = twin.filter(Column::Id.ne(except));
     }
-    let twin = twin.into_tuple::<Option<String>>().one(db).await?;
+    let twin = twin
+        .into_select()
+        .select_only()
+        .column(Column::GuildId)
+        .into_tuple::<Option<String>>()
+        .one(db)
+        .await?;
     let why = match twin {
         None => return Ok(()),
         Some(None) => "api.monster_shipped_name",

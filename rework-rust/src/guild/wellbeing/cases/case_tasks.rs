@@ -42,8 +42,8 @@ fn too_many() -> Failure {
 
 /// How many tasks the case may still take.
 async fn room(transaction: &DatabaseTransaction, case_id: &str) -> Result<u64, DbErr> {
-    let count = Entity::find()
-        .filter(Column::CaseId.eq(case_id))
+    let count = search!(Entity => CaseId eq case_id)
+        .into_select()
         .count(transaction)
         .await?;
     Ok(MOST_TASKS.saturating_sub(count))

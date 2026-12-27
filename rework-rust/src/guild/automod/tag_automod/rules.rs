@@ -94,8 +94,7 @@ pub async fn add(
         return Err(refused(&t("api.tag_rule_role_missing")));
     }
     check_written_right(form.regex()).await?;
-    let rules = Entity::find()
-        .filter(Column::GuildId.eq(data_id.as_str()))
+    let rules = search!(Entity => GuildId eq data_id.as_str())
         .count(db)
         .await?;
     if rules >= MOST_RULES {
@@ -127,12 +126,10 @@ pub async fn save_sent(
 ) -> Result<(), Failure> {
     let db = &engine.db;
     let data_id = data_server(db, &member.guild_id).await;
-    if Entity::find()
-        .filter(of_server(&data_id, id))
+    let known = search!(Entity => Id eq id, GuildId eq data_id.as_str())
         .count(db)
-        .await?
-        == 0
-    {
+        .await?;
+    if known == 0 {
         return Err(not_found());
     }
     save_in_row(sent.forms_mut(), TagRule::NAME, "id", id);

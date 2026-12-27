@@ -22,14 +22,14 @@ pub(super) async fn servers_by_instance(db: &ADb) -> Result<HashMap<String, i64>
 pub(super) type Plans = HashMap<String, (String, Option<String>)>;
 
 pub(super) async fn plans_of(db: &ADb, servers: &HashSet<&str>) -> Result<Plans, DbErr> {
-    let plans = guild::Entity::find()
+    let plans = search!(guild::Entity => Id in (servers))
+        .into_select()
         .select_only()
         .columns([
             guild::Column::Id,
             guild::Column::Plan,
             guild::Column::InstanceId,
         ])
-        .filter(guild::Column::Id.is_in(servers.iter().copied()))
         .into_tuple::<(String, String, Option<String>)>()
         .all(db)
         .await?;
@@ -52,7 +52,8 @@ pub(super) async fn states_of(
         Option<String>,
         Option<NaiveDateTime>,
     );
-    let states: Vec<Row> = custom::Entity::find()
+    let states: Vec<Row> = search!(custom::Entity => GuildId in (servers))
+        .into_select()
         .select_only()
         .columns([
             custom::Column::GuildId,
@@ -61,7 +62,6 @@ pub(super) async fn states_of(
             custom::Column::CustomDashboardUrl,
             custom::Column::CustomDomainVerifiedAt,
         ])
-        .filter(custom::Column::GuildId.is_in(servers.iter().copied()))
         .into_tuple()
         .all(db)
         .await?;

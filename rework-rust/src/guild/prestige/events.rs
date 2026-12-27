@@ -54,9 +54,7 @@ pub async fn read(
     enter(db, &member, Doing::Reading).await?;
     let data_id = data_server(db, &member.guild_id).await;
 
-    let events = Entity::find()
-        .filter(Column::GuildId.eq(data_id))
-        .order_by_desc(Column::StartsAt)
+    let events = search!(Entity => GuildId eq data_id, desc StartsAt)
         .limit(MOST_LISTED)
         .all(db)
         .await?;

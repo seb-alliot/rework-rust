@@ -76,10 +76,8 @@ pub async fn page(
     let wanted = reading
         .filters
         .condition(reading.guild_id, reading.source, span);
-    let mut rows = Entity::find()
+    let mut rows = search!(Entity => desc DateIso, desc Id)
         .filter(wanted)
-        .order_by_desc(Column::DateIso)
-        .order_by_desc(Column::Id)
         .limit(limit + 1);
     if let Some(cursor) = cursor {
         let Some(after) = page_cursor::after_date(cursor) else {
@@ -120,13 +118,12 @@ pub async fn count_since(
     since: DateTime<Utc>,
 ) -> Result<u64, DbErr> {
     let span = (reading.span.from, reading.span.to);
-    Entity::find()
+    search!(Entity => DateIso gt since.naive_utc())
         .filter(
             reading
                 .filters
                 .condition(reading.guild_id, reading.source, span),
         )
-        .filter(Column::DateIso.gt(since.naive_utc()))
         .count(db)
         .await
 }

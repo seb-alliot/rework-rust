@@ -41,12 +41,14 @@ pub async fn read(
     // for them under the Discord account itself, and never found any.
     let notes = match line_named(db, &data_id, &staff_user_id).await? {
         Some(line) => {
-            note::Entity::find()
-                .filter(note::Column::GuildId.eq(data_id.as_str()))
-                .filter(note::Column::StaffUserId.eq(line))
-                .order_by_desc(note::Column::CreatedAt)
-                .all(db)
-                .await?
+            search!(
+                note::Entity =>
+                GuildId eq data_id.as_str(),
+                StaffUserId eq line,
+                desc CreatedAt
+            )
+            .all(db)
+            .await?
         }
         None => Vec::new(),
     };

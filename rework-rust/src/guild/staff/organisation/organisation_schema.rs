@@ -249,13 +249,13 @@ async fn staff_leader(
     guild_id: &str,
     data_id: &str,
 ) -> Result<Option<StaffLeader>, DbErr> {
-    let set = guild::Entity::find()
+    let set = search!(guild::Entity => Id eq guild_id)
+        .into_select()
         .select_only()
         .columns([
             guild::Column::ChiefStaffRoleId,
             guild::Column::ChiefStaffUserId,
         ])
-        .filter(guild::Column::Id.eq(guild_id))
         .into_tuple::<(Option<String>, Option<String>)>()
         .one(db)
         .await?;
@@ -263,19 +263,19 @@ async fn staff_leader(
         return Ok(None);
     };
     let name = match user_id.as_deref().filter(|id| !id.is_empty()) {
-        Some(user_id) => staff_member::Entity::find()
-            .select_only()
-            .columns([
-                staff_member::Column::DisplayName,
-                staff_member::Column::Username,
-            ])
-            .filter(staff_member::Column::GuildId.eq(data_id))
-            .filter(staff_member::Column::UserId.eq(user_id))
-            .order_by_asc(staff_member::Column::CreatedAt)
-            .into_tuple::<(Option<String>, Option<String>)>()
-            .one(db)
-            .await?
-            .and_then(|(shown, account)| shown.or(account)),
+        Some(user_id) => {
+            search!(staff_member::Entity => GuildId eq data_id, UserId eq user_id, asc CreatedAt)
+                .into_select()
+                .select_only()
+                .columns([
+                    staff_member::Column::DisplayName,
+                    staff_member::Column::Username,
+                ])
+                .into_tuple::<(Option<String>, Option<String>)>()
+                .one(db)
+                .await?
+                .and_then(|(shown, account)| shown.or(account))
+        }
         None => None,
     };
     Ok(Some(StaffLeader {

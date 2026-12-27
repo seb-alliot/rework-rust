@@ -13,14 +13,16 @@ use entities_servers::member_profile as profile;
 const SECONDS_IN_DAY: f64 = 86_400.0;
 
 pub async fn arrivals(db: &ADb, page: Page<'_>) -> Result<Vec<Event>, DbErr> {
-    let arrivals = arrival::Entity::find()
-        .filter(arrival::Column::GuildId.eq(page.servers.own))
-        .filter(arrival::Column::UserId.eq(page.user_id))
-        .filter(arrival::Column::JoinedAt.lt(page.before))
-        .order_by_desc(arrival::Column::JoinedAt)
-        .limit(page.size)
-        .all(db)
-        .await?;
+    let arrivals = search!(
+        arrival::Entity =>
+        GuildId eq page.servers.own,
+        UserId eq page.user_id,
+        JoinedAt lt page.before,
+        desc JoinedAt
+    )
+    .limit(page.size)
+    .all(db)
+    .await?;
 
     let mut events = Vec::new();
     for arrival in arrivals {
@@ -76,14 +78,16 @@ pub async fn arrivals(db: &ADb, page: Page<'_>) -> Result<Vec<Event>, DbErr> {
 }
 
 pub async fn invited(db: &ADb, page: Page<'_>) -> Result<Vec<Event>, DbErr> {
-    let invited = arrival::Entity::find()
-        .filter(arrival::Column::GuildId.eq(page.servers.own))
-        .filter(arrival::Column::InviterId.eq(page.user_id))
-        .filter(arrival::Column::JoinedAt.lt(page.before))
-        .order_by_desc(arrival::Column::JoinedAt)
-        .limit(page.size)
-        .all(db)
-        .await?;
+    let invited = search!(
+        arrival::Entity =>
+        GuildId eq page.servers.own,
+        InviterId eq page.user_id,
+        JoinedAt lt page.before,
+        desc JoinedAt
+    )
+    .limit(page.size)
+    .all(db)
+    .await?;
     if invited.is_empty() {
         return Ok(Vec::new());
     }

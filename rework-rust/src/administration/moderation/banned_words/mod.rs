@@ -16,7 +16,7 @@ use base_database::whole_row::whole_row;
 use base_web::{request::JsonBody, response::Failure};
 use base_writing::sent_values::cut_text;
 use bot_administrators::{Admin, Decision};
-use entities_protection::banned_word::{ActiveModel, Column, Entity, Model};
+use entities_protection::banned_word::{ActiveModel, Entity, Model};
 use forms_nicknames::{CATEGORIES, LONGEST_WORD, is_reserved};
 
 pub use added_words::{clean_up, save};
@@ -41,11 +41,7 @@ fn category_in(sent: Option<&Value>) -> &str {
 
 /// The whole list, by word.
 async fn listed(db: &ADb) -> Result<Vec<Model>, DbErr> {
-    Entity::find()
-        .filter(Column::GuildId.is_null())
-        .order_by_asc(Column::Word)
-        .all(db)
-        .await
+    search!(Entity => GuildId isnull, asc Word).all(db).await
 }
 
 /// `GET /api/admin/banned-words`
@@ -61,10 +57,8 @@ pub struct WordInPath {
 }
 
 async fn find_word(db: &ADb, id: &str) -> Result<Model, Failure> {
-    Entity::find()
-        .filter(Column::Id.eq(id))
-        .filter(Column::GuildId.is_null())
-        .one(db)
+    search!(Entity => Id eq id, GuildId isnull)
+        .first(db)
         .await?
         .ok_or_else(|| refused(StatusCode::NOT_FOUND, "api.global_word_not_found"))
 }
@@ -92,12 +86,10 @@ pub async fn edit(
     if is_reserved(&word.trim().to_lowercase()) {
         return Err(refused(StatusCode::BAD_REQUEST, "api.banned_word_reserved"));
     }
-    let taken = Entity::find()
-        .filter(Column::GuildId.is_null())
-        .filter(Column::Word.eq(word.as_str()))
-        .filter(Column::Id.ne(word_id.as_str()))
-        .count(db)
-        .await?;
+    let taken = search!(Entity =>
+        GuildId isnull, Word eq word.as_str(), Id ne word_id.as_str())
+    .count(db)
+    .await?;
     if taken > 0 {
         return Err(refused(StatusCode::CONFLICT, "api.global_word_exists"));
     }

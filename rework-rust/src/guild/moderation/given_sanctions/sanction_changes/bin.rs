@@ -108,10 +108,8 @@ pub async fn restore(engine: &AEngine, member: &InGuild, id: &str) -> Result<(),
     let db = &engine.db;
     let data_id = data_server(db, &member.guild_id).await;
     let refused = |status, why: &str| Failure::refused(status, &t(why));
-    let deletion = deletion::Entity::find()
-        .filter(deletion::Column::Id.eq(id))
-        .filter(deletion::Column::GuildId.eq(data_id.as_str()))
-        .one(db)
+    let deletion = search!(deletion::Entity => Id eq id, GuildId eq data_id.as_str())
+        .first(db)
         .await?
         .ok_or_else(|| refused(StatusCode::NOT_FOUND, "api.sanction_deletion_not_found"))?;
     if deletion.restored_at.is_some() {

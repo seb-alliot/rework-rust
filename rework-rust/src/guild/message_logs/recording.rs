@@ -42,9 +42,7 @@ struct Recording {
 
 /// What is recorded, with the number of messages.
 pub async fn state(db: &ADb, guild_id: &str) -> Result<Value, DbErr> {
-    let messages = message_log::Entity::find()
-        .filter(message_log::Column::GuildId.eq(guild_id))
-        .count(db);
+    let messages = search!(message_log::Entity => GuildId eq guild_id).count(db);
     let (messages, settings) = tokio::try_join!(messages, settings(db, guild_id))?;
     Ok(json!(Recording {
         total: Some(messages),

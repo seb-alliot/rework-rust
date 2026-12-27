@@ -56,20 +56,18 @@ pub async fn read(
 ) -> Result<Response, Failure> {
     let db = &engine.db;
     let data_id = enter(db, &member).await?;
-    let campaigns = campaign::Entity::find()
-        .filter(campaign::Column::GuildId.eq(data_id))
-        .order_by_desc(campaign::Column::CreatedAt)
+    let campaigns = search!(campaign::Entity => GuildId eq data_id, desc CreatedAt)
         .all(db)
         .await?;
     if campaigns.is_empty() {
         let campaigns = Vec::new();
         return Ok(Json(CampaignsAnswer { campaigns }).into_response());
     }
-    let steps = step::Entity::find()
-        .filter(
-            step::Column::CampaignId.is_in(campaigns.iter().map(|campaign| campaign.id.as_str())),
-        )
-        .order_by_asc(step::Column::Position)
+    let campaign_ids: Vec<&str> = campaigns
+        .iter()
+        .map(|campaign| campaign.id.as_str())
+        .collect();
+    let steps = search!(step::Entity => CampaignId in (campaign_ids), asc Position)
         .all(db)
         .await?;
     let mut by_campaign: HashMap<&str, Vec<&step::Model>> = HashMap::new();
@@ -128,12 +126,12 @@ pub async fn read_report(
         let (Some(code), Some(started)) = (&campaign.invite_code, campaign.start_at) else {
             return Ok(0);
         };
-        member_invite::Entity::find()
-            .filter(member_invite::Column::GuildId.eq(campaign.guild_id.as_str()))
-            .filter(member_invite::Column::InviteCode.eq(code.as_str()))
-            .filter(member_invite::Column::JoinedAt.gte(started))
-            .count(db)
-            .await
+        search!(member_invite::Entity =>
+            GuildId eq campaign.guild_id.as_str(),
+            InviteCode eq code.as_str(),
+            JoinedAt gte started)
+        .count(db)
+        .await
     };
     let (totals, joins) = tokio::try_join!(totals, joins)?;
     // The sums of a campaign without a step are empty.
@@ -213,9 +211,27 @@ fn campaign_with_steps<'a>(
     steps: impl IntoIterator<Item = &'a step::Model>,
 ) -> ShownCampaign<'a> {
     ShownCampaign {
-id: &campaign.id,guild_id: &campaign.guild_id,name: &campaign.name,description: campaign.description.as_deref(),status: campaign.status.db_value(),start_at: campaign.start_at.as_ref().map(iso_date),audience_role_ids: campaign.audience_role_ids.as_deref().unwrap_or_default(),audience_exclude_role_ids: campaign.audience_exclude_role_ids.as_deref().unwrap_or_default(),audience_min_level: campaign.audience_min_level,audience_min_tenure_days: campaign.audience_min_tenure_days,audience_inactive_days: campaign.audience_inactive_days,target_guild_ids: campaign.target_guild_ids.as_deref().unwrap_or_default(),invite_code: campaign.invite_code.as_deref(),created_by_user_id: campaign.created_by_user_id.as_deref(),created_at: iso_date(&campaign.created_at),updated_at: iso_date(&campaign.updated_at),
-steps: steps.into_iter().map(shown_step).collect(),
-}
+        id: &campaign.id,
+        guild_id: &campaign.guild_id,
+        name: &campaign.name,
+        description: campaign.description.as_deref(),
+        status: campaign.status.db_value(),
+        start_at: campaign.start_at.as_ref().map(iso_date),
+        audience_role_ids: campaign.audience_role_ids.as_deref().unwrap_or_default(),
+        audience_exclude_role_ids: campaign
+            .audience_exclude_role_ids
+            .as_deref()
+            .unwrap_or_default(),
+        audience_min_level: campaign.audience_min_level,
+        audience_min_tenure_days: campaign.audience_min_tenure_days,
+        audience_inactive_days: campaign.audience_inactive_days,
+        target_guild_ids: campaign.target_guild_ids.as_deref().unwrap_or_default(),
+        invite_code: campaign.invite_code.as_deref(),
+        created_by_user_id: campaign.created_by_user_id.as_deref(),
+        created_at: iso_date(&campaign.created_at),
+        updated_at: iso_date(&campaign.updated_at),
+        steps: steps.into_iter().map(shown_step).collect(),
+    }
 }
 
 #[derive(Serialize)]
@@ -244,6 +260,24 @@ struct ShownStep<'a> {
 
 fn shown_step(step: &step::Model) -> ShownStep<'_> {
     ShownStep {
-id: &step.id,campaign_id: &step.campaign_id,position: step.position,offset_minutes: step.offset_minutes,delivery: step.delivery.db_value(),channel_id: step.channel_id.as_deref(),content: &step.content,embed: step.embed.as_ref(),status: step.status.db_value(),sent_at: step.sent_at.as_ref().map(iso_date),message_id: step.message_id.as_deref(),last_error: step.last_error.as_deref(),recipient_count: step.recipient_count,delivered_count: step.delivered_count,failed_count: step.failed_count,reaction_count: step.reaction_count,metrics_at: step.metrics_at.as_ref().map(iso_date),created_at: iso_date(&step.created_at),updated_at: iso_date(&step.updated_at),
-}
+        id: &step.id,
+        campaign_id: &step.campaign_id,
+        position: step.position,
+        offset_minutes: step.offset_minutes,
+        delivery: step.delivery.db_value(),
+        channel_id: step.channel_id.as_deref(),
+        content: &step.content,
+        embed: step.embed.as_ref(),
+        status: step.status.db_value(),
+        sent_at: step.sent_at.as_ref().map(iso_date),
+        message_id: step.message_id.as_deref(),
+        last_error: step.last_error.as_deref(),
+        recipient_count: step.recipient_count,
+        delivered_count: step.delivered_count,
+        failed_count: step.failed_count,
+        reaction_count: step.reaction_count,
+        metrics_at: step.metrics_at.as_ref().map(iso_date),
+        created_at: iso_date(&step.created_at),
+        updated_at: iso_date(&step.updated_at),
+    }
 }

@@ -157,8 +157,7 @@ async fn check(
         Ok(known.count(db).await? > 0)
     };
     let name: &String = template.name.as_ref();
-    let mut same_name = Entity::find()
-        .filter(Column::GuildId.eq(data_id))
+    let mut same_name = search!(Entity => GuildId eq data_id)
         .filter(Column::Name.ilike(like_pattern("", name, "")));
     if let Some(before) = before {
         same_name = same_name.filter(Column::Id.ne(before.id.as_str()));
@@ -282,9 +281,7 @@ pub async fn read(
     let db = &engine.db;
     let data_id = enter(db, &member, Doing::Reading).await?;
 
-    let rows = Entity::find()
-        .filter(Column::GuildId.eq(data_id))
-        .order_by_asc(Column::Name)
+    let rows = search!(Entity => GuildId eq data_id, asc Name)
         .all(db)
         .await?;
 

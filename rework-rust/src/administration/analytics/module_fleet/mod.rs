@@ -149,7 +149,7 @@ pub struct DayOfModules {
 
 async fn fleet(db: &ADb, days: UtcDays) -> Result<ShownFleet, DbErr> {
     let (servers, activations, used, before, ran, daily) = tokio::try_join!(
-        guild::Entity::find().count(db),
+        search!(guild::Entity).count(db),
         activations(db),
         used(db, days),
         used_by(db, days.before(), usage::Column::ModuleName),

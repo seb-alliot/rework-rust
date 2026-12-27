@@ -5,7 +5,7 @@ use runique::prelude::*;
 use crate::enter;
 use base_web::response::Failure;
 use base_writing::format::IsoDate;
-use entities_team::staff_role::{Column, Entity, Model};
+use entities_team::staff_role::{Entity, Model};
 use guild_core::{access::InGuild, network::data_server};
 
 /// A grade of the staff.
@@ -73,14 +73,16 @@ pub async fn read(
     enter(db, &member).await?;
     let data_id = data_server(db, &member.guild_id).await;
 
-    let roles = Entity::find()
-        .filter(Column::GuildId.eq(data_id))
-        .filter(Column::Enabled.eq(true))
-        .order_by_desc(Column::Level)
-        .order_by_asc(Column::SortOrder)
-        .order_by_asc(Column::CreatedAt)
-        .all(db)
-        .await?;
+    let roles = search!(
+        Entity =>
+        GuildId eq data_id,
+        Enabled eq true,
+        desc Level,
+        asc SortOrder,
+        asc CreatedAt
+    )
+    .all(db)
+    .await?;
     let roles = roles.iter().map(ShownGrade::from).collect();
     Ok(Json(RolesAnswer { roles }).into_response())
 }

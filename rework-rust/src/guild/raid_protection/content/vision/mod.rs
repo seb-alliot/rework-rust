@@ -43,10 +43,7 @@ pub async fn read(
         .add(image::Column::Status.eq(BLOCKED));
 
     let (lists, by_list, reviews, catalogue) = tokio::try_join!(
-        list::Entity::find()
-            .filter(list::Column::GuildId.eq(data_id))
-            .order_by_asc(list::Column::CreatedAt)
-            .all(db),
+        search!(list::Entity => GuildId eq data_id, asc CreatedAt).all(db),
         image::Entity::find()
             .select_only()
             .column(image::Column::ListId)
@@ -56,10 +53,7 @@ pub async fn read(
             .group_by(image::Column::ListId)
             .into_tuple::<(Option<String>, i64)>()
             .all(db),
-        review::Entity::find()
-            .filter(review::Column::GuildId.eq(data_id))
-            .filter(review::Column::Status.eq("PENDING"))
-            .order_by_desc(review::Column::CreatedAt)
+        search!(review::Entity => GuildId eq data_id, Status eq "PENDING", desc CreatedAt)
             .limit(MOST_REVIEWS)
             .all(db),
         image::Entity::find()
@@ -117,10 +111,8 @@ pub async fn read_blocks(
     let db = &engine.db;
     enter(db, &member, Doing::Reading).await?;
     let data_id = data_server(db, &member.guild_id).await;
-    let mut blocks = block::Entity::find()
-        .filter(block::Column::GuildId.eq(data_id))
-        .order_by_desc(block::Column::CreatedAt)
-        .limit(MOST_BLOCKS);
+    let mut blocks =
+        search!(block::Entity => GuildId eq data_id, desc CreatedAt).limit(MOST_BLOCKS);
     // Anything but a Discord identifier is ignored, as in the bot.
     if let Some(author_id) = asked.author_id.as_deref().filter(|id| is_discord_id(id)) {
         blocks = blocks.filter(block::Column::AuthorId.eq(author_id));
@@ -147,15 +139,16 @@ pub async fn read_images(
     let db = &engine.db;
     enter(db, &member, Doing::Reading).await?;
     let data_id = data_server(db, &member.guild_id).await;
-    let images = image::Entity::find()
-        .filter(image::Column::GuildId.eq(data_id))
-        .order_by_desc(image::Column::CreatedAt)
-        .limit(MOST_IMAGES);
+    let images = search!(image::Entity => GuildId eq data_id, desc CreatedAt).limit(MOST_IMAGES);
     let images = match asked.list.as_deref().filter(|list| *list != "server") {
         Some(list_id) => images.filter(image::Column::ListId.eq(list_id)),
         None => images.filter(image::Column::ListId.is_null()),
     };
-    let images = images.into_partial_model::<Kept>().all(db).await?;
+    let images = images
+        .into_select()
+        .into_partial_model::<Kept>()
+        .all(db)
+        .await?;
     let images: Vec<_> = images.iter().map(shown_image).collect();
     Ok(Json(ImagesAnswer { images }).into_response())
 }
