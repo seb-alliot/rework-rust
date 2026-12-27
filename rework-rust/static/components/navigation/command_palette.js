@@ -170,8 +170,13 @@ function draw() {
   select(0);
 }
 
+/** For `page_usage.js`: never what is searched for. */
+const counts = (dimension) => document.dispatchEvent(new CustomEvent('kotbo:counts', { detail: { event: 'palette', dimension } }));
+let settled;
+
 async function open() {
   if (palette.open) return;
+  counts('open');
   field.value = '';
   found.replaceChildren();
   none.hidden = true;
@@ -209,6 +214,9 @@ async function readIndex() {
 
 field.addEventListener('input', () => {
   draw();
+  // Once the typing stops, whether it found something.
+  clearTimeout(settled);
+  if (field.value.trim().length >= 2) settled = setTimeout(() => palette.open && counts(none.hidden ? 'search_hit' : 'search_empty'), 800);
   readIndex();
 });
 field.addEventListener('keydown', (event) => {
@@ -226,7 +234,9 @@ found.addEventListener('mousemove', ({ target }) => {
   if (at >= 0 && at !== selected) select(at, { scrolls: false });
 });
 palette.addEventListener('click', ({ target }) => {
-  if (target === palette || target.closest('.palette__row')) palette.close();
+  const row = target.closest('.palette__row');
+  if (row) counts(`select:${row.dataset.group}`);
+  if (target === palette || row) palette.close();
 });
 
 document.addEventListener('click', ({ target }) => {

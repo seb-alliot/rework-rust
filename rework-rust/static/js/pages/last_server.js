@@ -1,5 +1,5 @@
-// `/`: opens the server the browser opened last, under the same keys as the
-// Svelte dashboard. `?guild=` asks for one; `?guild_id=` comes with a bot just
+// `/`, or a page without its server (`/billing`): opens it in the server the browser
+// opened last, under the same keys as the Svelte dashboard. `?guild=` asks for one; `?guild_id=` comes with a bot just
 // added, which may take a few seconds to be there.
 const GUILD_KEY = 'kotbo_guild_id';
 const PENDING_KEY = 'kotbo_pending_guild_id';
@@ -17,7 +17,7 @@ const added = asked.get('guild_id');
 const wanted = asked.get('guild') ?? added;
 for (const name of ['guild', 'guild_id', 'token']) asked.delete(name);
 /** What else the address says goes on to the server's page. */
-const rest = asked.size ? `?${asked}` : '';
+const rest = `${location.pathname.replace(/\/$/, '')}${asked.size ? `?${asked}` : ''}${location.hash}`;
 
 if (isGuild(wanted)) {
   localStorage.setItem(GUILD_KEY, wanted);
@@ -58,7 +58,7 @@ function open(id) {
 
 async function go() {
   if (await migrate()) return location.reload();
-  if (page.dataset.signedIn !== 'true') return location.replace('/login');
+  if (page.dataset.signedIn !== 'true') return location.replace(rest ? `/login?returnTo=${encodeURIComponent(rest)}` : '/login');
   const pending = sessionStorage.getItem(PENDING_KEY);
   const guilds = await guildsWith(pending);
   sessionStorage.removeItem(PENDING_KEY);

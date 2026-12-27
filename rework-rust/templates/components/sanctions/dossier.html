@@ -36,7 +36,10 @@
 <div class="sc-dossier">
     <aside class="sc-dossier__rail">
         {{ <identity_card title={dossier.title} subtitle={dossier.subtitle} pictures={dossier.pictures} facts={dossier.facts} /> }}
-        <div class="sc-dossier__actions">{{ dossier_actions }}</div>
+        <div class="sc-dossier__actions">
+            {{ dossier_actions }}
+            {% if dossier.transcripts %}{{ <transcript_button address={dossier.transcripts} label={text.tl_fiche_btn} full={true} /> }}{% endif %}
+        </div>
     </aside>
     <div class="sc-dossier__main stack">
         {% if dossier.report %}

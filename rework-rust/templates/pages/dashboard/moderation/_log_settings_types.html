@@ -1,0 +1,8 @@
+{# `log_settings.types`: the kinds of logs, saved together. #}
+{% set text = log_settings.text %}
+{% set token %}{% csrf %}{% endset %}
+{% if log_settings.types %}
+    {{ <log_type_settings types={log_settings.types} text={text} token={token} /> }}
+{% else %}
+    <div class="log-settings__card" id="log-type-settings">{{ <empty_state title={text.common_error_occurred} icon="list" /> }}</div>
+{% endif %}

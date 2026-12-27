@@ -245,7 +245,7 @@
                             {{ <live_panel guild_id={analytics.guild_id} text={text} compact={true} /> }}
                             {% if overview.card %}{{ <chart_card card={overview.card} text={text} /> }}{% endif %}
                             {% if overview.live or overview.totals %}
-                                <div class="anx-grid">
+                                <div class="anx-grid anx-grid--level">
                                     {% if overview.live %}
                                         <div class="anx-span-5">
                                             {% <section_card title={text.anx_live_title} description={text.anx_live_desc}> %}
@@ -289,7 +289,7 @@
                                     {% endif %}
                                 </div>
                             {% endif %}
-                            <div class="anx-grid">
+                            <div class="anx-grid anx-grid--level">
                                 {% for highlight in overview.highlights %}
                                     <div class="anx-span-4">
                                         {% <section_card> %}

@@ -1,5 +1,5 @@
-//! The built dashboard (`bun run build` in `apps/dashboard`), with the headers
-//! its nginx gave it.
+//! The public files of the dashboard (`apps/dashboard/public`), with the headers its
+//! nginx gave them.
 use std::{
     path::{Path, PathBuf},
     sync::LazyLock,
@@ -8,23 +8,16 @@ use std::{
 use runique::{
     axum::{
         body::Body,
-        extract::{FromRequest, Request},
+        extract::Request,
         http::{HeaderMap, HeaderName, HeaderValue, StatusCode, header},
         response::{IntoResponse, Response},
     },
-    http::request::Request as Page,
     prelude::is_dev,
     tower_http::services::ServeDir,
 };
 
-use super::boot::boot_json;
 use base_settings::{repository::root, text};
 
-/// The page Runique renders, from the dashboard's build.
-const PAGE: &str = "index.html";
-/// Holds this visitor's CSRF token: no shared or stored copy.
-const PAGE_CACHE: &str = "private, no-store";
-/// Its name changes with its content: kept a year.
 const ASSET_CACHE: &str = "public, max-age=31536000, immutable";
 /// The service worker updates the others: always asked again.
 const WORKER_CACHE: &str = "no-store, no-cache, must-revalidate, proxy-revalidate, max-age=0";
@@ -33,72 +26,25 @@ const LASTING: [&str; 10] = [
     "js", "css", "png", "jpg", "jpeg", "gif", "svg", "ico", "woff", "woff2",
 ];
 
-/// The built dashboard: `DASHBOARD_DIST`, else `apps/dashboard/dist`. `None`
-/// when it isn't built; in development, Vite may still be building it.
-static DIST: LazyLock<Option<PathBuf>> = LazyLock::new(|| {
-    let dist =
-        text("DASHBOARD_DIST").map_or_else(|| root().join("apps/dashboard/dist"), PathBuf::from);
-    (is_dev() || dist.join("index.html").is_file()).then_some(dist)
+/// The public files: `DASHBOARD_PUBLIC`, else `apps/dashboard/public`. The icons, the
+/// images of the rank cards, the sounds, the manifest and the service worker.
+static PUBLIC: LazyLock<PathBuf> = LazyLock::new(|| {
+    text("DASHBOARD_PUBLIC").map_or_else(|| root().join("apps/dashboard/public"), PathBuf::from)
 });
 
-/// Said once at start-up: in production, the dashboard comes from here.
-pub fn warn_if_not_built() {
-    if DIST.is_none() && !is_dev() {
-        eprintln!("Dashboard non compilé : `bun run build` dans apps/dashboard");
-    }
-}
-
-/// A path the dashboard's router answers rather than a file: its last segment
-/// has no extension.
-pub fn is_client_route(path: &str) -> bool {
-    !path
-        .rsplit('/')
+/// Whether `path` is that of a file rather than of a page: its last segment has an
+/// extension.
+pub fn is_file(path: &str) -> bool {
+    path.rsplit('/')
         .next()
         .is_some_and(|name| name.contains('.'))
 }
 
 /// The file at the request's path; 404 when there is none.
 pub async fn serve_file(request: Request) -> Response {
-    let Some(dist) = DIST.as_deref() else {
-        return StatusCode::NOT_FOUND.into_response();
-    };
     let cache = cache_policy_of(request.uri().path());
-    let answer = ServeDir::new(dist)
-        .precompressed_gzip()
-        .try_call(request)
-        .await;
+    let answer = ServeDir::new(PUBLIC.as_path()).try_call(request).await;
     with_headers(answer.map(|response| response.map(Body::new)), cache)
-}
-
-/// The dashboard's page, which opens the page asked for. Rendered by Runique:
-/// `{% csrf %}` gives it the CSRF token, `{% csp %}` the nonce of its inline
-/// script, `boot_json` who is signed in. It is this visitor's, so no cache
-/// keeps it.
-pub async fn serve_dashboard_page(request: Request) -> Response {
-    if DIST.is_none() {
-        return StatusCode::NOT_FOUND.into_response();
-    }
-    let headers = request.headers().clone();
-    let mut page = match Page::from_request(request, &()).await {
-        Ok(page) => page,
-        Err(refused) => return refused,
-    };
-    let boot = boot_json(&page.engine, &headers).await;
-    page.context.insert("boot_json", &boot);
-    let mut response = match page.render(PAGE) {
-        Ok(response) => response,
-        Err(failure) => return failure.into_response(),
-    };
-    let headers = response.headers_mut();
-    add_security_headers(headers);
-    headers.insert(header::CACHE_CONTROL, HeaderValue::from_static(PAGE_CACHE));
-    response
-}
-
-/// Where Runique finds the page among its templates, `None` when the dashboard
-/// isn't built.
-pub fn dashboard_dist() -> Option<&'static Path> {
-    DIST.as_deref()
 }
 
 fn cache_policy_of(path: &str) -> Option<&'static str> {
@@ -116,15 +62,15 @@ fn with_headers(answer: std::io::Result<Response>, cache: Option<&'static str>) 
     let Ok(mut response) = answer else {
         return StatusCode::INTERNAL_SERVER_ERROR.into_response();
     };
+    // A file missing today may be there tomorrow.
+    let found = !response.status().is_client_error();
     let headers = response.headers_mut();
     add_security_headers(headers);
-    // In development, a new build must show at once.
+    // In development, a file changed must show at once.
     let cache = if is_dev() { Some("no-cache") } else { cache };
-    if let Some(cache) = cache {
+    if let Some(cache) = cache.filter(|_| found) {
         headers.insert(header::CACHE_CONTROL, HeaderValue::from_static(cache));
     }
-    // The same path may come compressed or not.
-    headers.insert(header::VARY, HeaderValue::from_static("accept-encoding"));
     response
 }
 

@@ -10,22 +10,22 @@ path = "lib.rs"
 doctest = false
 
 [dependencies]
-base_database.workspace = true
+base_auth.workspace = true
+base_discord.workspace = true
+base_discord_people.workspace = true
 base_web.workspace = true
+base_writing.workspace = true
 dashboard_frame.workspace = true
 entities_measures.workspace = true
-entities_servers.workspace = true
+entities_protection.workspace = true
 guild_automod.workspace = true
 guild_core.workspace = true
 guild_discord_logs.workspace = true
-guild_settings.workspace = true
+named_members.workspace = true
 page_journal_table.workspace = true
-state_answer.workspace = true
 tools.workspace = true
 
 runique.workspace = true
 serde.workspace = true
 chrono.workspace = true
-sea-orm.workspace = true
 chrono-tz.workspace = true
-urlencoding.workspace = true

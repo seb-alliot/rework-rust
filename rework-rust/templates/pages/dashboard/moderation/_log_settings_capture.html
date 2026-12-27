@@ -1,0 +1,3 @@
+{# `log_settings.capture`: what is kept of the changes of the server. #}
+{% set token %}{% csrf %}{% endset %}
+{{ <audit_capture_settings capture={log_settings.capture} text={log_settings.text} token={token} /> }}

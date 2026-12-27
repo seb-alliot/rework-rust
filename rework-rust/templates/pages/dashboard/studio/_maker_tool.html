@@ -1,0 +1,16 @@
+{# `studio`: a `ShownTool` of `pages/dashboard/studio/maker/lib.rs`. The emojis of Discord
+   are in the page itself. #}
+{% set text = studio.text %}
+{% set tool = studio.tool %}
+{% set token %}{% csrf %}<input type="hidden" name="runique_form" value="emoji_deletion">{% endset %}
+{% if tool.name == "badge" or tool.name == "text" %}
+    {% set row = {"emojis_address": studio.emojis_address, "can_upload": tool.content.can_upload, "slots": tool.content.slots} %}
+    {{ <studio_emoji_row studio={row} mode={tool.name} text={text} /> }}
+{% elif tool.name == "role" %}
+    {% set icon = {"emojis_address": studio.emojis_address, "role_icon_address": studio.role_icon_address, "roles": tool.content} %}
+    {{ <studio_role_icon studio={icon} text={text} /> }}
+{% elif tool.name == "gif" %}
+    {{ <studio_moving_text studio={studio} text={text} /> }}
+{% elif tool.name == "library" %}
+    {{ <studio_emoji_library library={tool.content} text={text} token={token} /> }}
+{% endif %}

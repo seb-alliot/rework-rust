@@ -18,10 +18,8 @@ edition = "2024"
 rust-version = "1.94"
 
 [workspace.dependencies]
-# Runique from its repository. The commented line is the local one, to try its
-# changes before they are pushed.
+# Runique from its repository, unless `[patch]` at the end of this file says otherwise.
 runique = { git = "https://github.com/seb-alliot/runique.git", branch = "main", features = ["postgres", "pk-string", "subprocess"] }
-# runique = { path = "../../runique/runique", features = ["postgres", "pk-string", "subprocess"] }
 
 serde = { version = "1", features = ["derive"] }
 chrono = "0.4"
@@ -181,6 +179,7 @@ page_aegis = { path = "src/pages/dashboard/security/aegis" }
 page_ai_connection = { path = "src/pages/dashboard/configuration/ai_connection" }
 page_alert_settings = { path = "src/pages/dashboard/configuration/alert_settings" }
 page_anti_raid = { path = "src/pages/dashboard/security/anti_raid" }
+page_archipelago = { path = "src/pages/dashboard/economy/archipelago" }
 page_automod_filters = { path = "src/pages/dashboard/security/automod_filters" }
 page_automod_simulator = { path = "src/pages/dashboard/security/automod_simulator" }
 page_banners = { path = "src/pages/dashboard/studio/banners" }
@@ -212,6 +211,7 @@ page_invitations = { path = "src/pages/dashboard/moderation/invitations" }
 page_journal_table = { path = "src/pages/dashboard/moderation/journal_table" }
 page_kotbo_updates = { path = "src/pages/dashboard/general/kotbo_updates" }
 page_linked_channels = { path = "src/pages/dashboard/integrations/linked_channels" }
+page_log_settings = { path = "src/pages/dashboard/moderation/log_settings" }
 page_lotteries = { path = "src/pages/dashboard/economy/lotteries" }
 page_management_center = { path = "src/pages/dashboard/configuration/management_center" }
 page_marketplace = { path = "src/pages/dashboard/economy/marketplace" }
@@ -242,6 +242,7 @@ page_recruitment = { path = "src/pages/dashboard/staff/recruitment" }
 page_regulation = { path = "src/pages/dashboard/communication/regulation" }
 page_reputation = { path = "src/pages/dashboard/community/reputation" }
 page_role_colors = { path = "src/pages/dashboard/studio/role_colors" }
+page_role_sheet = { path = "src/pages/dashboard/moderation/role_sheet" }
 page_rpg = { path = "src/pages/dashboard/economy/rpg" }
 page_sanctions = { path = "src/pages/dashboard/security/sanctions" }
 page_scheduled_tasks = { path = "src/pages/dashboard/configuration/scheduled_tasks" }
@@ -263,11 +264,14 @@ page_social_networks = { path = "src/pages/dashboard/communication/social_networ
 page_staff_evaluations = { path = "src/pages/dashboard/staff/staff_evaluations" }
 page_staff_servers = { path = "src/pages/dashboard/integrations/staff_servers" }
 page_starboard = { path = "src/pages/dashboard/community/starboard" }
+page_stickers = { path = "src/pages/dashboard/studio/stickers" }
+page_studio = { path = "src/pages/dashboard/studio/maker" }
 page_suggestions = { path = "src/pages/dashboard/community/suggestions" }
 page_tag_automod = { path = "src/pages/dashboard/security/tag_automod" }
 page_ticket_reviews = { path = "src/pages/dashboard/general/ticket_reviews" }
 page_tickets = { path = "src/pages/dashboard/staff/tickets" }
 page_tournaments = { path = "src/pages/dashboard/community/tournaments" }
+page_transcripts = { path = "src/pages/dashboard/moderation/transcripts" }
 page_tutoring = { path = "src/pages/dashboard/staff/tutoring" }
 page_user_settings = { path = "src/pages/dashboard/general/user_settings" }
 page_welcome_messages = { path = "src/pages/dashboard/communication/welcome_messages" }
@@ -283,6 +287,7 @@ server_analytics_members = { path = "src/pages/dashboard/general/server_analytic
 server_analytics_server_sheet = { path = "src/pages/dashboard/general/server_analytics/server_sheet" }
 server_analytics_staff = { path = "src/pages/dashboard/general/server_analytics/staff" }
 server_analytics_tools = { path = "src/pages/dashboard/general/server_analytics/tools" }
+shared_ui = { path = "src/shared_ui" }
 startup = { path = "src/startup" }
 state_answer = { path = "src/pages/module_answers/state_answer" }
 telemetry = { path = "src/telemetry" }
@@ -377,6 +382,7 @@ page_aegis.workspace = true
 page_ai_connection.workspace = true
 page_alert_settings.workspace = true
 page_anti_raid.workspace = true
+page_archipelago.workspace = true
 page_automod_filters.workspace = true
 page_automod_simulator.workspace = true
 page_banners.workspace = true
@@ -406,6 +412,7 @@ page_home.workspace = true
 page_invitations.workspace = true
 page_kotbo_updates.workspace = true
 page_linked_channels.workspace = true
+page_log_settings.workspace = true
 page_lotteries.workspace = true
 page_management_center.workspace = true
 page_marketplace.workspace = true
@@ -436,6 +443,7 @@ page_recruitment.workspace = true
 page_regulation.workspace = true
 page_reputation.workspace = true
 page_role_colors.workspace = true
+page_role_sheet.workspace = true
 page_rpg.workspace = true
 page_sanctions.workspace = true
 page_scheduled_tasks.workspace = true
@@ -456,11 +464,14 @@ page_social_networks.workspace = true
 page_staff_evaluations.workspace = true
 page_staff_servers.workspace = true
 page_starboard.workspace = true
+page_stickers.workspace = true
+page_studio.workspace = true
 page_suggestions.workspace = true
 page_tag_automod.workspace = true
 page_ticket_reviews.workspace = true
 page_tickets.workspace = true
 page_tournaments.workspace = true
+page_transcripts.workspace = true
 page_tutoring.workspace = true
 page_user_settings.workspace = true
 page_welcome_messages.workspace = true
@@ -469,9 +480,16 @@ page_workflows.workspace = true
 public.workspace = true
 server_analytics_channels.workspace = true
 server_analytics_server_sheet.workspace = true
+shared_ui.workspace = true
 startup.workspace = true
 telemetry.workspace = true
 
 # Keeps the work between two builds: remove for a real deployment.
 [profile.release]
 incremental = true
+
+# The local Runique, to try its changes before they are pushed. TO REMOVE before
+# committing: the CI and the server don't have this folder. Then `cargo update -p runique`.
+[patch."https://github.com/seb-alliot/runique.git"]
+runique = { path = "../../runique/runique" }
+runique-cli = { path = "../../runique/runique/runique_cli" }

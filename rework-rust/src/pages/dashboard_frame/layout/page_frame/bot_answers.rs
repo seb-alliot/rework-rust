@@ -85,6 +85,11 @@ impl Overview {
                 .map_or(access.can_moderate(), |rights| rights.can_moderate)
     }
 
+    /// Whether the member makes transcripts of the logs, as the bot decides it.
+    pub fn may_transcribe(&self, access: Access) -> bool {
+        access.can_manage_settings() || self.may_moderate("logs") || self.may_configure("logs")
+    }
+
     /// A module the server doesn't list is on.
     pub fn is_on(&self, module: &str) -> bool {
         let listed = self.modules.iter().find(|each| each.id == module);

@@ -9,6 +9,7 @@
             {% endblock title %}
         </title>
         <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+        {% include "includes/installed_app.html" %}
         {# Before the styles: the page is never painted in the wrong theme. #}
         <script {% csp %} src='{% static "js/shared/theme.js" %}'></script>
         <link rel="stylesheet" href='{% static "css/shared/base.css" %}'>

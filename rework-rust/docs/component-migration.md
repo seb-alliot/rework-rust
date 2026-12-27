@@ -161,7 +161,7 @@ These are the current Tera component templates, grouped by domain:
   `m` of the Svelte dashboard over the texts the page gives in `data-said`; `notices.js` stands for the toasts and the
   confirmation window.
 - **User settings:** `user_settings/{preferences,widget}` (the two tabs of `/userSettings`), with
-  `js/pages/dashboard/general/user_settings/{preferences,notification_sounds,widget}.js` (the preferences the browser keeps
+  `js/pages/dashboard/general/user_settings/{preferences,widget}.js` and `js/shared/notification_sounds.js` (the preferences the browser keeps
   under the keys of the Svelte dashboard, shown and saved; the four sounds, played on `kotbo:play-sound`; the card
   turned on and off and its token) and `js/shared/theme.js`, which applies the looks on every page (`kotboLooks`)
 - **Welcome:** `welcome/{message,auto_roles,thread,thread_step,thread_page,experiments}` (the tabs of `/announcement`, also

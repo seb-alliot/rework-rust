@@ -1,0 +1,26 @@
+{# `archipelago`: an `ArchipelagoPage` of `pages/dashboard/economy/archipelago/lib.rs`.
+   The settings fill it again: what is asked names the channel they pick. #}
+<div id="archipelago-closing">
+    {% if archipelago.may_manage and archipelago.sea and not archipelago.sea.is_over %}
+        <form class="archipelago__closing"
+              method="post"
+              action="{{ archipelago.address }}/close"
+              hx-post="{{ archipelago.address }}/close"
+              hx-target="#archipelago-sea"
+              hx-swap="outerHTML show:none"
+              hx-disabled-elt="find button"
+              data-saved="{{ archipelago.text.arcp_close_done }}"
+              data-asks-bot>
+            {% csrf %}
+            <input type="hidden" name="number" value="{{ archipelago.sea.number }}">
+            <p>{{ archipelago.text.arcp_close_hint }}</p>
+            <button class="btn btn-secondary btn-md"
+                    type="submit"
+                    data-confirms="{{ archipelago.question }}"
+                    data-confirms-label="{{ archipelago.text.arcp_close }}"
+                    data-confirms-tone="warning">
+                {{ <icon name="refresh-cw" size={15} /> }}{{ archipelago.text.arcp_close }}
+            </button>
+        </form>
+    {% endif %}
+</div>

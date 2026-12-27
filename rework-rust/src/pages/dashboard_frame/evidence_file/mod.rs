@@ -9,7 +9,7 @@ use runique::{
     prelude::*,
 };
 
-use frontend::{is_preview_crawler, serve_link_preview};
+use frontend::link_preview;
 use tools::writing::translated_texts::{Texts, texts};
 
 const TEMPLATE: &str = "pages/evidence_file.html";
@@ -36,9 +36,10 @@ struct EvidencePage {
 }
 
 pub async fn evidence_file(Path(InPath { file_id }): Path<InPath>, request: Request) -> Response {
-    if is_preview_crawler(request.headers()) {
-        return serve_link_preview(request).await;
-    }
+    let request = match link_preview(request).await {
+        Ok(preview) => return preview,
+        Err(request) => request,
+    };
     // It becomes a part of an address.
     let is_plain = |c: char| c.is_ascii_alphanumeric() || c == '-' || c == '_';
     if file_id.is_empty() || !file_id.chars().all(is_plain) {

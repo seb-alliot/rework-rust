@@ -1,5 +1,10 @@
 //! The texts the templates read.
 pub const TEXTS: &[&str] = &[
+    "a11y_command_palette",
+    "cp_hint_navigate",
+    "cp_hint_open",
+    "cp_no_result",
+    "cp_search_ph",
     "a11y_ticket_reply",
     "channel_links_link_copied",
     "common_cancel",

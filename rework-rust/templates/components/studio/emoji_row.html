@@ -1,6 +1,5 @@
 {# A badge, or a word, made of emojis put side by side: drawn, then made on the server or
-   downloaded by `emoji_row.js`. `studio`: `emojis_address`, which takes a new one; `icons`,
-   the address of the file of the icons; `can_upload`; `slots`, `{total, used}`, or none.
+   downloaded by `emoji_row.js`. `studio`: `emojis_address`, which takes a new one; `can_upload`; `slots`, `{total, used}`, or none.
    `mode`: `badge` or `text`. One by page. #}
 {% component studio_emoji_row(studio, mode: string, text) %}
 {% set is_badge = mode == "badge" %}
@@ -14,7 +13,7 @@
 <div class="studio-tool"
      data-emoji-row="{{ mode }}"
      data-address="{{ studio.emojis_address }}"
-     data-icons="{{ studio.icons }}"
+     data-icons='{% static "data/studio_icons.json" %}'
      {% if studio.slots %}data-free="{{ studio.slots.total - studio.slots.used }}"{% endif %}
      {% if studio.can_upload %}data-can-upload{% endif %}
      data-texts="{{ said | json_encode }}">

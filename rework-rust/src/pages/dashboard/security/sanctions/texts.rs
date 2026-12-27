@@ -230,6 +230,7 @@ pub const TEXTS: &[&str] = &[
     "sc_rules_selected",
     "sc_same_setting",
     "sc_sanction_file",
+    "tl_fiche_btn",
     "sc_sanctions_list",
     "sc_scales_desc",
     "sc_scales_title",

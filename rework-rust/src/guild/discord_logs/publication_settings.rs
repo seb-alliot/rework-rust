@@ -62,6 +62,27 @@ pub async fn saved(db: &ADb, guild_id: &str) -> Result<PublicationSettings, DbEr
     })
 }
 
+/// Where the logs without a more precise channel go, and what they leave out.
+pub struct Places {
+    pub usual: Option<String>,
+    pub ignored: Vec<String>,
+}
+
+pub async fn places(db: &ADb, guild_id: &str) -> Result<Places, DbErr> {
+    let row: Option<(Option<String>, Option<Vec<String>>)> = Entity::find()
+        .select_only()
+        .columns([Column::LogChannelId, Column::LogIgnoredChannelIds])
+        .filter(Column::Id.eq(guild_id))
+        .into_tuple()
+        .one(db)
+        .await?;
+    let (usual, ignored) = row.unwrap_or_default();
+    Ok(Places {
+        usual: usual.filter(|channel| !channel.is_empty()),
+        ignored: ignored.unwrap_or_default(),
+    })
+}
+
 pub async fn read(
     Extension(engine): Extension<AEngine>,
     member: InGuild,

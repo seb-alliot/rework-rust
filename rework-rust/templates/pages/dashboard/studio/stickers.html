@@ -1,0 +1,51 @@
+{# `studio`: a `StickersPage` of `pages/dashboard/studio/stickers/lib.rs`. #}
+{% extends "layouts/dashboard.html" %}
+{% block title %}
+    {{ studio.text.sticker_title }} · {{ shell.guild.name }}
+{% endblock title %}
+{% block styles %}
+    <link rel="stylesheet" href='{% static "components/feedback/callout.css" %}'>
+    <link rel="stylesheet" href='{% static "components/forms/color_picker.css" %}'>
+    <link rel="stylesheet" href='{% static "components/studio/studio.css" %}'>
+    <link rel="stylesheet" href='{% static "components/studio/sticker.css" %}'>
+    <link rel="stylesheet" href='{% static "css/pages/dashboard/studio/stickers.css" %}'>
+{% endblock styles %}
+{% block content %}
+    {% set text = studio.text %}
+    {% set said = {"created": text.sticker_created, "too_heavy": text.sticker_too_big, "failed": text.studio_failed, "unrendered": text.studio_render_failed} %}
+    {% csrf %}
+    {{ <page_header title={text.sticker_title} description={text.sticker_desc} /> }}
+    <div class="stickers"
+         data-stickers="{{ studio.address }}"
+         {% if studio.places %}data-places="{{ studio.places | json_encode }}"{% endif %}
+         data-texts="{{ said | json_encode }}">
+        {% <section_card title={text.studio_preview}> %}
+        {{ <studio_sticker text={text} /> }}
+        {% </section_card> %}
+        {% <section_card title={text.banner_settings}> %}
+        <div class="studio-pair">
+            <label class="studio-field"><span>{{ text.sticker_name }}</span><input class="input" type="text" maxlength="30" data-sticker-name></label>
+            <label class="studio-field"><span>{{ text.sticker_tag }}</span><input class="input" type="text" maxlength="32" value="🙂" data-sticker-tag></label>
+        </div>
+        <p class="stickers__places" data-places-said="{{ text.sticker_slots }}" hidden></p>
+        <div class="stickers__warning" data-full hidden>{{ <callout text={text.sticker_full} level="warning" /> }}</div>
+        {% if studio.places and not studio.places.can_upload %}
+            <div class="stickers__warning">{{ <callout text={text.studio_no_permission} level="warning" /> }}</div>
+        {% endif %}
+        <div class="stickers__buttons">
+            <button class="btn btn-primary btn-md" type="button" data-creates disabled>{{ <icon name="plus" size={15} /> }}{{ text.sticker_create }}</button>
+            <button class="btn btn-secondary btn-md" type="button" data-downloads disabled>{{ <icon name="download" size={15} /> }}{{ text.banner_download }}</button>
+        </div>
+        {% </section_card> %}
+    </div>
+    {{ <color_window text={text} /> }}
+{% endblock content %}
+{% block scripts %}
+    {# Before the drawing, which it waits for. #}
+    <script {% csp %}
+            type="module"
+            src='{% static "js/pages/dashboard/studio/stickers.js" %}'></script>
+    <script {% csp %}
+            type="module"
+            src='{% static "components/studio/sticker.js" %}'></script>
+{% endblock scripts %}

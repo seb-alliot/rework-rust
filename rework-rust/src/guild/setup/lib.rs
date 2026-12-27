@@ -186,7 +186,7 @@ fn build_steps<'a>(
             "logs",
             "essentiel",
             has(&settings.log_channel_id),
-            "/logs/config",
+            "/logs/settings",
         )
         .with_texts(t("bot.setup_step_logs_label"), t("bot.setup_step_logs_why")),
         Step::new(

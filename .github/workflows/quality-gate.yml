@@ -55,69 +55,6 @@ jobs:
         if: ${{ !cancelled() }}
         run: bun run lint:bot
 
-  dashboard-typecheck:
-    name: Dashboard / Typecheck & lint
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v5
-
-      - name: Setup Bun
-        uses: oven-sh/setup-bun@v2
-        with:
-          bun-version: latest
-
-      - name: Cache Bun packages
-        uses: actions/cache@v4
-        with:
-          path: ~/.bun/install/cache
-          key: bun-${{ runner.os }}-${{ hashFiles('bun.lock') }}
-          restore-keys: bun-${{ runner.os }}-
-
-      - name: Install dependencies
-        run: bun install --frozen-lockfile
-
-      - name: Generate Prisma client
-        run: bun run db:generate
-
-      - name: Generate translations
-        run: bun run --filter @kotbo/dashboard build:i18n
-
-      - name: Typecheck dashboard
-        run: bun run --filter @kotbo/dashboard check
-
-      - name: Lint dashboard
-        if: ${{ !cancelled() }}
-        run: bun run lint:dashboard
-
-  dashboard-tests:
-    name: Dashboard / Tests
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v5
-
-      - name: Setup Bun
-        uses: oven-sh/setup-bun@v2
-        with:
-          bun-version: latest
-
-      - name: Cache Bun packages
-        uses: actions/cache@v4
-        with:
-          path: ~/.bun/install/cache
-          key: bun-${{ runner.os }}-${{ hashFiles('bun.lock') }}
-          restore-keys: bun-${{ runner.os }}-
-
-      - name: Install dependencies
-        run: bun install --frozen-lockfile
-
-      - name: Typecheck dashboard tests
-        run: bun run --filter @kotbo/dashboard typecheck:test
-
-      - name: Run dashboard tests
-        run: bun run --filter @kotbo/dashboard test
-
   # Tests decoupes en 4 tranches paralleles (--shard), sur PR et lancement manuel.
   # Sur push, bot-coverage joue deja toute la suite.
   bot-tests:
@@ -203,8 +140,6 @@ jobs:
     if: always()
     needs:
       - bot-typecheck
-      - dashboard-typecheck
-      - dashboard-tests
       - bot-tests
       - bot-coverage
     runs-on: ubuntu-latest
@@ -212,14 +147,10 @@ jobs:
       - name: Check quality jobs
         env:
           BOT_TYPECHECK_RESULT: ${{ needs.bot-typecheck.result }}
-          DASHBOARD_TYPECHECK_RESULT: ${{ needs.dashboard-typecheck.result }}
-          DASHBOARD_TESTS_RESULT: ${{ needs.dashboard-tests.result }}
           BOT_TESTS_RESULT: ${{ needs.bot-tests.result }}
           BOT_COVERAGE_RESULT: ${{ needs.bot-coverage.result }}
         run: |
           test "$BOT_TYPECHECK_RESULT" = "success"
-          test "$DASHBOARD_TYPECHECK_RESULT" = "success"
-          test "$DASHBOARD_TESTS_RESULT" = "success"
           # Sautes sur push : la couverture joue la suite.
           test "$BOT_TESTS_RESULT" = "success" -o "$BOT_TESTS_RESULT" = "skipped"
           # Saute sur les PR : la couverture ne tourne que sur push.

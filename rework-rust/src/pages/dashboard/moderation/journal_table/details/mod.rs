@@ -2,11 +2,14 @@
 //! `Name (<@id>) | Salon: <#id> | Raison: …`, cut in pieces to show.
 //!
 //! Members write part of it. Nothing here is HTML: the template escapes it all.
+mod bare_ids;
 mod pieces;
 
 use runique::prelude::*;
 
+pub use bare_ids::ids_in;
 use pieces::{Mention, Piece, hidden_id, id_within, is_id, is_link, mention, plain};
+pub use pieces::{channel_in, channel_of_field, leading_member};
 use tools::writing::translated_texts::{text, text_with};
 
 /// Above it, a value takes a line of its own.
@@ -24,6 +27,15 @@ const TEXT_KEYS: [&str; 9] = [
     "contenu d'origine",
     "nouveau contenu",
     "arguments",
+    "avant",
+    "après",
+];
+
+/// The keys whose value is what a member wrote: a proof, shown as it is.
+const VERBATIM_KEYS: [&str; 5] = [
+    "contenu",
+    "contenu d'origine",
+    "nouveau contenu",
     "avant",
     "après",
 ];
@@ -114,14 +126,15 @@ impl Details {
                 continue;
             }
             let is_noise = is_key(key, "contenu") && value == EMPTY_MESSAGE;
-            let value = names.read(value);
+            let is_verbatim = VERBATIM_KEYS.iter().any(|name| is_key(key, name));
+            let value = names.read(value, is_verbatim);
             let length: usize = value.iter().map(|piece| piece.text.chars().count()).sum();
             if is_noise || (key.is_none() && length == 0) {
                 continue;
             }
             let is_long = length > LONG || TEXT_KEYS.iter().any(|name| is_key(key, name));
             let field = Field {
-                key: key.map(|key| plain(&names.read(key))),
+                key: key.map(|key| names.text(key)),
                 value,
             };
             if is_long {
@@ -161,7 +174,7 @@ impl Author {
                 id: Some(id.to_string()),
             };
         }
-        let name = plain(&Names::default().read(user)).trim().to_string();
+        let name = plain(&Names::default().read(user, true)).trim().to_string();
         let id = id_within(user).or_else(|| {
             // `… name (<@id>)`, further in the details.
             let start = details.find(&format!("{name} (<@"))?;
@@ -179,8 +192,30 @@ impl Author {
 }
 
 impl Names {
+    /// `written` on one line, without links.
+    pub fn text(&self, written: &str) -> String {
+        plain(&self.read(written, false))
+    }
+
+    /// What `id` is called, with the sign of what it is.
+    fn name_of(&self, id: &str) -> Option<String> {
+        let channel = self.channels.get(id).map(|name| format!("#{name}"));
+        channel.or_else(|| {
+            let name = self.roles.get(id).or_else(|| self.members.get(id))?;
+            Some(format!("@{name}"))
+        })
+    }
+
     /// `written` with its mentions named; the members' identifiers are left out.
-    fn read(&self, written: &str) -> Vec<Piece> {
+    /// `is_verbatim`: nothing else of it is changed.
+    fn read(&self, written: &str, is_verbatim: bool) -> Vec<Piece> {
+        let readable = |text: String| {
+            if is_verbatim {
+                text
+            } else {
+                bare_ids::named(&text, self)
+            }
+        };
         let mut pieces = Vec::new();
         let mut plain = String::new();
         let mut rest = written;
@@ -211,7 +246,7 @@ impl Names {
                 }
                 Mention::Channel(id) => {
                     if !plain.is_empty() {
-                        pieces.push(Piece::text(std::mem::take(&mut plain)));
+                        pieces.push(Piece::text(readable(std::mem::take(&mut plain))));
                     }
                     let name = self
                         .channels
@@ -229,22 +264,13 @@ impl Names {
             }
         }
         plain.push_str(rest);
+        let mut plain = readable(plain);
+        if !is_verbatim {
+            bare_ids::without_last_colon(&mut plain);
+        }
         if !plain.trim().is_empty() {
             pieces.push(Piece::text(plain));
         }
         pieces
     }
-}
-
-/// `Name (<@id>)` at the start of `details`: the name, the identifier, and what
-/// comes after.
-fn leading_member(details: &str) -> Option<(&str, &str, &str)> {
-    let first = details.split('|').next()?;
-    let open = first.find("(<@")?;
-    let name = first[..open].trim();
-    let (Mention::Member(id), after) = mention(&details[open + 1..])? else {
-        return None;
-    };
-    (!name.is_empty()).then_some(())?;
-    Some((name, id, after.strip_prefix(')')?))
 }

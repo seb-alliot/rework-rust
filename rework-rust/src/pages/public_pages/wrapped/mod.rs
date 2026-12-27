@@ -9,7 +9,7 @@ use runique::{axum::extract::Request, prelude::*};
 pub use self::{said::SAID, texts::TEXTS};
 use super::rendered;
 use base_writing::format::is_discord_id;
-use frontend::{is_preview_crawler, serve_link_preview};
+use frontend::link_preview;
 use tools::writing::translated_texts::{Texts, texts};
 
 const TEMPLATE: &str = "pages/wrapped.html";
@@ -61,9 +61,10 @@ pub async fn server_wrapped(
 }
 
 async fn show_wrapped(mode: &'static str, key: String, request: Request) -> Response {
-    if is_preview_crawler(request.headers()) {
-        return serve_link_preview(request).await;
-    }
+    let request = match link_preview(request).await {
+        Ok(preview) => return preview,
+        Err(request) => request,
+    };
     let page = WrappedPage {
         mode,
         key,

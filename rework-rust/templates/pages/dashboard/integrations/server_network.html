@@ -6,9 +6,22 @@
 {% block styles %}
     <link rel="stylesheet" href='{% static "components/data/badge.css" %}'>
     <link rel="stylesheet" href='{% static "components/forms/field.css" %}'>
+    <link rel="stylesheet" href='{% static "components/forms/toggle.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/integrations/network_sync.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/integrations/network_teams.css" %}'>
     <link rel="stylesheet"
           href='{% static "css/pages/dashboard/integrations/server_network.css" %}'>
 {% endblock styles %}
 {% block content %}
     {% include "pages/dashboard/integrations/_server_network_content.html" %}
 {% endblock content %}
+{% block scripts %}
+    <script {% csp %}
+            type="module"
+            src='{% static "components/integrations/network_sync.js" %}'></script>
+    <script {% csp %}
+            type="module"
+            src='{% static "components/integrations/network_teams.js" %}'></script>
+{% endblock scripts %}

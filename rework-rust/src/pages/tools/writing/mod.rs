@@ -2,4 +2,5 @@
 pub mod clock;
 pub mod linked_text;
 pub mod local_dates;
+pub mod plain_messages;
 pub mod translated_texts;

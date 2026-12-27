@@ -274,6 +274,7 @@ pub const TEXTS: &[&str] = &[
     "sc_report_updated",
     "sc_rules_selected",
     "sc_sanction_file",
+    "tl_fiche_btn",
     "sc_select_rule",
     "sc_select_rules_ph",
     "sc_update_report",

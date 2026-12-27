@@ -1,0 +1,189 @@
+{# Choix exclusif. Entrées de `options` : {value, label, icon?, title?}. Valeurs textuelles. #}
+{% component kotbo.segmented(options: array, label: string, name: string = "", value: string = "", stretch: bool = false) -%}
+{%- set_global found = false -%}
+{%- for option in options %}{% if option.value == value %}{% set_global found = true %}{% endif %}{% endfor -%}
+<div data-kotbo-look="no-box" data-kotbo-choice data-kotbo-default="{{ value }}">
+  <div class="kotbo-segmented{% if stretch %} kotbo-segmented--stretch{% endif %}" role="radiogroup" aria-label="{{ label }}" tabindex="-1">
+  {%- for option in options %}
+    <button type="button" role="radio" aria-checked="{{ option.value == value }}" tabindex="{% if option.value == value or (loop.first and not found) %}0{% else %}-1{% endif %}"{% if option.title is defined %} title="{{ option.title }}"{% endif %} class="kotbo-segmented__option" data-kotbo-value="{{ option.value }}">{% if option.icon is defined and option.icon %}{{ kotbo_icon(name=option.icon, size=13) }}{% endif %}<span>{{ option.label }}</span></button>
+  {%- endfor %}
+  </div>
+  <input type="hidden"{% if name %} name="{{ name }}"{% endif %} value="{{ value }}">
+</div>
+{%- endcomponent kotbo.segmented %}
+
+{# Filtres en pastilles. Entrées de `options` : {value, label, count?}. #}
+{% component kotbo.filter_pills(options: array, label: string, name: string = "", value: string = "", described_by: string = "", disabled: bool = false, class: string = "") -%}
+<div data-kotbo-look="no-box" data-kotbo-choice data-kotbo-default="{{ value }}">
+  <div role="group" aria-label="{{ label }}"{% if described_by %} aria-describedby="{{ described_by }}"{% endif %} class="kotbo-filter-pills{% if class %} {{ class }}{% endif %}">
+  {%- for option in options %}
+    <button type="button" class="kotbo-filter-pill" aria-pressed="{{ option.value == value }}"{% if disabled %} disabled{% endif %} data-kotbo-value="{{ option.value }}">{{ option.label }}{% if option.count is defined %} <span class="kotbo-filter-pill__count">{{ option.count }}</span>{% endif %}</button>
+  {%- endfor %}
+  </div>
+  <input type="hidden"{% if name %} name="{{ name }}"{% endif %} value="{{ value }}">
+</div>
+{%- endcomponent kotbo.filter_pills %}
+
+{# Liste à recherche. Entrées de `options` : {id, name, color?, icon?}. Identifiants textuels.
+   `creatable` : émet `kotbo:create` avec detail {name, done(option)}. #}
+{% component kotbo.searchable_select(name: string, options: array, value: string = "", label: string = "", placeholder: string = "", id: string = "", described_by: string = "", class: string = "", clearable: bool = true, disabled: bool = false, show_id: bool = true, creatable: bool = false, clear_label: string = "Effacer", empty_label: string = "Aucun résultat", create_label: string = "Créer « {name} »") -%}
+{%- set uid = id or name -%}
+{%- set_global text = "" -%}
+{%- set_global color = "" -%}
+{%- set_global icon = "" -%}
+{%- for option in options %}{% if option.id == value %}{% set_global text = option.name %}{% if option.color is defined and option.color %}{% set_global color = option.color %}{% endif %}{% if option.icon is defined and option.icon %}{% set_global icon = option.icon %}{% endif %}{% endif %}{% endfor -%}
+{%- set adorned = icon != "" or color != "" -%}
+<div class="kotbo-field">
+  {%- if label %}<label for="{{ uid }}" class="kotbo-field-label">{{ label }}</label>{% endif %}
+  <div class="kotbo-sselect{% if class %} {{ class }}{% endif %}" data-kotbo-sselect data-kotbo-default="{{ value }}">
+    <div class="kotbo-sselect__field">
+      <span class="kotbo-sselect__adorn"{% if not adorned %} data-kotbo-style="display: none"{% endif %}>{% if icon %}{{ kotbo_icon(name=icon, size=14) }}{% elif color %}<span class="kotbo-sselect__dot" data-kotbo-style="background-color:{{ color }}"></span>{% endif %}</span>
+      <input id="{{ uid }}" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="{{ uid }}-listbox"{% if described_by %} aria-describedby="{{ described_by }}"{% endif %} placeholder="{{ placeholder }}" value="{{ text }}" class="kotbo-sselect__input{% if adorned %} kotbo-sselect__input--adorned{% endif %}{% if clearable and text and not disabled %} kotbo-sselect__input--clearable{% endif %}" autocomplete="off"{% if disabled %} disabled{% endif %}>
+      {%- if clearable and not disabled %}
+      <button type="button" class="kotbo-sselect__clear" aria-label="{{ clear_label }}" title="{{ clear_label }}"{% if not text %} data-kotbo-style="display: none"{% endif %}>{{ kotbo_icon(name="x", size=12) }}</button>
+      {%- endif %}
+    </div>
+    <div class="kotbo-sselect__menu" id="{{ uid }}-listbox" role="listbox" popover="manual">
+      {%- if creatable %}
+      <button type="button" class="kotbo-sselect__create" data-kotbo-label="{{ create_label }}" data-kotbo-style="display: none"><span class="kotbo-sselect__create-icon">{{ kotbo_icon(name="plus", size=14) }}</span><span class="kotbo-sselect__opt-name"></span></button>
+      {%- endif %}
+      <div class="kotbo-sselect__empty" data-kotbo-style="display: none">{{ empty_label }}</div>
+      {%- for option in options %}
+      <button type="button" role="option" id="{{ uid }}-opt-{{ loop.index0 }}" tabindex="-1" aria-selected="false" class="kotbo-sselect__option" data-kotbo-value="{{ option.id }}">
+        <span class="kotbo-sselect__opt-lead">{% if option.icon is defined and option.icon %}<span class="kotbo-sselect__opt-icon">{{ kotbo_icon(name=option.icon, size=14) }}</span>{% elif option.color is defined and option.color %}<span class="kotbo-sselect__dot" data-kotbo-style="background-color:{{ option.color }}"></span>{% endif %}<span class="kotbo-sselect__opt-name">{{ option.name }}</span></span>
+        {%- if show_id %}<span class="kotbo-sselect__opt-id">{{ option.id }}</span>{% endif %}
+      </button>
+      {%- endfor %}
+    </div>
+    <input type="hidden" name="{{ name }}" value="{{ value }}"{% if disabled %} disabled{% endif %}>
+  </div>
+</div>
+{%- endcomponent kotbo.searchable_select %}
+
+{# Sélection multiple : un champ caché `name` par valeur. Entrées de `options` : {id, name}. #}
+{% component kotbo.multi_select(name: string, options: array, values: array = [], label: string = "", placeholder: string = "Rechercher…", id: string = "", described_by: string = "", accent_class: string = "", disabled: bool = false, show_id: bool = true, remove_label: string = "Retirer {name}", no_result_label: string = "Aucun résultat pour « {query} »", all_selected_label: string = "Tout est sélectionné") -%}
+{%- set uid = id or name -%}
+<div class="kotbo-field">
+  {%- if label %}<label for="{{ uid }}" class="kotbo-field-label">{{ label }}</label>{% endif %}
+  <div class="kotbo-mselect" data-kotbo-mselect data-kotbo-name="{{ name }}" data-kotbo-default="{{ values | kotbo_json }}" data-kotbo-remove="{{ remove_label }}">
+    <div class="kotbo-mselect__box{% if disabled %} kotbo-mselect__box--disabled{% endif %}">
+      {%- for option in options %}{% if option.id in values %}
+      <span class="kotbo-mselect__pill{% if accent_class %} {{ accent_class }}{% endif %}" data-kotbo-value="{{ option.id }}">{{ option.name }}{% if not disabled %}<button type="button" class="kotbo-mselect__pill-remove" aria-label="{{ remove_label | replace(from="{name}", to=option.name) }}">{{ kotbo_icon(name="x", size=12) }}</button>{% endif %}</span>
+      {%- endif %}{% endfor %}
+      <input id="{{ uid }}" type="text" role="combobox" aria-expanded="false" aria-controls="{{ uid }}-listbox" aria-autocomplete="list"{% if described_by %} aria-describedby="{{ described_by }}"{% endif %}{% if disabled %} disabled{% endif %} placeholder="{{ placeholder }}" class="kotbo-mselect__input" autocomplete="off">
+    </div>
+    <template><span class="kotbo-mselect__pill{% if accent_class %} {{ accent_class }}{% endif %}"><button type="button" class="kotbo-mselect__pill-remove">{{ kotbo_icon(name="x", size=12) }}</button></span></template>
+    <div role="status" class="kotbo-mselect__empty" data-kotbo-none="{{ no_result_label }}" data-kotbo-all="{{ all_selected_label }}" data-kotbo-style="display: none"></div>
+    <div id="{{ uid }}-listbox" role="listbox" aria-multiselectable="true" class="kotbo-mselect__listbox" data-kotbo-style="display: none">
+      <div class="kotbo-mselect__options">
+      {%- for option in options %}
+        <div id="{{ uid }}-opt-{{ loop.index0 }}" role="option" aria-selected="false" tabindex="-1" class="kotbo-mselect__option" data-kotbo-value="{{ option.id }}"><span>{{ option.name }}</span>{% if show_id %}<span class="kotbo-mselect__option-id">{{ option.id | truncate(length=8) }}</span>{% endif %}</div>
+      {%- endfor %}
+      </div>
+    </div>
+    <span hidden data-kotbo-inputs>{% for item in values %}<input type="hidden" name="{{ name }}" value="{{ item }}"{% if disabled %} disabled{% endif %}>{% endfor %}</span>
+  </div>
+</div>
+{%- endcomponent kotbo.multi_select %}
+
+{% component kotbo.color_picker(name: string, value: string = "#5865F2", label: string = "", presets: array = ["#5865F2", "#57F287", "#FEE75C", "#EB459E", "#ED4245", "#1ABC9C", "#3498DB", "#9B59B6", "#E67E22", "#95A5A6", "#2C3E50", "#FFFFFF"], compact: bool = false, disabled: bool = false, id: string = "", aria_label: string = "", none_label: string = "Aucune", title: string = "Choisir une couleur", preview_label: string = "Aperçu", hex_label: string = "Code hexadécimal", presets_label: string = "Palette rapide", hue_label: string = "Teinte", pad_label: string = "Saturation et luminosité", eyedropper_label: string = "Pipette", cancel_label: string = "Annuler", apply_label: string = "Appliquer", close_label: string = "Fermer") -%}
+{%- set uid = id or name -%}
+<div class="kotbo-field" data-kotbo-color data-kotbo-default="{{ value }}" data-kotbo-none="{{ none_label }}">
+  {%- if label %}<label for="{{ uid }}" class="kotbo-field-label">{{ label }}</label>{% endif %}
+  <button type="button" id="{{ uid }}"{% if disabled %} disabled{% endif %}{% if aria_label %} aria-label="{{ aria_label }}"{% endif %} class="kotbo-color-trigger{% if compact %} kotbo-color-trigger--compact{% endif %}" data-kotbo-open="{{ uid }}-modal">
+    <span class="kotbo-color-trigger__left"><span class="kotbo-color-trigger__swatch" data-kotbo-style="background-color: {{ value }};"></span>{% if not compact %}<span class="kotbo-color-trigger__val">{{ value or none_label }}</span>{% endif %}</span>
+    {%- if not compact %}<span class="kotbo-color-trigger__chev">{{ kotbo_icon(name="chevron-down", size=16) }}</span>{% endif %}
+  </button>
+  <input type="hidden" name="{{ name }}" value="{{ value }}"{% if disabled %} disabled{% endif %}>
+  <div class="kotbo-modal" id="{{ uid }}-modal" role="presentation" data-kotbo-color-modal hidden>
+    <div class="kotbo-modal__backdrop" data-kotbo-close aria-hidden="true"></div>
+    <div role="dialog" aria-modal="true" aria-labelledby="{{ uid }}-title" tabindex="-1" class="kotbo-modal__panel kotbo-modal__panel--sm">
+      <header class="kotbo-modal__header">
+        <div class="kotbo-modal__titles"><h3 id="{{ uid }}-title" class="kotbo-modal__title">{{ title }}</h3></div>
+        <button type="button" class="kotbo-modal__close" aria-label="{{ close_label }}" data-kotbo-close>{{ kotbo_icon(name="x", size=14) }}</button>
+      </header>
+      <div class="kotbo-modal__body">
+        <div class="kotbo-color-body">
+          <div class="kotbo-color-preview"><div class="kotbo-color-preview__scrim"></div><span class="kotbo-color-preview__hex"></span><span class="kotbo-color-preview__label">{{ preview_label }}</span></div>
+          <div class="kotbo-color-pad" role="slider" tabindex="0" aria-label="{{ pad_label }}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span class="kotbo-color-pad__thumb"></span></div>
+          <input type="range" min="0" max="359" step="1" class="kotbo-color-hue" aria-label="{{ hue_label }}">
+          <div class="kotbo-color-hexrow">
+            <label class="kotbo-field kotbo-color-hexfield"><span class="kotbo-field-label">{{ hex_label }}</span><input type="text" class="kotbo-input kotbo-color-hex-input" placeholder="#FFFFFF" maxlength="7"></label>
+            <button type="button" class="kotbo-color-eyedropper" aria-label="{{ eyedropper_label }}" title="{{ eyedropper_label }}" data-kotbo-style="display: none">{{ kotbo_icon(name="pipette", size=18) }}</button>
+          </div>
+          <div>
+            <span class="kotbo-field-label">{{ presets_label }}</span>
+            <div class="kotbo-color-palette">
+            {%- for preset in presets %}
+              <button type="button" class="kotbo-color-swatch" data-kotbo-style="background-color: {{ preset }};" title="{{ preset }}" aria-label="{{ preset }}" data-kotbo-value="{{ preset }}"></button>
+            {%- endfor %}
+            </div>
+          </div>
+        </div>
+      </div>
+      <footer class="kotbo-modal__footer">
+        <div class="kotbo-color-footer">
+          <button type="button" class="kotbo-btn kotbo-btn-ghost" data-kotbo-close>{{ cancel_label }}</button>
+          <button type="button" class="kotbo-btn kotbo-btn-primary" data-kotbo-color-apply data-kotbo-close>{{ apply_label }}</button>
+        </div>
+      </footer>
+    </div>
+  </div>
+</div>
+{%- endcomponent kotbo.color_picker %}
+
+{# Fourchette de montants sur une échelle arrondie (entiers). Soumet `min_name` et `max_name`. #}
+{% component kotbo.amount_range(range_min: integer, range_max: integer, min: integer, max: integer, min_name: string = "min", max_name: string = "max", label_min: string = "Montant minimal", label_max: string = "Montant maximal", label_range: string = "Fourchette", disabled: bool = false, locale: string = "fr-FR") -%}
+<div class="kotbo-amount-range" data-kotbo-amount="{{ {"min": range_min, "max": range_max, "locale": locale} | kotbo_json }}" data-kotbo-default="{{ [min, max] | kotbo_json }}">
+  <div class="kotbo-amount-range__track" aria-hidden="true"></div>
+  <div class="kotbo-amount-range__band{% if disabled %} kotbo-amount-range__band--disabled{% endif %}" role="slider" tabindex="{% if disabled %}-1{% else %}0{% endif %}" aria-label="{{ label_range }}" aria-valuemin="0" aria-disabled="{{ disabled }}"><span class="kotbo-amount-range__fill"></span></div>
+  <input type="range" min="0" step="1" aria-label="{{ label_min }}"{% if disabled %} disabled{% endif %}>
+  <input type="range" min="0" step="1" aria-label="{{ label_max }}"{% if disabled %} disabled{% endif %}>
+  <input type="hidden" name="{{ min_name }}" value="{{ min }}"{% if disabled %} disabled{% endif %}>
+  <input type="hidden" name="{{ max_name }}" value="{{ max }}"{% if disabled %} disabled{% endif %}>
+</div>
+{%- endcomponent kotbo.amount_range %}
+
+{# Plage de dates (AAAA-MM-JJ), soumise en `<name>_from` et `<name>_to`. `inline` : sans bouton ni bulle.
+   `labels` remplace les textes français (mêmes clés que `drp_*` côté Svelte, sans le préfixe). #}
+{% component kotbo.date_range_picker(name: string, from: string = "", to: string = "", min: string = "", max: string = "", label: string = "", id: string = "", placeholder: string = "", week_starts_on: integer = 1, inline: bool = false, disabled: bool = false, locale: string = "fr-FR", labels: map = {}) -%}
+{%- set uid = id or name -%}
+<div class="kotbo-field" data-kotbo-drp="{{ {"min": min, "max": max, "weekStartsOn": week_starts_on, "locale": locale, "placeholder": placeholder, "labels": labels} | kotbo_json }}" data-kotbo-default="{{ [from, to] | kotbo_json }}">
+  {%- if label %}<label for="{{ uid }}" class="kotbo-field-label">{{ label }}</label>{% endif %}
+  {%- if inline %}
+  <div data-kotbo-drp-panel></div>
+  {%- else %}
+  <button type="button" id="{{ uid }}" class="kotbo-color-trigger" popovertarget="{{ uid }}-popover" aria-haspopup="dialog"{% if disabled %} disabled{% endif %}><span class="kotbo-color-trigger__left">{{ kotbo_icon(name="calendar", size=16) }}<span data-kotbo-drp-text>{% if from and to %}{{ from }} → {{ to }}{% else %}{{ placeholder }}{% endif %}</span></span><span class="kotbo-color-trigger__chev">{{ kotbo_icon(name="chevron-down", size=16) }}</span></button>
+  <div id="{{ uid }}-popover" popover="auto" data-kotbo-drp-panel role="dialog" data-kotbo-look="floating-panel"></div>
+  {%- endif %}
+  <template><span data-kotbo-icon="prev">{{ kotbo_icon(name="chevron-left", size=15) }}</span><span data-kotbo-icon="next">{{ kotbo_icon(name="chevron-right", size=15) }}</span></template>
+  <input type="hidden" name="{{ name }}_from" value="{{ from }}"{% if disabled %} disabled{% endif %}>
+  <input type="hidden" name="{{ name }}_to" value="{{ to }}"{% if disabled %} disabled{% endif %}>
+</div>
+{%- endcomponent kotbo.date_range_picker %}
+
+{# Agenda (jour, 2 jours, semaine, mois, liste). `events` : {id, title, start, end?, type, color?,
+   all_day?, staff_name?, movable?, resizable?} ; dates ISO 8601. `views` : {value, label} pour
+   afficher un sélecteur de vue. `name` soumet la date affichée. #}
+{% component kotbo.calendar(events: array = [], view: string = "week", date: string = "", views: array = [], name: string = "", id: string = "", height: string = "40rem", show_weekend: string = "auto", locale: string = "fr-FR", today_label: string = "Aujourd'hui", prev_label: string = "Période précédente", next_label: string = "Période suivante", all_day_label: string = "Journée", empty_label: string = "Aucun événement sur cette période.", add_label: string = "Ajouter un événement", more_label: string = "+ {n} de plus", views_label: string = "Vue") -%}
+{%- set config = {"events": events, "view": view, "date": date, "showWeekend": show_weekend, "locale": locale, "today": today_label, "allDay": all_day_label, "empty": empty_label, "add": add_label, "more": more_label} -%}
+<section class="kotbo-cal"{% if id %} id="{{ id }}"{% endif %} data-kotbo-style="height: {{ height }}" data-kotbo-calendar="{{ config | kotbo_json }}">
+  <div class="kotbo-cal-nav" data-kotbo-look="wraps">
+    <button type="button" class="kotbo-cal-nav__today" title="{{ today_label }} (T)">{{ today_label }}</button>
+    <button type="button" class="kotbo-cal-nav__arrow" data-kotbo-step="-1" aria-label="{{ prev_label }}" title="{{ prev_label }} (←)">{{ kotbo_icon(name="chevron-left", size=16) }}</button>
+    <button type="button" class="kotbo-cal-nav__arrow" data-kotbo-step="1" aria-label="{{ next_label }}" title="{{ next_label }} (→)">{{ kotbo_icon(name="chevron-right", size=16) }}</button>
+    <h2 class="kotbo-cal-nav__title" aria-live="polite"></h2>
+  {%- if views | length > 0 %}
+    <div data-kotbo-look="pushed-right">{{ <kotbo.segmented label={views_label} options={views} value={view}/> }}</div>
+  {%- endif %}
+  </div>
+  <div class="kotbo-cal-body" role="presentation"></div>
+  <template>
+  {%- for type, icon in {"meeting": "calendar", "call": "phone", "absence": "sun", "task": "check-square", "server_event": "megaphone", "giveaway": "gift", "schedule": "send", "default": "circle"} %}
+    <span data-kotbo-icon="{{ type }}">{{ kotbo_icon(name=icon, size=14) }}</span>
+  {%- endfor %}
+    <span data-kotbo-icon="empty">{{ kotbo_icon(name="calendar", size=28) }}</span>
+  </template>
+  <input type="hidden"{% if name %} name="{{ name }}"{% endif %} value="{{ date }}" data-kotbo-date>
+</section>
+{%- endcomponent kotbo.calendar %}

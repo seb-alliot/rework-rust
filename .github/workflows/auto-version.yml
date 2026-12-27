@@ -29,6 +29,7 @@ jobs:
               - 'apps/bot/**'
             dashboard:
               - 'apps/dashboard/**'
+              - 'rework-rust/**'
             database:
               - 'packages/database/**'
 

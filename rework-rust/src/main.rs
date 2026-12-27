@@ -11,21 +11,13 @@ use base_settings::SETTINGS;
 use runique::app::builder::RuniqueAppBuilder as builder;
 use runique::axum::middleware::map_response;
 use runique::tower_http::CompressionLevel;
-use startup::{bot as typescript_bot, dashboard, seed};
+use startup::{bot as typescript_bot, seed};
 
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
     password_init(PasswordConfig::auto_with(Manual::Argon2));
 
-    let mut config: RuniqueConfig = RuniqueConfig::from_env();
-    // The dashboard's page is one of Runique's templates.
-    if let Some(dist) = frontend::dashboard_dist() {
-        config
-            .static_files
-            .templates_dir
-            .push(dist.to_string_lossy().into_owned());
-    }
-    frontend::warn_if_not_built();
+    let config: RuniqueConfig = RuniqueConfig::from_env();
     // `PORT`: the dashboard's API and the hosts this server answers to.
     let port = config.server.port;
 
@@ -48,6 +40,9 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
             eprintln!("REDIS_URL et REDIS_HOST absents : connexion au dashboard impossible")
         }
     }
+
+    // `<kotbo.…>` in the templates: the components Kotbo's projects share.
+    app = app.with_tera(shared_ui::register);
 
     // The forms Runique renders, with Kotbo's look.
     for (field, content) in form_fields::FIELDS {
@@ -101,11 +96,11 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         .await
         .map_err(|e| -> Box<dyn std::error::Error> { Box::new(e) })?;
 
-    let started = [dashboard::start(port).await, typescript_bot::start().await];
+    let bot = typescript_bot::start().await;
     let stopped = app.run().await;
     telemetry::flush().await;
-    for upstream in started.iter().flatten() {
-        upstream.shutdown().await;
+    if let Some(bot) = &bot {
+        bot.shutdown().await;
     }
     stopped?;
 

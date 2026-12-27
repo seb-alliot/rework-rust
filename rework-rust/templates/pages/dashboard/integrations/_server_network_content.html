@@ -7,6 +7,7 @@
      hx-swap="outerHTML show:none">
     {% set text = network.text %}
     {% set address = network.address %}
+    {% set token %}{% csrf %}{% endset %}
     {{ <page_header title={text.nav_network} description={network.description} /> }}
     {% if network.failure %}
         {% <section_card> %}
@@ -57,6 +58,7 @@
                                 data-confirms-tone="danger"
                                 {% endif %}>{{ server.removal.label }}</button>
                     {% endif %}
+                    {% if server.groups %}{{ <network_sync id={server.id} groups={server.groups} address={address ~ "/guilds/" ~ server.id ~ "/sync"} text={text} token={token} /> }}{% endif %}
                 </li>
             {% endfor %}
         </ul>
@@ -83,5 +85,6 @@
             </form>
         {% endif %}
         {% </section_card> %}
+        {{ <network_teams teams={group.teams} address={group.teams_address} text={text} /> }}
     {% endif %}
 </div>

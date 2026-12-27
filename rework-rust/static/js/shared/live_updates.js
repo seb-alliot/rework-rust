@@ -10,12 +10,44 @@ const BETWEEN_UPDATES = 2000;
 const ANYWAY_EVERY = 120_000;
 const STALE_AFTER = 20_000;
 
-/** Calls `update` when the server of the page changes for one of `reasons`. */
-export function followChanges(reasons, update) {
+/** Those who follow the server: `{ reasons, soon }`. One connection serves them all. */
+const followers = [];
+
+function connect(tries = 0) {
   const { guild } = document.body.dataset;
+  const socket = new WebSocket(`${location.origin.replace(/^http/, 'ws')}/api/dashboard/ws`);
+  let failures = tries;
+  socket.addEventListener('open', () => {
+    if (failures) for (const { soon } of followers) soon();
+    failures = 0;
+  });
+  socket.addEventListener('message', ({ data }) => {
+    let said;
+    try {
+      said = JSON.parse(data);
+    } catch {
+      return;
+    }
+    if (said.guildId !== guild) return;
+    if (said.type === 'dashboard_state_changed') {
+      for (const { reasons, soon } of followers) if (reasons.includes(said.reason)) soon();
+    }
+    // What else is said, for a page that follows it: a ticket's new message.
+    document.dispatchEvent(new CustomEvent('kotbo:said', { detail: said }));
+  });
+  socket.addEventListener('close', () => {
+    failures += 1;
+    setTimeout(connect, Math.min(LONGEST_WAIT, FIRST_WAIT * 2 ** (failures - 1)), failures);
+  });
+}
+
+/**
+ * Calls `update` when the server of the page changes for one of `reasons`, and every
+ * `anywayEvery` milliseconds while the page is looked at.
+ */
+export function followChanges(reasons, update, { anywayEvery = ANYWAY_EVERY } = {}) {
   let last = Date.now();
   let timer;
-  let tries = 0;
 
   const soon = () => {
     timer ??= setTimeout(() => {
@@ -25,32 +57,11 @@ export function followChanges(reasons, update) {
     }, Math.max(0, BETWEEN_UPDATES - (Date.now() - last)));
   };
 
-  function connect() {
-    const socket = new WebSocket(`${location.origin.replace(/^http/, 'ws')}/api/dashboard/ws`);
-    socket.addEventListener('open', () => {
-      if (tries) soon();
-      tries = 0;
-    });
-    socket.addEventListener('message', ({ data }) => {
-      let said;
-      try {
-        said = JSON.parse(data);
-      } catch {
-        return;
-      }
-      if (said.type === 'dashboard_state_changed' && said.guildId === guild && reasons.includes(said.reason)) soon();
-      // What else is said, for a page that follows it: a ticket's new message.
-      if (said.guildId === guild) document.dispatchEvent(new CustomEvent('kotbo:said', { detail: said }));
-    });
-    socket.addEventListener('close', () => {
-      tries += 1;
-      setTimeout(connect, Math.min(LONGEST_WAIT, FIRST_WAIT * 2 ** (tries - 1)));
-    });
-  }
-  connect();
+  followers.push({ reasons, soon });
+  if (followers.length === 1) connect();
 
   document.addEventListener('visibilitychange', () => {
     if (!document.hidden && Date.now() - last > STALE_AFTER) soon();
   });
-  setInterval(() => document.hidden || soon(), ANYWAY_EVERY);
+  setInterval(() => document.hidden || soon(), anywayEvery);
 }

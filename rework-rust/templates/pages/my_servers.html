@@ -22,6 +22,7 @@
           href='{% static "components/feedback/notices.css" %}'>
     <link rel="stylesheet" href='{% static "css/pages/my_servers.css" %}'>
 {% endblock styles %}
+{% block said %}data-counted-page='{"page":"/servers","feature":"servers","tabs":[]}'{% endblock said %}
 {% block content %}
     {% set text = servers.text %}
     <main class="servers" data-said="{{ servers.said | json_encode }}">
@@ -207,4 +208,10 @@
     <script {% csp %}
             type="module"
             src='{% static "js/pages/my_servers.js" %}'></script>
+    <script {% csp %}
+            type="module"
+            src='{% static "components/seasonal/seasonal_skin.js" %}'></script>
+    <script {% csp %}
+            type="module"
+            src='{% static "js/shared/page_usage.js" %}'></script>
 {% endblock scripts %}

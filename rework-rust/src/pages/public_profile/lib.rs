@@ -1,7 +1,7 @@
 //! `/profile/{user_id}`: what a member shows of themselves to anyone: their
 //! figures, their roles and the events they took part in. Who has a dashboard
 //! reads the member's file there instead, and `/profile/{tab}` is the member's
-//! own profile: both are still the Svelte dashboard's.
+//! own profile: both open in the server they opened last.
 mod bot_answers;
 mod page_content;
 mod routes;
@@ -17,7 +17,8 @@ use base_auth::signed_in::SignedIn;
 use base_bot::relay::read_from_bot;
 use base_writing::format::is_discord_id;
 use bot_answers::Profile;
-use frontend::{is_preview_crawler, serve_browser_request, serve_link_preview};
+use dashboard_frame::last_server::of_last_server;
+use frontend::link_preview;
 use guild_core::user::views::Reachable;
 use page_content::{Line, ProfilePage, Shown, last_seen, long_day, months_since};
 use tools::writing::translated_texts::{text, text_with, texts};
@@ -43,11 +44,12 @@ pub async fn public_profile(
     request: Request,
 ) -> Response {
     if !is_discord_id(&user_id) {
-        return serve_browser_request(request).await;
+        return of_last_server(request).await;
     }
-    if is_preview_crawler(request.headers()) {
-        return serve_link_preview(request).await;
-    }
+    let request = match link_preview(request).await {
+        Ok(preview) => return preview,
+        Err(request) => request,
+    };
     let session = member.ok().map(|SignedIn(session)| session);
     if let Some(session) = &session {
         // Without the list of their servers, they are shown what anyone sees.
@@ -59,7 +61,7 @@ pub async fn public_profile(
             Err(_) => false,
         };
         if has_dashboard {
-            return serve_browser_request(request).await;
+            return of_last_server(request).await;
         }
     }
 

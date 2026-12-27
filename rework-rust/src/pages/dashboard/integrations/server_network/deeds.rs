@@ -8,9 +8,10 @@ use runique::{
     },
 };
 
-use super::{PATH, show_page_again};
+use super::{PATH, show_page_again, synced_groups::group_named};
 use base_web::response::Failure;
-use dashboard_frame::visit::member_visit::Visit;
+use base_writing::format::is_discord_id;
+use dashboard_frame::{moderation::answers::from_bot, visit::member_visit::Visit};
 use forms_network::{AttachedServer, NetworkName};
 use guild_core::{
     access::Own,
@@ -21,7 +22,7 @@ use tools::{
         refusal_texts,
         route_answers::{path_with, read_answer_or_why},
     },
-    forms::htmx_forms::{check_action, refused, why_refused},
+    forms::htmx_forms::{check_action, check_token, refused, sent_field, why_refused},
     page::page_links::link_to,
     writing::translated_texts::{text, text_with},
 };
@@ -122,4 +123,32 @@ pub async fn remove(
         None,
     )
     .await
+}
+
+/// `POST /network/guilds/{target_guild_id}/sync`: shares a `group` of data with the main
+/// server, or stops. `mode`: what becomes of what the server had, `merge` or `fresh`,
+/// given only to share it. Only the bot merges.
+pub async fn sync_group(
+    Extension(engine): Extension<AEngine>,
+    visit: Visit,
+    request: Page,
+) -> Result<Response, Failure> {
+    check_token(&request)?;
+    let id = request.get_path("target_guild_id").unwrap_or_default();
+    let group = group_named(sent_field(&request, "group"));
+    let (true, Some(group)) = (is_discord_id(id), group) else {
+        return Ok(StatusCode::NOT_FOUND.into_response());
+    };
+    let mode = Some(sent_field(&request, "mode")).filter(|mode| !mode.is_empty());
+    let body = json!({
+        "group": group,
+        "synced": mode.is_some(),
+        "mode": mode.unwrap_or("fresh"),
+    });
+    let path = format!("/billing/network/guilds/{id}");
+    if let Err(refusal) = visit.send_to_bot(Method::PATCH, &path, &body).await {
+        let here = link_to(visit.guild_id(), PATH);
+        return Ok(refused(&request, from_bot(refusal), &here).await);
+    }
+    show_page_again(&engine, &visit, request, &text("toast_network_saved"), None).await
 }

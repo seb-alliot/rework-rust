@@ -8,7 +8,7 @@ use runique::{axum::extract::Request, prelude::*};
 
 use super::{is_plain, rendered};
 use base_writing::format::is_discord_id;
-use frontend::{is_preview_crawler, serve_link_preview};
+use frontend::link_preview;
 use tools::writing::translated_texts::{Texts, texts};
 
 const TEMPLATE: &str = "pages/verification.html";
@@ -60,9 +60,10 @@ pub async fn verification_refused(request: Request) -> Response {
 }
 
 async fn show_verification(guild_id: String, token: String, request: Request) -> Response {
-    if is_preview_crawler(request.headers()) {
-        return serve_link_preview(request).await;
-    }
+    let request = match link_preview(request).await {
+        Ok(preview) => return preview,
+        Err(request) => request,
+    };
     // They become parts of an address. A wrong link is told in the page.
     let (guild_id, token) = if is_discord_id(&guild_id) && is_plain(&token) {
         (guild_id, token)

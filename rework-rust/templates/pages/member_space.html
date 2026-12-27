@@ -24,13 +24,20 @@
     <link rel="stylesheet"
           href='{% static "components/feedback/notices.css" %}'>
     <link rel="stylesheet" href='{% static "components/layout/modal.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/navigation/command_palette.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/actions/segmented.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/feedback/feedback_dialog.css" %}'>
     <link rel="stylesheet" href='{% static "css/pages/member_space.css" %}'>
 {% endblock styles %}
+{% block said %}data-save-failed="{{ space.text.save_failed }}"{% endblock said %}
 {% block content %}
     {% set text = space.text %}
     {% csrf %}
     {% if space.shell %}
-        <div class="me-bar">{{ <topbar shell={space.shell} lang={lang} /> }}</div>
+        <div class="me-bar">{{ <topbar shell={space.shell} lang={lang} has_palette={true} /> }}</div>
     {% endif %}
     <main class="me"
           id="main-content"
@@ -214,6 +221,7 @@
         </li>
     </template>
     {{ <notices text={space.text} /> }}
+    {{ <command_palette text={space.text} /> }}
 {% endblock content %}
 {% block scripts %}
     {# First: it names the server the others read. #}
@@ -235,4 +243,13 @@
     <script {% csp %}
             type="module"
             src='{% static "components/layout/modal.js" %}'></script>
+    <script {% csp %}
+            type="module"
+            src='{% static "components/navigation/command_palette.js" %}'></script>
+    <script {% csp %}
+            type="module"
+            src='{% static "components/feedback/feedback_dialog.js" %}'></script>
+    <script {% csp %}
+            type="module"
+            src='{% static "components/seasonal/seasonal_skin.js" %}'></script>
 {% endblock scripts %}

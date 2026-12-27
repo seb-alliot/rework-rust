@@ -1,0 +1,23 @@
+/* The settings of the logs: `pages/dashboard/moderation/log_settings.html`. */
+.log-settings { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 1.5rem 2rem; }
+.log-settings__sections { display: flex; flex: 1 1 34rem; flex-direction: column; gap: 2rem; min-width: 0; }
+.log-settings__sections > section { min-width: 0; scroll-margin-top: calc(var(--app-navbar-height, 0px) + 1rem); }
+.log-settings__sections h2 { margin: 0 0 0.625rem 0.25rem; font-size: 1rem; font-weight: 800; }
+.log-settings__card { border: 1px solid var(--outline-variant); border-radius: 1.25rem; background: var(--surface-container-lowest); }
+
+.log-settings__toc { display: none; position: sticky; top: calc(var(--app-navbar-height, 0px) + 1rem); flex: 0 0 11.5rem; flex-direction: column; gap: 1px; }
+.log-settings__toc a { display: flex; align-items: center; min-height: 2.125rem; padding: 0 0.75rem; border-radius: 0.75rem; color: var(--on-surface-variant); font-size: 0.875rem; text-decoration: none; }
+.log-settings__toc a:hover, .log-settings__toc a[aria-current] { background: var(--surface-container); }
+.log-settings__toc a[aria-current] { color: var(--on-surface); font-weight: 600; }
+.log-settings__toc a:focus-visible { outline: 2px solid var(--primary-color); outline-offset: 2px; }
+@media (min-width: 1024px) { .log-settings__toc { display: flex; } }
+
+.log-settings__forms > * + * { border-top: 1px solid var(--outline-variant); }
+.log-settings__families { padding: 1rem 1rem 0.25rem; }
+.log-settings__families h3 { margin: 0; font-size: 0.875rem; font-weight: 600; }
+.log-settings__families p { margin: 0.25rem 0 0; color: var(--on-surface-variant); font-size: 0.875rem; }
+.log-settings .log-settings__ignored { justify-content: flex-end; width: 100%; }
+.log-settings__save { padding: 0.75rem 1rem; }
+.log-settings__save[hidden] { display: none; }
+/* An example has no day. */
+.logs-preview .discord-conversation__day { display: none; }

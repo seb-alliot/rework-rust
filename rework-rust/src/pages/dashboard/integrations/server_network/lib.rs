@@ -4,6 +4,8 @@
 mod deeds;
 mod groups;
 mod routes;
+mod synced_groups;
+mod teams;
 
 use runique::{http::request::Request as Page, prelude::*, translation::t};
 
@@ -12,8 +14,9 @@ use dashboard_frame::{
     layout::page_frame::{self, Shell},
     visit::member_visit::{Visit, render_page},
 };
-use deeds::{attach, create_network, remove};
+use deeds::{attach, create_network, remove, sync_group};
 use groups::{Answer, Content, Group, USUAL_SIZE};
+use teams::{change_grade, network_team};
 use tools::{
     forms::htmx_forms::{is_from_htmx, saying_also_for_information, with_failure_message},
     page::page_links::link_to,
@@ -36,9 +39,17 @@ const TEXTS: &[&str] = &[
     "nav_network",
     "network_attach",
     "network_create",
+    "network_grade_saved",
     "network_name_ph",
     "network_pick_server",
     "network_primary_only",
+    "network_sync_cancel",
+    "network_sync_desc",
+    "network_sync_fresh",
+    "network_sync_merge",
+    "network_sync_title",
+    "network_team_empty",
+    "common_loading",
 ];
 
 /// What `pages/dashboard/integrations/_server_network_content.html` shows.

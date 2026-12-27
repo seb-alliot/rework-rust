@@ -8,12 +8,12 @@ use runique::prelude::serde_json::{Value, json};
 use runique::{db::sql_dialect::like_pattern, prelude::*, utils::aliases::ADb};
 use sea_orm::Condition;
 
-use super::LOGS;
+use super::{LOGS, journal::Instant};
 use base_database::whole_row::whole_row;
 use base_web::response::Failure;
 use base_writing::sent_values::{cut_text, date_in};
 use entities_measures::{
-    audit_event::{Column, Entity},
+    audit_event::{Column, Entity, Model},
     audit_logger_config as settings,
 };
 use guild_core::{
@@ -50,7 +50,8 @@ pub struct Asked {
     pub page_size: String,
 }
 
-async fn enter(db: &ADb, member: &InGuild) -> Result<(), Failure> {
+/// Refuses who may not read the changes.
+pub async fn check_read(db: &ADb, member: &InGuild) -> Result<(), Failure> {
     let rights = Sections::of(db, member, LOGS).await?.rights(ACTIVITY);
     if member.access.can_manage_settings() || rights.can_view {
         Ok(())
@@ -108,6 +109,37 @@ impl Asked {
     }
 }
 
+/// The changes between two instants, the latest first, `most` at the most.
+pub async fn between(
+    db: &ADb,
+    guild_id: &str,
+    (from, to): (Instant, Instant),
+    most: u64,
+) -> Result<Vec<Model>, DbErr> {
+    Entity::find()
+        .filter(Column::GuildId.eq(guild_id))
+        .filter(Column::CreatedAt.gte(from.naive_utc()))
+        .filter(Column::CreatedAt.lt(to.naive_utc()))
+        .order_by_desc(Column::CreatedAt)
+        .order_by_desc(Column::Id)
+        .limit(most)
+        .all(db)
+        .await
+}
+
+/// The change `id` of the server.
+pub async fn find(db: &ADb, guild_id: &str, id: &str) -> Result<Option<Model>, DbErr> {
+    search!(Entity => Id eq id, GuildId eq guild_id)
+        .first(db)
+        .await
+}
+
+/// Whether the bot keeps the changes; it doesn't until someone asks for it.
+pub async fn are_kept(db: &ADb, guild_id: &str) -> Result<bool, DbErr> {
+    let saved = settings::Entity::find_by_id(guild_id).one(db).await?;
+    Ok(saved.is_some_and(|saved| saved.enabled))
+}
+
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct StructuralChangesAnswer {
@@ -124,7 +156,7 @@ pub async fn read(
     Query(asked): Query<Asked>,
 ) -> Result<Response, Failure> {
     let db = &engine.db;
-    enter(db, &member).await?;
+    check_read(db, &member).await?;
     let page = number(&asked.page, 1.0, f64::from(u32::MAX));
     let page_size = number(&asked.page_size, USUAL_BY_PAGE, MOST_BY_PAGE);
     let wanted = asked.wanted(&member.guild_id);
@@ -159,7 +191,7 @@ pub async fn read_settings(
     member: InGuild,
 ) -> Result<Response, Failure> {
     let db = &engine.db;
-    enter(db, &member).await?;
+    check_read(db, &member).await?;
     let guild_id = member.guild_id.as_str();
     let saved = settings::Entity::find_by_id(guild_id).one(db).await?;
     let config = saved.as_ref().map_or_else(
@@ -199,7 +231,7 @@ pub async fn read_authors(
     member: InGuild,
 ) -> Result<Response, Failure> {
     let db = &engine.db;
-    enter(db, &member).await?;
+    check_read(db, &member).await?;
     let authors: Vec<(String, Option<String>, i64)> = Entity::find()
         .select_only()
         .columns([Column::ExecutorId, Column::ExecutorName])

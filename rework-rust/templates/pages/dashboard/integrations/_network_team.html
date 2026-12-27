@@ -1,0 +1,8 @@
+{# `network`: a `ShownTeam` of `pages/dashboard/integrations/server_network/teams.rs`. #}
+{% set text = network.text %}
+{% set token %}{% csrf %}{% endset %}
+{% if network.changed %}
+    {{ <network_team_member member={network.changed} grades={network.team.grades} address={network.address ~ "/" ~ network.changed.id} text={text} token={token} /> }}
+{% else %}
+    {{ <network_team team={network.team} address={network.address} text={text} token={token} /> }}
+{% endif %}

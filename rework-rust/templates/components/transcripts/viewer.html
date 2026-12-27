@@ -11,7 +11,7 @@
     {% if not transcript.is_unread %}
         <button class="btn btn-secondary btn-md" type="button" data-opens="transcript-share-dialog" aria-haspopup="dialog">{{ <icon name="share-2" size={15} /> }}{{ text.tl_share }}</button>
         {% if transcript.may_write %}
-            <form method="post" action="{{ transcript.address }}/delete" hx-post="{{ transcript.address }}/delete" hx-target="#asked-dialog" hx-swap="innerHTML">
+            <form method="post" action="{{ transcript.address }}/delete" hx-post="{{ transcript.address }}/delete" hx-target="#asked-dialog" hx-swap="innerHTML" data-asks-bot>
                 {{ token }}
                 <button class="btn btn-danger btn-md"
                         type="submit"
@@ -32,7 +32,7 @@
         <div class="transcript-viewer__read">
             {% if transcript.may_write and not transcript.is_editable %}
                 {% <callout text={text.tl_original_readonly} icon="lock"> %}
-                <form method="post" action="{{ transcript.address }}/copy" hx-post="{{ transcript.address }}/copy" hx-target="#asked-dialog" hx-swap="innerHTML" hx-disabled-elt="find button[type=submit]" data-saved="{{ text.tl_ok_copied }}">
+                <form method="post" action="{{ transcript.address }}/copy" hx-post="{{ transcript.address }}/copy" hx-target="#asked-dialog" hx-swap="innerHTML" hx-disabled-elt="find button[type=submit]" data-asks-bot data-saved="{{ text.tl_ok_copied }}">
                     {{ token }}
                     <button class="btn btn-primary btn-sm" type="submit">{{ <icon name="copy" size={15} /> }}{{ text.tl_make_editable_copy }}</button>
                 </form>
@@ -72,6 +72,7 @@
       hx-swap="outerHTML show:none"
       hx-disabled-elt="find button[type=submit]"
       aria-label="{{ text.tl_edit_panel }}"
+      data-asks-bot
       data-transcript-edit="{{ text.tl_untitled }}">
     {{ token }}
     <h3>{{ text.tl_edit_panel }}</h3>
@@ -100,6 +101,7 @@
       hx-swap="innerHTML"
       hx-disabled-elt="find button[type=submit]"
       aria-label="{{ text.tl_copy_panel }}"
+      data-asks-bot
       data-saved="{{ text.tl_ok_copied }}"
       data-transcript-window
       data-transcript-copy
@@ -142,7 +144,7 @@
     <div class="transcript-panel__buttons">
         <button class="btn btn-primary btn-md" type="submit" data-needs-window>{{ <icon name="copy" size={15} /> }}{{ text.tl_create_copy }}</button>
         {% if copy.may_resync %}
-            <button class="btn btn-secondary btn-md" type="submit" formnovalidate formaction="{{ address }}/resync" hx-post="{{ address }}/resync">{{ <icon name="refresh-cw" size={15} /> }}{{ text.tl_resync }}</button>
+            <button class="btn btn-secondary btn-md" type="submit" formnovalidate formaction="{{ address }}/resync" hx-post="{{ address }}/resync" data-asks-bot>{{ <icon name="refresh-cw" size={15} /> }}{{ text.tl_resync }}</button>
         {% endif %}
     </div>
 </form>

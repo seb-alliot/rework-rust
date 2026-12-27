@@ -7,7 +7,7 @@ use runique::{axum::extract::Request, prelude::*};
 
 use super::{Visitor, is_plain, rendered};
 use base_auth::signed_in::SignedIn;
-use frontend::{is_preview_crawler, serve_link_preview};
+use frontend::link_preview;
 use tools::writing::translated_texts::{Texts, texts};
 
 const TEMPLATE: &str = "pages/public_form.html";
@@ -51,9 +51,10 @@ pub async fn public_form(
     member: Result<SignedIn, Response>,
     request: Request,
 ) -> Response {
-    if is_preview_crawler(request.headers()) {
-        return serve_link_preview(request).await;
-    }
+    let request = match link_preview(request).await {
+        Ok(preview) => return preview,
+        Err(request) => request,
+    };
     if !is_plain(&form_id) {
         return StatusCode::NOT_FOUND.into_response();
     }

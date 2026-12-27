@@ -15,7 +15,7 @@
     {% </list_row> %}
     {% </list_group> %}
     {% if may_write %}
-        <form method="post" action="{{ share.address }}/post" hx-post="{{ share.address }}/post" hx-swap="none" hx-disabled-elt="find button[type=submit]" data-saved="{{ text.tl_ok_posted }}" data-transcript-post>
+        <form method="post" action="{{ share.address }}/post" hx-post="{{ share.address }}/post" hx-swap="none" hx-disabled-elt="find button[type=submit]" data-asks-bot data-saved="{{ text.tl_ok_posted }}" data-transcript-post>
             {{ token }}
             {% <list_group title={text.tl_post_title}> %}
             {% <list_row label={text.tl_post_channel} stacked={true}> %}
@@ -40,6 +40,7 @@
       hx-target="this"
       hx-swap="outerHTML show:none"
       hx-disabled-elt="find button[type=submit]"
+      data-asks-bot
       data-page-part>
     {{ token }}
     {% <list_group title={text.tl_share_link} footer={text.tl_share_link_hint}> %}
@@ -47,7 +48,7 @@
         {% <list_row label={share.link.url} description={share.link.expiry}> %}
         <span class="sr-only" id="transcript-share-address">{{ share.link.url }}</span>
         <button class="btn btn-secondary btn-sm" type="button" data-copies="transcript-share-address" data-copied="{{ text.tkr2_link_copied }}">{{ <icon name="copy" size={15} /> }}{{ text.tkr2_copy_link }}</button>
-        <button class="btn btn-danger btn-sm" type="submit" formaction="{{ share.address }}/unshare" hx-post="{{ share.address }}/unshare">{{ <icon name="x" size={15} /> }}{{ text.tl_share_revoke }}</button>
+        <button class="btn btn-danger btn-sm" type="submit" formaction="{{ share.address }}/unshare" hx-post="{{ share.address }}/unshare" data-asks-bot>{{ <icon name="x" size={15} /> }}{{ text.tl_share_revoke }}</button>
         {% </list_row> %}
     {% else %}
         {% <list_row label={text.tl_share_expiry} stacked={true}> %}

@@ -181,6 +181,12 @@ pub fn day_of_month(day: NaiveDate) -> String {
     }
 }
 
+/// `21 décembre 2026`, or `December 21, 2026`
+pub fn day_and_year(day: NaiveDate) -> String {
+    let comma = if language() == 0 { "" } else { "," };
+    format!("{}{comma} {}", day_of_month(day), day.year())
+}
+
 /// `demain`, `dans 3 jours`: a day to come.
 pub fn days_from_now(days: i64) -> String {
     match (language(), days) {

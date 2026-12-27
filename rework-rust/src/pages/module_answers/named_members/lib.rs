@@ -27,6 +27,11 @@ pub struct Identity {
     pub avatar_url: Option<String>,
     #[serde(default)]
     server_tag: Option<ServerTag>,
+    /// The name of their account, without the `@`.
+    #[serde(default)]
+    pub username: Option<String>,
+    #[serde(default)]
+    pub boosting_since: Option<DateTime<Utc>>,
 }
 
 /// The same as `components/data/server_tag.html` takes it.

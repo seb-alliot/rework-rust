@@ -1,96 +1,47 @@
-//! Two versions of a text, line by line and side by side: the lines they share
-//! face each other (`packages/shared/src/textDiff.ts`).
+//! Two versions of a text, line by line (`packages/shared/src/textDiff.ts`).
 use runique::prelude::Serialize;
 
 /// Above it, comparing costs too much: one text replaces the other.
 const MOST_LINES: usize = 400;
 
+/// A line of both versions, or of one.
 #[derive(Serialize)]
-pub struct Comparison {
-    added: usize,
-    removed: usize,
-    rows: Vec<Row>,
-}
-
-#[derive(Serialize, Default, Debug, PartialEq)]
-struct Row {
-    before: Option<Line>,
-    after: Option<Line>,
-}
-
-#[derive(Serialize, Debug, PartialEq)]
-struct Line {
-    number: usize,
+pub struct ChangedLine {
+    /// `added`, `removed`, or empty for a line of both.
+    kind: &'static str,
     text: String,
-    /// Not in the other version.
-    is_changed: bool,
 }
 
-/// Where a line is, from 0: in both texts, or in one.
+impl ChangedLine {
+    pub fn same(text: String) -> Self {
+        Self { kind: "", text }
+    }
+}
+
+/// Where a line is, from 0: in both texts, found in the first, or in one.
 enum Step {
-    Kept(usize, usize),
+    Kept(usize),
     Removed(usize),
     Added(usize),
 }
 
-impl Comparison {
-    pub fn of(before: &str, after: &str) -> Self {
-        let (before, after) = (lines_of(before), lines_of(after));
-        let line = |lines: &[&str], at: usize, is_changed| {
-            Some(Line {
-                number: at + 1,
-                text: lines[at].to_string(),
-                is_changed,
-            })
-        };
-        let mut compared = Self {
-            added: 0,
-            removed: 0,
-            rows: Vec::new(),
-        };
-        // The lines removed that wait for the added one that takes their place.
-        let mut alone = 0;
-        let mut was_added = false;
-        for step in steps(&before, &after) {
-            let is_added = matches!(step, Step::Added(_));
-            if was_added && !is_added {
-                alone = 0;
+/// The lines of both versions, in the order they are read.
+pub fn changed_lines(before: &str, after: &str) -> Vec<ChangedLine> {
+    let (before, after) = (lines_of(before), lines_of(after));
+    steps(&before, &after)
+        .into_iter()
+        .map(|step| {
+            let (kind, text) = match step {
+                Step::Kept(old) => ("", before[old]),
+                Step::Removed(old) => ("removed", before[old]),
+                Step::Added(new) => ("added", after[new]),
+            };
+            ChangedLine {
+                kind,
+                text: text.to_string(),
             }
-            was_added = is_added;
-            match step {
-                Step::Kept(old, new) => {
-                    alone = 0;
-                    compared.rows.push(Row {
-                        before: line(&before, old, false),
-                        after: line(&after, new, false),
-                    });
-                }
-                Step::Removed(old) => {
-                    alone += 1;
-                    compared.removed += 1;
-                    compared.rows.push(Row {
-                        before: line(&before, old, true),
-                        after: None,
-                    });
-                }
-                Step::Added(new) => {
-                    compared.added += 1;
-                    let after = line(&after, new, true);
-                    let place = compared.rows.len() - alone;
-                    if let Some(row) = compared.rows.get_mut(place) {
-                        row.after = after;
-                        alone -= 1;
-                    } else {
-                        compared.rows.push(Row {
-                            before: None,
-                            after,
-                        });
-                    }
-                }
-            }
-        }
-        compared
-    }
+        })
+        .collect()
 }
 
 fn lines_of(text: &str) -> Vec<&str> {
@@ -110,7 +61,7 @@ fn steps(before: &[&str], after: &[&str]) -> Vec<Step> {
         let shared = shared_lines(before, after);
         while old < before.len() && new < after.len() {
             if before[old] == after[new] {
-                steps.push(Step::Kept(old, new));
+                steps.push(Step::Kept(old));
                 old += 1;
                 new += 1;
             } else if shared[old + 1][new] >= shared[old][new + 1] {

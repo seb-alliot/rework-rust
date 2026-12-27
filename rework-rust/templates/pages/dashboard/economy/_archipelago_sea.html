@@ -1,0 +1,44 @@
+{# `archipelago`: an `ArchipelagoPage` of `pages/dashboard/economy/archipelago/lib.rs`.
+   Alone once the sea is closed, with its explorers, which go in their own place. #}
+{% set text = archipelago.text %}
+{% set sea = archipelago.sea %}
+<div id="archipelago-sea" data-page-part>
+    {% if sea %}
+        {% <section_card title={sea.title} description={sea.description} icon="sailboat"> %}
+        <div class="archipelago__sea">
+            <div class="archipelago__explored">
+                <p><span>{{ text.arcp_explored }}</span><strong>{{ sea.percent }} %</strong></p>
+                <div class="archipelago__bar"
+                     role="progressbar"
+                     aria-label="{{ text.arcp_explored }}"
+                     aria-valuemin="0"
+                     aria-valuemax="100"
+                     aria-valuenow="{{ sea.percent }}">
+                    <span data-style="width: {{ sea.percent }}%"></span>
+                </div>
+                {% if not sea.is_over %}<p class="archipelago__none">{{ sea.time_left }}</p>{% endif %}
+            </div>
+            <div class="archipelago__stats">
+                {{ <stat label={text.arcp_stat_sailors} value={sea.sailors} icon="users" tone="primary" /> }}
+                {{ <stat label={text.arcp_stat_islands} value={sea.islands} icon="map-pin" tone="success" /> }}
+                {{ <stat label={text.arcp_stat_lighthouses} value={sea.lighthouses} icon="lightbulb" tone="warning" /> }}
+                {{ <stat label={text.arcp_stat_kraken} value={sea.krakens} icon="swords" tone="danger" /> }}
+                {{ <stat label={sea.town_label} value={sea.town} icon="building" tone="primary" /> }}
+            </div>
+            {# The same sea keeps its map, as it was moved and enlarged. #}
+            <div id="archipelago-chart-{{ sea.number }}" hx-preserve="true">
+                {{ <archipelago_chart chart={archipelago.chart} text={text} /> }}
+            </div>
+            {% include "pages/dashboard/economy/_archipelago_closing.html" %}
+        </div>
+        {% </section_card> %}
+    {% else %}
+        {% <section_card> %}
+        {{ <empty_state title={text.arcp_sea_empty_title} description={text.arcp_sea_empty_desc} icon="route" /> }}
+        <div id="archipelago-closing"></div>
+        {% </section_card> %}
+    {% endif %}
+</div>
+{% if archipelago.is_part %}
+    {% include "pages/dashboard/economy/_archipelago_explorers.html" %}
+{% endif %}

@@ -3,7 +3,7 @@ use runique::prelude::*;
 
 use crate::{
     components, entrance, evidence_file, general, last_server, layout, login, my_servers,
-    not_found::page, old_addresses,
+    not_found::page, old_addresses, shared_components,
 };
 
 pub fn routes() -> Routes {
@@ -49,9 +49,12 @@ pub fn routes() -> Routes {
         "/dashboard" => page(entrance::first_server), name = "first_server",
         "/dashboard/{guild_id}/palette" => page(layout::command_palette::of_server), name = "server_command_palette",
         "/dev/components" => page(components::components_page), name = "components",
+        "/dev/kotbo-ui" => page(shared_components::shared_components_page), name = "shared_components",
+        "/kotbo-ui/{file}" => get(shared_components::file), name = "shared_components_file",
         "/dashboard/bot-state" => get(layout::bot_state::bot_state), name = "bot_state",
         "/login" => page(login::login), name = "login_page",
         "/palette" => page(layout::command_palette::without_server), name = "command_palette",
+        "/seasonal-skin/{season}" => get(layout::seasonal_skin::seasonal_skin), name = "seasonal_skin",
         "/servers" => page(my_servers::my_servers), name = "my_servers_page",
         "/sanction-evidence/{file_id}" => page(evidence_file::evidence_file), name = "sanction_evidence_page",
     }

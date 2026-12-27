@@ -40,6 +40,7 @@
                         form="transcript-edits"
                         formaction="{{ entries.address }}/remove"
                         hx-post="{{ entries.address }}/remove"
+                        data-asks-bot
                         title="{{ text.tls_remove_title }}"
                         data-removes-picked
                         disabled>{{ <icon name="trash" size={15} /> }}{{ text.tl_remove }}</button>
@@ -49,6 +50,7 @@
                         form="transcript-edits"
                         formaction="{{ entries.address }}/restore"
                         hx-post="{{ entries.address }}/restore"
+                        data-asks-bot
                         title="{{ text.tls_restore_title }}"
                         data-restores-picked
                         hidden>{{ <icon name="rotate-ccw" size={15} /> }}{{ text.tl_restore }}</button>
@@ -60,8 +62,8 @@
                         disabled>{{ <icon name="eye-off" size={15} /> }}{{ text.tl_mask }}</button>
                 <div class="menu transcript-masks" id="transcript-masks" popover role="group" aria-label="{{ text.tl_mask_fields }}">
                     {% for mask in entries.masks %}
-                        <button class="menu__item" type="submit" form="transcript-edits" name="field" value="{{ mask.field }}" formaction="{{ entries.address }}/mask" hx-post="{{ entries.address }}/mask" data-masks>{{ <icon name="eye-off" size={15} /> }}<span>{{ mask.label }}</span></button>
-                        <button class="menu__item" type="submit" form="transcript-edits" name="field" value="{{ mask.field }}" formaction="{{ entries.address }}/unmask" hx-post="{{ entries.address }}/unmask" data-unmasks>{{ <icon name="eye" size={15} /> }}<span>{{ mask.label }}</span></button>
+                        <button class="menu__item" type="submit" form="transcript-edits" name="field" value="{{ mask.field }}" formaction="{{ entries.address }}/mask" hx-post="{{ entries.address }}/mask" data-asks-bot data-masks>{{ <icon name="eye-off" size={15} /> }}<span>{{ mask.label }}</span></button>
+                        <button class="menu__item" type="submit" form="transcript-edits" name="field" value="{{ mask.field }}" formaction="{{ entries.address }}/unmask" hx-post="{{ entries.address }}/unmask" data-asks-bot data-unmasks>{{ <icon name="eye" size={15} /> }}<span>{{ mask.label }}</span></button>
                     {% endfor %}
                 </div>
                 <button class="btn btn-secondary btn-sm"
@@ -70,6 +72,7 @@
                         form="transcript-edits"
                         formaction="{{ entries.address }}/pseudonymize"
                         hx-post="{{ entries.address }}/pseudonymize"
+                        data-asks-bot
                         title="{{ text.tls_pseudonymize_title }}"
                         data-renames-picked
                         disabled>{{ <icon name="user" size={15} /> }}{{ text.tls_pseudonymize }}</button>

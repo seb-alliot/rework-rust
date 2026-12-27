@@ -1,0 +1,46 @@
+{# The window of the keyboard shortcuts, which `keyboard_shortcuts.js` opens and answers.
+   `keys`: separated by spaces; `mod` is Ctrl or ⌘, `or` the word between two ways. #}
+{% component shortcut_row(text, label: string, keys: string) %}
+<div class="shortcuts__row">
+    <p>{{ label }}</p>
+    <div class="shortcuts__keys">
+        {% for key in keys | split(pat=" ") %}
+            {% if key == "or" %}
+                <span>{{ text.ksm_or }}</span>
+            {% elif key == "mod" %}
+                <kbd class="kbd" data-mod-key>Ctrl</kbd>
+            {% else %}
+                <kbd class="kbd">{{ key }}</kbd>
+            {% endif %}
+        {% endfor %}
+    </div>
+</div>
+{% endcomponent shortcut_row %}
+{% component keyboard_shortcuts(text) %}
+{% set footer %}
+    <p class="shortcuts__foot">{{ text.ksm_footer_before }} <kbd class="kbd">Esc</kbd> {{ text.ksm_footer_after }}</p>
+{% endset %}
+{% <modal
+    id="keyboard-shortcuts"
+    title={text.ksm_title}
+    description={text.ksm_subtitle}
+    close_label={text.common_close}
+    size="lg"
+    footer={footer}
+> %}
+    <section class="shortcuts">
+        <h3>{{ text.ksm_cat_navigation }}</h3>
+        {{ <shortcut_row text={text} label={text.ksm_sc_dashboard} keys="G D or mod Shift D" /> }}
+        {{ <shortcut_row text={text} label={text.ksm_sc_members} keys="G M or mod Shift M" /> }}
+        {{ <shortcut_row text={text} label={text.ksm_sc_config} keys="G C or mod Shift C" /> }}
+        {{ <shortcut_row text={text} label={text.ksm_sc_logs} keys="G L or mod Shift L" /> }}
+        {{ <shortcut_row text={text} label={text.ksm_sc_search} keys="/" /> }}
+        {{ <shortcut_row text={text} label={text.ksm_sc_search_palette} keys="mod K" /> }}
+        {{ <shortcut_row text={text} label={text.ksm_sc_server_switch} keys="mod G" /> }}
+    </section>
+    <section class="shortcuts">
+        <h3>{{ text.ksm_cat_system }}</h3>
+        {{ <shortcut_row text={text} label={text.ksm_sc_open_menu} keys="mod Shift N" /> }}
+    </section>
+{% </modal> %}
+{% endcomponent keyboard_shortcuts %}

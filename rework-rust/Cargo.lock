@@ -1653,6 +1653,7 @@ dependencies = [
  "base_database",
  "base_discord",
  "base_web",
+ "base_writing",
  "chrono",
  "chrono-tz",
  "entities_servers",
@@ -1663,6 +1664,7 @@ dependencies = [
  "guild_state",
  "runique",
  "serde",
+ "shared_ui",
  "tools",
  "urlencoding",
 ]
@@ -1732,7 +1734,6 @@ dependencies = [
 [[package]]
 name = "derive_form"
 version = "4.1.0-preview"
-source = "git+https://github.com/seb-alliot/runique.git?branch=main#01711687d85c41972e257621d7bc84f96d01568f"
 dependencies = [
  "dotenvy",
  "proc-macro2",
@@ -2572,11 +2573,9 @@ dependencies = [
 name = "frontend"
 version = "0.1.0"
 dependencies = [
- "base_auth",
  "base_bot",
  "base_settings",
  "chrono",
- "guild_core",
  "runique",
  "sea-orm",
  "serde",
@@ -5748,6 +5747,21 @@ dependencies = [
 ]
 
 [[package]]
+name = "page_archipelago"
+version = "0.1.0"
+dependencies = [
+ "base_bot",
+ "base_web",
+ "chrono",
+ "chrono-tz",
+ "dashboard_frame",
+ "runique",
+ "sea-orm",
+ "serde",
+ "tools",
+]
+
+[[package]]
 name = "page_automod_filters"
 version = "0.1.0"
 dependencies = [
@@ -6011,24 +6025,24 @@ dependencies = [
 name = "page_discord_logs"
 version = "0.1.0"
 dependencies = [
- "base_database",
+ "base_auth",
+ "base_discord",
+ "base_discord_people",
  "base_web",
+ "base_writing",
  "chrono",
  "chrono-tz",
  "dashboard_frame",
  "entities_measures",
- "entities_servers",
+ "entities_protection",
  "guild_automod",
  "guild_core",
  "guild_discord_logs",
- "guild_settings",
+ "named_members",
  "page_journal_table",
  "runique",
- "sea-orm",
  "serde",
- "state_answer",
  "tools",
- "urlencoding",
 ]
 
 [[package]]
@@ -6350,6 +6364,22 @@ dependencies = [
 ]
 
 [[package]]
+name = "page_log_settings"
+version = "0.1.0"
+dependencies = [
+ "base_discord",
+ "base_web",
+ "chrono-tz",
+ "dashboard_frame",
+ "guild_core",
+ "guild_discord_logs",
+ "guild_settings",
+ "runique",
+ "serde",
+ "tools",
+]
+
+[[package]]
 name = "page_lotteries"
 version = "0.1.0"
 dependencies = [
@@ -6638,6 +6668,7 @@ dependencies = [
  "base_web",
  "base_writing",
  "chrono",
+ "chrono-tz",
  "dashboard_frame",
  "entities_settings",
  "guild_core",
@@ -6913,13 +6944,29 @@ version = "0.1.0"
 dependencies = [
  "base_discord",
  "base_web",
- "base_writing",
  "chrono",
  "dashboard_frame",
  "forms_studio",
  "runique",
  "sea-orm",
  "serde",
+ "tools",
+]
+
+[[package]]
+name = "page_role_sheet"
+version = "0.1.0"
+dependencies = [
+ "base_discord",
+ "base_web",
+ "base_writing",
+ "chrono",
+ "chrono-tz",
+ "dashboard_frame",
+ "page_journal_table",
+ "runique",
+ "serde",
+ "state_answer",
  "tools",
 ]
 
@@ -7125,6 +7172,7 @@ name = "page_server_network"
 version = "0.1.0"
 dependencies = [
  "base_web",
+ "base_writing",
  "chrono",
  "dashboard_frame",
  "forms_network",
@@ -7312,6 +7360,30 @@ dependencies = [
 ]
 
 [[package]]
+name = "page_stickers"
+version = "0.1.0"
+dependencies = [
+ "base_web",
+ "dashboard_frame",
+ "runique",
+ "serde",
+ "tools",
+]
+
+[[package]]
+name = "page_studio"
+version = "0.1.0"
+dependencies = [
+ "base_discord",
+ "base_web",
+ "dashboard_frame",
+ "forms_studio",
+ "runique",
+ "serde",
+ "tools",
+]
+
+[[package]]
 name = "page_suggestions"
 version = "0.1.0"
 dependencies = [
@@ -7406,6 +7478,23 @@ dependencies = [
  "guild_tournaments",
  "runique",
  "sea-orm",
+ "serde",
+ "tools",
+ "urlencoding",
+]
+
+[[package]]
+name = "page_transcripts"
+version = "0.1.0"
+dependencies = [
+ "base_bot",
+ "base_discord",
+ "base_web",
+ "base_writing",
+ "chrono-tz",
+ "dashboard_frame",
+ "guild_core",
+ "runique",
  "serde",
  "tools",
  "urlencoding",
@@ -8362,6 +8451,7 @@ dependencies = [
  "page_ai_connection",
  "page_alert_settings",
  "page_anti_raid",
+ "page_archipelago",
  "page_automod_filters",
  "page_automod_simulator",
  "page_banners",
@@ -8391,6 +8481,7 @@ dependencies = [
  "page_invitations",
  "page_kotbo_updates",
  "page_linked_channels",
+ "page_log_settings",
  "page_lotteries",
  "page_management_center",
  "page_marketplace",
@@ -8421,6 +8512,7 @@ dependencies = [
  "page_regulation",
  "page_reputation",
  "page_role_colors",
+ "page_role_sheet",
  "page_rpg",
  "page_sanctions",
  "page_scheduled_tasks",
@@ -8441,11 +8533,14 @@ dependencies = [
  "page_staff_evaluations",
  "page_staff_servers",
  "page_starboard",
+ "page_stickers",
+ "page_studio",
  "page_suggestions",
  "page_tag_automod",
  "page_ticket_reviews",
  "page_tickets",
  "page_tournaments",
+ "page_transcripts",
  "page_tutoring",
  "page_user_settings",
  "page_welcome_messages",
@@ -8456,6 +8551,7 @@ dependencies = [
  "serde",
  "server_analytics_channels",
  "server_analytics_server_sheet",
+ "shared_ui",
  "startup",
  "telemetry",
 ]
@@ -8483,7 +8579,6 @@ dependencies = [
 [[package]]
 name = "runique"
 version = "4.1.0-preview"
-source = "git+https://github.com/seb-alliot/runique.git?branch=main#01711687d85c41972e257621d7bc84f96d01568f"
 dependencies = [
  "ammonia",
  "anyhow",
@@ -8558,7 +8653,6 @@ dependencies = [
 [[package]]
 name = "runique-cli"
 version = "0.1.0"
-source = "git+https://github.com/seb-alliot/runique.git?branch=main#01711687d85c41972e257621d7bc84f96d01568f"
 dependencies = [
  "anyhow",
  "argon2",
@@ -8595,7 +8689,6 @@ dependencies = [
 [[package]]
 name = "runique_atomic"
 version = "0.1.0"
-source = "git+https://github.com/seb-alliot/runique.git?branch=main#01711687d85c41972e257621d7bc84f96d01568f"
 dependencies = [
  "indexmap",
  "runique_i18n",
@@ -8606,7 +8699,6 @@ dependencies = [
 [[package]]
 name = "runique_dsl"
 version = "0.2.0"
-source = "git+https://github.com/seb-alliot/runique.git?branch=main#01711687d85c41972e257621d7bc84f96d01568f"
 dependencies = [
  "proc-macro2",
  "runique_i18n",
@@ -8616,7 +8708,6 @@ dependencies = [
 [[package]]
 name = "runique_i18n"
 version = "0.1.0"
-source = "git+https://github.com/seb-alliot/runique.git?branch=main#01711687d85c41972e257621d7bc84f96d01568f"
 dependencies = [
  "dotenvy",
  "serde_json",
@@ -9240,6 +9331,13 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "f40ca3c46823713e0d4209592e8d6e826aa57e928f09752619fc696c499637f6"
 dependencies = [
  "lazy_static",
+]
+
+[[package]]
+name = "shared_ui"
+version = "0.1.0"
+dependencies = [
+ "runique",
 ]
 
 [[package]]

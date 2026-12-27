@@ -1,8 +1,14 @@
 //! The channels and the roles of the server, for the member to pick from.
+use std::cmp::Reverse;
+
 use runique::prelude::serde_json::Value;
 
 use super::member_visit::Visit;
-use base_discord::server_content::{channel_lists as channels, server};
+use base_discord::server_content::{
+    channel_lists as channels,
+    server::{self, Role, Server},
+};
+use base_writing::format::name_sort_key;
 use tools::forms::form_choices::Choice;
 
 /// The channels the bot may write in; `None` when Discord doesn't answer.
@@ -71,6 +77,17 @@ fn named(channels: &[Value], mark: &str) -> impl Iterator<Item = Choice> {
     })
 }
 
+/// The roles a member may be given, the highest first: neither the one everybody has nor
+/// those of an integration, as the bot's `discordRoles`.
+pub fn roles_to_give(server: &Server) -> Vec<&Role> {
+    let roles = server.roles.iter();
+    let mut roles: Vec<&Role> = roles
+        .filter(|role| !server.is_everyone(role) && !role.managed)
+        .collect();
+    roles.sort_by_cached_key(|role| (Reverse(role.position), name_sort_key(&role.name)));
+    roles
+}
+
 /// The server's roles, the highest first; `None` when Discord doesn't answer.
 pub async fn roles(visit: &Visit) -> Option<Vec<Choice>> {
     let server = server::server(visit.guild_id()).await.ok()?;
@@ -80,7 +97,7 @@ pub async fn roles(visit: &Visit) -> Option<Vec<Choice>> {
         .iter()
         .filter(|role| !server.is_everyone(role))
         .collect();
-    roles.sort_by_key(|role| std::cmp::Reverse(role.position));
+    roles.sort_by_key(|role| Reverse(role.position));
     let choices = roles.into_iter().map(|role| Choice {
         id: role.id.clone(),
         name: format!("@{}", role.name),

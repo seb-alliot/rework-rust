@@ -1,7 +1,9 @@
 //! What surrounds every page: the bar at the top, the menu, the search palette.
 pub mod bot_state;
 pub mod command_palette;
+pub mod counted_page;
 pub mod page_frame;
 pub mod page_tabs;
 mod page_words;
+pub mod seasonal_skin;
 pub mod side_menu;

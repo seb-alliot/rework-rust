@@ -16,10 +16,16 @@ use dashboard_frame::{
     visit::member_visit::Visit,
 };
 use shown_report::{ReportForm, ShownReport};
-use tools::writing::translated_texts::{date_and_time, text};
+use tools::{
+    page::transcript_window::Proposed,
+    writing::translated_texts::{date_and_time, text},
+};
 
 /// Discord's own picture, for who has none.
 const NO_AVATAR: &str = "https://cdn.discordapp.com/embed/avatars/0.png";
+
+/// What a transcript takes on each side of the sanction.
+const AROUND_SANCTION: Duration = Duration::from_secs(3 * 60 * 60);
 
 /// Who reads the dossier, and what they may do with it.
 pub struct Reader<'a> {
@@ -28,6 +34,8 @@ pub struct Reader<'a> {
     pub is_admin: bool,
     /// Writes the settings: opens a report without proof to complete it.
     pub may_configure: bool,
+    /// Makes transcripts of the logs.
+    pub may_transcribe: bool,
 }
 
 #[derive(Serialize)]
@@ -57,6 +65,8 @@ pub struct Dossier {
     /// What the delete asks, then the word to write.
     deletes: String,
     delete_word: String,
+    /// The window that transcribes what happened around the sanction.
+    transcripts: Option<String>,
 }
 
 #[derive(Serialize)]
@@ -144,6 +154,14 @@ impl Dossier {
         let shown = report
             .filter(|_| mode == "view")
             .map(|report| ShownReport::of(report, offered, members, zone));
+        let transcripts = reader.may_transcribe.then(|| {
+            let target = sanction.target_user_id.as_str();
+            Proposed {
+                member: (!target.is_empty()).then_some((target, sanction.target_tag.as_str())),
+                ..Proposed::around(sanction.created_at, AROUND_SANCTION)
+            }
+            .address(visit.guild_id())
+        });
         let kind = type_label(&sanction.kind, sanction.weight);
         Self {
             id: sanction.id.clone(),
@@ -174,6 +192,7 @@ impl Dossier {
             may_delete: reader.is_admin,
             sends: None,
             removes: String::new(),
+            transcripts,
         }
     }
 

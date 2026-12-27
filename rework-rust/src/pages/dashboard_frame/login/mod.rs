@@ -11,7 +11,7 @@ use runique::{
 
 use crate::rendered;
 use base_auth::signed_in::SignedIn;
-use frontend::{is_preview_crawler, serve_link_preview};
+use frontend::link_preview;
 use tools::writing::translated_texts::{Texts, texts};
 
 const TEMPLATE: &str = "pages/login.html";
@@ -35,9 +35,10 @@ struct LoginPage {
 }
 
 pub async fn login(member: Result<SignedIn, Response>, request: Request) -> Response {
-    if is_preview_crawler(request.headers()) {
-        return serve_link_preview(request).await;
-    }
+    let request = match link_preview(request).await {
+        Ok(preview) => return preview,
+        Err(request) => request,
+    };
     if member.is_ok() {
         return Redirect::to("/").into_response();
     }

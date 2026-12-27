@@ -1,10 +1,10 @@
-//! The addresses of the dashboard's pages, in Tera or in Svelte.
-mod pages_in_tera;
+//! The addresses of the dashboard's pages.
+mod pages_of_server;
 
 use base_writing::format::is_discord_id;
-use pages_in_tera::is_in_tera;
+use pages_of_server::{is_known, is_of_server};
 
-/// A member's profile, their id and a tab after it: in Tera whoever it is.
+/// A member's profile, their id and a tab after it.
 const MEMBER_PROFILE: &str = "/profile/";
 
 /// The sheet of a member, their id after it.
@@ -15,6 +15,9 @@ const CHANNEL_SHEET: &str = "/analytics/channels/";
 
 /// The sheet of a category of channels, its id and a tab after it.
 const CATEGORY_SHEET: &str = "/analytics/categories/";
+
+/// The sheet of a role, its id and a section after it.
+const ROLE_SHEET: &str = "/roles/";
 
 /// The sheet of a server, its id and a tab after it.
 const SERVER_SHEET: &str = "/analytics/servers/";
@@ -44,17 +47,23 @@ pub fn link_to(guild_id: &str, path: &str) -> String {
     if page == "/" {
         return home_of(guild_id);
     }
-    if is_in_tera(page) {
+    if is_known(page) {
         return format!("{}{path}", home_of(guild_id));
     }
-    svelte_page(guild_id, path)
+    beside_servers(guild_id, path)
+}
+
+/// Whether `path` is that of a page of a server without its server, as the bot writes
+/// it in its messages: `/billing`.
+pub fn is_without_server(path: &str) -> bool {
+    is_of_server(path)
 }
 
 /// The address of the tab `id` of `page`. The first one is the page itself, as
 /// the only one of a page that shows everything at once.
 pub fn tab_link(guild_id: &str, page: &str, id: &str) -> String {
     let path = format!("{page}/{id}");
-    if is_in_tera(page) && !is_in_tera(&path) {
+    if is_known(page) && !is_known(&path) {
         return link_to(guild_id, page);
     }
     link_to(guild_id, &path)
@@ -90,8 +99,8 @@ pub fn query_of(values: &[(&str, &str)]) -> String {
     }
 }
 
-/// The page `path` in the Svelte dashboard, which `?guild=` opens on a server.
-fn svelte_page(guild_id: &str, path: &str) -> String {
+/// A page that isn't a server's, such as `/me`: `?guild=` says which one it is seen from.
+fn beside_servers(guild_id: &str, path: &str) -> String {
     let (page, anchor) = match path.split_once('#') {
         Some((page, anchor)) => (page, format!("#{anchor}")),
         None => (path, String::new()),

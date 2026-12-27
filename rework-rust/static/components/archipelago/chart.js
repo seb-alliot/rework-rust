@@ -412,9 +412,13 @@ function coversView(area, view) {
 // Kept when the fog is lifted or put back: the map is then drawn again by the server.
 let view = { zoom: ZOOM_MIN, x: 0, y: 0 };
 
+// One the page kept while what is around it was drawn again goes on as it was.
+const started = new WeakSet();
+
 function start(chart) {
   const frame = chart.querySelector('[data-frame]');
-  if (!frame) return;
+  if (!frame || started.has(chart)) return;
+  started.add(chart);
   const sheet = frame.querySelector('[data-sheet]');
   const ground = frame.querySelector('[data-ground]');
   const failure = chart.querySelector('[data-failure]');

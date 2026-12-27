@@ -1,0 +1,73 @@
+{# `shared`: a `SharedTranscript` of `pages/dashboard/moderation/transcripts/shared_link.rs`.
+   `js/pages/shared_transcript.js` writes the dates of the messages where the browser is. #}
+{% extends "layouts/public.html" %}
+{% block title %}
+    {{ shared.title }}
+{% endblock title %}
+{% block styles %}
+    <meta name="robots" content="noindex, nofollow">
+    <link rel="stylesheet" href='{% static "components/data/icon.css" %}'>
+    <link rel="stylesheet" href='{% static "components/actions/button.css" %}'>
+    {% if shared.record %}
+        <link rel="stylesheet" href='{% static "components/data/badge.css" %}'>
+        <link rel="stylesheet" href='{% static "components/forms/field.css" %}'>
+        <link rel="stylesheet" href='{% static "components/discord/scope.css" %}'>
+        <link rel="stylesheet" href='{% static "components/discord/conversation.css" %}'>
+        <link rel="stylesheet" href='{% static "components/transcripts/entries.css" %}'>
+    {% endif %}
+    <link rel="stylesheet" href='{% static "css/pages/transcript.css" %}'>
+    <link rel="stylesheet" href='{% static "css/pages/shared_transcript.css" %}'>
+{% endblock styles %}
+{% block content %}
+    {% set text = shared.text %}
+    <div class="transcript-page">
+        {% if shared.problem %}
+            <div class="transcript-page__notice">
+                <p role="alert">{{ shared.problem }}</p>
+                {% if shared.sign_in %}
+                    <a class="btn btn-primary btn-md" href="{{ shared.sign_in }}">{{ <icon name="discord" size={18} /> }}{{ text.d7_ts_login_discord }}</a>
+                {% endif %}
+            </div>
+        {% else %}
+            {% set record = shared.record %}
+            <main class="shared-transcript">
+                <header>
+                    <h1>{{ shared.title }}</h1>
+                    {% if record.period %}<p>{{ <dated_text said={record.period} /> }}</p>{% endif %}
+                </header>
+                {% if record.gap %}<p class="shared-transcript__gap" role="note">{{ <dated_text said={record.gap} /> }}</p>{% endif %}
+                {% if record.notes %}<p class="shared-transcript__notes">{{ record.notes }}</p>{% endif %}
+                <section class="shared-transcript__log" aria-label="{{ text.tl_entries_label }}">
+                    {% if record.entries and record.entries.rows %}
+                        {{ <transcript_entries entries={record.entries} text={text} /> }}
+                    {% elif record.messages %}
+                        {% <discord_scope class_name="transcript-view" locale={lang}> %}
+                        {{ <discord_conversation messages={record.messages} text={text} /> }}
+                        {% </discord_scope> %}
+                    {% else %}
+                        <p class="shared-transcript__none">{{ text.tl_no_entries }}</p>
+                    {% endif %}
+                </section>
+            </main>
+        {% endif %}
+    </div>
+{% endblock content %}
+{% block scripts %}
+    {% if shared.record %}
+        <script {% csp %}
+                type="module"
+                src='{% static "js/shared/local_dates.js" %}'></script>
+        {% if shared.record.entries %}
+            <script {% csp %}
+                    type="module"
+                    src='{% static "components/transcripts/entries.js" %}'></script>
+        {% else %}
+            <script {% csp %}
+                    type="module"
+                    src='{% static "components/discord/conversation.js" %}'></script>
+        {% endif %}
+    {% endif %}
+    <script {% csp %}
+            type="module"
+            src='{% static "js/pages/shared_transcript.js" %}'></script>
+{% endblock scripts %}

@@ -29,13 +29,11 @@ function getFilesRecursively(dir: string, extension: string): string[] {
 async function main() {
   console.log("Scanning workspace for files needing translation...");
   
-  const dashboardPages = getFilesRecursively('apps/dashboard/src/pages', '.svelte');
   const botCommands = getFilesRecursively('apps/bot/src/commands', '.ts');
   
-  const allFiles = [...dashboardPages, ...botCommands];
-  console.log(`Found ${dashboardPages.length} dashboard Svelte pages and ${botCommands.length} bot TS commands.`);
+  console.log(`Found ${botCommands.length} bot TS commands.`);
   
-  const filesToTranslate = allFiles.filter(file => {
+  const filesToTranslate = botCommands.filter(file => {
     // Exclude index files or config files if not containing code
     if (file.endsWith('index.ts') || file.endsWith('commands.ts')) return false;
     return fileNeedsTranslation(file);

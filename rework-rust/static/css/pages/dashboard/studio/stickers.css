@@ -1,0 +1,5 @@
+/* The maker of stickers, as `Stickers.svelte`. */
+.stickers { display: grid; gap: 1rem; }
+.stickers__places { margin: 0.5rem 0 0; color: var(--on-surface-variant); font-size: 0.75rem; }
+.stickers__warning { margin-top: 0.75rem; }
+.stickers__buttons { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.75rem; }

@@ -169,7 +169,12 @@ impl DatedText {
 
     /// A sentence with `{date}`, then `{time}`.
     pub fn at_time(name: &str, date: LocalDate, time: LocalDate) -> Self {
-        let whole = Self::of(name, date);
+        Self::said_at_time(&text(name), date, time)
+    }
+
+    /// The same for a sentence already filled but for these two.
+    pub fn said_at_time(said: &str, date: LocalDate, time: LocalDate) -> Self {
+        let whole = Self::said(said, date);
         let (between, after) = whole
             .after
             .split_once("{time}")

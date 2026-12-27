@@ -214,3 +214,4 @@ a.case-person:hover { text-decoration: underline; }
   /* The bar already has this button. */
   .case-note-button { display: none; }
 }
+.case-links > #asked-dialog:empty { display: none; }

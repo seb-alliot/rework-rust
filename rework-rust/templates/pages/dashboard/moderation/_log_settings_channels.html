@@ -1,0 +1,83 @@
+{# `log_settings.channels`: the usual channel and that of each family, saved as they
+   are picked, and those left out, saved by their button. #}
+{% set text = log_settings.text %}
+{% set channels = log_settings.channels %}
+{% set token %}{% csrf %}{% endset %}
+<div id="log-channels" class="log-settings__forms" data-nowhere="{{ text.lgs_row_nowhere_short }}">
+    <form class="logs-settings"
+          method="post"
+          action="{{ channels.usual_address }}"
+          hx-post="{{ channels.usual_address }}"
+          hx-target="#log-channels"
+          hx-swap="outerHTML show:none"
+          hx-sync="this:queue last"
+          data-submits-on-change
+          data-saved="{{ text.lg_log_channel_updated }}">
+        {{ token }}
+        {% <settings_row label={text.lg_default_channel} description={text.lgs_default_desc}> %}{{ <channel_select
+            id="log-usual-channel"
+            name="channel"
+            label={text.lg_default_channel}
+            groups={channels.groups}
+            text={text}
+            value={channels.usual}
+            placeholder={text.lg_select_channel_ph}
+        /> }}{% </settings_row> %}
+    </form>
+    <form class="logs-settings"
+          method="post"
+          action="{{ channels.ignored_address }}"
+          hx-post="{{ channels.ignored_address }}"
+          hx-target="#log-channels"
+          hx-swap="outerHTML show:none"
+          hx-disabled-elt="find .save-bar button"
+          data-guards
+          data-keeps
+          data-saved="{{ text.lg_events_saved }}">
+        {{ token }}
+        {% <settings_row label={text.lg_ignored_channels} description={text.lgs_ignored_desc} stacked={true}> %}{{ <channel_select
+            id="log-ignored-channels"
+            name="channels"
+            label={text.lgs_ignored_add}
+            groups={channels.ignorable}
+            text={text}
+            values={channels.ignored}
+            multiple={true}
+            class_name="log-settings__ignored"
+        /> }}{% </settings_row> %}
+        <div class="log-settings__save" data-shown-edited hidden>{{ <save_bar label={text.common_save} refused={text.common_reason_no_permission} may_save={true} /> }}</div>
+    </form>
+    <div class="log-settings__families">
+        <h3>{{ text.lg_category_channels_title }}</h3>
+        <p>{{ channels.families_help }}</p>
+    </div>
+    {% if channels.families %}
+        <form class="logs-settings"
+              method="post"
+              action="{{ channels.families_address }}"
+              hx-post="{{ channels.families_address }}"
+              hx-target="#log-channels"
+              hx-swap="outerHTML show:none"
+              hx-sync="this:queue last"
+              data-asks-bot
+              data-submits-on-change
+              data-saved="{{ text.lg_display_saved }}">
+            {{ token }}
+            {% for family in channels.families %}
+                <div data-goes-to="{{ family.goes_to }}" data-of-family="{{ family.label }}">
+                    {% <settings_row label={family.label}> %}{{ <channel_select
+                        id={"log-family-" ~ family.name}
+                        name={"channel_" ~ family.name}
+                        label={family.channel_label}
+                        groups={channels.groups}
+                        text={text}
+                        value={family.channel}
+                        empty_label={text.lgs_family_default}
+                        empty_hint={channels.usual_name}
+                        placeholder={text.lgs_family_default}
+                    /> }}{% </settings_row> %}
+                </div>
+            {% endfor %}
+        </form>
+    {% endif %}
+</div>

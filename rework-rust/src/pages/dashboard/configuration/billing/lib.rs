@@ -6,6 +6,7 @@
 //! instance without a Stripe key says so, rather than showing buttons that
 //! would fail.
 mod after_payment;
+mod alert;
 mod offers;
 mod paid_servers;
 mod payment_pages;

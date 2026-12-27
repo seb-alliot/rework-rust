@@ -1,0 +1,24 @@
+{# `alert`: a `PaymentAlert` of `pages/dashboard/configuration/billing/alert.rs`; empty when
+   nothing threatens the payment. Above every page, for who sees the billing. #}
+{% if alert %}
+    <div class="payment-alert__frame{% if alert.is_urgent %} payment-alert__frame--urgent{% endif %}"
+         aria-hidden="true"></div>
+    <div class="payment-alert">
+        {% if alert.can_manage %}
+            {{ <action_form id="payment-alert-portal" address={alert.portal} disables="[form='payment-alert-portal']" asks_bot={true} hidden={true} /> }}
+        {% endif %}
+        {% <callout
+            text={alert.body}
+            level={"danger" if alert.is_urgent else "warning"}
+            title={alert.title}
+            icon="credit-card"
+        > %}
+            {% if alert.can_manage %}
+                {% if alert.pay_url %}<a class="btn btn-primary btn-sm" href="{{ alert.pay_url }}">{{ alert.pay }}</a>{% endif %}
+                <button class="btn btn-{% if alert.pay_url %}secondary{% else %}primary{% endif %} btn-sm"
+                        type="submit"
+                        form="payment-alert-portal">{{ alert.change_card }}</button>
+            {% endif %}
+        {% </callout> %}
+    </div>
+{% endif %}

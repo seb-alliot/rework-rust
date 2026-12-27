@@ -170,7 +170,6 @@ Kotbo/
 ├── docs/                   # Documentation fonctionnelle et technique (voir docs/README.md)
 ├── scripts/                # Scripts d'exploitation (sauvegardes, correctifs)
 ├── DockerfileBot           # Image Docker pour le bot
-├── DockerfileDash          # Image Docker pour le dashboard
 ├── docker-compose.yml      # Dépendances locales de dev (PostgreSQL, Redis, LibreTranslate)
 ├── package.json            # Configuration root du monorepo
 └── bun.lock                # Fichier lock de Bun
@@ -222,7 +221,7 @@ LOG_LEVEL=info
 # ANTHROPIC_API_KEY (IA : import des niveaux, aide aux tickets), TURNSTILE_SECRET_KEY (captcha),
 # STRIPE_SECRET_KEY / STRIPE_WEBHOOK_SECRET (facturation, voir docs/stripe.md),
 # CUSTOM_BOT_ENCRYPTION_KEY, CUSTOM_DOMAIN_TARGET (domaine perso, voir docs/domaines-perso.md)
-# --- Dashboard ---
+# --- API du bot ---
 VITE_API_URL=http://localhost:8787
 
 # --- Traduction ---
@@ -251,16 +250,13 @@ bun deploy-commands
 ```
 
 ### 5) Démarrage du projet en local
-Vous pouvez lancer le bot et le dashboard simultanément ou séparément :
+Le dashboard est servi par le serveur Rust, dans `rework-rust/` :
 ```bash
-# Tout lancer en développement (Bot + Dashboard)
-bun dev:all
-
 # Lancer uniquement le bot Discord
 bun dev:bot
 
-# Lancer uniquement le dashboard web
-bun dev:dashboard
+# Lancer le serveur Rust, qui sert le dashboard
+cd rework-rust && cargo run
 ```
 
 ### 6) Vérifications locales
@@ -270,16 +266,15 @@ Les commandes suivantes correspondent aux contrôles exécutés par le workflow 
 ```bash
 bun test                 # Tests du bot
 bun coverage:bot         # Tests et seuil minimal de couverture
-bun lint                 # ESLint bot + dashboard
+bun lint                 # ESLint du bot
 bun quality:bot          # Typecheck, lint, tests et couverture du bot
-bun run --filter @kotbo/dashboard check
 ```
 
 ---
 
 ## 🐳 Déploiement Docker
 
-Un fichier `docker-compose.yml` est disponible à la racine pour fournir les **dépendances de développement local**. Il est **entièrement optionnel** : si tu as déjà PostgreSQL et Redis sur ta machine, garde-les et ignore cette section - il te suffit de faire pointer `DATABASE_URL` et `REDIS_URL` vers tes instances. Le bot et le dashboard, eux, se lancent toujours avec `bun dev:all`.
+Un fichier `docker-compose.yml` est disponible à la racine pour fournir les **dépendances de développement local**. Il est **entièrement optionnel** : si tu as déjà PostgreSQL et Redis sur ta machine, garde-les et ignore cette section - il te suffit de faire pointer `DATABASE_URL` et `REDIS_URL` vers tes instances. Le bot et le dashboard, eux, se lancent toujours à part (étape 5).
 
 ```bash
 docker compose up -d --wait   # ou bun services:up
@@ -298,7 +293,7 @@ Il est alors exposé sur le port `5001`.
 
 Si tu utilises ce compose, pense à faire pointer `DATABASE_URL` sur le port `5433`.
 
-Les images du bot et du dashboard se construisent séparément, via `DockerfileBot` et `DockerfileDash`.
+L'image du bot se construit via `DockerfileBot`.
 
 ---
 

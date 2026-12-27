@@ -2,6 +2,7 @@
 {% extends "layouts/dashboard.html" %}
 {% block title %}{{ page.name }} · {{ shell.guild.name }}{% endblock title %}
 {% block styles %}
+    {% include "pages/dashboard/moderation/_transcript_window_styles.html" %}
     {% set tab = "" %}
     {% if page.content %}
         {% set tab = page.content.tab %}
@@ -85,6 +86,7 @@
     {% endif %}
 {% endblock content %}
 {% block scripts %}
+    {% include "pages/dashboard/moderation/_transcript_window_scripts.html" %}
     {% if page.content %}
         {% set tab = page.content.tab %}
         <script {% csp %}

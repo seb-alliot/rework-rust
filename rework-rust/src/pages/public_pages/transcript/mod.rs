@@ -10,7 +10,7 @@ use runique::{axum::extract::Request, prelude::*};
 
 use super::{is_plain, rendered};
 use base_bot::relay::read_from_bot;
-use frontend::{is_preview_crawler, serve_link_preview};
+use frontend::link_preview;
 use tools::{
     discord::discord_conversation::{Conversation, ShownMessage},
     writing::translated_texts::{Texts, text, texts},
@@ -69,9 +69,10 @@ pub async fn transcript(
     Path(InPath { transcript_id }): Path<InPath>,
     request: Request,
 ) -> Response {
-    if is_preview_crawler(request.headers()) {
-        return serve_link_preview(request).await;
-    }
+    let request = match link_preview(request).await {
+        Ok(preview) => return preview,
+        Err(request) => request,
+    };
     if !is_plain(&transcript_id) {
         return StatusCode::NOT_FOUND.into_response();
     }

@@ -13,7 +13,10 @@ use facts_and_badges::{
 };
 use page_member_sheet::case_file::ChannelMessages;
 use tools::{
-    page::page_links::{channel_sheet, link_to},
+    page::{
+        page_links::{channel_sheet, link_to},
+        transcript_window::Proposed,
+    },
     people::{
         boost_badges::BoostBadge,
         initial_avatars::{DISCORD_IMAGES, color_of, initial_of, own_avatar},
@@ -45,6 +48,8 @@ pub struct Rail {
     channels: Vec<ShownChannel>,
     /// Where the tabs are ordered, for an administrator.
     layout: Option<String>,
+    /// The window that transcribes their logs, for who may.
+    transcripts: Option<String>,
 }
 
 /// The button that asks them to verify themselves.
@@ -87,6 +92,7 @@ impl Rail {
         let channels = busiest(&case.file.messages_by_channel);
         let written = profile.map_or(0, |profile| profile.message_count);
         let written = if written == 0 { 1 } else { written };
+        let access = case.visit.member.access;
         Self {
             handle: handle.into_iter().flatten().collect::<Vec<_>>().join(" · "),
             banner_url: profile
@@ -120,10 +126,15 @@ impl Rail {
                     percent: (channel.count as f64 / written as f64 * 100.0).round() as i64,
                 })
                 .collect(),
-            layout: case
-                .visit
-                .member
-                .access
+            transcripts: case.state.may_transcribe(access).then(|| {
+                let member = Some((case.id, case.name));
+                let proposed = Proposed {
+                    member,
+                    ..Proposed::default()
+                };
+                proposed.address(case.visit.guild_id())
+            }),
+            layout: access
                 .can_manage_settings()
                 .then(|| link_to(case.visit.guild_id(), "/management/fiche-membre")),
         }

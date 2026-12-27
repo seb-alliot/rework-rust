@@ -8,7 +8,7 @@ use runique::{axum::extract::Request, prelude::*};
 
 use super::rendered;
 use base_writing::format::is_discord_id;
-use frontend::{is_preview_crawler, serve_link_preview};
+use frontend::link_preview;
 use tools::writing::translated_texts::{Texts, texts};
 
 const TEMPLATE: &str = "pages/support.html";
@@ -75,9 +75,10 @@ pub async fn tracked_ticket(
 }
 
 async fn show_support(mode: &'static str, key: String, request: Request) -> Response {
-    if is_preview_crawler(request.headers()) {
-        return serve_link_preview(request).await;
-    }
+    let request = match link_preview(request).await {
+        Ok(preview) => return preview,
+        Err(request) => request,
+    };
     let page = SupportPage {
         mode,
         key,

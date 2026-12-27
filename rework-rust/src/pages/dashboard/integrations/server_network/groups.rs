@@ -1,9 +1,14 @@
 //! The servers under their main one.
 use runique::prelude::*;
 
+use super::{
+    synced_groups::{STAFF, SyncedGroup, synced_groups},
+    teams::TEAMS_PATH,
+};
 use dashboard_frame::layout::page_frame::Shell;
 use tools::{
     forms::form_choices::Choice,
+    page::page_links::link_to,
     writing::translated_texts::{text, text_with},
 };
 
@@ -35,6 +40,7 @@ pub(super) struct Attached {
     name: String,
     icon_url: Option<String>,
     role: String,
+    local_groups: Vec<String>,
 }
 
 #[derive(Serialize)]
@@ -51,6 +57,9 @@ pub(super) struct Group {
     pub(super) can_edit: bool,
     /// The member's other servers; empty once the network is full.
     others: Vec<Choice>,
+    /// The servers whose team is managed from here, once one has its own.
+    teams: Vec<Choice>,
+    teams_address: String,
 }
 
 #[derive(Serialize)]
@@ -62,6 +71,8 @@ struct Row {
     is_main: bool,
     /// `None` when the member can't take it out.
     removal: Option<Removal>,
+    /// What it shares; empty when the member can't change it.
+    groups: Vec<SyncedGroup>,
 }
 
 #[derive(Serialize)]
@@ -93,6 +104,12 @@ impl Group {
                 })
                 .collect(),
             can_edit,
+            teams: if can_edit {
+                teams_of(&network.members)
+            } else {
+                Vec::new()
+            },
+            teams_address: link_to(guild_id, TEAMS_PATH),
             servers: network
                 .members
                 .into_iter()
@@ -101,6 +118,22 @@ impl Group {
             name: network.name,
         }
     }
+}
+
+/// The main server and those with their own team; none when they all share it.
+fn teams_of(servers: &[Attached]) -> Vec<Choice> {
+    let has_own = |server: &Attached| server.local_groups.iter().any(|group| group == STAFF);
+    if !servers.iter().any(has_own) {
+        return Vec::new();
+    }
+    servers
+        .iter()
+        .filter(|server| server.role == MAIN || has_own(server))
+        .map(|server| Choice {
+            id: server.guild_id.clone(),
+            name: server.name.clone(),
+        })
+        .collect()
 }
 
 impl Row {
@@ -124,6 +157,11 @@ impl Row {
                 }
             }
         });
+        let groups = if can_edit && !is_main {
+            synced_groups(&server.local_groups)
+        } else {
+            Vec::new()
+        };
         Self {
             id: server.guild_id,
             name: server.name,
@@ -135,6 +173,7 @@ impl Row {
             }),
             is_main,
             removal,
+            groups,
         }
     }
 }

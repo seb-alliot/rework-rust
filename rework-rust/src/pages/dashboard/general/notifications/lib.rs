@@ -1,5 +1,6 @@
 //! `/dashboard/{guild_id}/notifications`: the member's inbox, all their servers
 //! together.
+mod bell;
 mod filters;
 mod notification;
 mod routes;
@@ -98,7 +99,9 @@ async fn show(
             .await
             .map_err(Failure::from)
     };
-    let (shell, inbox) = tokio::try_join!(page_frame::load(engine, &visit.member, PATH), inbox)?;
+    let zone = async { visit.timezone(engine).await.map_err(Failure::from) };
+    let (shell, inbox, zone) =
+        tokio::try_join!(page_frame::load(engine, &visit.member, PATH), inbox, zone)?;
     let Some((shell, _)) = shell else {
         return Ok(StatusCode::NOT_FOUND.into_response());
     };
@@ -122,7 +125,7 @@ async fn show(
         notifications: inbox
             .notifications
             .into_iter()
-            .map(|entry| Notification::of(entry, &names))
+            .map(|entry| Notification::of(entry, &names, &zone))
             .collect(),
         settings: link_to(&shell.guild_id, "/userSettings"),
         text: texts(TEXTS),

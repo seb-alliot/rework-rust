@@ -1,0 +1,303 @@
+{# Nombre à la française : milliers séparés par une espace fine, virgule décimale. #}
+{% component kotbo.number(value, digits: integer = 1) -%}
+{%- set parts = value | round(precision=digits) | str | split(pat=".") -%}
+{%- set whole = parts[0] -%}
+{%- if whole[0:1] == "-" %}{% set whole = whole[1:] %}{% if value | round(precision=digits) != 0 %}−{% endif %}{% endif -%}
+{%- set size = whole | length -%}
+{%- for char in whole %}{% if loop.index0 > 0 and (size - loop.index0) % 3 == 0 %}{{ " " }}{% endif %}{{ char }}{% endfor -%}
+{%- if parts | length > 1 and parts[1] != "0" %},{{ parts[1] }}{% endif -%}
+{%- endcomponent kotbo.number %}
+
+{# Écart : `value` = nombre, ou none pour « nouveau ». `unit` : pct, pts ou abs. #}
+{% component kotbo.delta(value = none, unit: string = "pct") -%}
+{%- if value is none %}nouveau
+{%- else %}{% set rounded = value | round(precision=1) %}
+{%- if rounded == 0 %}={% else %}{% if rounded > 0 %}+{% else %}−{% endif %}{{ <kotbo.number value={rounded | abs}/> }}{% if unit == "pct" %} %{% elif unit == "pts" %} pts{% endif %}{% endif %}
+{%- endif -%}
+{%- endcomponent kotbo.delta %}
+
+{# `delta` absent : pas d'écart ; none : « nouveau ». `invert` : une baisse est une bonne nouvelle. #}
+{% component kotbo.kpi_tile(label: string, value, unit: string = "pct", compare: bool = false, invert: bool = false, hint: string = "", ...attrs) -%}
+<div class="kotbo-kpi-tile"{% if hint %} title="{{ hint }}"{% endif %}>
+  <span class="kotbo-kpi-tile__label">{{ label }}</span>
+  <span class="kotbo-kpi-tile__value">{{ value }}</span>
+  {%- if compare and attrs.delta is defined %}
+  {%- set delta = attrs.delta %}
+  {%- set direction = 0 %}
+  {%- if delta is not none %}{% if delta >= 0.05 %}{% set direction = 1 %}{% elif delta <= -0.05 %}{% set direction = -1 %}{% endif %}{% endif %}
+  <span class="kotbo-kpi-tile__delta{% if direction != 0 %}{% if (direction > 0) != invert %} kotbo-kpi-tile__delta--up{% else %} kotbo-kpi-tile__delta--down{% endif %}{% endif %}" title="Écart avec la période précédente">
+    {%- if direction != 0 %}{{ kotbo_icon(name=direction > 0 and "trending-up" or "trending-down", size=12) }}{% endif %}
+    {{ <kotbo.delta value={delta} unit={unit}/> }}
+    <span class="kotbo-sr-only">Écart avec la période précédente</span>
+  </span>
+  {%- endif %}
+</div>
+{%- endcomponent kotbo.kpi_tile %}
+
+{# `metrics` : {id, label, value, delta?, invert?, previous?, spark?, color?, hint?}.
+   Clic ou flèches : événement `kotbo:metric-change`, detail {id}. #}
+{% component kotbo.metric_tabs(metrics: array, active: string = "", compare: bool = false, label: string = "Mesures clés", interactive: bool = true, delta_unit: string = "pct") -%}
+{%- if not active and metrics | length > 0 %}{% set active = metrics[0].id %}{% endif -%}
+{%- if interactive %}<div class="kotbo-metric-tabs" role="radiogroup" aria-label="{{ label }}" data-kotbo-metrics>{% else %}<ul class="kotbo-metric-tabs" aria-label="{{ label }}">{% endif %}
+{%- for metric in metrics %}
+  {%- set selected = not interactive or metric.id == active %}
+  {%- set color = metric.color | default(value="var(--series-1)") %}
+  {%- if interactive %}
+  <button type="button" role="radio" class="kotbo-metric-tab" data-kotbo-metric="{{ metric.id }}" data-color="{{ color }}" aria-checked="{{ selected }}" tabindex="{% if selected %}0{% else %}-1{% endif %}"{% if metric.hint is defined and metric.hint %} title="{{ metric.hint }}"{% endif %} data-kotbo-style="--metric-color: {{ color }};">
+  {%- else %}
+  <li class="kotbo-metric-tab kotbo-metric-tab--static"{% if metric.hint is defined and metric.hint %} title="{{ metric.hint }}"{% endif %} data-kotbo-style="--metric-color: {{ color }};">
+  {%- endif %}
+    <span class="kotbo-metric-tab__label">{{ metric.label }}</span>
+    <span class="kotbo-metric-tab__row">
+      <span class="kotbo-metric-tab__value">{{ metric.value }}</span>
+      {%- if metric.spark is defined and metric.spark is array %}{{ kotbo_spark(values=metric.spark, color=selected and color or "var(--series-neutral, #8a9bb0)", width=64, height=22) }}{% endif %}
+    </span>
+    {%- if metric.previous is defined and metric.previous is not none %}
+    <span data-kotbo-compare{% if not compare %} hidden{% endif %}><span class="kotbo-metric-tab__delta kotbo-metric-tab__delta--muted">Période précédente : {{ metric.previous }}</span></span>
+    {%- elif metric.delta is defined %}
+    {%- set direction = 0 %}
+    {%- if metric.delta is not none %}{% if metric.delta >= 0.05 %}{% set direction = 1 %}{% elif metric.delta <= -0.05 %}{% set direction = -1 %}{% endif %}{% endif %}
+    {%- set invert = metric.invert is defined and metric.invert %}
+    <span data-kotbo-compare{% if not compare %} hidden{% endif %}><span class="kotbo-metric-tab__delta {% if direction == 0 %}kotbo-metric-tab__delta--muted{% elif (direction > 0) != invert %}kotbo-metric-tab__delta--success{% else %}kotbo-metric-tab__delta--error{% endif %}">
+      {%- if direction != 0 %}{{ kotbo_icon(name=direction > 0 and "trending-up" or "trending-down", size=12) }}{% endif %}
+      {{ <kotbo.delta value={metric.delta} unit={delta_unit}/> }}
+      <span class="kotbo-metric-tab__delta-sub">vs période d'avant</span>
+    </span></span>
+    {%- endif %}
+  {%- if interactive %}</button>{% else %}</li>{% endif %}
+{%- endfor %}
+{%- if interactive %}</div>{% else %}</ul>{% endif %}
+{%- endcomponent kotbo.metric_tabs %}
+
+{# Ligne de classement, partagée par la liste et sa fenêtre « Tout voir ». #}
+{% component kotbo.top_row(item: map, rank: integer, scale, color: string, compare: bool, selectable: bool) -%}
+{%- set name = item.name | default(value=item.id) %}
+{%- set fill = item.value * 100 / scale %}
+<div class="kotbo-top-row-wrap" data-kotbo-style="--fill: {% if fill < 1.5 %}1.5{% else %}{{ fill }}{% endif %}%; --row-color: {{ color }};">
+  <span class="kotbo-top-row__rank">{{ rank }}</span>
+  <span class="kotbo-top-row__ident">
+    {%- if item.avatar_url is defined and item.avatar_url %}<img src="{{ item.avatar_url }}" alt="" width="24" height="24" loading="lazy" data-kotbo-look="round">{% endif %}
+    {%- if selectable %}<button type="button" class="kotbo-top-row__name-btn" data-kotbo-select="{{ item.id }}" data-name="{{ name }}" data-value="{{ item.value }}">{{ name }}</button>{% else %}<span class="kotbo-top-row__name">{{ name }}</span>{% endif %}
+  </span>
+  {%- if item.spark is defined and item.spark is array and item.spark | length > 1 %}<span class="kotbo-top-row__spark">{{ kotbo_spark(values=item.spark, color=color, width=56, height=18) }}</span>{% endif %}
+  <span class="kotbo-top-row__value">{% if item.display is defined %}{{ item.display }}{% else %}{{ <kotbo.number value={item.value}/> }}{% endif %}</span>
+  {%- if compare and item.previous is defined %}<span class="kotbo-top-row__delta" title="Écart avec la période précédente">{% if item.previous_display is defined %}{{ item.previous_display }}{% else %}{{ <kotbo.number value={item.previous}/> }}{% endif %}</span>{% endif %}
+</div>
+{%- endcomponent kotbo.top_row %}
+
+{# Classement. `items` : {id, name?, value, display?, previous?, previous_display?, spark?, avatar_url?}, déjà triés.
+   `full_items` alimente « Tout voir » (par défaut `items`). Événements : `kotbo:select`, `kotbo:export`. #}
+{% component kotbo.top_list(id: string, title: string, items: array, full_items: array = [], description: string = "", icon: string = "", entity_label: string = "Nom", total = none, total_display: string = "", prev_total = 0, prev_total_display: string = "", available: bool = true, loading: bool = false, error: string = "", compare: bool = false, color: string = "var(--series-1)", bare: bool = false, selectable: bool = false, exportable: bool = false, view: string = "table") -%}
+{%- if full_items | length == 0 %}{% set full_items = items %}{% endif -%}
+{%- set_global scale = 1 -%}
+{%- for item in items %}{% if item.value > scale %}{% set_global scale = item.value %}{% endif %}{% endfor -%}
+{%- set_global full_scale = 1 -%}
+{%- for item in full_items %}{% if item.value > full_scale %}{% set_global full_scale = item.value %}{% endif %}{% endfor -%}
+{%- set ready = not error and available and items | length > 0 -%}
+<section class="kotbo-top-list{% if bare %} kotbo-top-list--bare{% endif %}" data-kotbo-top="{{ id }}"{% if loading %} aria-busy="true"{% endif %}>
+  <header class="kotbo-top-list__header">
+    <div class="kotbo-top-list__title-wrap">
+      {%- if icon %}<span class="kotbo-top-list__icon">{{ kotbo_icon(name=icon, size=16) }}</span>{% endif %}
+      <div class="kotbo-top-list__title-text">
+        <h3 class="kotbo-top-list__title">{{ title }}</h3>
+        {%- if description %}<p class="kotbo-top-list__desc">{{ description }}</p>{% endif %}
+      </div>
+    </div>
+    <div class="kotbo-icon-group" role="group" aria-label="Mode d'affichage">
+      <button type="button" class="kotbo-icon-group__btn" aria-pressed="{{ view != "chart" }}" aria-label="Tableau" title="Tableau" data-kotbo-top-view="table">{{ kotbo_icon(name="table", size=15) }}</button>
+      <button type="button" class="kotbo-icon-group__btn" aria-pressed="{{ view == "chart" }}" aria-label="Barres" title="Barres" data-kotbo-top-view="chart">{{ kotbo_icon(name="bar-chart-2", size=15) }}</button>
+    </div>
+  </header>
+  {%- if loading and items | length == 0 %}
+  <p class="kotbo-top-list__empty">Chargement…</p>
+  {%- elif error %}
+  {% <kotbo.callout variant="danger"> %}{{ error }}{% </kotbo.callout> %}
+  {%- elif not available %}
+  {% <kotbo.callout> %}Classement indisponible sur ce filtre.{% </kotbo.callout> %}
+  {%- elif items | length == 0 %}
+  <p class="kotbo-top-list__empty">Aucune donnée pour cette période.</p>
+  {%- else %}
+  <div class="kotbo-top-list__body{% if loading %} kotbo-top-list__body--busy{% endif %}">
+    <div data-kotbo-panel="table"{% if view == "chart" %} hidden{% endif %}>
+      <div class="kotbo-top-head" aria-hidden="true">
+        <span class="kotbo-top-head__entity">{{ entity_label }}</span>
+        <span class="kotbo-top-head__value">Valeur</span>
+        {%- if compare %}<span class="kotbo-top-head__delta">Période préc.</span>{% endif %}
+      </div>
+      <ol class="kotbo-top-rows">
+      {%- for item in items %}
+        <li>{{ <kotbo.top_row item={item} rank={loop.index} scale={scale} color={color} compare={compare} selectable={selectable}/> }}</li>
+      {%- endfor %}
+      </ol>
+    </div>
+    <div data-kotbo-panel="chart"{% if view != "chart" %} hidden{% endif %}>
+      <ul class="kotbo-bar-list">
+      {%- for item in items %}
+        {%- set name = item.name | default(value=item.id) %}
+        {%- set width = item.value * 100 / scale %}
+        <li>{% if selectable %}<button type="button" class="kotbo-bar-row kotbo-bar-row--button" data-kotbo-select="{{ item.id }}" data-name="{{ name }}" data-value="{{ item.value }}">{% else %}<div class="kotbo-bar-row">{% endif %}
+          {%- if item.avatar_url is defined and item.avatar_url %}<img src="{{ item.avatar_url }}" alt="" width="24" height="24" loading="lazy" data-kotbo-look="round">{% endif %}
+          <span class="kotbo-bar-row__content">
+            <span class="kotbo-bar-row__head"><span class="kotbo-bar-row__label">{{ name }}</span></span>
+            <span class="kotbo-bar-track" aria-hidden="true"><span class="kotbo-bar-fill" data-kotbo-style="width: {% if width < 1.5 %}1.5{% else %}{{ width }}{% endif %}%; background: {{ color }};"></span></span>
+          </span>
+          <span class="kotbo-bar-row__val">{% if item.display is defined %}{{ item.display }}{% else %}{{ <kotbo.number value={item.value}/> }}{% endif %}</span>
+        {% if selectable %}</button>{% else %}</div>{% endif %}</li>
+      {%- endfor %}
+      </ul>
+    </div>
+    <footer class="kotbo-top-list__footer">
+      <span class="kotbo-top-list__total">
+        {%- if total_display %}Total : {{ total_display }}{% elif total is not none %}Total : {{ <kotbo.number value={total}/> }}{% endif %}
+        {%- if compare and prev_total > 0 %} · Période précédente : {% if prev_total_display %}{{ prev_total_display }}{% else %}{{ <kotbo.number value={prev_total}/> }}{% endif %}{% endif -%}
+      </span>
+      {% <kotbo.button size="sm" variant="ghost" icon_right="chevron-right" data_kotbo_open={id ~ "-full"} data_kotbo_top_full={id}> %}Tout voir{% </kotbo.button> %}
+    </footer>
+  </div>
+  {%- endif %}
+</section>
+{%- if ready %}
+{% <kotbo.modal id={id ~ "-full"} title={title} size="lg"> %}
+<div class="kotbo-top-modal-body" data-kotbo-top-modal="{{ id }}">
+  {%- if description %}<p class="kotbo-top-list__desc">{{ description }}</p>{% endif %}
+  <div class="kotbo-top-modal-toolbar">
+    <label class="kotbo-top-modal-search"><span class="kotbo-sr-only">Rechercher…</span><input type="search" class="kotbo-input" placeholder="Rechercher…" data-kotbo-top-search></label>
+    {%- if exportable %}{% <kotbo.button size="sm" icon="download" data_kotbo_export={id}> %}Exporter{% </kotbo.button> %}{% endif %}
+  </div>
+  <p class="kotbo-top-list__empty" data-kotbo-top-empty hidden>Aucune donnée pour cette période.</p>
+  <div class="kotbo-top-list kotbo-top-list--modal">
+    <ol class="kotbo-top-rows">
+    {%- for item in full_items %}
+      <li data-id="{{ item.id }}" data-name="{{ item.name | default(value=item.id) }}" data-value="{{ item.value }}"{% if loop.index > 50 %} hidden{% endif %}>{{ <kotbo.top_row item={item} rank={loop.index} scale={full_scale} color={color} compare={compare} selectable={selectable}/> }}</li>
+    {%- endfor %}
+    </ol>
+  </div>
+  <div data-kotbo-pager{% if full_items | length <= 50 %} hidden{% endif %}>
+    <div class="kotbo-top-modal-pager">
+      <button type="button" class="kotbo-btn kotbo-btn-ghost kotbo-btn-sm" data-kotbo-page="-1" disabled>{{ kotbo_icon(name="chevron-left", size=13) }}Précédent</button>
+      <span class="kotbo-top-modal-page" aria-live="polite">1 / {{ (full_items | length / 50) | round(method="ceil") | int }}</span>
+      <button type="button" class="kotbo-btn kotbo-btn-ghost kotbo-btn-sm" data-kotbo-page="1">Suivant{{ kotbo_icon(name="chevron-right", size=13) }}</button>
+    </div>
+  </div>
+</div>
+{% </kotbo.modal> %}
+{%- endif %}
+{%- endcomponent kotbo.top_list %}
+
+{# Rétention. `cohorts` : {week: "AAAA-MM-JJ", label?, size, retention: [pourcentage ou none]}. #}
+{% component kotbo.cohort_table(title: string, cohorts: array = [], weeks: integer = 0, description: string = "", loading: bool = false, error: string = "", notice: string = "", column_prefix: string = "S") -%}
+{%- set months = ["janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."] -%}
+<section class="kotbo-section-card"{% if loading %} aria-busy="true"{% endif %}>
+  <header class="kotbo-section-card__header">
+    <div class="kotbo-section-card__lead"><div class="kotbo-section-card__titles">
+      <h3 class="kotbo-section-card__title">{{ title }}</h3>
+      {%- if description %}<p class="kotbo-section-card__desc">{{ description }}</p>{% endif %}
+    </div></div>
+  </header>
+  <div class="kotbo-section-card__body">
+  {%- if error %}{% <kotbo.callout variant="danger"> %}{{ error }}{% </kotbo.callout> %}
+  {%- elif loading %}<p class="kotbo-top-list__empty">Chargement…</p>
+  {%- else %}
+    {%- if notice %}{% <kotbo.callout> %}{{ notice }}{% </kotbo.callout> %}{% endif %}
+    <div class="kotbo-cohort-wrap">
+      <table class="kotbo-cohort">
+        <thead><tr>
+          <th scope="col" class="kotbo-cohort__head">Cohorte</th>
+          <th scope="col" class="kotbo-cohort__num">Effectif</th>
+          {%- if weeks > 0 %}{% for offset in range(end=weeks) %}<th scope="col" class="kotbo-cohort__num">{{ column_prefix }}{{ offset }}</th>{% endfor %}{% endif %}
+        </tr></thead>
+        <tbody>
+        {%- for cohort in cohorts %}
+          <tr>
+            <th scope="row" class="kotbo-cohort__head">{% if cohort.label is defined %}{{ cohort.label }}{% else %}{{ cohort.week[8:10] | int }} {{ months[(cohort.week[5:7] | int) - 1] }}{% endif %}</th>
+            <td class="kotbo-cohort__num">{{ <kotbo.number value={cohort.size}/> }}</td>
+            {%- for value in cohort.retention %}
+            {%- if value is none or cohort.size == 0 %}<td class="kotbo-cohort__cell"></td>
+            {%- else %}
+            {%- set capped = value %}{% if value > 100 %}{% set capped = 100 %}{% endif %}
+            {%- set strength = (8 + capped * 0.8) | round | int %}<td class="kotbo-cohort__cell" data-kotbo-style="background: color-mix(in srgb, var(--color-primary, var(--primary-color)) {{ strength }}%, var(--color-surface-container-lowest, var(--surface-container-lowest)));{% if strength > 55 %} color: var(--color-on-primary, var(--on-primary-color));{% endif %}">{{ <kotbo.number value={value} digits={0}/> }} %</td>
+            {%- endif %}
+            {%- endfor %}
+          </tr>
+        {%- endfor %}
+        {%- if cohorts | length > 0 and weeks > 0 %}
+          <tr class="kotbo-cohort__avg">
+            <th scope="row" class="kotbo-cohort__head">Moyenne</th>
+            <td></td>
+            {%- for offset in range(end=weeks) %}
+            {%- set_global weighted = 0 %}{% set_global people = 0 %}
+            {%- for c in cohorts %}{% if c.size > 0 and offset < c.retention | length %}{% if c.retention[offset] is not none %}{% set_global weighted = weighted + c.retention[offset] * c.size %}{% set_global people = people + c.size %}{% endif %}{% endif %}{% endfor %}
+            <td class="kotbo-cohort__num">{% if people > 0 %}{{ <kotbo.number value={weighted / people} digits={0}/> }} %{% endif %}</td>
+            {%- endfor %}
+          </tr>
+        {%- endif %}
+        </tbody>
+      </table>
+    </div>
+  {%- endif %}
+  </div>
+</section>
+{%- endcomponent kotbo.cohort_table %}
+
+{# Barres par jour, ligne pointillée pour la période précédente. `dates` : "AAAA-MM-JJ". #}
+{% component kotbo.trend_chart(dates: array, values: array, label: string, previous: array = [], previous_label: string = "Période précédente", compare: bool = false, color: string = "var(--series-1)", height: integer = 240, unit: string = "") -%}
+{%- set months = ["janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."] -%}
+{%- set labels = [(d[8:10] | int) ~ " " ~ months[(d[5:7] | int) - 1] for d in dates] -%}
+{%- set before = {"label": previous_label, "values": previous} -%}
+{%- set nothing = {"label": previous_label} -%}
+{{ <kotbo.time_series labels={labels} label={label} mode="bar" main={ {"label": label, "values": values, "color": color} } previous={before if compare and previous | length > 0 else nothing} height={height} unit={unit}/> }}
+{%- endcomponent kotbo.trend_chart %}
+
+{# Carte complète : tuiles, réglages, graphique ou tableau, chiffres clés. Rendue par `analytics.js`.
+   `metrics` : champs de `metric_tabs` plus {values, previous_values?, unit?, aggregate?: "sum"|"avg",
+   can_forecast?, forecast?: {dates, labels?, values, low?, high?}}.
+   Vues sur mesure : les déclarer dans `views` et les écrire dans le corps avec data-kotbo-view="<id>". #}
+{% component kotbo.analytics_chart_card(metrics: array, labels: array, active: string = "", views: array = [], view: string = "line", compare: bool = false, comparable: bool = false, smooth: bool = false, show_forecast: bool = false, smoothing_window: integer = 7, markers: array = [], facts = none, period_options: array = [], period: string = "", table_headers: array = [], table_rows: array = [], storage_key: string = "", busy: bool = false, height: integer = 280) -%}
+{%- if not active and metrics | length > 0 %}{% set active = metrics[0].id %}{% endif -%}
+{%- if views | length == 0 %}{% set views = [{"id": "line", "icon": "line-chart", "label": "Courbe"}, {"id": "bar", "icon": "bar-chart-2", "label": "Barres"}, {"id": "table", "icon": "table", "label": "Tableau"}] %}{% endif -%}
+{%- set spec = {"metrics": metrics, "labels": labels, "active": active, "view": view, "compare": compare, "smooth": smooth, "forecast": show_forecast, "window": smoothing_window, "markers": markers, "facts": facts is not none, "storageKey": storage_key, "height": height} -%}
+<section class="kotbo-chart-card" aria-busy="{{ busy }}" data-kotbo-card="{{ spec | kotbo_json }}">
+  {{ <kotbo.metric_tabs metrics={metrics} active={active} compare={compare}/> }}
+  <div class="kotbo-chart-card__toolbar">
+    <div class="kotbo-chart-card__toolbar-left">
+    {%- if period_options | length > 0 %}
+      <div role="group" aria-label="Période" class="kotbo-filter-pills">
+      {%- for option in period_options %}<button type="button" class="kotbo-filter-pill" aria-pressed="{{ option.value == period }}" data-kotbo-period="{{ option.value }}">{{ option.label }}</button>{% endfor %}
+      </div>
+    {%- endif %}
+    </div>
+    <div class="kotbo-chart-card__tools">
+      <div class="kotbo-icon-group" role="group" aria-label="Mode d'affichage">
+      {%- for option in views %}
+        <button type="button" class="kotbo-icon-group__btn" aria-pressed="{{ view == option.id }}" aria-label="{{ option.label }}" title="{{ option.label }}" data-kotbo-card-view="{{ option.id }}"{% if option.disabled is defined and option.disabled %} disabled{% endif %}>{{ kotbo_icon(name=option.icon, size=16) }}</button>
+      {%- endfor %}
+      </div>
+    </div>
+  </div>
+  <div class="kotbo-chart-card__layers">
+    <button type="button" class="kotbo-filter-pill" aria-pressed="{{ smooth }}" data-kotbo-layer="smooth">Lissage</button>
+    {%- if comparable %}<button type="button" class="kotbo-filter-pill" aria-pressed="{{ compare }}" data-kotbo-layer="compare">Période précédente</button>{% endif %}
+    <button type="button" class="kotbo-filter-pill" aria-pressed="{{ show_forecast }}" data-kotbo-layer="forecast">Prévision</button>
+  </div>
+  <div class="kotbo-chart-card__plot{% if busy %} kotbo-chart-card__plot--busy{% endif %}">
+    <div data-kotbo-plot data-kotbo-style="min-height: {{ height }}px"></div>
+    {%- if table_rows | length > 0 %}
+    <div data-kotbo-table hidden><div class="kotbo-table-wrap kotbo-chart-card__table-wrap">
+      <table class="kotbo-data-table">
+        <thead><tr><th scope="col">Période</th>{% for header in table_headers %}<th scope="col" class="kotbo-num">{{ header }}</th>{% endfor %}</tr></thead>
+        <tbody>{% for row in table_rows %}<tr><th scope="row">{{ row.label }}</th>{% for cell in row.cells %}<td class="kotbo-num">{{ cell }}</td>{% endfor %}</tr>{% endfor %}</tbody>
+      </table>
+    </div></div>
+    {%- endif %}
+    {%- if body is defined %}<div data-kotbo-custom>{{ body }}</div>{% endif %}
+  </div>
+  <dl class="kotbo-facts"{% if facts is none or facts | length == 0 %} hidden{% endif %}>
+  {%- if facts is not none %}{% for fact in facts %}
+    <div class="kotbo-facts__item{% if fact.wide is defined and fact.wide %} kotbo-facts__item--wide{% endif %}">
+      <dt{% if fact.title is defined %} title="{{ fact.title }}"{% endif %}>{{ fact.label }}</dt>
+      <dd{% if fact.tone is defined and fact.tone != "neutral" %} class="kotbo-facts__val--{{ fact.tone }}"{% endif %}>{{ fact.value }}{% if fact.sub is defined %} <span class="kotbo-facts__sub">{{ fact.sub }}</span>{% endif %}</dd>
+    </div>
+  {%- endfor %}{% endif %}
+  </dl>
+</section>
+{%- endcomponent kotbo.analytics_chart_card %}

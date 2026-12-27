@@ -2,12 +2,12 @@
 //! servers' websites and the previews of links, those of the shared recaps
 //! (`/w/`) included. They keep the headers the bot gives them.
 use runique::axum::{
+    body::Body,
     extract::Request,
     http::{HeaderMap, HeaderValue, StatusCode, Uri, header},
     response::Response,
 };
 
-use super::files;
 use base_bot::relay::{forward_page_to_bot_at, forward_to_bot_at};
 use base_settings::SETTINGS;
 
@@ -18,7 +18,7 @@ const SITE_HOST: &str = "x-kotbo-site-host";
 const SITE_SECRET: &str = "x-kotbo-site-proxy-secret";
 
 /// Those who come for a link's preview: they get one, the others the
-/// dashboard. Search engines read the real page.
+/// page. Search engines read the real page.
 const CRAWLERS: [&str; 24] = [
     "discordbot",
     "twitterbot",
@@ -46,24 +46,36 @@ const CRAWLERS: [&str; 24] = [
     "applebot-preview",
 ];
 
-/// Where the bot answers `uri`, if it is one of its pages.
-pub fn bot_path_of(uri: &Uri) -> Option<String> {
-    let path = uri.path();
-    let asked = uri.path_and_query().map_or(path, |asked| asked.as_str());
-    if path == "/s" || path.starts_with("/s/") {
-        Some(format!("/api/site/render{asked}"))
-    } else {
-        None
-    }
-}
-
-/// The bot's page at `target`, under this host.
-pub async fn serve_bot_page(mut request: Request, target: &str) -> Response {
+/// `/s/…`: the page of a website, under this host.
+pub async fn serve_website(mut request: Request) -> Response {
+    let target = format!("/api/site/render{}", asked_by(request.uri()));
     mark_as_website_request(request.headers_mut());
-    forward_page_to_bot_at(request, target).await
+    forward_page_to_bot_at(request, &target).await
 }
 
-pub fn is_preview_crawler(headers: &HeaderMap) -> bool {
+/// The preview of the page asked for, with its title and its image, for who comes for it.
+/// The request is given back for the others, and when there is no preview: they get the
+/// page, a missing preview never breaks a link.
+pub async fn link_preview(request: Request) -> Result<Response, Request> {
+    if !is_preview_crawler(request.headers()) {
+        return Err(request);
+    }
+    let (parts, body) = request.into_parts();
+    let asked = asked_by(&parts.uri);
+    let target = format!("/api/og/preview?path={}", urlencoding::encode(asked));
+    let answer = forward_to_bot_at(Request::from_parts(parts.clone(), body), &target).await;
+    let status = answer.status();
+    if status == StatusCode::NOT_FOUND || status.is_server_error() {
+        return Err(Request::from_parts(parts, Body::empty()));
+    }
+    Ok(answer)
+}
+
+fn asked_by(uri: &Uri) -> &str {
+    uri.path_and_query().map_or("/", |asked| asked.as_str())
+}
+
+fn is_preview_crawler(headers: &HeaderMap) -> bool {
     headers
         .get(header::USER_AGENT)
         .and_then(|agent| agent.to_str().ok())
@@ -72,23 +84,6 @@ pub fn is_preview_crawler(headers: &HeaderMap) -> bool {
                 .iter()
                 .any(|crawler| contains_ignoring_case(agent, crawler))
         })
-}
-
-/// The preview of the page, with its title and image. Without one, the
-/// crawler gets the dashboard: a missing preview never breaks a link.
-pub async fn serve_link_preview(request: Request) -> Response {
-    let (parts, body) = request.into_parts();
-    let asked = parts
-        .uri
-        .path_and_query()
-        .map_or("/", |asked| asked.as_str());
-    let target = format!("/api/og/preview?path={}", urlencoding::encode(asked));
-    let answer = forward_to_bot_at(Request::from_parts(parts.clone(), body), &target).await;
-    let status = answer.status();
-    if status == StatusCode::NOT_FOUND || status.is_server_error() {
-        return files::serve_dashboard_page(Request::from_parts(parts, Default::default())).await;
-    }
-    answer
 }
 
 /// Says which host the website is served under, as the dashboard's nginx did.

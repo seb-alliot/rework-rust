@@ -5,17 +5,17 @@ mod routes;
 
 pub use routes::routes;
 
-use std::cmp::Reverse;
-
 use runique::{http::request::Request as Page, prelude::*};
 
 use base_discord::server_content::server::{self, Server};
 use base_web::response::Failure;
-use base_writing::format::name_sort_key;
 use dashboard_frame::{
     communication::answers::ask_bot,
     layout::page_frame,
-    visit::member_visit::{OwnVisit, Visit},
+    visit::{
+        member_visit::{OwnVisit, Visit},
+        server_choices::roles_to_give,
+    },
 };
 use forms_studio::RoleColor;
 use tools::{
@@ -115,17 +115,9 @@ pub async fn role_colors(
     Ok(visit.show(TEMPLATE, &shell, "studio", &page).await)
 }
 
-/// The roles to choose from, the highest first: neither the one everybody has nor
-/// those of an integration, as the bot's `discordRoles`.
 fn roles(server: &Server) -> Vec<Choice> {
-    let mut roles: Vec<_> = server
-        .roles
-        .iter()
-        .filter(|role| !server.is_everyone(role) && !role.managed)
-        .collect();
-    roles.sort_by_cached_key(|role| (Reverse(role.position), name_sort_key(&role.name)));
+    let roles = roles_to_give(server).into_iter();
     roles
-        .into_iter()
         .map(|role| Choice {
             id: role.id.clone(),
             name: role.name.clone(),

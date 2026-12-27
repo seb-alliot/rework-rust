@@ -6,7 +6,10 @@ mod page_texts;
 use chrono::TimeDelta;
 use runique::prelude::{serde_json, *};
 
-use crate::layout::side_menu::{Menu, Reader};
+use crate::layout::{
+    counted_page::CountedPage,
+    side_menu::{Menu, Reader},
+};
 use base_web::response::Failure;
 use bot_answers::{Member, Servers};
 use guild_core::{
@@ -44,6 +47,10 @@ pub struct Shell {
     /// The days left of a free trial, for who sees the billing.
     trial: Option<Trial>,
     inbox: Inbox,
+    /// Where what threatens the payment is read, for who sees the billing.
+    payment_alert: Option<String>,
+    /// What the statistics of use count the page as; `None` for one they leave out.
+    counted_page: Option<CountedPage>,
     account: Account,
     text: Texts,
     /// The notifications left to read, by server.
@@ -73,8 +80,9 @@ struct Trial {
     href: String,
 }
 
+/// The bell of the top bar.
 #[derive(Serialize)]
-struct Inbox {
+pub struct Inbox {
     href: String,
     label: String,
     /// `None` when all is read.
@@ -197,6 +205,8 @@ async fn read_shell(
         menu,
         favorites: state.sidebar_favorites.clone(),
         trial,
+        payment_alert: servers.sees_billing.then(|| link_to(id, "/billing/alert")),
+        counted_page: CountedPage::of(path),
         inbox: Inbox::of(id, unread.values().sum()),
         text: texts(TEXTS),
         unread,
@@ -205,7 +215,7 @@ async fn read_shell(
 }
 
 impl Inbox {
-    fn of(guild_id: &str, unread: i64) -> Self {
+    pub fn of(guild_id: &str, unread: i64) -> Self {
         Self {
             href: link_to(guild_id, "/notifications"),
             label: match unread {

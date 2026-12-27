@@ -6,3 +6,4 @@ pub mod icon_names;
 pub mod page_links;
 pub mod setup_steps;
 pub mod side_status;
+pub mod transcript_window;

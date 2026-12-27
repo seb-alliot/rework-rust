@@ -1,0 +1,21 @@
+{# `logs`: a `Part` of `pages/dashboard/moderation/discord_logs/lib.rs`: what htmx asks for
+   alone, by its `kind`. #}
+{% set text = logs.text %}
+{% set token %}{% csrf %}{% endset %}
+{% if logs.kind == "page" %}
+    {% if logs.content %}{{ <logs_page feed={logs.content} text={text} token={token} /> }}{% endif %}
+{% elif logs.kind == "feed" %}
+    {% if logs.content %}{{ <logs_feed feed={logs.content} text={text} token={token} /> }}{% endif %}
+{% elif logs.kind == "days" %}
+    {{ <logs_days days={logs.content.days} more={logs.content.more} text={text} /> }}
+{% elif logs.kind == "news" %}
+    {{ <logs_news news={logs.content} /> }}
+{% elif logs.kind == "detail" %}
+    {{ <log_detail entry={logs.content} text={text} token={token} /> }}
+{% elif logs.kind == "creation" %}
+    {{ <log_view_creation view={logs.content} text={text} token={token} /> }}
+{% elif logs.kind == "export" %}
+    {{ <log_export export={logs.content} text={text} /> }}
+{% elif logs.kind == "footer" %}
+    {{ <log_export_footer footer={logs.content} text={text} /> }}
+{% endif %}

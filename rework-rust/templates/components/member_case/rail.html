@@ -66,6 +66,9 @@
             <p>{{ text.mcm_verif_info }}</p>
         </details>
     {% endif %}
+    {% if rail.transcripts %}{{ <transcript_button address={rail.transcripts} label={text.tl_fiche_btn} variant="ghost" size="sm" /> }}{% endif %}
+    {# Beside its button: a window over another page shows this column too. #}
+    {{ <asked_dialog /> }}
     {{ <button label={text.mcm_open_profile} href={page.sheet} icon="maximize-2" variant="ghost" size="sm" /> }}
 </div>
 {% set risk = rail.risk %}

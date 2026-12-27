@@ -117,6 +117,7 @@ impl SanctionsTab {
                     may_moderate: may_write,
                     is_admin: may_write,
                     may_configure: false,
+                    may_transcribe: case.state.may_transcribe(case.visit.member.access),
                 };
                 let (offered, api) = (rules::enabled_rules(&saved.regulation_rules), case.api());
                 let dossier = Dossier::ask(

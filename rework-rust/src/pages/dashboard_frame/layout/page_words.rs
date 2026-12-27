@@ -110,6 +110,7 @@ const MODULES: &[(&str, &str)] = &[
     ("/evaluations", "evaluations"),
     ("/tournaments", "tournaments"),
     ("/marketplace", "marketplace"),
+    ("/archipelago", "archipelago"),
     ("/suggestions", "suggestions"),
     ("/reputation", "reputation"),
     ("/regulation", "regulation"),

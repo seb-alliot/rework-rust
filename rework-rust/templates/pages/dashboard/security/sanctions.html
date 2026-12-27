@@ -12,6 +12,7 @@
     · {{ shell.guild.name }}
 {% endblock title %}
 {% block styles %}
+    {% include "pages/dashboard/moderation/_transcript_window_styles.html" %}
     <link rel="stylesheet" href='{% static "components/actions/filters.css" %}'>
     <link rel="stylesheet" href='{% static "components/actions/menu.css" %}'>
     <link rel="stylesheet" href='{% static "components/actions/tabs.css" %}'>
@@ -47,8 +48,10 @@
 {% endblock styles %}
 {% block content %}
     {% include "pages/dashboard/security/_sanctions.html" %}
+    {{ <asked_dialog /> }}
 {% endblock content %}
 {% block scripts %}
+    {% include "pages/dashboard/moderation/_transcript_window_scripts.html" %}
     {# Those of all the tabs too. #}
     <script {% csp %}
             type="module"

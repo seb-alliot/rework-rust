@@ -31,7 +31,7 @@ pub(super) fn references(guild: &guild::Model) -> [Reference<'_>; 30] {
             "logChannelId",
             Channel,
             "bot.setup_step_logs_label",
-            "/logs/config",
+            "/logs/settings",
         ),
         (
             &guild.sanction_alert_channel_id,

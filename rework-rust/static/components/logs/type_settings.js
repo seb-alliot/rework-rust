@@ -21,7 +21,11 @@ function follow(card) {
       words: plain(element.dataset.words),
       get isOn() { return toggle.checked; },
       get channel() { return list.value; },
-      get name() { return list.value ? list.selectedOptions[0].text : ''; },
+      get name() {
+        // `#name`, as the server writes the inherited one.
+        const { glyph = '', name = '' } = list.value ? list.selectedOptions[0].dataset : {};
+        return glyph + name;
+      },
     };
   });
   const stateOf = ({ isOn, channel }) => `${isOn} ${channel}`;

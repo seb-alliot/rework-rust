@@ -1,0 +1,69 @@
+{# `studio`: a `StudioPage` of `pages/dashboard/studio/maker/lib.rs`. No header: the tools
+   and the places taken are on one row. #}
+{% extends "layouts/dashboard.html" %}
+{% block title %}
+    {{ studio.text.studio_title }} · {{ shell.guild.name }}
+{% endblock title %}
+{% block styles %}
+    <link rel="stylesheet" href='{% static "components/actions/segmented.css" %}'>
+    <link rel="stylesheet" href='{% static "components/feedback/callout.css" %}'>
+    <link rel="stylesheet" href='{% static "components/feedback/empty_state.css" %}'>
+    <link rel="stylesheet" href='{% static "components/forms/color_picker.css" %}'>
+    <link rel="stylesheet" href='{% static "components/forms/emojis.css" %}'>
+    <link rel="stylesheet" href='{% static "components/studio/studio.css" %}'>
+    <link rel="stylesheet" href='{% static "components/studio/emoji_catalog.css" %}'>
+    <link rel="stylesheet" href='{% static "components/studio/moving_text.css" %}'>
+    <link rel="stylesheet" href='{% static "components/studio/role_icon.css" %}'>
+    <link rel="stylesheet" href='{% static "css/pages/dashboard/studio/maker.css" %}'>
+{% endblock styles %}
+{% block content %}
+    {% set text = studio.text %}
+    {% csrf %}
+    <h1 class="sr-only">{{ text.studio_title }}</h1>
+    <div class="studio-bar">
+        <form method="get"
+              action="{{ studio.address }}"
+              hx-get="{{ studio.address }}"
+              hx-trigger="change"
+              hx-target="#studio-tool"
+              hx-swap="innerHTML show:none"
+              hx-sync="this:replace"
+              data-studio-tools>
+            {{ <segmented name="tool" label={text.studio_title} options={studio.tools} value={studio.tool.name} /> }}
+            <noscript>{{ <button label={text.studio_title} kind="submit" size="sm" /> }}</noscript>
+        </form>
+        {% if studio.meter %}
+            <div class="studio-bar__meter">
+                <span>{{ text.studio_slots_meter }}</span>
+                <b>{{ studio.meter.used }} / {{ studio.meter.total }}</b>
+                <i data-style="--used: {{ studio.meter.percent }}%" aria-hidden="true"></i>
+            </div>
+        {% endif %}
+    </div>
+    <div id="studio-tool" data-page-part>{% include "pages/dashboard/studio/_maker_tool.html" %}</div>
+    <div data-studio-catalog {% if studio.tool.name != "emojis" %}hidden{% endif %}>
+        {{ <studio_emoji_catalog emojis={studio.emojis} lang={lang} text={text} /> }}
+    </div>
+    {{ <color_window text={text} /> }}
+{% endblock content %}
+{% block scripts %}
+    {# The tools change in place: the scripts of them all are there. #}
+    <script {% csp %}
+            type="module"
+            src='{% static "components/forms/emojis.js" %}'></script>
+    <script {% csp %}
+            type="module"
+            src='{% static "components/studio/emoji_catalog.js" %}'></script>
+    <script {% csp %}
+            type="module"
+            src='{% static "components/studio/emoji_row.js" %}'></script>
+    <script {% csp %}
+            type="module"
+            src='{% static "components/studio/moving_text.js" %}'></script>
+    <script {% csp %}
+            type="module"
+            src='{% static "components/studio/role_icon.js" %}'></script>
+    <script {% csp %}
+            type="module"
+            src='{% static "js/pages/dashboard/studio/maker.js" %}'></script>
+{% endblock scripts %}

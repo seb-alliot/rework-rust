@@ -1,0 +1,21 @@
+{# `skin`: a `SeasonalSkin` of `pages/dashboard_frame/layout/seasonal_skin.rs`, put at the end of
+   the page by `seasonal_skin.js`, which places what falls and shows the notice once. #}
+<div data-seasonal-skin>
+    <link rel="stylesheet"
+          href='{% static "components/seasonal/seasonal_skin.css" %}'>
+    <div class="seasonal-skin" aria-hidden="true">
+        {% for ornament in skin.falling %}<span>{{ ornament }}</span>{% endfor %}
+    </div>
+    {% if skin.is_winter %}
+        <link rel="stylesheet"
+              href='{% static "components/seasonal/pixel_sprites.css" %}'>
+        <link rel="stylesheet"
+              href='{% static "components/seasonal/winter_sky.css" %}'>
+        {{ <winter_sky text={skin.text} secret="/api/user/rank-card/secrets/sleigh_catcher" /> }}
+    {% endif %}
+    <div class="seasonal-notice" role="status" hidden>
+        <span>{{ skin.text.seasonal_notice_text }}</span>
+        <button class="seasonal-notice__disable" type="button" data-season-off>{{ skin.text.seasonal_notice_disable }}</button>
+        <button type="button" data-season-kept>{{ skin.text.seasonal_notice_keep }}</button>
+    </div>
+</div>

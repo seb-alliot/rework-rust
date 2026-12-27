@@ -1,0 +1,83 @@
+{# `log_settings`: a `LogSettingsPage` of `pages/dashboard/moderation/log_settings/lib.rs`. #}
+{% extends "layouts/dashboard.html" %}
+{% block title %}
+    {{ log_settings.text.lgs_title }} · {{ shell.guild.name }}
+{% endblock title %}
+{% block styles %}
+    <link rel="stylesheet" href='{% static "components/actions/filters.css" %}'>
+    <link rel="stylesheet" href='{% static "components/data/badge.css" %}'>
+    <link rel="stylesheet" href='{% static "components/data/emoji_text.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/discord/conversation.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/feedback/callout.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/feedback/empty_state.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/forms/multi_select.css" %}'>
+    <link rel="stylesheet" href='{% static "components/forms/save_bar.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/forms/settings_row.css" %}'>
+    <link rel="stylesheet" href='{% static "components/forms/toggle.css" %}'>
+    <link rel="stylesheet" href='{% static "components/logs/settings.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "css/pages/dashboard/moderation/log_settings.css" %}'>
+{% endblock styles %}
+{% block content %}
+    {% set text = log_settings.text %}
+    {% <page_header title={text.lgs_title} description={text.lgs_desc}> %}{{ <button label={text.lgs_back} href={log_settings.back} icon="arrow-left" /> }}{% </page_header> %}
+    {% if log_settings.is_off %}
+        {{ <module_off title={text.mp_module_off_title} action={text.nav_modules} modules={log_settings.modules} /> }}
+    {% elif not log_settings.may_configure %}
+        {{ <callout text={text.lgs_no_access} level="warning" /> }}
+    {% else %}
+        <div class="log-settings">
+            <nav class="log-settings__toc" aria-label="{{ text.lgs_toc }}" data-log-sections>
+                <a href="#s-render" aria-current="location">{{ text.lgs_sec_render }}</a>
+                <a href="#s-channels">{{ text.lgs_sec_channels }}</a>
+                <a href="#s-types">{{ text.lgs_sec_types }}</a>
+                {% if log_settings.capture %}<a href="#s-audit">{{ text.audit_config_title }}</a>{% endif %}
+            </nav>
+            <div class="log-settings__sections">
+                <section id="s-render" aria-labelledby="h-render">
+                    <h2 id="h-render">{{ text.lgs_sec_render }}</h2>
+                    <div class="log-settings__card">{% include "pages/dashboard/moderation/_log_settings_display.html" %}</div>
+                </section>
+                <section id="s-channels" aria-labelledby="h-channels">
+                    <h2 id="h-channels">{{ text.lgs_sec_channels }}</h2>
+                    <div class="log-settings__card">{% include "pages/dashboard/moderation/_log_settings_channels.html" %}</div>
+                </section>
+                <section id="s-types" aria-labelledby="h-types">
+                    <h2 id="h-types">{{ text.lgs_sec_types }}</h2>
+                    {% include "pages/dashboard/moderation/_log_settings_types.html" %}
+                </section>
+                {% if log_settings.capture %}
+                    <section id="s-audit" aria-labelledby="h-audit">
+                        <h2 id="h-audit">{{ text.audit_config_title }}</h2>
+                        <div class="log-settings__card">{% include "pages/dashboard/moderation/_log_settings_capture.html" %}</div>
+                    </section>
+                {% endif %}
+            </div>
+        </div>
+    {% endif %}
+{% endblock content %}
+{% block scripts %}
+    {% if log_settings.channels %}
+        <script {% csp %}
+                type="module"
+                src='{% static "components/discord/conversation.js" %}'></script>
+        <script {% csp %}
+                type="module"
+                src='{% static "components/forms/channel_select.js" %}'></script>
+        <script {% csp %}
+                type="module"
+                src='{% static "components/forms/multi_select.js" %}'></script>
+        {# After `channel_select.js`, whose buttons it turns off. #}
+        <script {% csp %}
+                type="module"
+                src='{% static "components/logs/type_settings.js" %}'></script>
+        <script {% csp %}
+                type="module"
+                src='{% static "js/pages/dashboard/moderation/log_settings.js" %}'></script>
+    {% endif %}
+{% endblock scripts %}

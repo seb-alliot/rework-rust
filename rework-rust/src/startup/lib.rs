@@ -1,6 +1,5 @@
 //! What starts with the server, or prepares its database.
 pub mod bot;
-pub mod dashboard;
 pub mod seed;
 
 use runique::{

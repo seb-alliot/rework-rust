@@ -74,3 +74,30 @@ pub(super) fn is_link(text: &str) -> bool {
     let is_web = text.starts_with("https://") || text.starts_with("http://");
     is_web && !text.contains(char::is_whitespace)
 }
+
+/// `Name (<@id>)` at the start of `details`: the name, the identifier, and what
+/// comes after.
+pub fn leading_member(details: &str) -> Option<(&str, &str, &str)> {
+    let first = details.split('|').next()?;
+    let open = first.find("(<@")?;
+    let name = first[..open].trim();
+    let (Mention::Member(id), after) = mention(&details[open + 1..])? else {
+        return None;
+    };
+    (!name.is_empty()).then_some(())?;
+    Some((name, id, after.strip_prefix(')')?))
+}
+
+/// The channel `details` name as where it happened: `Salon: <#id>`.
+pub fn channel_in(details: &str) -> Option<&str> {
+    details.split('|').find_map(channel_of_field)
+}
+
+/// The same for one of the fields of `details`.
+pub fn channel_of_field(field: &str) -> Option<&str> {
+    let (key, value) = field.split_once(':')?;
+    match mention(value.trim())? {
+        (Mention::Channel(id), _) if key.trim().to_lowercase() == "salon" => Some(id),
+        _ => None,
+    }
+}

@@ -1,18 +1,14 @@
-# Dashboard Kotbo
+# Ressources du dashboard
 
-Dashboard Svelte 5 et Vite du monorepo Kotbo. Les commandes doivent de préférence être lancées depuis la racine du dépôt après `bun install` et la configuration du fichier `.env`.
+Le dashboard est servi par le serveur Rust (`rework-rust/`). Ce dossier garde ce que ce serveur et le bot lisent encore :
 
-```bash
-bun dev:dashboard                              # Serveur de développement
-bun build:dashboard                            # Build de production
-bun lint:dashboard                             # ESLint
-bun run --filter @kotbo/dashboard check        # Typecheck Svelte
-```
+- `public/` : icônes, images des cartes de rang, sons, manifeste et service worker, servis à la racine du site.
+- `messages/` : textes français et anglais d'origine, dont viennent ceux de `rework-rust/locales/`.
+- `src/lib/demo/generated/prismaDefaults.ts` : valeurs par défaut du schéma Prisma, lues par un test du bot.
+- `scripts/` : génération des icônes du Studio, des valeurs Prisma et des sons.
 
-Le dashboard lit notamment `VITE_API_URL` depuis le `.env` de la racine. Par défaut, l'API locale du bot est attendue sur `http://localhost:8787` et Vite sert le dashboard sur `http://localhost:5173`.
-
-Les fichiers de traduction dans `src/lib/paraglide` sont générés et ne doivent pas être versionnés. Vite les génère pendant `dev` et `build`; pour un typecheck isolé sur un checkout propre, lancez d'abord :
+`package.json` ne liste que les paquets nécessaires à ces scripts et à l'éditeur du site. Après une mise à jour de TipTap ou de Yjs :
 
 ```bash
-bun run --filter @kotbo/dashboard build:i18n
+bun run --filter @kotbo/dashboard build:editor
 ```

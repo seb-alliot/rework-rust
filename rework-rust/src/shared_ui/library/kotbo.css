@@ -1,0 +1,6294 @@
+:root {
+  --font-label: "SN Pro", "Manrope", "Inter", system-ui, -apple-system, sans-serif;
+  --layer-editor: 9000;
+  --layer-modal: 9999;
+  --layer-modal-overlay: 10010;
+  --layer-popover: 15000;
+  --layer-confirm: 20000;
+  --layer-command: 30000;
+  --background: var(--surface);
+  --on-background: var(--on-surface);
+  --outline: #b8a9a0;
+  --surface-selection: rgba(31, 143, 78, 0.08);
+  --secondary-color: #16a34a;
+  --secondary-container-color: #dcfce7;
+  --on-secondary-container-color: #166534;
+  --tertiary-color: #0d9488;
+  --tertiary-container-color: #ccfbf1;
+  --on-tertiary-container-color: #115e59;
+  --on-error-color: #ffffff;
+  --error-container-color: #fee2e2;
+  --color-background: var(--background);
+  --color-surface: var(--surface);
+  --color-on-background: var(--on-background);
+  --color-on-surface: var(--on-surface);
+  --color-surface-container-lowest: var(--surface-container-lowest);
+  --color-surface-container-low: var(--surface-container-low);
+  --color-surface-container: var(--surface-container);
+  --color-surface-container-high: var(--surface-container-high);
+  --color-surface-container-highest: var(--surface-container-highest);
+  --color-on-surface-variant: var(--on-surface-variant);
+  --color-outline: var(--outline);
+  --color-outline-variant: var(--outline-variant);
+  --color-surface-hover: var(--surface-hover);
+  --color-surface-selection: var(--surface-selection);
+  --color-primary: var(--primary-color);
+  --color-on-primary: var(--on-primary-color);
+  --color-primary-container: var(--primary-container-color);
+  --color-on-primary-container: var(--on-primary-container-color);
+  --color-secondary: var(--secondary-color);
+  --color-tertiary: var(--tertiary-color);
+  --color-error: var(--error-color);
+  --color-on-error: var(--on-error-color);
+  --color-error-container: var(--error-container-color);
+  --color-on-error-container: var(--on-error-container-color);
+  --color-warning: var(--warning-color);
+  --color-success: var(--success-color);
+  --color-on-warning-container: var(--on-warning-container-color);
+  --color-on-success-container: var(--on-success-container-color);
+  --color-field-border: var(--field-border-color);
+  --glass-quiet-edge: rgba(255, 255, 255, 0.7) rgba(255, 255, 255, 0.35) rgba(255, 255, 255, 0.15);
+  --glass-quiet-outer: rgba(73, 29, 17, 0.07);
+  --glass-quiet-shadow: 0 1px 2px rgba(73, 29, 17, 0.04), 0 4px 12px -4px rgba(73, 29, 17, 0.06);
+  --series-neutral: #a1a1aa;
+}
+
+:root.dark,
+:root[data-theme="dark"] {
+  --background: var(--surface);
+  --on-background: var(--on-surface);
+  --outline: #525252;
+  --surface-selection: rgba(52, 199, 115, 0.1);
+  --secondary-color: #4ade80;
+  --secondary-container-color: #14532d;
+  --on-secondary-container-color: #dcfce7;
+  --tertiary-color: #2dd4bf;
+  --tertiary-container-color: #134e4a;
+  --on-tertiary-container-color: #ccfbf1;
+  --on-error-color: #450a0a;
+  --error-container-color: #450a0a;
+  --glass-quiet-edge: rgba(255, 255, 255, 0.045);
+  --glass-quiet-outer: rgba(0, 0, 0, 0.36);
+  --glass-quiet-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.065), 0 1px 2px rgba(0, 0, 0, 0.25), 0 4px 12px -4px rgba(0, 0, 0, 0.32);
+  --series-neutral: #52525b;
+}
+
+.kotbo-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+
+/* ── Cartes & Squircles ──────────────────────────────────────── */
+
+.kotbo-section-card,
+.kotbo-section-card-flush {
+  background: var(--color-surface-container-lowest, var(--surface-container-lowest));
+  border: 1px solid;
+  border-color: var(--glass-quiet-edge);
+  outline: 1px solid var(--glass-quiet-outer);
+  outline-offset: 0;
+  box-shadow: var(--glass-quiet-shadow);
+  border-radius: 1.25rem;
+  transition: box-shadow 0.2s ease, border-color 0.2s ease;
+}
+
+.kotbo-section-card-flush {
+  overflow: hidden;
+}
+
+.kotbo-stat-kpi {
+  background: var(--color-surface-container-lowest, var(--surface-container-lowest));
+  border: 1px solid;
+  border-color: var(--glass-quiet-edge);
+  outline: 1px solid var(--glass-quiet-outer);
+  outline-offset: 0;
+  box-shadow: var(--glass-quiet-shadow);
+  border-radius: 1.25rem;
+  padding: 1rem 1.25rem;
+  transition: all 0.2s ease;
+}
+
+@supports (corner-shape: superellipse(1.3)) {
+  .kotbo-section-card,
+  .kotbo-section-card-flush,
+  .kotbo-stat-kpi {
+    border-radius: calc(1.25rem / 0.853);
+    corner-shape: superellipse(1.3);
+  }
+}
+
+/* ── Boutons ─────────────────────────────────────────────────── */
+
+.kotbo-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  gap: 0.5rem;
+  padding: 0.5rem 1.125rem;
+  border-radius: 9999px;
+  font-family: inherit;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1.25;
+  white-space: nowrap;
+  text-decoration: none;
+  cursor: pointer;
+  border: 1px solid transparent;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, transform 0.12s ease;
+}
+
+.kotbo-btn:active {
+  transform: scale(0.98);
+}
+
+.kotbo-btn:disabled,
+.kotbo-btn[aria-disabled="true"] {
+  opacity: 0.45;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.kotbo-btn svg {
+  max-width: none;
+  flex-shrink: 0;
+}
+
+.kotbo-btn-primary {
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, white 15%, var(--color-primary, var(--primary-color))) 0%,
+    var(--color-primary, var(--primary-color)) 52%,
+    color-mix(in srgb, black 12%, var(--color-primary, var(--primary-color))) 100%
+  );
+  color: var(--color-on-primary, var(--on-primary-color));
+  border-color: color-mix(in srgb, black 22%, var(--color-primary, var(--primary-color)));
+  box-shadow:
+    inset 0 1px 0.5px rgba(255, 255, 255, 0.36),
+    inset 0 -1px 1px rgba(0, 0, 0, 0.2),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.14),
+    0 1px 2px rgba(0, 0, 0, 0.18),
+    0 3px 8px -2px color-mix(in srgb, var(--color-primary, var(--primary-color)) 32%, transparent);
+}
+
+.kotbo-btn-primary:hover:not(:disabled):not([aria-disabled="true"]) {
+  filter: brightness(1.06);
+}
+
+.kotbo-btn-tonal {
+  background-color: var(--color-surface-container, var(--surface-container));
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.08) 0%, transparent 100%);
+  color: var(--color-on-surface, var(--on-surface));
+  border-color: var(--glass-quiet-outer);
+  box-shadow:
+    inset 0 1px 0.5px rgba(255, 255, 255, 0.55),
+    inset 0 -1px 1px rgba(0, 0, 0, 0.06),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.12),
+    0 1px 2px rgba(0, 0, 0, 0.08);
+}
+
+:root.dark .kotbo-btn-tonal,
+:root[data-theme="dark"] .kotbo-btn-tonal {
+  box-shadow:
+    inset 0 1px 0.5px rgba(255, 255, 255, 0.13),
+    inset 0 -1px 1px rgba(0, 0, 0, 0.3),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.05),
+    0 1px 2px rgba(0, 0, 0, 0.32);
+}
+
+.kotbo-btn-tonal:hover:not(:disabled):not([aria-disabled="true"]) {
+  background-color: var(--color-surface-container-high, var(--surface-container-high));
+}
+
+.kotbo-btn-ghost {
+  background: transparent;
+  color: var(--color-on-surface-variant, var(--on-surface-variant));
+}
+
+.kotbo-btn-ghost:hover:not(:disabled):not([aria-disabled="true"]) {
+  background: var(--color-surface-hover, var(--surface-hover));
+  color: var(--color-on-surface, var(--on-surface));
+}
+
+.kotbo-btn-danger {
+  background: transparent;
+  color: var(--color-error, var(--error-color));
+  border-color: color-mix(in srgb, var(--color-error, var(--error-color)) 30%, transparent);
+}
+
+.kotbo-btn-danger:hover:not(:disabled):not([aria-disabled="true"]) {
+  background: color-mix(in srgb, var(--color-error, var(--error-color)) 10%, transparent);
+}
+
+.kotbo-btn-sm {
+  padding: 0.3125rem 0.75rem;
+  font-size: 0.75rem;
+}
+
+.kotbo-btn-icon {
+  padding: 0.5rem;
+  aspect-ratio: 1;
+}
+
+.kotbo-btn-sm.kotbo-btn-icon {
+  padding: 0.3125rem;
+}
+
+.kotbo-btn-full {
+  width: 100%;
+}
+
+.kotbo-btn-spinner {
+  width: 0.875rem;
+  height: 0.875rem;
+  border-radius: 9999px;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  animation: kotbo-btn-spin 0.7s linear infinite;
+}
+
+@keyframes kotbo-btn-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kotbo-btn-spinner {
+    animation-duration: 2s;
+  }
+}
+
+/* ── Onglets ─────────────────────────────────────────────────── */
+
+.kotbo-tab-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.125rem;
+  padding: 0.25rem;
+  width: fit-content;
+  background: var(--color-surface-container, var(--surface-container));
+  border-radius: 1.25rem;
+  border: 1px solid var(--color-outline-variant, var(--outline-variant));
+  max-width: 100%;
+}
+
+@media (max-width: 640px) {
+  .kotbo-tab-group {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+  .kotbo-tab-group::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+.kotbo-tab-button {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0.375rem 0.875rem;
+  border-radius: 9999px;
+  font-family: inherit;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  transition: all 0.15s ease;
+  color: var(--color-on-surface-variant, var(--on-surface-variant));
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.kotbo-tab-button:hover:not(:disabled) {
+  background: var(--color-surface-hover, var(--surface-hover));
+  color: var(--color-on-surface, var(--on-surface));
+}
+
+.kotbo-tab-button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.kotbo-tab-button.kotbo-active {
+  background: var(--color-surface-container-lowest, var(--surface-container-lowest));
+  color: var(--color-on-surface, var(--on-surface));
+  font-weight: 600;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+}
+
+.kotbo-tab-badge {
+  min-width: 1.125rem;
+  padding: 0 0.3125rem;
+  border-radius: 9999px;
+  background: var(--color-surface-container-high, var(--surface-container-high));
+  color: var(--color-on-surface-variant, var(--on-surface-variant));
+  font-size: 0.6875rem;
+  font-weight: 600;
+  line-height: 1.125rem;
+  text-align: center;
+}
+
+.kotbo-tab-button.kotbo-active .kotbo-tab-badge {
+  background: var(--color-primary-container, var(--primary-container-color));
+  color: var(--color-on-primary-container, var(--on-primary-container-color));
+}
+
+/* ── Pastilles de filtre ─────────────────────────────────────── */
+
+.kotbo-filter-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+}
+
+.kotbo-filter-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0.25rem 0.75rem;
+  border-radius: 9999px;
+  border: 1px solid var(--color-outline-variant, var(--outline-variant));
+  background: transparent;
+  color: var(--color-on-surface-variant, var(--on-surface-variant));
+  font-family: inherit;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.kotbo-filter-pill:hover:not(:disabled) {
+  background: var(--color-surface-hover, var(--surface-hover));
+  color: var(--color-on-surface, var(--on-surface));
+}
+
+.kotbo-filter-pill:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.kotbo-filter-pill[aria-pressed="true"] {
+  background: var(--color-primary-container, var(--primary-container-color));
+  border-color: color-mix(in srgb, var(--color-primary, var(--primary-color)) 35%, transparent);
+  color: var(--color-on-primary-container, var(--on-primary-container-color));
+}
+
+.kotbo-filter-pill__count {
+  font-size: 0.6875rem;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.75;
+}
+
+/* ── Encadrés d'information (Callout) ────────────────────────── */
+
+.kotbo-callout {
+  --callout-color: var(--color-primary, var(--primary-color));
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  padding: 0.875rem 1rem;
+  border-radius: 0.75rem;
+  border: 1px solid color-mix(in srgb, var(--callout-color) 25%, transparent);
+  background: color-mix(in srgb, var(--callout-color) 6%, transparent);
+}
+
+.kotbo-callout--success {
+  --callout-color: var(--color-success, var(--success-color));
+}
+
+.kotbo-callout--warning {
+  --callout-color: var(--color-warning, var(--warning-color));
+}
+
+.kotbo-callout--danger {
+  --callout-color: var(--color-error, var(--error-color));
+}
+
+.kotbo-callout__icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  flex-shrink: 0;
+  border-radius: 0.5rem;
+  background: color-mix(in srgb, var(--callout-color) 12%, transparent);
+  color: var(--callout-color);
+}
+
+.kotbo-callout__body {
+  min-width: 0;
+  padding-top: 0.3125rem;
+}
+
+.kotbo-callout__title {
+  margin: 0;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--color-on-surface, var(--on-surface));
+}
+
+.kotbo-callout__text {
+  font-size: 0.8125rem;
+  line-height: 1.55;
+  color: var(--color-on-surface-variant, var(--on-surface-variant));
+}
+
+.kotbo-callout__title + .kotbo-callout__text {
+  margin-top: 0.125rem;
+}
+
+.kotbo-callout__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.625rem;
+}
+
+/* ── Champs & formulaires ────────────────────────────────────── */
+
+.kotbo-input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 0.5rem 0.75rem;
+  border-radius: 0.5rem;
+  border: 1px solid var(--color-field-border, var(--field-border-color));
+  background: var(--color-surface-container, var(--surface-container));
+  color: var(--color-on-surface, var(--on-surface));
+  font-family: inherit;
+  font-size: 0.875rem;
+  line-height: 1.4;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.kotbo-input::placeholder {
+  color: color-mix(in srgb, var(--color-on-surface-variant, var(--on-surface-variant)) 60%, transparent);
+}
+
+.kotbo-input:focus {
+  outline: none;
+  border-color: var(--color-primary, var(--primary-color));
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-primary, var(--primary-color)) 18%, transparent);
+}
+
+.kotbo-input:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.kotbo-field--invalid .kotbo-input,
+.kotbo-input[aria-invalid="true"] {
+  border-color: var(--color-error, var(--error-color));
+}
+
+.kotbo-field {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.kotbo-field-required {
+  color: var(--color-error, var(--error-color));
+}
+
+.kotbo-field-error {
+  font-size: 0.75rem;
+  color: var(--color-error, var(--error-color));
+  margin: 0.25rem 0 0;
+}
+
+.kotbo-field-label {
+  display: block;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--color-on-surface, var(--on-surface));
+  margin-bottom: 0.375rem;
+}
+
+.kotbo-field-hint {
+  font-size: 0.75rem;
+  color: var(--color-on-surface-variant, var(--on-surface-variant));
+  margin: 0.25rem 0 0;
+}
+
+/* ── Tableaux & badges ───────────────────────────────────────── */
+
+.kotbo-table-wrap {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  border-radius: 0.75rem;
+  border: 1px solid var(--color-outline-variant, var(--outline-variant));
+}
+
+.kotbo-data-table {
+  width: 100%;
+  text-align: left;
+  border-collapse: collapse;
+}
+
+.kotbo-data-table thead tr {
+  background: var(--color-surface-container, var(--surface-container));
+}
+
+.kotbo-data-table th {
+  padding: 0.75rem 1rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--color-on-surface-variant, var(--on-surface-variant));
+}
+
+.kotbo-data-table tbody tr {
+  border-bottom: 1px solid var(--color-outline-variant, var(--outline-variant));
+  transition: background 0.15s ease;
+}
+
+.kotbo-data-table tbody tr:last-child {
+  border-bottom: none;
+}
+
+.kotbo-data-table tbody tr:hover {
+  background: var(--color-surface-hover, var(--surface-hover));
+}
+
+.kotbo-data-table td {
+  padding: 0.75rem 1rem;
+}
+
+.kotbo-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.125rem 0.5rem;
+  border-radius: 9999px;
+  font-size: 0.6875rem;
+  font-weight: 500;
+}
+
+.kotbo-badge-success {
+  background: color-mix(in srgb, var(--color-success, var(--success-color)) 12%, transparent);
+  color: var(--color-on-success-container, var(--on-success-container-color));
+}
+
+.kotbo-badge-warning {
+  background: color-mix(in srgb, var(--color-warning, var(--warning-color)) 12%, transparent);
+  color: var(--color-on-warning-container, var(--on-warning-container-color));
+}
+
+.kotbo-badge-danger {
+  background: color-mix(in srgb, var(--color-error, var(--error-color)) 12%, transparent);
+  color: var(--color-on-error-container, var(--on-error-container-color));
+}
+
+.kotbo-badge-neutral {
+  background: var(--color-surface-container, var(--surface-container));
+  color: var(--color-on-surface-variant, var(--on-surface-variant));
+}
+
+.kotbo-kbd-key {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.375rem;
+  padding: 0.1875rem 0.4375rem;
+  border-radius: 0.4375rem;
+  background: var(--color-surface-container-low, var(--surface-container-low));
+  border: 1px solid var(--color-outline-variant, var(--outline-variant));
+  box-shadow: inset 0 -1px 0 var(--color-outline-variant, var(--outline-variant));
+  font-family: var(--font-body);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  line-height: 1.1;
+  color: var(--color-on-surface-variant, var(--on-surface-variant));
+}
+
+/* ── Listes groupées & choix segmenté ─────────────────────────── */
+
+/* Remises à zéro que Tailwind fournit côté dashboard. */
+.kotbo-list-group__title, .kotbo-list-group__footer { margin: 0; }
+.kotbo-list-row, .kotbo-segmented__option { box-sizing: border-box; margin: 0; border: 0; font-family: inherit; }
+.kotbo-list-row { background: transparent; color: inherit; font-size: inherit; text-decoration: none; }
+.kotbo-segmented__option { background: transparent; }
+.kotbo-segmented { box-sizing: border-box; }
+.kotbo-list-row__body { min-width: 0; }
+.kotbo-list-row__chevron { flex-shrink: 0; color: var(--on-surface-variant); }
+
+.kotbo-list-group { display: flex; flex-direction: column; gap: 0.4375rem; min-width: 0; scroll-margin-top: calc(var(--app-navbar-height, 0px) + 1rem); }
+.kotbo-list-group__title { padding: 0 0.25rem; font-size: 0.8125rem; font-weight: 600; color: var(--on-surface-variant); }
+.kotbo-list-group__footer { padding: 0 0.25rem; font-size: 0.8125rem; line-height: 1.45; color: var(--on-surface-variant); }
+.kotbo-list-rows > * + * { position: relative; }
+.kotbo-list-rows > * + *::before {
+  content: "";
+  position: absolute;
+  inset: 0 1rem auto;
+  height: 1px;
+  background: var(--outline-variant);
+}
+.kotbo-list-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  width: 100%;
+  min-height: 3.5rem;
+  padding: 0.6875rem 1rem;
+  text-align: left;
+}
+.kotbo-list-row--pressable { cursor: pointer; transition: background-color 0.12s ease; }
+.kotbo-list-row--pressable:hover { background: var(--surface-hover); }
+.kotbo-list-row.kotbo-list-row--pressable:focus-visible { outline-offset: -2px; }
+.kotbo-list-row--stacked { flex-direction: column; align-items: stretch; }
+.kotbo-list-row__text { display: flex; align-items: center; gap: 0.75rem; min-width: 0; }
+.kotbo-list-row__label { display: block; font-size: 0.9375rem; font-weight: 500; line-height: 1.3; color: var(--on-surface); }
+.kotbo-list-row__desc { display: block; margin-top: 0.125rem; font-size: 0.8125rem; line-height: 1.4; color: var(--on-surface-variant); }
+.kotbo-list-row__control { display: flex; flex-shrink: 0; align-items: center; justify-content: flex-end; gap: 0.5rem; min-width: 0; }
+.kotbo-list-row--stacked .kotbo-list-row__control { justify-content: flex-start; flex-wrap: wrap; }
+.kotbo-list-row--danger .kotbo-list-row__label,
+.kotbo-list-row--danger .kotbo-icon-disc { color: var(--error-color); }
+.kotbo-icon-disc {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 2.125rem;
+  height: 2.125rem;
+  border-radius: 9999px;
+  background: var(--surface-container);
+  color: var(--on-surface);
+  box-shadow: inset 0 1px 0.5px color-mix(in srgb, white 20%, transparent), 0 0 0 1px var(--glass-quiet-outer);
+}
+.kotbo-segmented {
+  display: inline-flex;
+  max-width: 100%;
+  gap: 0.125rem;
+  padding: 0.1875rem;
+  overflow-x: auto;
+  scrollbar-width: none;
+  border-radius: 9999px;
+  background: var(--surface-container);
+  box-shadow: inset 0 1px 2px color-mix(in srgb, black 10%, transparent);
+}
+.kotbo-segmented--stretch { display: flex; width: 100%; }
+.kotbo-segmented--stretch .kotbo-segmented__option { flex: 1 1 0; }
+.kotbo-segmented__option {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.375rem;
+  min-height: 2rem;
+  padding: 0 0.875rem;
+  border-radius: 9999px;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  white-space: nowrap;
+  color: var(--on-surface-variant);
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+.kotbo-segmented__option:hover { color: var(--on-surface); }
+.kotbo-segmented__option:focus-visible { outline-offset: -2px; }
+.kotbo-segmented__option[aria-checked="true"] {
+  background: var(--surface-container-lowest);
+  color: var(--on-surface);
+  box-shadow: 0 0 0 1px var(--glass-quiet-outer), 0 1px 3px color-mix(in srgb, black 14%, transparent);
+}
+:root.dark .kotbo-segmented__option[aria-checked="true"] { background: var(--surface-container-highest); }
+
+@media (max-width: 767px) {
+  .kotbo-segmented__option { min-height: 2.5rem; }
+  .kotbo-segmented--stretch .kotbo-segmented__option { padding: 0 0.375rem; font-size: 0.75rem; }
+}
+
+.kotbo-app-popover {
+  z-index: var(--layer-popover);
+}
+
+.kotbo-app-tooltip {
+  position: fixed;
+  z-index: var(--layer-popover);
+  max-width: 16rem;
+  padding: 0.375rem 0.625rem;
+  border: 1px solid var(--color-outline-variant);
+  border-radius: 0.625rem;
+  background: var(--color-surface-container-lowest);
+  box-shadow:
+    var(--shadow-float, 0 8px 24px rgb(0 0 0 / 0.18)),
+    var(--glass-quiet-rim, 0 0 0 transparent);
+  color: var(--color-on-surface);
+  font-size: 0.75rem;
+  font-weight: 600;
+  pointer-events: none;
+}
+
+/* ui/SectionCard.svelte */
+
+  .kotbo-section-card--flush {
+    overflow: hidden;
+  }
+
+  .kotbo-section-card__header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 1.25rem 1.25rem 0.25rem;
+  }
+
+  .kotbo-section-card__header--flush {
+    padding-bottom: 1rem;
+    border-bottom: 1px solid var(--color-outline-variant, var(--outline-variant));
+  }
+
+  .kotbo-section-card__lead {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.75rem;
+    min-width: 0;
+  }
+
+  .kotbo-section-card__icon {
+    width: 2rem;
+    height: 2rem;
+    margin-top: 0.125rem;
+    border-radius: 0.5rem;
+    background: var(--color-surface-container, var(--surface-container));
+    color: var(--color-on-surface-variant, var(--on-surface-variant));
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+
+  .kotbo-section-card__titles {
+    min-width: 0;
+  }
+
+  .kotbo-section-card__title {
+    margin: 0;
+    font-size: 0.875rem;
+    font-weight: 600;
+    line-height: 1.25;
+    color: var(--color-on-surface, var(--on-surface));
+  }
+
+  .kotbo-section-card__desc {
+    margin: 0.125rem 0 0;
+    font-size: 0.8125rem;
+    line-height: 1.5;
+    color: var(--color-on-surface-variant, var(--on-surface-variant));
+  }
+
+  .kotbo-section-card__actions {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    flex-shrink: 0;
+  }
+
+  .kotbo-section-card__body {
+    padding: 1.25rem;
+  }
+
+  .kotbo-section-card__body--flush {
+    padding: 0;
+  }
+
+/* ui/FormInput.svelte */
+
+  .kotbo-form-field {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    gap: 0.375rem;
+  }
+
+  .kotbo-form-field__label {
+    display: flex;
+    align-items: center;
+    gap: 0.375rem;
+    font-size: 0.75rem;
+    font-weight: 500;
+    color: var(--color-on-surface-variant, var(--on-surface-variant));
+  }
+
+/* ui/FormSelect.svelte */
+
+  .kotbo-custom-select {
+    appearance: none;
+    padding-right: 2rem;
+    background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3E%3Cpath stroke='%236b7280' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5' d='m6 8 4 4 4-4'/%3E%3C/svg%3E");
+    background-position: right 0.5rem center;
+    background-repeat: no-repeat;
+    background-size: 1.25em 1.25em;
+  }
+
+  :root.dark .kotbo-custom-select,
+  :root[data-theme="dark"] .kotbo-custom-select {
+    color-scheme: dark;
+  }
+
+  .kotbo-custom-select option {
+    background-color: var(--color-surface-container, var(--surface-container));
+    color: var(--color-on-surface, var(--on-surface));
+  }
+
+/* ui/Modal.svelte */
+
+  .kotbo-modal {
+    position: fixed;
+    inset: 0;
+    z-index: var(--layer-modal, 9999);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 1rem;
+  }
+
+  .kotbo-modal--above-case {
+    z-index: var(--layer-popover, 15000);
+  }
+
+  .kotbo-modal--screen {
+    padding: 0;
+  }
+
+  @media (min-width: 640px) {
+    .kotbo-modal--screen {
+      padding: 1rem;
+    }
+  }
+
+  .kotbo-modal__backdrop {
+    position: absolute;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.4);
+  }
+
+  .kotbo-modal__panel {
+    position: relative;
+    width: 100%;
+    max-height: 90vh;
+    border-radius: 0.75rem;
+    border: 1px solid var(--color-outline-variant, var(--outline-variant));
+    background: var(--color-surface-container-lowest, var(--surface-container-lowest));
+    box-shadow: 0 20px 50px -12px rgba(0, 0, 0, 0.25);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    animation: kotbo-modal-in 150ms ease-out both;
+  }
+
+  .kotbo-modal__panel:focus {
+    outline: none;
+  }
+
+  .kotbo-modal__panel--sm { max-width: 24rem; }
+  .kotbo-modal__panel--md { max-width: 32rem; }
+  .kotbo-modal__panel--lg { max-width: 42rem; }
+  .kotbo-modal__panel--xl { max-width: 56rem; }
+  .kotbo-modal__panel--full { max-width: 72rem; }
+
+  .kotbo-modal__panel--screen {
+    max-width: none;
+    max-height: none;
+    height: 100%;
+    border-radius: 0;
+  }
+
+  @media (min-width: 640px) {
+    .kotbo-modal__panel--screen {
+      height: calc(100vh - 2rem);
+      border-radius: 0.75rem;
+    }
+  }
+
+  @keyframes kotbo-modal-in {
+    from {
+      opacity: 0;
+      transform: translateY(4px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  .kotbo-modal__header {
+    padding: 1rem 1.25rem;
+    border-bottom: 1px solid var(--color-outline-variant, var(--outline-variant));
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .kotbo-modal__titles {
+    min-width: 0;
+    flex: 1;
+  }
+
+  .kotbo-modal__title {
+    margin: 0;
+    font-size: 1rem;
+    font-weight: 600;
+    color: var(--color-on-surface, var(--on-surface));
+  }
+
+  .kotbo-modal__subtitle {
+    margin: 0.125rem 0 0;
+    font-size: 0.875rem;
+    color: var(--color-on-surface-variant, var(--on-surface-variant));
+  }
+
+  .kotbo-modal__close {
+    margin-left: 0.75rem;
+    width: 2rem;
+    height: 2rem;
+    border: 0;
+    border-radius: 0.375rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--color-surface-container, var(--surface-container));
+    color: var(--color-on-surface-variant, var(--on-surface-variant));
+    cursor: pointer;
+    transition: background-color 120ms ease, color 120ms ease;
+  }
+
+  .kotbo-modal__close:hover {
+    background: var(--color-surface-container-high, var(--surface-container-high));
+    color: var(--color-on-surface, var(--on-surface));
+  }
+
+  .kotbo-modal__body {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 1.25rem;
+  }
+
+  .kotbo-modal__body--flush {
+    padding: 0;
+  }
+
+  .kotbo-modal__footer {
+    padding: 0.875rem 1.25rem;
+    border-top: 1px solid var(--color-outline-variant, var(--outline-variant));
+    background: var(--color-surface-container-lowest, var(--surface-container-lowest));
+    flex-shrink: 0;
+  }
+
+/* ui/StatTile.svelte */
+
+  .kotbo-stat-tile {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 1rem;
+    border-radius: 0.75rem;
+    background: color-mix(in srgb, var(--color-surface-container-high, var(--surface-container-high)) 35%, transparent);
+    min-width: 0;
+  }
+
+  .kotbo-stat-tile__icon {
+    width: 2.25rem;
+    height: 2.25rem;
+    border-radius: 0.5rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+
+  .kotbo-stat-tile__icon--primary {
+    background: color-mix(in srgb, var(--color-primary, var(--primary-color)) 12%, transparent);
+    color: var(--color-primary, var(--primary-color));
+  }
+
+  .kotbo-stat-tile__icon--success {
+    background: color-mix(in srgb, var(--color-success, var(--success-color)) 12%, transparent);
+    color: var(--color-on-success-container, var(--on-success-container-color));
+  }
+
+  .kotbo-stat-tile__icon--warning {
+    background: color-mix(in srgb, var(--color-warning, var(--warning-color)) 12%, transparent);
+    color: var(--color-on-warning-container, var(--on-warning-container-color));
+  }
+
+  .kotbo-stat-tile__icon--danger {
+    background: color-mix(in srgb, var(--color-error, var(--error-color)) 12%, transparent);
+    color: var(--color-on-error-container, var(--on-error-container-color));
+  }
+
+  .kotbo-stat-tile__icon--neutral {
+    background: var(--color-surface-container, var(--surface-container));
+    color: var(--color-on-surface-variant, var(--on-surface-variant));
+  }
+
+  .kotbo-stat-tile__body {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+
+  .kotbo-stat-tile__value {
+    font-size: 1.25rem;
+    font-weight: 700;
+    line-height: 1.2;
+    color: var(--color-on-surface, var(--on-surface));
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .kotbo-stat-tile__label {
+    font-size: 0.75rem;
+    font-weight: 500;
+    color: var(--color-on-surface-variant, var(--on-surface-variant));
+  }
+
+/* ui/ToggleSwitch.svelte */
+
+  .kotbo-switch {
+    position: relative;
+    display: inline-flex;
+    flex-shrink: 0;
+    border: 0;
+    padding: 0;
+    border-radius: 9999px;
+    background: color-mix(in srgb, var(--color-on-surface-variant, var(--on-surface-variant)) 70%, transparent);
+    cursor: pointer;
+    transition: background-color 200ms ease;
+  }
+
+  .kotbo-switch--checked {
+    background: var(--color-primary, var(--primary-color));
+  }
+
+  .kotbo-switch--disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+
+  .kotbo-switch--sm {
+    width: 2rem;
+    height: 1.125rem;
+  }
+
+  .kotbo-switch--md {
+    width: 2.5rem;
+    height: 1.375rem;
+  }
+
+  .kotbo-switch--lg {
+    width: 3rem;
+    height: 1.625rem;
+  }
+
+  .kotbo-switch__knob {
+    pointer-events: none;
+    position: absolute;
+    border-radius: 9999px;
+    background: #ffffff;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+    transition: transform 200ms ease;
+  }
+
+  .kotbo-switch--sm .kotbo-switch__knob {
+    top: 2px;
+    left: 2px;
+    width: 0.875rem;
+    height: 0.875rem;
+  }
+
+  .kotbo-switch--md .kotbo-switch__knob {
+    top: 3px;
+    left: 3px;
+    width: 1rem;
+    height: 1rem;
+  }
+
+  .kotbo-switch--lg .kotbo-switch__knob {
+    top: 3px;
+    left: 3px;
+    width: 1.25rem;
+    height: 1.25rem;
+  }
+
+  .kotbo-switch--sm.kotbo-switch--checked .kotbo-switch__knob {
+    transform: translateX(14px);
+  }
+
+  .kotbo-switch--md.kotbo-switch--checked .kotbo-switch__knob {
+    transform: translateX(18px);
+  }
+
+  .kotbo-switch--lg.kotbo-switch--checked .kotbo-switch__knob {
+    transform: translateX(22px);
+  }
+
+/* ui/EmptyState.svelte */
+
+  .kotbo-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 3.5rem 1.5rem;
+    gap: 0.375rem;
+  }
+
+  .kotbo-empty__icon {
+    width: 3rem;
+    height: 3rem;
+    border-radius: 9999px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 0.5rem;
+    background: var(--color-surface-container, var(--surface-container));
+    color: var(--color-on-surface-variant, var(--on-surface-variant));
+  }
+
+  .kotbo-empty__icon--clear {
+    background: color-mix(in srgb, var(--color-success, var(--success-color)) 12%, transparent);
+    color: var(--color-on-success-container, var(--on-success-container-color));
+  }
+
+  .kotbo-empty__title {
+    margin: 0;
+    font-size: 0.875rem;
+    font-weight: 500;
+    color: var(--color-on-surface, var(--on-surface));
+  }
+
+  .kotbo-empty__desc {
+    margin: 0;
+    font-size: 0.8125rem;
+    line-height: 1.55;
+    max-width: 24rem;
+    color: var(--color-on-surface-variant, var(--on-surface-variant));
+  }
+
+  .kotbo-empty__action {
+    margin-top: 0.75rem;
+  }
+
+/* ui/DashboardShell.svelte */
+
+  .kotbo-skip-link {
+    position: fixed;
+    top: -100px;
+    left: 16px;
+    z-index: 1000;
+    padding: 8px 14px;
+    border-radius: 8px;
+    background: var(--accent, var(--color-primary));
+    color: var(--accent-ink, var(--color-on-primary));
+    font-size: 13px;
+    font-weight: 600;
+    text-decoration: none;
+    transition: top 120ms ease;
+  }
+  .kotbo-skip-link:focus-visible {
+    top: 12px;
+  }
+
+  .kotbo-dash-shell {
+    --dash-sidebar-w: 248px;
+    min-height: 100dvh;
+    display: flex;
+    background: var(--bg, var(--color-background));
+    color: var(--ink, var(--color-on-surface));
+  }
+
+  .kotbo-dash-shell--collapsed {
+    --dash-sidebar-w: 72px;
+  }
+
+  .kotbo-dash-sidebar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    z-index: 40;
+    width: var(--dash-sidebar-w);
+    display: flex;
+    flex-direction: column;
+    background: var(--surface, var(--color-surface-container-lowest));
+    border-right: 1px solid var(--border, var(--color-outline-variant));
+    transition: width 180ms ease, transform 200ms ease;
+  }
+
+  .kotbo-dash-sidebar-head {
+    height: 56px;
+    padding: 0 14px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    border-bottom: 1px solid var(--border, var(--color-outline-variant));
+    flex: none;
+  }
+
+  .kotbo-dash-sidebar-brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+    flex: 1;
+    color: inherit;
+    font: 700 18px/1 var(--display, var(--font-headline));
+    letter-spacing: -0.02em;
+    text-decoration: none;
+  }
+
+  .kotbo-dash-sidebar-brand img {
+    width: 28px;
+    height: 28px;
+    flex: none;
+  }
+
+  .kotbo-dash-sidebar-tag {
+    flex: none;
+    padding: 2px 8px;
+    border-radius: 6px;
+    background: var(--accent-soft, var(--color-primary-container));
+    color: var(--accent, var(--color-on-primary-container));
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 1.4;
+  }
+
+  .kotbo-dash-sidebar-close {
+    display: none;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--ink-muted, var(--color-on-surface-variant));
+    cursor: pointer;
+    flex: none;
+  }
+
+  .kotbo-dash-sidebar-close:hover {
+    background: var(--surface-muted, var(--color-surface-container));
+    color: var(--ink, var(--color-on-surface));
+  }
+
+  .kotbo-dash-edge-toggle {
+    position: absolute;
+    top: 44px;
+    right: -12px;
+    z-index: 45;
+    width: 24px;
+    height: 24px;
+    display: grid;
+    place-items: center;
+    border: 1px solid var(--border, var(--color-outline-variant));
+    border-radius: 999px;
+    background: var(--surface, var(--color-surface-container-lowest));
+    color: var(--ink-muted, var(--color-on-surface-variant));
+    box-shadow: 0 1px 4px rgb(13 23 48 / 10%);
+    opacity: 0;
+    cursor: pointer;
+    transition: opacity 150ms ease, background-color 150ms ease, color 150ms ease;
+  }
+
+  .kotbo-dash-sidebar:hover .kotbo-dash-edge-toggle,
+  .kotbo-dash-edge-toggle:focus-visible {
+    opacity: 1;
+  }
+
+  .kotbo-dash-edge-toggle:hover {
+    background: var(--surface-muted, var(--color-surface-container));
+    color: var(--ink, var(--color-on-surface));
+  }
+
+  .kotbo-dash-sidebar-nav {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 12px 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+
+  .kotbo-dash-nav-group-label {
+    padding: 10px 10px 4px;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--ink-muted, var(--color-on-surface-variant));
+  }
+
+  .kotbo-dash-nav-sep {
+    height: 1px;
+    margin: 8px 6px;
+    background: var(--border, var(--color-outline-variant));
+  }
+
+  .kotbo-dash-nav-item {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    min-height: 40px;
+    padding: 0 10px;
+    border: 0;
+    border-radius: 10px;
+    background: transparent;
+    color: var(--ink-muted, var(--color-on-surface-variant));
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 500;
+    text-align: left;
+    text-decoration: none;
+    cursor: pointer;
+    transition: background-color 140ms ease, color 140ms ease;
+  }
+
+  .kotbo-dash-nav-item:hover {
+    background: var(--surface-muted, var(--color-surface-container));
+    color: var(--ink, var(--color-on-surface));
+  }
+
+  .kotbo-dash-nav-item--active,
+  .kotbo-dash-nav-item[aria-current='page'] {
+    background: var(--accent-soft, var(--color-primary-container));
+    color: var(--accent, var(--color-on-primary-container));
+    font-weight: 600;
+  }
+
+  .kotbo-dash-nav-label {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .kotbo-dash-nav-badge {
+    margin-left: auto;
+    min-width: 20px;
+    height: 20px;
+    padding: 0 6px;
+    border-radius: 999px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--surface-muted, var(--color-surface-container));
+    color: var(--ink, var(--color-on-surface));
+    font-size: 11px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    flex: none;
+  }
+
+  .kotbo-dash-nav-badge--accent {
+    background: var(--accent, var(--color-primary));
+    color: var(--accent-ink, var(--color-on-primary));
+  }
+
+  .kotbo-dash-nav-badge--warn {
+    background: var(--warn-soft, color-mix(in srgb, var(--color-warning) 15%, transparent));
+    color: var(--warn, var(--color-on-warning-container));
+  }
+
+  .kotbo-dash-nav-tag {
+    margin-left: auto;
+    padding: 1px 6px;
+    border-radius: 6px;
+    background: var(--surface-muted, var(--color-surface-container));
+    color: var(--ink-muted, var(--color-on-surface-variant));
+    font-size: 11px;
+    font-weight: 600;
+    flex: none;
+  }
+
+  .kotbo-dash-nav-dot {
+    position: absolute;
+    top: 8px;
+    right: 14px;
+    width: 7px;
+    height: 7px;
+    border-radius: 999px;
+    background: var(--accent, var(--color-primary));
+  }
+
+  .kotbo-dash-sidebar-foot {
+    flex: none;
+    padding: 10px;
+    border-top: 1px solid var(--border, var(--color-outline-variant));
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .kotbo-dash-collapse-foot-btn {
+    color: var(--ink-muted, var(--color-on-surface-variant));
+    font-size: 13px;
+  }
+
+  @media (min-width: 1024px) {
+    .kotbo-dash-shell--collapsed .kotbo-dash-sidebar-head {
+      justify-content: center;
+      padding: 0;
+    }
+
+    .kotbo-dash-shell--collapsed .kotbo-dash-sidebar-brand {
+      flex: initial;
+      justify-content: center;
+    }
+
+    .kotbo-dash-shell--collapsed .kotbo-dash-nav-item {
+      justify-content: center;
+      padding: 0;
+    }
+
+    .kotbo-dash-shell--collapsed .kotbo-dash-sidebar-tag,
+    .kotbo-dash-shell--collapsed .kotbo-dash-nav-label,
+    .kotbo-dash-shell--collapsed .kotbo-dash-nav-group-label,
+    .kotbo-dash-shell--collapsed .kotbo-dash-nav-badge,
+    .kotbo-dash-shell--collapsed .kotbo-dash-nav-tag {
+      display: none;
+    }
+  }
+
+  .kotbo-dash-rail-tooltip {
+    position: fixed;
+    left: 80px;
+    transform: translateY(-50%);
+    z-index: 90;
+    padding: 5px 10px;
+    border: 1px solid var(--border, var(--color-outline-variant));
+    border-radius: 8px;
+    background: var(--ink, var(--color-on-surface));
+    color: var(--bg, var(--color-background));
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+    pointer-events: none;
+    box-shadow: 0 4px 12px rgb(8 15 34 / 20%);
+  }
+
+  .kotbo-dash-backdrop {
+    display: none;
+  }
+
+  .kotbo-dash-frame {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    margin-left: var(--dash-sidebar-w);
+    transition: margin-left 180ms ease;
+  }
+
+  .kotbo-dash-topbar {
+    position: sticky;
+    top: 0;
+    z-index: 30;
+    height: 56px;
+    padding: 0 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    background: var(--surface, var(--color-surface-container-lowest));
+    border-bottom: 1px solid var(--border, var(--color-outline-variant));
+  }
+
+  .kotbo-dash-topbar-left {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+    flex: 1;
+  }
+
+  .kotbo-dash-topbar-right {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex: none;
+  }
+
+  .kotbo-dash-menu-btn {
+    display: none;
+    align-items: center;
+    gap: 6px;
+    min-height: 38px;
+    padding: 0 12px;
+    border: 1px solid var(--border, var(--color-outline-variant));
+    border-radius: 10px;
+    background: var(--surface-muted, var(--color-surface-container));
+    color: var(--ink, var(--color-on-surface));
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    flex: none;
+  }
+
+  .kotbo-dash-crumb {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+    font-size: 14px;
+    color: var(--ink-muted, var(--color-on-surface-variant));
+  }
+
+  .kotbo-dash-crumb-sep {
+    opacity: 0.5;
+  }
+
+  .kotbo-dash-crumb-current {
+    color: var(--ink, var(--color-on-surface));
+    font-weight: 600;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .kotbo-dash-popover-wrap {
+    position: relative;
+  }
+
+  .kotbo-dash-profile-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 38px;
+    padding: 4px 10px 4px 5px;
+    border: 1px solid transparent;
+    border-radius: 10px;
+    background: transparent;
+    color: var(--ink, var(--color-on-surface));
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background-color 140ms ease, border-color 140ms ease;
+  }
+
+  .kotbo-dash-profile-btn:hover,
+  .kotbo-dash-profile-btn[aria-expanded='true'] {
+    background: var(--surface-muted, var(--color-surface-container));
+    border-color: var(--border, var(--color-outline-variant));
+  }
+
+  .kotbo-dash-avatar {
+    width: 28px;
+    height: 28px;
+    border-radius: 999px;
+    object-fit: cover;
+    flex-shrink: 0;
+  }
+
+  .kotbo-dash-profile-name {
+    max-width: 140px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .kotbo-dash-popover {
+    position: absolute;
+    top: calc(100% + 8px);
+    right: 0;
+    z-index: 80;
+    width: 248px;
+    padding: 8px;
+    border: 1px solid var(--border, var(--color-outline-variant));
+    border-radius: 14px;
+    background: var(--surface, var(--color-surface-container-lowest));
+    box-shadow: 0 14px 34px rgb(8 15 34 / 18%);
+  }
+
+  .kotbo-dash-popover-head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 6px 8px 10px;
+    border-bottom: 1px solid var(--border, var(--color-outline-variant));
+  }
+
+  .kotbo-dash-popover-identity {
+    min-width: 0;
+  }
+
+  .kotbo-dash-popover-name {
+    font-size: 13px;
+    font-weight: 700;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .kotbo-dash-popover-sub {
+    font-size: 12px;
+    color: var(--ink-muted, var(--color-on-surface-variant));
+  }
+
+  .kotbo-dash-popover-section {
+    padding: 6px 0;
+    border-bottom: 1px solid var(--border, var(--color-outline-variant));
+  }
+
+  .kotbo-dash-popover-section:last-child {
+    border-bottom: 0;
+    padding-bottom: 0;
+  }
+
+  .kotbo-dash-theme-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 4px 8px;
+  }
+
+  .kotbo-dash-theme-label {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--ink-muted, var(--color-on-surface-variant));
+  }
+
+  .kotbo-dash-theme-seg {
+    display: inline-flex;
+    padding: 2px;
+    border-radius: 8px;
+    background: var(--surface-muted, var(--color-surface-container));
+    border: 1px solid var(--border, var(--color-outline-variant));
+  }
+
+  .kotbo-dash-theme-opt {
+    border: 0;
+    border-radius: 6px;
+    padding: 3px 8px;
+    background: transparent;
+    color: var(--ink-muted, var(--color-on-surface-variant));
+    font-family: inherit;
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .kotbo-dash-theme-opt[aria-pressed='true'] {
+    background: var(--surface, var(--color-surface-container-lowest));
+    color: var(--ink, var(--color-on-surface));
+    box-shadow: 0 1px 2px rgb(0 0 0 / 8%);
+  }
+
+  .kotbo-dash-popover-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    padding: 7px 8px;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--ink, var(--color-on-surface));
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 500;
+    text-align: left;
+    text-decoration: none;
+    cursor: pointer;
+  }
+
+  .kotbo-dash-popover-item:hover {
+    background: var(--surface-muted, var(--color-surface-container));
+  }
+
+  .kotbo-dash-popover-item--danger {
+    color: var(--danger, var(--color-error));
+  }
+
+  .kotbo-dash-main {
+    flex: 1;
+    width: 100%;
+    max-width: 1180px;
+    margin: 0 auto;
+    padding: 24px 28px 48px;
+  }
+
+  .kotbo-dash-main:focus {
+    outline: none;
+  }
+
+  .kotbo-dash-tabbar {
+    display: none;
+  }
+
+  @media (max-width: 1023px) {
+    .kotbo-dash-edge-toggle,
+    .kotbo-dash-collapse-foot-btn,
+    .kotbo-dash-rail-tooltip {
+      display: none;
+    }
+
+    .kotbo-dash-frame {
+      margin-left: 0;
+    }
+
+    .kotbo-dash-sidebar {
+      width: 268px;
+      transform: translateX(-100%);
+      box-shadow: 0 18px 48px rgb(8 15 34 / 32%);
+    }
+
+    .kotbo-dash-sidebar--open {
+      transform: translateX(0);
+    }
+
+    .kotbo-dash-sidebar-close {
+      display: inline-flex;
+    }
+
+    .kotbo-dash-backdrop {
+      display: block;
+      position: fixed;
+      inset: 0;
+      z-index: 35;
+      background: rgb(8 15 34 / 45%);
+    }
+
+    .kotbo-dash-menu-btn {
+      display: inline-flex;
+    }
+
+    .kotbo-dash-topbar {
+      padding: 0 16px;
+    }
+
+    .kotbo-dash-main {
+      padding: 18px 16px 40px;
+    }
+  }
+
+  @media (max-width: 639px) {
+    .kotbo-dash-crumb,
+    .kotbo-dash-profile-name {
+      display: none;
+    }
+
+    .kotbo-dash-main {
+      padding-bottom: 84px;
+    }
+
+    .kotbo-dash-tabbar {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 30;
+      display: grid;
+      grid-auto-flow: column;
+      grid-auto-columns: 1fr;
+      gap: 2px;
+      padding: 6px 8px calc(6px + env(safe-area-inset-bottom, 0px));
+      background: var(--surface, var(--color-surface-container-lowest));
+      border-top: 1px solid var(--border, var(--color-outline-variant));
+    }
+
+    .kotbo-dash-tabbar-item {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      padding: 4px;
+      border: 0;
+      border-radius: 10px;
+      background: transparent;
+      color: var(--ink-muted, var(--color-on-surface-variant));
+      font-family: inherit;
+      font-size: 11px;
+      font-weight: 500;
+      text-decoration: none;
+      cursor: pointer;
+    }
+
+    .kotbo-dash-tabbar-item--active {
+      color: var(--accent, var(--color-primary));
+      font-weight: 600;
+    }
+
+    .kotbo-dash-tabbar-glyph {
+      position: relative;
+      display: inline-flex;
+    }
+
+    .kotbo-dash-tabbar-badge {
+      position: absolute;
+      top: -4px;
+      right: -8px;
+      min-width: 16px;
+      height: 16px;
+      padding: 0 4px;
+      border-radius: 999px;
+      background: var(--accent, var(--color-primary));
+      color: var(--accent-ink, var(--color-on-primary));
+      font-size: 10px;
+      font-weight: 700;
+      line-height: 16px;
+      text-align: center;
+    }
+
+    .kotbo-dash-tabbar-label {
+      max-width: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+  }
+
+/* analytics/Chart.svelte */
+
+  .kotbo-chart-container {
+    position: relative;
+    width: 100%;
+  }
+
+/* analytics/BarList.svelte */
+
+  .kotbo-bar-empty {
+    padding: 0.5rem 0;
+    margin: 0;
+    font-size: 0.8125rem;
+    color: var(--color-on-surface-variant, var(--on-surface-variant));
+  }
+
+  .kotbo-bar-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 0.625rem;
+  }
+
+  .kotbo-bar-row {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    width: 100%;
+    text-align: left;
+    border-radius: 0.5rem;
+  }
+
+  .kotbo-bar-row--button {
+    border: 0;
+    background: transparent;
+    padding: 0.25rem 0.375rem;
+    margin: -0.25rem -0.375rem;
+    width: calc(100% + 0.75rem);
+    cursor: pointer;
+  }
+
+  .kotbo-bar-row--button:hover {
+    background: var(--color-surface-container, var(--surface-container));
+  }
+
+  .kotbo-bar-row--button:focus-visible {
+    outline: 2px solid var(--color-primary, var(--primary-color));
+    outline-offset: 1px;
+  }
+
+  .kotbo-bar-row__content {
+    display: flex;
+    min-width: 0;
+    flex: 1;
+    flex-direction: column;
+    gap: 0.25rem;
+  }
+
+  .kotbo-bar-row__head {
+    display: flex;
+    align-items: baseline;
+    gap: 0.5rem;
+    min-width: 0;
+  }
+
+  .kotbo-bar-row__label {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 0.8125rem;
+    color: var(--color-on-surface, var(--on-surface));
+  }
+
+  .kotbo-bar-row__sub {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 0.6875rem;
+    color: var(--color-on-surface-variant, var(--on-surface-variant));
+  }
+
+  .kotbo-bar-row__val {
+    flex-shrink: 0;
+    font-size: 0.8125rem;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+    color: var(--color-on-surface, var(--on-surface));
+  }
+
+  .kotbo-bar-track {
+    display: block;
+    height: 6px;
+    border-radius: 999px;
+    background: var(--color-surface-container, var(--surface-container));
+    overflow: hidden;
+  }
+
+  .kotbo-bar-fill {
+    display: block;
+    height: 100%;
+    border-radius: 999px;
+  }
+
+/* analytics/ShareBar.svelte */
+
+  .kotbo-share-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+
+  .kotbo-share-bar {
+    display: flex;
+    gap: 2px;
+    height: 12px;
+    border-radius: 999px;
+    overflow: hidden;
+  }
+
+  .kotbo-share-bar__segment {
+    min-width: 3px;
+    height: 100%;
+  }
+
+  .kotbo-share-bar__empty {
+    flex: 1;
+    background: var(--color-surface-container, var(--surface-container));
+  }
+
+  .kotbo-share-legend {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: grid;
+    grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+    gap: 0.5rem 1.25rem;
+  }
+
+  .kotbo-share-legend__item {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-width: 0;
+  }
+
+  .kotbo-share-legend__dot {
+    width: 0.625rem;
+    height: 0.625rem;
+    flex-shrink: 0;
+    border-radius: 0.125rem;
+  }
+
+  .kotbo-share-legend__label {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 0.8125rem;
+    color: var(--color-on-surface, var(--on-surface));
+  }
+
+  .kotbo-share-legend__pct {
+    margin-left: auto;
+    flex-shrink: 0;
+    font-size: 0.8125rem;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+    color: var(--color-on-surface, var(--on-surface));
+  }
+
+  .kotbo-share-legend__count {
+    flex-shrink: 0;
+    font-size: 0.6875rem;
+    font-variant-numeric: tabular-nums;
+    color: var(--color-on-surface-variant, var(--on-surface-variant));
+  }
+
+  @media (max-width: 767px) {
+    .kotbo-share-legend {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  @media (max-width: 420px) {
+    .kotbo-share-legend {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
+/* analytics/Sparkline.svelte */
+
+  .kotbo-sparkline {
+    display: block;
+    flex-shrink: 0;
+    overflow: visible;
+  }
+
+/* ui/Calendar.svelte */
+
+  .kotbo-cal {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    min-height: 0;
+  }
+
+  .kotbo-cal-nav {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+    padding: 0.5rem 0.75rem;
+    border-bottom: 1px solid var(--color-outline-variant, var(--outline-variant));
+    flex-shrink: 0;
+  }
+
+  .kotbo-cal-nav__today {
+    padding: 0.3125rem 0.875rem;
+    border-radius: 999px;
+    border: 1px solid var(--color-outline-variant, var(--outline-variant));
+    background: var(--color-surface-container-low, var(--surface-container-low));
+    font-family: inherit;
+    font-size: 0.8125rem;
+    font-weight: 500;
+    color: var(--color-on-surface, var(--on-surface));
+    cursor: pointer;
+    transition: background-color 150ms ease, border-color 150ms ease;
+  }
+
+  .kotbo-cal-nav__today:hover,
+  .kotbo-cal-nav__arrow:hover {
+    background: var(--color-surface-container, var(--surface-container));
+  }
+
+  .kotbo-cal-nav__arrow {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2rem;
+    height: 2rem;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    color: var(--color-on-surface-variant, var(--on-surface-variant));
+    cursor: pointer;
+    transition: background-color 150ms ease, color 150ms ease;
+  }
+
+  .kotbo-cal-nav__title {
+    margin: 0 0 0 0.5rem;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 1rem;
+    font-weight: 600;
+    color: var(--color-on-surface, var(--on-surface));
+  }
+
+  .kotbo-cal-body {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    touch-action: pan-y;
+  }
+
+  .kotbo-cal-agenda {
+    flex: 1;
+    overflow-y: auto;
+  }
+
+  .kotbo-cal-agenda__day {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    margin: 0;
+    padding: 0.5rem 1rem;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    background: var(--color-surface-container-low, var(--surface-container-low));
+    border-bottom: 1px solid var(--color-outline-variant, var(--outline-variant));
+    color: var(--color-on-surface, var(--on-surface));
+  }
+
+  .kotbo-cal-agenda__day--today {
+    color: var(--color-primary, var(--primary-color));
+  }
+
+  .kotbo-cal-agenda__today-tag {
+    margin-left: 0.25rem;
+    font-size: 0.6875rem;
+    font-weight: 500;
+  }
+
+  .kotbo-cal-agenda__list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .kotbo-cal-agenda__row {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.625rem 1rem;
+    border: 0;
+    background: transparent;
+    text-align: left;
+    cursor: pointer;
+    transition: background-color 120ms ease;
+  }
+
+  .kotbo-cal-agenda__row:hover {
+    background: var(--color-surface-container, var(--surface-container));
+  }
+
+  .kotbo-cal-agenda__row--past {
+    opacity: 0.6;
+  }
+
+  .kotbo-cal-agenda__time {
+    width: 7rem;
+    flex-shrink: 0;
+    font-size: 0.6875rem;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+    color: var(--color-on-surface-variant, var(--on-surface-variant));
+  }
+
+  .kotbo-cal-agenda__info {
+    min-width: 0;
+    flex: 1;
+  }
+
+  .kotbo-cal-agenda__title {
+    display: block;
+    font-size: 0.8125rem;
+    font-weight: 500;
+    color: var(--color-on-surface, var(--on-surface));
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .kotbo-cal-agenda__staff {
+    display: block;
+    font-size: 0.6875rem;
+    color: var(--color-on-surface-variant, var(--on-surface-variant));
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .kotbo-cal-agenda__icon {
+    display: inline-flex;
+    flex-shrink: 0;
+    color: var(--color-on-surface-variant, var(--on-surface-variant));
+  }
+
+  .kotbo-cal-agenda__empty {
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.75rem;
+    padding: 2rem;
+    text-align: center;
+  }
+
+  .kotbo-cal-agenda__empty-icon {
+    color: var(--color-on-surface-variant, var(--on-surface-variant));
+  }
+
+  .kotbo-cal-agenda__empty-text {
+    margin: 0;
+    font-size: 0.8125rem;
+    color: var(--color-on-surface-variant, var(--on-surface-variant));
+  }
+
+  .kotbo-cal-month-head {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    border-bottom: 1px solid var(--color-outline-variant, var(--outline-variant));
+    flex-shrink: 0;
+  }
+
+  .kotbo-cal-month-head__cell {
+    padding: 0.375rem 0.5rem;
+    font-size: 0.6875rem;
+    font-weight: 600;
+    color: var(--color-on-surface-variant, var(--on-surface-variant));
+  }
+
+  .kotbo-cal-month-grid {
+    flex: 1;
+    min-height: 0;
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    grid-template-rows: repeat(6, minmax(0, 1fr));
+  }
+
+  .kotbo-cal-month-events {
+    display: flex;
+    flex-direction: column;
+    gap: 0.125rem;
+    min-width: 0;
+  }
+
+  .kotbo-cal-row {
+    display: grid;
+    grid-template-columns: 3.5rem repeat(var(--cols), minmax(0, 1fr));
+  }
+
+  .kotbo-cal-row--head {
+    border-bottom: 1px solid var(--color-outline-variant, var(--outline-variant));
+    flex-shrink: 0;
+    /* Même gouttière que la grille horaire qui défile : sans elle, la barre de
+       défilement rétrécit les colonnes du bas seulement et les traits des jours
+       ne tombent plus en face de ceux des heures. */
+    overflow-y: hidden;
+    scrollbar-gutter: stable;
+  }
+
+  .kotbo-cal-row--relative {
+    position: relative;
+  }
+
+  .kotbo-cal-time-scroll {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    scrollbar-gutter: stable;
+  }
+
+  .kotbo-cal-hours-gutter {
+    position: relative;
+  }
+
+  .kotbo-cal-day-head {
+    display: flex;
+    align-items: baseline;
+    gap: 0.375rem;
+    padding: 0.5rem 0.625rem;
+    border: 0;
+    border-left: 1px solid var(--color-outline-variant, var(--outline-variant));
+    background: transparent;
+    text-align: left;
+    color: var(--color-on-surface, var(--on-surface));
+    position: relative;
+    cursor: pointer;
+  }
+
+  .kotbo-cal-day-head:hover {
+    background: var(--color-surface-container, var(--surface-container));
+  }
+
+  .kotbo-cal-day-head__num {
+    font-size: 1.375rem;
+    font-weight: 600;
+    line-height: 1;
+  }
+
+  .kotbo-cal-day-head__name {
+    font-size: 0.8125rem;
+    color: var(--color-on-surface-variant, var(--on-surface-variant));
+  }
+
+  .kotbo-cal-day-head--today,
+  .kotbo-cal-day-head--today .kotbo-cal-day-head__name {
+    color: var(--color-primary, var(--primary-color));
+  }
+
+  .kotbo-cal-day-head--today::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 3px;
+    background: var(--color-primary, var(--primary-color));
+  }
+
+  .kotbo-cal-gutter-label {
+    display: flex;
+    align-items: flex-start;
+    justify-content: flex-end;
+    padding: 0.375rem 0.5rem 0 0;
+    font-size: 0.6875rem;
+    color: var(--color-on-surface-variant, var(--on-surface-variant));
+  }
+
+  .kotbo-cal-allday {
+    min-height: 2rem;
+    padding: 0.125rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.125rem;
+    border-left: 1px solid var(--color-outline-variant, var(--outline-variant));
+    min-width: 0;
+    cursor: pointer;
+  }
+
+  .kotbo-cal-hour {
+    position: absolute;
+    right: 0.5rem;
+    transform: translateY(-50%);
+    font-size: 0.6875rem;
+    color: var(--color-on-surface-variant, var(--on-surface-variant));
+    font-variant-numeric: tabular-nums;
+  }
+
+  .kotbo-cal-col {
+    position: relative;
+    border-left: 1px solid var(--color-outline-variant, var(--outline-variant));
+    cursor: default;
+    user-select: none;
+    touch-action: pan-y;
+  }
+
+  .kotbo-cal-hour-cell {
+    height: 48px;
+    border-bottom: 1px solid color-mix(in srgb, var(--color-outline-variant, var(--outline-variant)) 70%, transparent);
+    background-image: linear-gradient(
+      to bottom,
+      transparent 23.5px,
+      color-mix(in srgb, var(--color-outline-variant, var(--outline-variant)) 35%, transparent) 23.5px,
+      transparent 24.5px
+    );
+  }
+
+  .kotbo-cal-off {
+    background-color: color-mix(in srgb, var(--color-surface-container, var(--surface-container)) 55%, transparent);
+  }
+
+  .kotbo-cal-selection {
+    position: absolute;
+    left: 2px;
+    right: 2px;
+    z-index: 2;
+    padding: 0.125rem 0.375rem;
+    border-radius: 0.25rem;
+    background: color-mix(in srgb, var(--color-primary, var(--primary-color)) 18%, transparent);
+    border: 1px solid var(--color-primary, var(--primary-color));
+    font-size: 0.6875rem;
+    font-weight: 600;
+    color: var(--color-primary, var(--primary-color));
+    pointer-events: none;
+  }
+
+  .kotbo-cal-event {
+    position: absolute;
+    z-index: 3;
+    display: flex;
+    flex-direction: column;
+    gap: 0.0625rem;
+    overflow: hidden;
+    padding: 0.1875rem 0.375rem 0.1875rem 0.5rem;
+    border: 0;
+    border-radius: 0.25rem;
+    border-left: 3px solid var(--evt);
+    background: color-mix(in srgb, var(--evt) 18%, var(--color-surface-container-lowest, var(--surface-container-lowest)));
+    text-align: left;
+    color: var(--color-on-surface, var(--on-surface));
+    cursor: pointer;
+    transition: background-color 0.12s ease, box-shadow 0.12s ease;
+  }
+
+  .kotbo-cal-event:hover {
+    background: color-mix(in srgb, var(--evt) 28%, var(--color-surface-container-lowest, var(--surface-container-lowest)));
+    z-index: 4;
+  }
+
+  .kotbo-cal-event--selected {
+    background: var(--evt);
+    color: var(--color-on-primary, var(--on-primary-color));
+    box-shadow: 0 4px 12px rgb(0 0 0 / 0.25);
+    z-index: 5;
+  }
+
+  .kotbo-cal-event--selected .kotbo-cal-event__meta {
+    color: inherit;
+  }
+
+  .kotbo-cal-event--past { opacity: 0.6; }
+  .kotbo-cal-event--movable { cursor: grab; }
+  .kotbo-cal-event--dragging { opacity: 0.35; }
+  .kotbo-cal-event--ghost {
+    z-index: 7;
+    pointer-events: none;
+    box-shadow: 0 6px 16px rgb(0 0 0 / 0.3);
+    outline: 2px solid var(--evt);
+  }
+
+  .kotbo-cal-event__resize {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 6px;
+    cursor: ns-resize;
+  }
+
+  .kotbo-cal-event__title {
+    font-size: 0.75rem;
+    font-weight: 600;
+    line-height: 1.2;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .kotbo-cal-event__meta {
+    font-size: 0.6875rem;
+    color: var(--color-on-surface-variant, var(--on-surface-variant));
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .kotbo-cal-now {
+    position: absolute;
+    left: 0;
+    right: 0;
+    z-index: 6;
+    height: 2px;
+    background: var(--color-error, var(--error-color));
+    pointer-events: none;
+  }
+
+  .kotbo-cal-now::before {
+    content: '';
+    position: absolute;
+    left: -5px;
+    top: -4px;
+    width: 10px;
+    height: 10px;
+    border-radius: 999px;
+    background: var(--color-error, var(--error-color));
+  }
+
+  .kotbo-cal-chip {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+    min-width: 0;
+    padding: 0.0625rem 0.375rem;
+    border: 0;
+    border-radius: 0.25rem;
+    border-left: 3px solid var(--evt);
+    background: color-mix(in srgb, var(--evt) 16%, var(--color-surface-container-lowest, var(--surface-container-lowest)));
+    font-size: 0.6875rem;
+    text-align: left;
+    color: var(--color-on-surface, var(--on-surface));
+    cursor: pointer;
+  }
+
+  .kotbo-cal-chip:hover {
+    background: color-mix(in srgb, var(--evt) 26%, var(--color-surface-container-lowest, var(--surface-container-lowest)));
+  }
+
+  .kotbo-cal-chip--selected {
+    background: var(--evt);
+    color: var(--color-on-primary, var(--on-primary-color));
+  }
+
+  .kotbo-cal-chip--past { opacity: 0.6; }
+  .kotbo-cal-chip__time { flex-shrink: 0; font-variant-numeric: tabular-nums; opacity: 0.8; }
+  .kotbo-cal-chip__title {
+    min-width: 0;
+    font-weight: 600;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .kotbo-cal-more {
+    padding: 0 0.375rem;
+    border: 0;
+    background: transparent;
+    font-size: 0.6875rem;
+    font-weight: 600;
+    text-align: left;
+    color: var(--color-primary, var(--primary-color));
+    cursor: pointer;
+  }
+
+  .kotbo-cal-more:hover { text-decoration: underline; }
+
+  .kotbo-cal-month-cell {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    min-width: 0;
+    min-height: 0;
+    overflow: hidden;
+    padding: 0.25rem;
+    border-left: 1px solid var(--color-outline-variant, var(--outline-variant));
+    border-bottom: 1px solid var(--color-outline-variant, var(--outline-variant));
+    cursor: pointer;
+  }
+
+  .kotbo-cal-month-cell:hover {
+    background-color: var(--color-surface-container, var(--surface-container));
+  }
+
+  .kotbo-cal-month-cell--out .kotbo-cal-month-day {
+    color: var(--color-on-surface-variant, var(--on-surface-variant));
+  }
+
+  .kotbo-cal-month-day {
+    align-self: flex-start;
+    min-width: 1.5rem;
+    height: 1.5rem;
+    padding: 0 0.375rem;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--color-on-surface, var(--on-surface));
+    cursor: pointer;
+  }
+
+  .kotbo-cal-month-day:hover {
+    background: var(--color-surface-container-high, var(--surface-container-high));
+  }
+
+  .kotbo-cal-month-day--today {
+    background: var(--color-primary, var(--primary-color));
+    color: var(--color-on-primary, var(--on-primary-color));
+  }
+
+  .kotbo-cal-month-day--today:hover {
+    background: var(--color-primary, var(--primary-color));
+  }
+
+  .kotbo-cal-bar {
+    width: 3px;
+    align-self: stretch;
+    border-radius: 2px;
+    background: var(--evt);
+  }
+
+/* ui/DateRangePicker.svelte */
+
+  .kotbo-drp {
+    --drp-cell: 2.125rem;
+    --drp-tint: color-mix(in srgb, var(--color-primary) 14%, transparent);
+    display: flex;
+    gap: 0.75rem;
+    width: min(35rem, 100%);
+    padding: 0.75rem;
+    box-sizing: border-box;
+    color: var(--color-on-surface, var(--on-surface));
+  }
+
+  .kotbo-drp-presets {
+    display: flex;
+    flex: 0 0 9.375rem;
+    flex-direction: column;
+    gap: 0.125rem;
+  }
+
+  .kotbo-drp-preset {
+    padding: 0.4375rem 0.625rem;
+    border-radius: 0.625rem;
+    font: inherit;
+    font-size: 0.8125rem;
+    text-align: left;
+    color: inherit;
+    background: none;
+    border: 0;
+    cursor: pointer;
+  }
+
+  .kotbo-drp-preset:hover {
+    background: var(--color-surface-container, var(--surface-container));
+  }
+
+  .kotbo-drp-main {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-width: 0;
+    gap: 0.5rem;
+  }
+
+  .kotbo-drp-head {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+  }
+
+  .kotbo-drp-title {
+    margin-right: auto;
+    padding: 0.375rem 0.6875rem;
+    border-radius: 999px;
+    font: inherit;
+    font-size: 0.9375rem;
+    font-weight: 700;
+    color: inherit;
+    background: none;
+    border: 0;
+    cursor: pointer;
+  }
+
+  .kotbo-drp-title:hover:not(:disabled) {
+    background: var(--color-surface-container, var(--surface-container));
+  }
+
+  .kotbo-drp-title:disabled {
+    cursor: default;
+  }
+
+  .kotbo-drp-nav {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.875rem;
+    height: 1.875rem;
+    padding: 0;
+    border-radius: 999px;
+    color: inherit;
+    background: none;
+    border: 0;
+    cursor: pointer;
+  }
+
+  .kotbo-drp-nav:hover {
+    background: var(--color-surface-container, var(--surface-container));
+  }
+
+  .kotbo-drp-body {
+    overflow: hidden;
+    min-height: calc(var(--drp-cell) * 7);
+    user-select: none;
+  }
+
+  .kotbo-drp-row {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+  }
+
+  .kotbo-drp-weekdays {
+    padding-bottom: 0.1875rem;
+    font-size: 0.75rem;
+    text-align: center;
+    color: var(--color-on-surface-variant, var(--on-surface-variant));
+  }
+
+  .kotbo-drp-cell {
+    position: relative;
+    display: flex;
+    justify-content: center;
+    height: var(--drp-cell);
+  }
+
+  /* Bandeau continu : demi-cellule aux extrémités, cellule entière au milieu. */
+  .kotbo-drp-cell.kotbo-mid::before,
+  .kotbo-drp-cell.kotbo-start::before,
+  .kotbo-drp-cell.kotbo-end::before {
+    content: '';
+    position: absolute;
+    inset-block: 0;
+    background: var(--drp-tint);
+  }
+
+  .kotbo-drp-cell.kotbo-mid::before {
+    inset-inline: 0;
+  }
+
+  .kotbo-drp-cell.kotbo-start::before {
+    inset-inline: 50% 0;
+    border-radius: 999px 0 0 999px;
+  }
+
+  .kotbo-drp-cell.kotbo-end::before {
+    inset-inline: 0 50%;
+    border-radius: 0 999px 999px 0;
+  }
+
+  .kotbo-drp-cell.kotbo-mid.kotbo-first::before {
+    border-radius: 999px 0 0 999px;
+  }
+
+  .kotbo-drp-cell.kotbo-mid.kotbo-last::before {
+    border-radius: 0 999px 999px 0;
+  }
+
+  .kotbo-drp-cell.kotbo-mid.kotbo-first.kotbo-last::before {
+    border-radius: 999px;
+  }
+
+  .kotbo-drp-day {
+    position: relative;
+    width: var(--drp-cell);
+    height: var(--drp-cell);
+    padding: 0;
+    border-radius: 50%;
+    font: inherit;
+    font-size: 0.8125rem;
+    color: inherit;
+    background: none;
+    border: 0;
+    cursor: pointer;
+    transition: background-color 120ms ease, color 120ms ease;
+  }
+
+  .kotbo-drp-day:hover:not(.kotbo-edge) {
+    background: var(--color-surface-container-high, var(--surface-container-high));
+  }
+
+  .kotbo-drp-day.kotbo-now:not(.kotbo-edge) {
+    box-shadow: inset 0 0 0 1.5px var(--color-primary);
+  }
+
+  .kotbo-drp-day.kotbo-edge {
+    font-weight: 600;
+    color: var(--color-on-primary);
+    background: var(--color-primary);
+  }
+
+  .kotbo-drp-day[aria-disabled='true'] {
+    opacity: 0.35;
+    cursor: not-allowed;
+  }
+
+  .kotbo-drp-day:focus-visible,
+  .kotbo-drp-big:focus-visible,
+  .kotbo-drp-preset:focus-visible,
+  .kotbo-drp-title:focus-visible,
+  .kotbo-drp-nav:focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
+  }
+
+  .kotbo-drp-track {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 0.1875rem;
+    padding: 0.3125rem;
+    border-radius: 1.25rem;
+    background: var(--color-surface-container, var(--surface-container));
+  }
+
+  .kotbo-drp-big {
+    height: 2.75rem;
+    border-radius: 999px;
+    font: inherit;
+    font-size: 0.8125rem;
+    color: inherit;
+    background: none;
+    border: 0;
+    cursor: pointer;
+  }
+
+  .kotbo-drp-big:hover {
+    background: var(--color-surface-container-high, var(--surface-container-high));
+  }
+
+  .kotbo-drp-big.kotbo-now {
+    box-shadow: inset 0 0 0 1.5px var(--color-primary);
+  }
+
+  .kotbo-drp-big[aria-pressed='true'] {
+    font-weight: 600;
+    color: var(--color-on-primary);
+    background: var(--color-primary);
+  }
+
+  .kotbo-drp-foot {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    padding-top: 0.5rem;
+    border-top: 1px solid var(--color-outline-variant, var(--outline-variant));
+  }
+
+  .kotbo-drp-summary {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+
+  .kotbo-drp-range {
+    font-size: 0.8125rem;
+    font-weight: 600;
+  }
+
+  .kotbo-drp-count {
+    font-size: 0.75rem;
+    color: var(--color-on-surface-variant, var(--on-surface-variant));
+  }
+
+  .kotbo-drp-actions {
+    display: flex;
+    gap: 0.375rem;
+  }
+
+  .kotbo-drp-sr {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  @media (max-width: 560px) {
+    .kotbo-drp {
+      flex-direction: column;
+      padding: 0.25rem 0;
+    }
+
+    .kotbo-drp-presets {
+      flex: none;
+      flex-direction: row;
+      overflow-x: auto;
+      padding-bottom: 0.25rem;
+    }
+
+    .kotbo-drp-preset {
+      flex: none;
+      white-space: nowrap;
+      border: 1px solid var(--color-outline-variant, var(--outline-variant));
+      border-radius: 999px;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .kotbo-drp-day {
+      transition: none;
+    }
+  }
+
+/* ui/SearchableSelect.svelte */
+
+  .kotbo-sselect {
+    position: relative;
+  }
+
+  .kotbo-sselect__field {
+    position: relative;
+  }
+
+  .kotbo-sselect__adorn {
+    pointer-events: none;
+    position: absolute;
+    left: 0.625rem;
+    top: 50%;
+    transform: translateY(-50%);
+    display: flex;
+    align-items: center;
+    color: var(--color-on-surface-variant, var(--on-surface-variant));
+  }
+
+  .kotbo-sselect__dot {
+    width: 0.625rem;
+    height: 0.625rem;
+    flex-shrink: 0;
+    border-radius: 9999px;
+  }
+
+  .kotbo-sselect__input {
+    width: 100%;
+    box-sizing: border-box;
+    background: var(--color-surface-container, var(--surface-container));
+    color: var(--color-on-surface, var(--on-surface));
+    font-family: inherit;
+    font-size: 0.875rem;
+    line-height: 1.4;
+    padding: 0.5rem 0.75rem;
+    border-radius: 0.5rem;
+    border: 1px solid var(--color-field-border, var(--field-border-color));
+    outline: none;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  }
+
+  /* Même focus que .input */
+  .kotbo-sselect__input:focus,
+  .kotbo-sselect__input:focus-visible {
+    border-color: var(--color-primary, var(--primary-color));
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-primary, var(--primary-color)) 18%, transparent);
+  }
+
+  .kotbo-sselect__input:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  .kotbo-sselect__input--adorned {
+    padding-left: 2.25rem;
+  }
+
+  .kotbo-sselect__input--clearable {
+    padding-right: 2.25rem;
+  }
+
+  .kotbo-sselect__clear {
+    position: absolute;
+    right: 0.75rem;
+    top: 50%;
+    transform: translateY(-50%);
+    display: flex;
+    width: 1.25rem;
+    height: 1.25rem;
+    border: 0;
+    align-items: center;
+    justify-content: center;
+    border-radius: 0.375rem;
+    background: transparent;
+    color: var(--color-on-surface-variant, var(--on-surface-variant));
+    cursor: pointer;
+    transition: background-color 120ms ease, color 120ms ease;
+  }
+
+  .kotbo-sselect__clear:hover {
+    color: var(--color-on-surface, var(--on-surface));
+    background: var(--color-surface-container-highest, var(--surface-container-highest));
+  }
+
+  .kotbo-sselect__menu {
+    z-index: var(--layer-popover, 15000);
+    border-radius: 1rem;
+    border: 1px solid var(--color-outline-variant, var(--outline-variant));
+    background: var(--color-surface-container-high, var(--surface-container-high));
+    color: var(--color-on-surface, var(--on-surface));
+    padding: 0.5rem;
+    box-shadow: 0 12px 28px -6px rgba(0, 0, 0, 0.2);
+    overflow: auto;
+  }
+
+  .kotbo-sselect__create,
+  .kotbo-sselect__option {
+    width: 100%;
+    border: 0;
+    background: transparent;
+    text-align: left;
+    color: var(--color-on-surface, var(--on-surface));
+    padding: 0.5rem 1rem;
+    border-radius: 0.75rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    font-family: inherit;
+    font-size: 0.875rem;
+    cursor: pointer;
+    transition: background-color 120ms ease;
+  }
+
+  .kotbo-sselect__create {
+    justify-content: flex-start;
+    background: var(--color-surface-container-low, var(--surface-container-low));
+    box-shadow: inset 0 0 0 1px var(--color-primary, var(--primary-color));
+  }
+
+  .kotbo-sselect__create-icon {
+    color: var(--color-primary, var(--primary-color));
+    display: inline-flex;
+    flex-shrink: 0;
+  }
+
+  .kotbo-sselect__option:hover,
+  .kotbo-sselect__option--active {
+    background: var(--color-surface-container-low, var(--surface-container-low));
+  }
+
+  .kotbo-sselect__option--active {
+    box-shadow: inset 0 0 0 1px var(--color-primary, var(--primary-color));
+  }
+
+  .kotbo-sselect__opt-lead {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    gap: 0.5rem;
+    min-width: 0;
+  }
+
+  .kotbo-sselect__opt-icon {
+    display: inline-flex;
+    flex-shrink: 0;
+    color: var(--color-on-surface-variant, var(--on-surface-variant));
+  }
+
+  .kotbo-sselect__opt-name {
+    font-weight: 700;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .kotbo-sselect__opt-id {
+    margin-left: 0.5rem;
+    flex-shrink: 0;
+    max-width: 40%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 0.75rem;
+    color: var(--color-on-surface-variant, var(--on-surface-variant));
+  }
+
+  .kotbo-sselect__empty {
+    padding: 0.5rem 1rem;
+    font-size: 0.75rem;
+    color: var(--color-on-surface-variant, var(--on-surface-variant));
+  }
+
+/* ui/MultiSelect.svelte */
+
+  .kotbo-mselect {
+    position: relative;
+  }
+
+  .kotbo-mselect__box {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.375rem;
+    min-height: 2.75rem;
+    width: 100%;
+    box-sizing: border-box;
+    background: var(--color-surface-container, var(--surface-container));
+    border: 1px solid var(--color-field-border, var(--field-border-color));
+    border-radius: 0.5rem;
+    padding: 0.375rem 0.75rem;
+    cursor: text;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  }
+
+  .kotbo-mselect__box--open,
+  .kotbo-mselect__box:focus-within {
+    border-color: var(--color-primary, var(--primary-color));
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-primary, var(--primary-color)) 18%, transparent);
+  }
+
+  .kotbo-mselect__box--disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  .kotbo-mselect__pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    font-size: 0.6875rem;
+    font-weight: 700;
+    padding: 0.125rem 0.5rem;
+    border-radius: 0.5rem;
+    border: 1px solid color-mix(in srgb, var(--color-primary, var(--primary-color)) 40%, transparent);
+    background: color-mix(in srgb, var(--color-primary, var(--primary-color)) 20%, transparent);
+    color: var(--color-primary, var(--primary-color));
+  }
+
+  .kotbo-mselect__pill-remove {
+    margin: -0.25rem -0.375rem -0.25rem 0;
+    display: inline-flex;
+    width: 1.5rem;
+    height: 1.5rem;
+    border: 0;
+    border-radius: 0.25rem;
+    background: transparent;
+    color: inherit;
+    align-items: center;
+    justify-content: center;
+    opacity: 0.7;
+    cursor: pointer;
+  }
+
+  .kotbo-mselect__pill-remove:hover {
+    opacity: 1;
+  }
+
+  .kotbo-mselect__input {
+    flex: 1;
+    min-width: 120px;
+    border: 0;
+    background: transparent;
+    font-family: inherit;
+    font-size: 0.875rem;
+    color: var(--color-on-surface, var(--on-surface));
+    outline: none;
+  }
+
+  /* La boîte porte déjà l'anneau (:focus-within) : pas de second anneau sur le champ. */
+  .kotbo-mselect__input:focus-visible {
+    box-shadow: none;
+  }
+
+  .kotbo-mselect__input::placeholder {
+    color: color-mix(in srgb, var(--color-on-surface-variant, var(--on-surface-variant)) 55%, transparent);
+  }
+
+  .kotbo-mselect__input:disabled {
+    cursor: not-allowed;
+  }
+
+  .kotbo-mselect__empty,
+  .kotbo-mselect__listbox {
+    position: absolute;
+    left: 0;
+    right: 0;
+    margin-top: 0.5rem;
+    z-index: 30;
+    border-radius: 0.5rem;
+    border: 1px solid var(--color-outline-variant, var(--outline-variant));
+    background: var(--color-surface-container-high, var(--surface-container-high));
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+    max-height: 13rem;
+    overflow-y: auto;
+  }
+
+  .kotbo-mselect__empty {
+    padding: 0.75rem 1rem;
+    font-size: 0.75rem;
+    font-style: italic;
+    color: var(--color-on-surface-variant, var(--on-surface-variant));
+  }
+
+  .kotbo-mselect__options {
+    padding: 0.375rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.125rem;
+  }
+
+  .kotbo-mselect__option {
+    width: 100%;
+    text-align: left;
+    padding: 0.5rem 0.75rem;
+    border-radius: 0.75rem;
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: var(--color-on-surface, var(--on-surface));
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    cursor: pointer;
+    transition: background-color 120ms ease;
+  }
+
+  .kotbo-mselect__option:hover,
+  .kotbo-mselect__option--active {
+    background: color-mix(in srgb, var(--color-surface-container-low, var(--surface-container-low)) 75%, transparent);
+  }
+
+  .kotbo-mselect__option--active {
+    outline: 2px solid var(--color-primary, var(--primary-color));
+  }
+
+  .kotbo-mselect__option-id {
+    font-size: 0.6875rem;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    color: var(--color-on-surface-variant, var(--on-surface-variant));
+  }
+
+/* ui/FormColorPicker.svelte */
+
+  .kotbo-color-trigger {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: color-mix(in srgb, var(--color-surface-container-high, var(--surface-container-high)) 45%, transparent);
+    border: 1px solid var(--color-field-border, var(--field-border-color));
+    border-radius: 0.5rem;
+    padding: 0.625rem 0.875rem;
+    font-family: inherit;
+    font-size: 0.875rem;
+    color: var(--color-on-surface, var(--on-surface));
+    cursor: pointer;
+    transition: background-color 150ms ease;
+  }
+
+  .kotbo-color-trigger:hover {
+    background: color-mix(in srgb, var(--color-surface-container-high, var(--surface-container-high)) 70%, transparent);
+  }
+
+  .kotbo-color-trigger__left {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+  }
+
+  .kotbo-color-trigger__swatch {
+    width: 1.5rem;
+    height: 1.5rem;
+    border-radius: 9999px;
+    border: 1px solid rgba(128, 128, 128, 0.35);
+    flex-shrink: 0;
+  }
+
+  .kotbo-color-trigger__val {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-weight: 700;
+  }
+
+  .kotbo-color-trigger__chev {
+    display: inline-flex;
+    color: var(--color-on-surface-variant, var(--on-surface-variant));
+  }
+
+  .kotbo-color-body {
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+  }
+
+  .kotbo-color-preview {
+    width: 100%;
+    height: 6rem;
+    border-radius: 0.625rem;
+    border: 1px solid var(--color-outline-variant, var(--outline-variant));
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .kotbo-color-preview__scrim {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(to top, rgba(0, 0, 0, 0.5), transparent);
+  }
+
+  .kotbo-color-preview__hex,
+  .kotbo-color-preview__label {
+    position: relative;
+    z-index: 1;
+    color: #ffffff;
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.45);
+  }
+
+  .kotbo-color-preview__hex {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-weight: 600;
+    font-size: 1.125rem;
+  }
+
+  .kotbo-color-preview__label {
+    font-size: 0.75rem;
+    font-weight: 600;
+    opacity: 0.85;
+  }
+
+  .kotbo-color-hex-input {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    text-transform: uppercase;
+  }
+
+  .kotbo-color-palette {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 0.625rem;
+  }
+
+  .kotbo-color-swatch {
+    width: 2.25rem;
+    height: 2.25rem;
+    justify-self: center;
+    border-radius: 9999px;
+    border: 2px solid var(--color-outline-variant, var(--outline-variant));
+    cursor: pointer;
+    transition: transform 120ms ease, box-shadow 120ms ease;
+  }
+
+  .kotbo-color-swatch:active {
+    transform: scale(0.95);
+  }
+
+  .kotbo-color-swatch--active {
+    border-color: var(--color-primary, var(--primary-color));
+    box-shadow: 0 0 0 2px var(--color-surface-container-lowest, var(--surface-container-lowest)), 0 0 0 4px var(--color-primary, var(--primary-color));
+  }
+
+  .kotbo-color-footer {
+    display: flex;
+    justify-content: flex-end;
+    gap: 0.5rem;
+  }
+
+
+  .kotbo-color-trigger:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  .kotbo-color-trigger--compact {
+    width: auto;
+    padding: 0.3125rem;
+    flex-shrink: 0;
+  }
+
+  .kotbo-color-trigger--compact .kotbo-color-trigger__swatch {
+    width: 1.75rem;
+    height: 1.75rem;
+    border-radius: 0.375rem;
+  }
+
+  .kotbo-color-pad {
+    position: relative;
+    width: 100%;
+    height: 10rem;
+    border-radius: 0.625rem;
+    cursor: crosshair;
+    touch-action: none;
+    background-image: linear-gradient(to top, #000, transparent), linear-gradient(to right, #fff, transparent);
+    border: 1px solid var(--color-outline-variant, var(--outline-variant));
+  }
+
+  .kotbo-color-pad:focus-visible {
+    outline: 2px solid var(--color-primary, var(--primary-color));
+    outline-offset: 2px;
+  }
+
+  .kotbo-color-pad__thumb {
+    position: absolute;
+    width: 1.125rem;
+    height: 1.125rem;
+    margin: -0.5625rem 0 0 -0.5625rem;
+    border-radius: 9999px;
+    border: 2px solid #fff;
+    box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.5), 0 1px 4px rgba(0, 0, 0, 0.4);
+    pointer-events: none;
+  }
+
+  .kotbo-color-hue {
+    appearance: none;
+    -webkit-appearance: none;
+    width: 100%;
+    height: 0.75rem;
+    border-radius: 9999px;
+    background: linear-gradient(to right, #f00, #ff0, #0f0, #0ff, #00f, #f0f, #f00);
+    cursor: pointer;
+    margin: 0;
+  }
+
+  .kotbo-color-hue::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 1.125rem;
+    height: 1.125rem;
+    border-radius: 9999px;
+    background: #fff;
+    border: 2px solid rgba(0, 0, 0, 0.45);
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.4);
+  }
+
+  .kotbo-color-hue::-moz-range-thumb {
+    width: 1rem;
+    height: 1rem;
+    border-radius: 9999px;
+    background: #fff;
+    border: 2px solid rgba(0, 0, 0, 0.45);
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.4);
+  }
+
+  .kotbo-color-hue:focus-visible {
+    outline: 2px solid var(--color-primary, var(--primary-color));
+    outline-offset: 3px;
+  }
+
+  .kotbo-color-hexrow {
+    display: flex;
+    align-items: flex-end;
+    gap: 0.5rem;
+  }
+
+  .kotbo-color-hexfield {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .kotbo-color-eyedropper {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.5rem;
+    height: 2.5rem;
+    flex-shrink: 0;
+    border-radius: 0.5rem;
+    border: 1px solid var(--color-field-border, var(--field-border-color));
+    background: transparent;
+    color: var(--color-on-surface, var(--on-surface));
+    cursor: pointer;
+  }
+
+  .kotbo-color-eyedropper:hover {
+    background: color-mix(in srgb, var(--color-surface-container-high, var(--surface-container-high)) 70%, transparent);
+  }
+
+  @media (max-width: 767px) {
+    .kotbo-color-palette {
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 0.5rem;
+    }
+  }
+
+/* ui/AmountRangeSlider.svelte */
+
+  .kotbo-amount-range {
+    position: relative;
+    height: 1.25rem;
+  }
+  .kotbo-amount-range__track {
+    position: absolute;
+    inset: 50% 0 auto;
+    height: 0.25rem;
+    transform: translateY(-50%);
+    border-radius: 9999px;
+    background: var(--color-surface-container-high, var(--surface-container-high));
+  }
+  .kotbo-amount-range__band {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    cursor: grab;
+    touch-action: none;
+    border-radius: 9999px;
+  }
+  .kotbo-amount-range__band:active {
+    cursor: grabbing;
+  }
+  .kotbo-amount-range__band:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-primary, var(--primary-color)) 30%, transparent);
+  }
+  .kotbo-amount-range__band--disabled {
+    cursor: not-allowed;
+  }
+  .kotbo-amount-range__fill {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 50%;
+    height: 0.25rem;
+    transform: translateY(-50%);
+    border-radius: 9999px;
+    background: var(--color-primary, var(--primary-color));
+  }
+  .kotbo-amount-range input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    margin: 0;
+    background: none;
+    appearance: none;
+    pointer-events: none;
+    accent-color: var(--color-primary, var(--primary-color));
+  }
+  .kotbo-amount-range input::-webkit-slider-runnable-track {
+    background: none;
+  }
+  .kotbo-amount-range input::-moz-range-track {
+    background: none;
+  }
+  .kotbo-amount-range input::-webkit-slider-thumb {
+    appearance: none;
+    pointer-events: auto;
+    width: 1rem;
+    height: 1rem;
+    border-radius: 9999px;
+    background: var(--color-primary, var(--primary-color));
+    border: 2px solid var(--color-surface, var(--surface));
+    cursor: pointer;
+  }
+  .kotbo-amount-range input::-moz-range-thumb {
+    pointer-events: auto;
+    width: 1rem;
+    height: 1rem;
+    border-radius: 9999px;
+    background: var(--color-primary, var(--primary-color));
+    border: 2px solid var(--color-surface, var(--surface));
+    cursor: pointer;
+  }
+  .kotbo-amount-range input:focus-visible::-webkit-slider-thumb {
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-primary, var(--primary-color)) 30%, transparent);
+  }
+  .kotbo-amount-range input:focus-visible::-moz-range-thumb {
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-primary, var(--primary-color)) 30%, transparent);
+  }
+  .kotbo-amount-range input:disabled::-webkit-slider-thumb {
+    cursor: not-allowed;
+  }
+
+/* ui/Toast.svelte */
+
+  .kotbo-toast {
+    --toast-tone: var(--color-primary, var(--primary-color));
+    --toast-ink: var(--color-on-surface, var(--on-surface));
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    gap: 0.625rem;
+    padding: 0.625rem 0.875rem;
+    border-radius: 0.5rem;
+    border: 1px solid color-mix(in srgb, var(--toast-tone) 30%, transparent);
+    background: color-mix(in srgb, var(--toast-tone) 10%, var(--color-surface-container-lowest, var(--surface-container-lowest)));
+    color: var(--toast-ink);
+    box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.16), 0 4px 10px -4px rgba(0, 0, 0, 0.08);
+    animation: kotbo-toast-in 200ms ease-out both;
+  }
+
+  .kotbo-toast--success {
+    --toast-tone: var(--color-success, var(--success-color));
+    --toast-ink: var(--color-on-success-container, var(--on-success-container-color));
+  }
+
+  .kotbo-toast--error {
+    --toast-tone: var(--color-error, var(--error-color));
+    --toast-ink: var(--color-on-error-container, var(--on-error-container-color));
+  }
+
+  .kotbo-toast--warning {
+    --toast-tone: var(--color-warning, var(--warning-color));
+    --toast-ink: var(--color-on-warning-container, var(--on-warning-container-color));
+  }
+
+  .kotbo-toast--info {
+    --toast-tone: var(--series-1, #2a78d6);
+    --toast-ink: var(--color-on-surface, var(--on-surface));
+  }
+
+  .kotbo-toast__countdown {
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    height: 2px;
+    width: 100%;
+    background: currentColor;
+    opacity: 0.4;
+    transform-origin: left;
+    animation-name: kotbo-toast-countdown;
+    animation-timing-function: linear;
+    animation-fill-mode: forwards;
+  }
+
+  .kotbo-toast__icon {
+    display: inline-flex;
+    flex-shrink: 0;
+  }
+
+  .kotbo-toast__msg {
+    margin: 0;
+    font-size: 0.875rem;
+    flex: 1;
+    min-width: 0;
+  }
+
+  .kotbo-toast__action {
+    margin-left: 0.25rem;
+    padding: 0.25rem 0.5rem;
+    border: 0;
+    border-radius: 0.25rem;
+    background: color-mix(in srgb, currentColor 12%, transparent);
+    color: inherit;
+    font-size: 0.75rem;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+
+  .kotbo-toast__action:hover {
+    background: color-mix(in srgb, currentColor 20%, transparent);
+  }
+
+  .kotbo-toast__close {
+    margin-left: auto;
+    padding: 0.2rem;
+    border: 0;
+    border-radius: 0.25rem;
+    background: transparent;
+    color: inherit;
+    cursor: pointer;
+    display: inline-flex;
+    flex-shrink: 0;
+  }
+
+  .kotbo-toast__close:hover {
+    background: color-mix(in srgb, currentColor 12%, transparent);
+  }
+
+  @keyframes kotbo-toast-in {
+    from {
+      opacity: 0;
+      transform: translateX(100%);
+    }
+    to {
+      opacity: 1;
+      transform: translateX(0);
+    }
+  }
+
+  @keyframes kotbo-toast-countdown {
+    from { transform: scaleX(1); }
+    to { transform: scaleX(0); }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .kotbo-toast__countdown { animation: none; }
+  }
+
+/* ui/ToastContainer.svelte */
+
+  .kotbo-toast-container {
+    position: fixed;
+    bottom: 1.5rem;
+    right: 1.5rem;
+    z-index: var(--layer-modal, 9999);
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    width: calc(100% - 3rem);
+    max-width: 24rem;
+  }
+
+/* ui/ConfirmModal.svelte */
+
+  .kotbo-confirm-modal {
+    position: fixed;
+    inset: 0;
+    z-index: var(--layer-confirm, 20000);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 1rem;
+  }
+
+  .kotbo-confirm-modal__backdrop {
+    position: absolute;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.4);
+  }
+
+  .kotbo-confirm-modal__panel {
+    position: relative;
+    z-index: 10;
+    width: 100%;
+    max-width: 28rem;
+    padding: 1.25rem;
+    border-radius: 0.75rem;
+    border: 1px solid var(--color-outline-variant, var(--outline-variant));
+    background: var(--color-surface-container-lowest, var(--surface-container-lowest));
+    box-shadow: 0 20px 50px -12px rgba(0, 0, 0, 0.25);
+  }
+
+  .kotbo-confirm-modal__panel:focus {
+    outline: none;
+  }
+
+  .kotbo-confirm-modal__form {
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+  }
+
+  .kotbo-confirm-modal__head {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.75rem;
+  }
+
+  .kotbo-confirm-modal__icon {
+    width: 2.25rem;
+    height: 2.25rem;
+    border-radius: 9999px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+
+  .kotbo-confirm-modal__icon--danger {
+    background: color-mix(in srgb, var(--color-error, var(--error-color)) 12%, transparent);
+    color: var(--color-on-error-container, var(--on-error-container-color));
+  }
+
+  .kotbo-confirm-modal__icon--warning {
+    background: color-mix(in srgb, var(--color-warning, var(--warning-color)) 12%, transparent);
+    color: var(--color-on-warning-container, var(--on-warning-container-color));
+  }
+
+  .kotbo-confirm-modal__icon--default {
+    background: color-mix(in srgb, var(--color-primary, var(--primary-color)) 12%, transparent);
+    color: var(--color-primary, var(--primary-color));
+  }
+
+  .kotbo-confirm-modal__head-text {
+    min-width: 0;
+    padding-top: 0.25rem;
+  }
+
+  .kotbo-confirm-modal__title {
+    margin: 0;
+    font-size: 1rem;
+    font-weight: 600;
+    line-height: 1.35;
+    color: var(--color-on-surface, var(--on-surface));
+  }
+
+  .kotbo-confirm-modal__desc {
+    margin: 0.375rem 0 0;
+    font-size: 0.875rem;
+    line-height: 1.55;
+    color: var(--color-on-surface-variant, var(--on-surface-variant));
+  }
+
+  .kotbo-confirm-modal__impacts {
+    border-radius: 0.5rem;
+    border: 1px solid var(--color-outline-variant, var(--outline-variant));
+    background: var(--color-surface-container-low, var(--surface-container-low));
+    padding: 0.75rem 0.875rem;
+  }
+
+  .kotbo-confirm-modal__impacts-title {
+    margin: 0;
+    font-size: 0.875rem;
+    font-weight: 500;
+    color: var(--color-on-surface, var(--on-surface));
+  }
+
+  .kotbo-confirm-modal__impacts-list {
+    margin: 0.375rem 0 0;
+    padding: 0;
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+  }
+
+  .kotbo-confirm-modal__impact {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.5rem;
+    font-size: 0.875rem;
+    color: var(--color-on-surface-variant, var(--on-surface-variant));
+  }
+
+  .kotbo-confirm-modal__impact-arrow {
+    margin-top: 0.2rem;
+    flex-shrink: 0;
+    display: inline-flex;
+  }
+
+  .kotbo-confirm-modal__require {
+    gap: 0.375rem;
+  }
+
+  .kotbo-confirm-modal__require-label {
+    font-size: 0.875rem;
+    color: var(--color-on-surface-variant, var(--on-surface-variant));
+  }
+
+  .kotbo-confirm-modal__require-token {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-weight: 600;
+    color: var(--color-on-surface, var(--on-surface));
+  }
+
+  .kotbo-confirm-modal__require-input {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+
+  .kotbo-confirm-modal__actions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 0.5rem;
+  }
+
+/* ui/UnsavedChangesBar.svelte */
+
+  .kotbo-unsaved-bar {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    z-index: 200;
+    padding: 0 1rem 1rem;
+    pointer-events: none;
+    animation: kotbo-unsaved-up 0.3s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+  }
+
+  @keyframes kotbo-unsaved-up {
+    from { opacity: 0; transform: translateY(100%); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .kotbo-unsaved-bar__inner {
+    max-width: 860px;
+    margin: 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.75rem 1rem;
+    background: var(--color-surface-container-highest, var(--surface-container-highest));
+    border: 1px solid var(--color-outline-variant, var(--outline-variant));
+    border-radius: 0.75rem;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+    pointer-events: all;
+  }
+
+  .kotbo-unsaved-bar__message {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    min-width: 0;
+  }
+
+  .kotbo-unsaved-bar__icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 2rem;
+    height: 2rem;
+    border-radius: 0.625rem;
+    background: color-mix(in srgb, var(--color-primary, var(--primary-color)) 12%, transparent);
+    color: var(--color-primary, var(--primary-color));
+    flex-shrink: 0;
+  }
+
+  .kotbo-unsaved-bar__title {
+    font-size: 0.8125rem;
+    font-weight: 700;
+    color: var(--color-on-surface, var(--on-surface));
+    margin: 0;
+    line-height: 1.2;
+  }
+
+  .kotbo-unsaved-bar__subtitle {
+    font-size: 0.6875rem;
+    color: var(--color-on-surface-variant, var(--on-surface-variant));
+    margin: 0.125rem 0 0;
+    line-height: 1.2;
+  }
+
+  .kotbo-unsaved-bar__actions {
+    display: flex;
+    align-items: center;
+    gap: 0.625rem;
+    flex-shrink: 0;
+  }
+
+  .kotbo-unsaved-bar__btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    padding: 0.5rem 1rem;
+    border-radius: 0.75rem;
+    font-family: inherit;
+    font-size: 0.8125rem;
+    font-weight: 700;
+    cursor: pointer;
+    border: none;
+    transition: all 0.15s ease;
+    letter-spacing: 0.01em;
+  }
+
+  .kotbo-unsaved-bar__btn:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
+
+  .kotbo-unsaved-bar__btn--reset {
+    background: color-mix(in srgb, var(--color-on-surface, var(--on-surface)) 8%, transparent);
+    color: var(--color-on-surface-variant, var(--on-surface-variant));
+    border: 1px solid color-mix(in srgb, var(--color-outline-variant, var(--outline-variant)) 40%, transparent);
+  }
+
+  .kotbo-unsaved-bar__btn--reset:not(:disabled):hover {
+    background: color-mix(in srgb, var(--color-on-surface, var(--on-surface)) 14%, transparent);
+    color: var(--color-on-surface, var(--on-surface));
+    transform: scale(1.02);
+  }
+
+  .kotbo-unsaved-bar__btn--save {
+    background: var(--color-primary, var(--primary-color));
+    color: var(--color-on-primary, var(--on-primary-color));
+  }
+
+  .kotbo-unsaved-bar__btn--save:not(:disabled):hover {
+    opacity: 0.9;
+  }
+
+  .kotbo-unsaved-bar__spinner {
+    width: 14px;
+    height: 14px;
+    animation: kotbo-unsaved-spin 0.8s linear infinite;
+  }
+
+  @keyframes kotbo-unsaved-spin {
+    to { transform: rotate(360deg); }
+  }
+
+  @media (max-width: 600px) {
+    .kotbo-unsaved-bar {
+      padding: 0 0.75rem max(0.5rem, env(safe-area-inset-bottom));
+    }
+    .kotbo-unsaved-bar__inner {
+      gap: 0.75rem;
+      padding: 0.625rem;
+      border-radius: 1rem;
+    }
+    .kotbo-unsaved-bar__icon,
+    .kotbo-unsaved-bar__subtitle {
+      display: none;
+    }
+    .kotbo-unsaved-bar__actions {
+      justify-content: flex-end;
+      gap: 0.375rem;
+    }
+    .kotbo-unsaved-bar__btn {
+      min-height: 2.5rem;
+      padding: 0.5rem 0.75rem;
+    }
+    .kotbo-unsaved-bar__btn--save {
+      flex: 1 1 auto;
+    }
+  }
+
+/* ui/InlineFeedback.svelte */
+
+  .kotbo-inline-feedback {
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--color-on-surface-variant, var(--on-surface-variant));
+  }
+
+  .kotbo-inline-feedback--error {
+    color: var(--color-error, var(--error-color));
+  }
+
+  .kotbo-inline-feedback--success {
+    color: var(--color-success, var(--success-color));
+  }
+
+/* ui/Skeleton.svelte */
+
+  .kotbo-skeleton {
+    background: color-mix(in srgb, var(--color-surface-container-highest, var(--surface-container-highest)) 60%, transparent);
+    animation: kotbo-pulse 1.8s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+  }
+
+  @keyframes kotbo-pulse {
+    0%, 100% {
+      opacity: 1;
+    }
+    50% {
+      opacity: 0.45;
+    }
+  }
+
+/* analytics/AnalyticsSkeleton.svelte */
+
+  .kotbo-anx-skel-compact {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+
+  .kotbo-anx-skel-compact__row {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+  }
+
+  .kotbo-anx-skel-compact__lines {
+    min-width: 0;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 0.375rem;
+  }
+
+  .kotbo-anx-skel-page {
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+  }
+
+  .kotbo-anx-skel-kpis {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+    gap: 1rem;
+  }
+
+  .kotbo-anx-skel-card,
+  .kotbo-anx-skel-chart {
+    padding: 1.5rem;
+    border-radius: 0.75rem;
+    border: 1px solid var(--color-outline-variant, var(--outline-variant));
+    background: var(--color-surface-container-low, var(--surface-container-low));
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+  }
+
+  .kotbo-anx-skel-card__top,
+  .kotbo-anx-skel-chart__head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1rem;
+  }
+
+  .kotbo-anx-skel-card__bottom {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+  }
+
+  .kotbo-anx-skel-chart__ident {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+  }
+
+  .kotbo-anx-skel-main {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 1.5rem;
+  }
+
+  @media (min-width: 1024px) {
+    .kotbo-anx-skel-main {
+      grid-template-columns: 2fr 1fr;
+    }
+  }
+
+  .kotbo-anx-skel-side {
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+  }
+
+/* ui/RefreshButton.svelte */
+
+  .kotbo-refresh-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.25rem;
+    height: 2.25rem;
+    flex-shrink: 0;
+    border: 0;
+    border-radius: 0.5rem;
+    background: transparent;
+    color: var(--color-on-surface-variant, var(--on-surface-variant));
+    cursor: pointer;
+    transition: background-color 150ms ease, color 150ms ease;
+  }
+
+  .kotbo-refresh-btn:hover {
+    color: var(--color-on-surface, var(--on-surface));
+    background: var(--color-surface-container, var(--surface-container));
+  }
+
+  .kotbo-refresh-btn__icon {
+    display: inline-flex;
+  }
+
+  .kotbo-refresh-btn__icon--spin {
+    animation: kotbo-refresh-spin 1s linear infinite;
+  }
+
+  @keyframes kotbo-refresh-spin {
+    to { transform: rotate(360deg); }
+  }
+
+/* ui/Menu.svelte */
+
+  .kotbo-menu {
+    position: fixed;
+    z-index: var(--layer-popover, 15000);
+    padding: 0.25rem 0;
+    border-radius: 0.625rem;
+    border: 1px solid var(--color-outline-variant, var(--outline-variant));
+    background: var(--color-surface-container-lowest, var(--surface-container-lowest));
+    box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.16), 0 4px 10px -4px rgba(0, 0, 0, 0.08);
+  }
+
+  .kotbo-menu__item {
+    width: 100%;
+    display: flex;
+    align-items: flex-start;
+    gap: 0.625rem;
+    padding: 0.5rem 0.75rem;
+    border: 0;
+    background: transparent;
+    text-align: left;
+    cursor: pointer;
+    transition: background-color 120ms ease;
+  }
+
+  .kotbo-menu__item:hover,
+  .kotbo-menu__item:focus {
+    background: var(--color-surface-container-high, var(--surface-container-high));
+    outline: none;
+  }
+
+  .kotbo-menu__icon {
+    margin-top: 0.125rem;
+    flex-shrink: 0;
+    color: var(--color-on-surface-variant, var(--on-surface-variant));
+    display: inline-flex;
+  }
+
+  .kotbo-menu__text {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .kotbo-menu__label {
+    display: block;
+    font-size: 0.875rem;
+    color: var(--color-on-surface, var(--on-surface));
+  }
+
+  .kotbo-menu__desc {
+    display: block;
+    font-size: 0.75rem;
+    color: var(--color-on-surface-variant, var(--on-surface-variant));
+  }
+
+/* ui/AdaptivePopover.svelte */
+
+  .kotbo-adaptive-popover {
+    display: flex;
+    min-width: 0;
+  }
+
+  .kotbo-adaptive-popover > button {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .kotbo-adaptive-popover__chevron {
+    display: inline-flex;
+    flex-shrink: 0;
+    transition: transform 220ms cubic-bezier(0.34, 1.4, 0.64, 1);
+  }
+
+  .kotbo-adaptive-popover__chevron--open {
+    transform: rotate(180deg);
+  }
+
+  .kotbo-adaptive-popover__panel {
+    z-index: var(--layer-popover, 15000);
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    width: max-content;
+    min-width: 13rem;
+    max-width: min(22rem, calc(100vw - 2rem));
+    padding: 0.625rem;
+    overflow-y: auto;
+    border-radius: 1.25rem;
+    border: 1px solid var(--color-outline-variant, var(--outline-variant));
+    background: var(--color-surface-container-lowest, var(--surface-container-lowest));
+    box-shadow: 0 18px 40px -16px rgba(0, 0, 0, 0.45);
+    animation: adaptive-popover-in 240ms cubic-bezier(0.34, 1.45, 0.5, 1);
+  }
+
+  @keyframes adaptive-popover-in {
+    from {
+      opacity: 0;
+      transform: translateY(-0.5rem) scale(0.96);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .kotbo-adaptive-popover__chevron {
+      transition: none;
+    }
+    .kotbo-adaptive-popover__panel {
+      animation: none;
+    }
+  }
+
+/* ui/Breadcrumbs.svelte */
+
+  .kotbo-breadcrumbs {
+    margin-bottom: 1rem;
+    user-select: none;
+  }
+
+  .kotbo-breadcrumbs__back {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    margin-left: -0.25rem;
+    padding: 0.125rem 0.25rem;
+    border-radius: 0.375rem;
+    font-size: 0.8125rem;
+    color: var(--color-on-surface-variant, var(--on-surface-variant));
+    text-decoration: none;
+    transition: color 120ms ease;
+  }
+
+  .kotbo-breadcrumbs__back:hover {
+    color: var(--color-on-surface, var(--on-surface));
+  }
+
+  .kotbo-breadcrumbs__list {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.375rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: 0.8125rem;
+  }
+
+  .kotbo-breadcrumbs__item {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+  }
+
+  .kotbo-breadcrumbs__sep {
+    color: var(--color-on-surface-variant, var(--on-surface-variant));
+    opacity: 0.6;
+  }
+
+  .kotbo-breadcrumbs__link {
+    color: var(--color-on-surface-variant, var(--on-surface-variant));
+    text-decoration: none;
+  }
+
+  .kotbo-breadcrumbs__link:hover {
+    color: var(--color-on-surface, var(--on-surface));
+    text-decoration: underline;
+  }
+
+  .kotbo-breadcrumbs__current {
+    color: var(--color-on-surface, var(--on-surface));
+    font-weight: 600;
+  }
+
+/* ui/BottomSheet.svelte */
+
+  .kotbo-sheet {
+    position: fixed;
+    z-index: 90;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    inset: 0;
+  }
+
+  .kotbo-sheet__scrim {
+    position: absolute;
+    border: 0;
+    background: rgb(0 0 0 / 0.55);
+    inset: 0;
+    animation: sheet-scrim-in 180ms ease-out;
+    transition: background-color 250ms ease;
+  }
+
+  .kotbo-sheet__scrim--light {
+    background: rgb(0 0 0 / 0.35);
+  }
+
+  .kotbo-sheet__panel {
+    position: relative;
+    display: flex;
+    width: 100%;
+    max-width: 34rem;
+    flex-direction: column;
+    border: 1px solid var(--outline-variant);
+    border-bottom: 0;
+    overflow: hidden;
+    border-radius: 1.625rem 1.625rem 0 0;
+    background: var(--surface-container-lowest);
+    box-shadow: 0 -18px 60px rgb(0 0 0 / 0.32);
+    animation: sheet-panel-in 280ms cubic-bezier(0.22, 1, 0.36, 1);
+    padding-bottom: env(safe-area-inset-bottom);
+    transition:
+      height 340ms cubic-bezier(0.32, 1.15, 0.5, 1),
+      transform 340ms cubic-bezier(0.32, 1.15, 0.5, 1);
+  }
+
+  .kotbo-sheet__panel:focus-visible {
+    outline: none;
+  }
+
+  .kotbo-sheet__panel.kotbo-sheet__panel--dragging {
+    transition: none;
+  }
+
+  /* La tête se saisit : le navigateur ne doit ni la faire défiler ni la surligner. */
+  .kotbo-sheet__head {
+    display: flex;
+    flex: none;
+    flex-direction: column;
+    cursor: grab;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+  }
+
+  .kotbo-sheet__grabber {
+    width: 6rem;
+    height: 1.25rem;
+    align-self: center;
+  }
+
+  .kotbo-sheet__grabber::after {
+    display: block;
+    width: 2.5rem;
+    height: 0.3125rem;
+    margin: 0 auto;
+    content: '';
+    border-radius: 999px;
+    background: var(--outline);
+  }
+
+  .kotbo-sheet__header {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    /* Le titre s'aligne sur le contenu des lignes (16px de marge + 12px). */
+    padding: 0 0.5rem 0.75rem 1.75rem;
+  }
+
+  .kotbo-sheet__heading {
+    min-width: 0;
+    flex: 1 1 auto;
+  }
+
+  .kotbo-sheet__title {
+    overflow: hidden;
+    color: var(--on-surface);
+    font-family: var(--font-headline);
+    font-size: 1.0625rem;
+    font-weight: 700;
+    letter-spacing: -0.015em;
+    line-height: 1.2;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .kotbo-sheet__subtitle {
+    margin-top: 0.25rem;
+    overflow: hidden;
+    color: var(--on-surface-variant);
+    font-size: 0.75rem;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .kotbo-sheet__close {
+    display: grid;
+    width: 2.75rem;
+    height: 2.75rem;
+    flex: none;
+    place-items: center;
+    border-radius: 999px;
+    color: var(--on-surface-variant);
+    transition: background-color 150ms ease;
+  }
+
+  .kotbo-sheet__close:hover {
+    background: var(--surface-container);
+    color: var(--on-surface);
+  }
+
+  .kotbo-sheet__body {
+    min-height: 0;
+    flex: 1 1 auto;
+    padding: 0 1rem;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    touch-action: pan-y;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .kotbo-sheet__footer {
+    flex: none;
+    padding: 0.75rem 1rem;
+    border-top: 1px solid var(--outline-variant);
+    background: var(--surface-container-lowest);
+  }
+
+  .kotbo-sheet--immersive {
+    align-items: flex-start;
+  }
+
+  .kotbo-sheet--immersive .kotbo-sheet__panel {
+    padding-top: env(safe-area-inset-top);
+    border: 0;
+    border-radius: 0;
+    transition: none;
+  }
+
+  .kotbo-sheet--immersive .kotbo-sheet__head {
+    display: none;
+  }
+
+  .kotbo-sheet--immersive .kotbo-sheet__body {
+    padding-top: 0.75rem;
+  }
+
+  @keyframes sheet-scrim-in {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+
+  @keyframes sheet-panel-in {
+    from { transform: translate3d(0, 100%, 0); }
+    to { transform: translate3d(0, 0, 0); }
+  }
+
+  .kotbo-sheet--static .kotbo-sheet__scrim,
+  .kotbo-sheet--static .kotbo-sheet__panel {
+    animation: none;
+  }
+
+  .kotbo-sheet--static .kotbo-sheet__panel {
+    transition: none;
+  }
+
+/* ui/DetailSheet.svelte */
+
+  .kotbo-sheet {
+    display: flex;
+    flex-direction: column;
+    min-height: 100%;
+    background: var(--color-surface, var(--surface));
+  }
+
+  .kotbo-sheet-header {
+    display: flex;
+    flex-direction: column;
+    background: var(--color-surface-container-lowest, var(--surface-container-lowest));
+    border-bottom: 1px solid var(--color-outline-variant, var(--outline-variant));
+  }
+
+  .kotbo-sheet-banner {
+    width: 100%;
+    height: 6.5rem;
+    background-size: cover;
+    background-position: center;
+    background-color: var(--color-surface-container, var(--surface-container));
+  }
+
+  .kotbo-sheet-identity {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 1rem;
+    padding: 1.25rem 1.5rem;
+  }
+
+  .kotbo-sheet-identity--with-banner {
+    padding-top: 1rem;
+  }
+
+  .kotbo-sheet-identity__text {
+    min-width: 0;
+    flex: 1;
+  }
+
+  .kotbo-sheet-title-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .kotbo-sheet-title {
+    margin: 0;
+    font-size: 1.25rem;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    color: var(--color-on-surface, var(--on-surface));
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .kotbo-sheet-subtitle {
+    margin: 0.125rem 0 0;
+    font-size: 0.875rem;
+    color: var(--color-on-surface-variant, var(--on-surface-variant));
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .kotbo-sheet-subtitle-rich {
+    margin-top: 0.125rem;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.375rem;
+    font-size: 0.75rem;
+    color: var(--color-on-surface-variant, var(--on-surface-variant));
+  }
+
+  .kotbo-sheet-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 3.5rem;
+    height: 3.5rem;
+    flex-shrink: 0;
+    border-radius: 0.75rem;
+    color: var(--color-primary, var(--primary-color));
+    background: color-mix(in srgb, var(--color-primary, var(--primary-color)) 10%, transparent);
+  }
+
+  .kotbo-sheet-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    margin-left: auto;
+  }
+
+  .kotbo-sheet-tabs {
+    position: sticky;
+    top: 0;
+    z-index: 5;
+    padding: 0.75rem 1.5rem;
+    background: color-mix(in srgb, var(--color-surface, var(--surface)) 92%, transparent);
+    backdrop-filter: blur(8px);
+    border-bottom: 1px solid var(--color-outline-variant, var(--outline-variant));
+  }
+
+  .kotbo-sheet-body {
+    padding: 1.25rem 1.5rem 1.5rem;
+  }
+
+  @media (max-width: 640px) {
+    .kotbo-sheet-identity,
+    .kotbo-sheet-tabs,
+    .kotbo-sheet-body {
+      padding-left: 1rem;
+      padding-right: 1rem;
+    }
+
+    .kotbo-sheet-actions {
+      margin-left: 0;
+      width: 100%;
+    }
+  }
+
+  .kotbo-sheet .kotbo-sheet-kpis {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem 1.5rem;
+  }
+
+  @media (min-width: 900px) {
+    .kotbo-sheet .kotbo-sheet-kpis {
+      grid-template-columns: repeat(var(--kpis, 4), minmax(0, 1fr));
+    }
+
+    .kotbo-sheet .kotbo-sheet-kpis > div + div {
+      border-left: 1px solid var(--color-outline-variant, var(--outline-variant));
+      padding-left: 1.25rem;
+    }
+  }
+
+  .kotbo-sheet .kotbo-sheet-kpis dt {
+    display: flex;
+    align-items: center;
+    gap: 0.375rem;
+    font-size: 0.75rem;
+    color: var(--color-on-surface-variant, var(--on-surface-variant));
+  }
+
+  .kotbo-sheet .kotbo-sheet-kpis dd {
+    margin: 0.125rem 0 0;
+    font-size: 1.375rem;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    color: var(--color-on-surface, var(--on-surface));
+    font-variant-numeric: tabular-nums;
+  }
+
+  .kotbo-sheet .kotbo-sheet-kpis span {
+    display: block;
+    font-size: 0.75rem;
+    color: var(--color-on-surface-variant, var(--on-surface-variant));
+  }
+
+  .kotbo-sheet .kotbo-sheet-facts {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .kotbo-sheet .kotbo-sheet-facts > div {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.5rem 0;
+    border-top: 1px solid color-mix(in srgb, var(--color-outline-variant, var(--outline-variant)) 60%, transparent);
+  }
+
+  .kotbo-sheet .kotbo-sheet-facts > div:first-child {
+    border-top: none;
+    padding-top: 0;
+  }
+
+  .kotbo-sheet .kotbo-sheet-facts dt {
+    font-size: 0.8125rem;
+    color: var(--color-on-surface-variant, var(--on-surface-variant));
+  }
+
+  .kotbo-sheet .kotbo-sheet-facts dd {
+    margin: 0;
+    min-width: 0;
+    font-size: 0.875rem;
+    font-weight: 500;
+    color: var(--color-on-surface, var(--on-surface));
+    text-align: right;
+    overflow-wrap: anywhere;
+  }
+
+  .kotbo-sheet .kotbo-sheet-row {
+    display: flex;
+    width: 100%;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.625rem 1.25rem;
+    text-align: left;
+  }
+
+  .kotbo-sheet button.kotbo-sheet-row:hover:not(:disabled) {
+    background: var(--color-surface-container-low, var(--surface-container-low));
+  }
+
+  .kotbo-sheet button.kotbo-sheet-row:disabled {
+    cursor: default;
+  }
+
+  .kotbo-sheet .kotbo-sheet-bar {
+    display: block;
+    height: 0.375rem;
+    margin-top: 0.375rem;
+    border-radius: 9999px;
+    background: var(--color-surface-container-high, var(--surface-container-high));
+    overflow: hidden;
+  }
+
+  .kotbo-sheet .kotbo-sheet-bar > span {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background: var(--color-primary, var(--primary-color));
+  }
+
+/* ui/SettingsGroup.svelte */
+
+  .kotbo-settings-group {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+  }
+
+  .kotbo-settings-group__header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 1rem;
+    flex-wrap: wrap;
+  }
+
+  .kotbo-settings-group__lead {
+    min-width: 0;
+  }
+
+  .kotbo-settings-group__actions {
+    flex-shrink: 0;
+  }
+
+  .kotbo-settings-group__title {
+    margin: 0;
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--color-on-surface-variant, var(--on-surface-variant));
+  }
+
+  .kotbo-settings-group__description {
+    margin: 0.375rem 0 0;
+    font-size: 0.8125rem;
+    line-height: 1.5;
+    color: var(--color-on-surface-variant, var(--on-surface-variant));
+  }
+
+/* ui/SettingsRow.svelte */
+
+  .kotbo-settings-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1.5rem;
+    padding: 0.875rem 1rem;
+  }
+
+  .kotbo-settings-row--stacked {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.5rem;
+  }
+
+  .kotbo-settings-row__text {
+    min-width: 0;
+  }
+
+  .kotbo-settings-row__label {
+    display: block;
+    margin: 0;
+    font-size: 0.875rem;
+    font-weight: 500;
+    color: var(--color-on-surface, var(--on-surface));
+  }
+
+  .kotbo-settings-row__description {
+    margin: 0.125rem 0 0;
+    font-size: 0.75rem;
+    line-height: 1.5;
+    color: var(--color-on-surface-variant, var(--on-surface-variant));
+  }
+
+  .kotbo-settings-row__control {
+    flex-shrink: 0;
+  }
+
+  .kotbo-settings-row--stacked .kotbo-settings-row__control {
+    flex-shrink: 1;
+  }
+
+  @media (max-width: 640px) {
+    .kotbo-settings-row {
+      flex-direction: column;
+      align-items: stretch;
+      gap: 0.625rem;
+    }
+
+    .kotbo-settings-row__control {
+      flex-shrink: 1;
+    }
+  }
+
+/* ui/mobile/MobileShell.svelte */
+
+  .kotbo-mshell {
+    min-height: 100dvh;
+    background: var(--bg, var(--color-background, var(--ms-surface)));
+    color: var(--ms-ink);
+  }
+  .kotbo-mshell__main {
+    min-width: 0;
+    padding-bottom: calc(3.25rem + env(safe-area-inset-bottom, 0px));
+    outline: none;
+  }
+
+/* ui/mobile/MobileTopBar.svelte */
+
+  .kotbo-topbar {
+    position: fixed;
+    z-index: 40;
+    top: 0;
+    right: 0;
+    left: 0;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: calc(3.25rem + env(safe-area-inset-top, 0px));
+    padding: env(safe-area-inset-top, 0px) max(0.5rem, env(safe-area-inset-right)) 0
+      max(0.5rem, env(safe-area-inset-left));
+    border-bottom: 1px solid var(--ms-border);
+    background: color-mix(in srgb, var(--ms-surface) 86%, transparent);
+    transition: transform 220ms ease;
+    -webkit-backdrop-filter: blur(20px) saturate(1.6);
+    backdrop-filter: blur(20px) saturate(1.6);
+  }
+  .kotbo-topbar--hidden {
+    transform: translateY(-100%);
+  }
+  .kotbo-topbar__lead,
+  .kotbo-topbar__avatar {
+    display: grid;
+    width: 2.75rem;
+    height: 2.75rem;
+    flex: none;
+    place-items: center;
+    padding: 0;
+    border: 0;
+    border-radius: 999px;
+    background: none;
+    color: var(--ms-ink);
+    -webkit-tap-highlight-color: transparent;
+  }
+  .kotbo-topbar__lead:active {
+    background: var(--ms-surface-2);
+  }
+  .kotbo-topbar__lead:focus-visible,
+  .kotbo-topbar__avatar:focus-visible {
+    outline: 2px solid var(--ms-accent);
+    outline-offset: -2px;
+  }
+  .kotbo-topbar__heading {
+    min-width: 0;
+    flex: 1 1 auto;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
+  .kotbo-topbar__title {
+    margin: 0;
+    overflow: hidden;
+    color: var(--ms-ink);
+    font-size: 1rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    line-height: 1.2;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .kotbo-topbar__context {
+    margin: 0;
+    overflow: hidden;
+    color: var(--ms-muted);
+    font-size: 0.75rem;
+    line-height: 1.3;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .kotbo-topbar__trailing {
+    display: flex;
+    margin-left: auto;
+    flex: none;
+    align-items: center;
+  }
+  .kotbo-topbar__avatar img {
+    width: 1.875rem;
+    height: 1.875rem;
+    border-radius: 999px;
+    object-fit: cover;
+    transition: box-shadow 150ms ease;
+  }
+  .kotbo-topbar__avatar--active img,
+  .kotbo-topbar__avatar:active img {
+    box-shadow: 0 0 0 2px var(--ms-accent);
+  }
+  .kotbo-topbar-spacer {
+    height: calc(3.25rem + env(safe-area-inset-top, 0px));
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .kotbo-topbar,
+    .kotbo-topbar__avatar img {
+      transition: none;
+    }
+  }
+
+/* ui/mobile/MobileTabBar.svelte */
+
+  .kotbo-tabbar {
+    position: fixed;
+    z-index: 45;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    display: grid;
+    grid-auto-columns: minmax(0, 1fr);
+    grid-auto-flow: column;
+    align-items: stretch;
+    padding: 0.125rem max(0px, env(safe-area-inset-right)) env(safe-area-inset-bottom, 0px)
+      max(0px, env(safe-area-inset-left));
+    border-top: 1px solid var(--ms-border);
+    background: color-mix(in srgb, var(--ms-surface) 88%, transparent);
+    transition: transform 200ms ease, opacity 200ms ease;
+    -webkit-backdrop-filter: blur(20px) saturate(1.6);
+    backdrop-filter: blur(20px) saturate(1.6);
+    -webkit-touch-callout: none;
+    user-select: none;
+  }
+  .kotbo-tabbar--hidden {
+    opacity: 0;
+    pointer-events: none;
+    transform: translateY(100%);
+  }
+  .kotbo-tabbar__tab {
+    position: relative;
+    display: flex;
+    min-width: 0;
+    min-height: 3rem;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.125rem;
+    padding: 0;
+    border: 0;
+    background: none;
+    font: inherit;
+    color: var(--ms-muted);
+    text-decoration: none;
+    transition: color 150ms ease;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .kotbo-tabbar__tab:focus-visible {
+    outline: 2px solid var(--ms-accent);
+    outline-offset: -4px;
+    border-radius: 0.75rem;
+  }
+  .kotbo-tabbar__tab--active {
+    color: var(--ms-ink);
+  }
+  /* Une pastille derrière l'icône : la couleur seule ne se lit pas en plein soleil. */
+  .kotbo-tabbar__glyph {
+    position: relative;
+    display: grid;
+    width: 3.25rem;
+    height: 1.75rem;
+    place-items: center;
+    border-radius: 999px;
+    transition: background-color 150ms ease, transform 150ms ease;
+  }
+  .kotbo-tabbar__tab--active .kotbo-tabbar__glyph {
+    background: color-mix(in srgb, var(--ms-accent) 16%, transparent);
+    color: var(--ms-accent);
+  }
+  .kotbo-tabbar__tab:active .kotbo-tabbar__glyph {
+    transform: scale(0.94);
+  }
+  .kotbo-tabbar__label {
+    max-width: 100%;
+    overflow: hidden;
+    padding: 0 0.125rem;
+    font-size: 0.6875rem;
+    font-weight: 500;
+    line-height: 1rem;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .kotbo-tabbar__tab--active .kotbo-tabbar__label {
+    font-weight: 600;
+  }
+  .kotbo-tabbar__badge {
+    position: absolute;
+    top: -0.125rem;
+    right: 0.5rem;
+    display: grid;
+    min-width: 1.125rem;
+    height: 1.125rem;
+    padding: 0 0.25rem;
+    place-items: center;
+    border: 2px solid var(--ms-surface);
+    border-radius: 999px;
+    background: var(--ms-accent);
+    color: var(--ms-accent-ink);
+    font-size: 0.6875rem;
+    font-weight: 600;
+    line-height: 1;
+  }
+  .kotbo-sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  @media (max-height: 460px) and (orientation: landscape) {
+    .kotbo-tabbar__label {
+      display: none;
+    }
+    .kotbo-tabbar__tab {
+      min-height: 2.75rem;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .kotbo-tabbar,
+    .kotbo-tabbar__tab,
+    .kotbo-tabbar__glyph {
+      transition: none;
+    }
+    .kotbo-tabbar__tab:active .kotbo-tabbar__glyph {
+      transform: none;
+    }
+  }
+
+/* ui/mobile/MobileNavSheet.svelte */
+
+  .kotbo-ns {
+    padding-bottom: 0.5rem;
+    color: var(--ms-ink);
+  }
+  .kotbo-ns__shortcuts {
+    display: inline-flex;
+    min-height: 2.75rem;
+    align-items: center;
+    gap: 0.375rem;
+    padding: 0 0.75rem;
+    border: 1px solid var(--ms-border);
+    border-radius: 999px;
+    background: none;
+    color: inherit;
+    font: inherit;
+    font-size: 0.8125rem;
+    font-weight: 500;
+  }
+  .kotbo-ns__search {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-bottom: 0.75rem;
+  }
+  .kotbo-ns__field {
+    position: relative;
+    display: flex;
+    min-width: 0;
+    flex: 1;
+    align-items: center;
+  }
+  .kotbo-ns__field .kotbo-ns__field-icon {
+    position: absolute;
+    left: 0.875rem;
+    color: var(--ms-muted);
+    pointer-events: none;
+  }
+  .kotbo-ns__field input {
+    width: 100%;
+    height: 2.75rem;
+    padding: 0 2.75rem 0 2.5rem;
+    border: 1px solid var(--ms-border);
+    border-radius: 999px;
+    background: var(--ms-surface-2);
+    color: inherit;
+    /* 16px : en dessous, iOS zoome la page au focus. */
+    font: inherit;
+    font-size: 1rem;
+  }
+  .kotbo-ns__field input:focus-visible {
+    outline: 2px solid var(--ms-accent);
+    outline-offset: 1px;
+  }
+  .kotbo-ns__clear,
+  .kotbo-ns__pin {
+    display: grid;
+    width: 2.75rem;
+    height: 2.75rem;
+    flex: none;
+    place-items: center;
+    border: 0;
+    border-radius: 999px;
+    background: none;
+    color: var(--ms-muted);
+  }
+  .kotbo-ns__clear {
+    position: absolute;
+    right: 0;
+  }
+  .kotbo-ns__pin--on {
+    color: var(--ms-accent);
+  }
+  .kotbo-ns__cancel {
+    min-height: 2.75rem;
+    padding: 0 0.5rem;
+    border: 0;
+    background: none;
+    color: var(--ms-accent);
+    font: inherit;
+    font-weight: 600;
+  }
+  .kotbo-ns__group-title {
+    margin: 0.75rem 0 0.25rem;
+    padding: 0 0.5rem;
+    color: var(--ms-muted);
+    font-size: 0.75rem;
+    font-weight: 600;
+  }
+  .kotbo-ns__list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .kotbo-ns__item {
+    display: flex;
+    align-items: center;
+    border-radius: 0.75rem;
+  }
+  .kotbo-ns__item--active {
+    background: color-mix(in srgb, var(--ms-accent) 12%, transparent);
+  }
+  .kotbo-ns__row,
+  .kotbo-ns__space {
+    display: flex;
+    min-width: 0;
+    min-height: 2.75rem;
+    flex: 1;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.375rem 0.5rem;
+    border: 0;
+    border-radius: 0.75rem;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .kotbo-ns__space {
+    width: 100%;
+  }
+  .kotbo-ns__row:active,
+  .kotbo-ns__space:active {
+    background: var(--ms-surface-2);
+  }
+  .kotbo-ns__row:focus-visible,
+  .kotbo-ns__space:focus-visible,
+  .kotbo-ns__pin:focus-visible,
+  .kotbo-ns__shortcuts:focus-visible,
+  .kotbo-ns__cancel:focus-visible,
+  .kotbo-ns__clear:focus-visible {
+    outline: 2px solid var(--ms-accent);
+    outline-offset: -2px;
+  }
+  .kotbo-ns__row--off {
+    opacity: 0.5;
+  }
+  .kotbo-ns__space--current .kotbo-ns__label {
+    font-weight: 600;
+  }
+  .kotbo-ns__icon {
+    display: grid;
+    width: 1.5rem;
+    flex: none;
+    place-items: center;
+    color: var(--ms-muted);
+  }
+  .kotbo-ns__item--active .kotbo-ns__icon {
+    color: var(--ms-accent);
+  }
+  .kotbo-ns__label {
+    min-width: 0;
+    flex: 1;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .kotbo-ns__context {
+    flex: none;
+    color: var(--ms-muted);
+    font-size: 0.75rem;
+  }
+  .kotbo-ns__count {
+    flex: none;
+    min-width: 1.25rem;
+    padding: 0 0.375rem;
+    border-radius: 999px;
+    background: var(--ms-accent);
+    color: var(--ms-accent-ink);
+    font-size: 0.6875rem;
+    font-weight: 600;
+    line-height: 1.25rem;
+    text-align: center;
+  }
+  .kotbo-ns__chevron {
+    display: grid;
+    color: var(--ms-muted);
+    transition: transform 150ms ease;
+  }
+  .kotbo-ns__chevron--open {
+    transform: rotate(180deg);
+  }
+  .kotbo-ns__thread {
+    margin-left: 1.25rem;
+    padding-left: 0.5rem;
+    border-left: 1px solid var(--ms-border);
+  }
+  .kotbo-ns__spaces {
+    margin-top: 0.75rem;
+  }
+  .kotbo-ns__empty {
+    padding: 1rem 0.5rem;
+    color: var(--ms-muted);
+  }
+  .kotbo-ns__sr {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .kotbo-ns__chevron {
+      transition: none;
+    }
+  }
+
+/* ui/mobile/MobileAccountSheet.svelte */
+
+  .kotbo-ac {
+    color: var(--ms-ink);
+    padding-bottom: 0.5rem;
+  }
+  .kotbo-ac__identity {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    min-height: 3.5rem;
+    padding: 0.25rem 0.5rem;
+  }
+  .kotbo-ac__identity img {
+    width: 2.5rem;
+    height: 2.5rem;
+    border-radius: 999px;
+    object-fit: cover;
+  }
+  .kotbo-ac__identity-text {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+  }
+  .kotbo-ac__name {
+    overflow: hidden;
+    font-weight: 600;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .kotbo-ac__hint {
+    color: var(--ms-muted);
+    font-size: 0.75rem;
+  }
+  .kotbo-ac__label {
+    margin: 1rem 0 0.25rem;
+    padding: 0 0.5rem;
+    color: var(--ms-muted);
+    font-size: 0.75rem;
+    font-weight: 600;
+  }
+  .kotbo-ac__setting {
+    display: flex;
+    min-height: 2.75rem;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.25rem 0.5rem;
+  }
+  .kotbo-ac__segmented {
+    display: flex;
+    padding: 0.125rem;
+    border: 1px solid var(--ms-border);
+    border-radius: 999px;
+    background: var(--ms-surface-2);
+  }
+  .kotbo-ac__segmented button {
+    min-width: 3.5rem;
+    min-height: 2.75rem;
+    padding: 0 0.75rem;
+    border: 0;
+    border-radius: 999px;
+    background: none;
+    color: var(--ms-muted);
+    font: inherit;
+    font-size: 0.8125rem;
+    font-weight: 500;
+  }
+  .kotbo-ac__segmented button.kotbo-ac__segment--on {
+    background: var(--ms-accent);
+    color: var(--ms-accent-ink);
+  }
+  .kotbo-ac__list {
+    margin: 0.75rem 0 0;
+    padding: 0;
+    list-style: none;
+  }
+  .kotbo-ac__row {
+    display: flex;
+    width: 100%;
+    min-height: 2.75rem;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.375rem 0.5rem;
+    border: 0;
+    border-radius: 0.75rem;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    text-decoration: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .kotbo-ac__row:active {
+    background: var(--ms-surface-2);
+  }
+  .kotbo-ac__icon {
+    display: grid;
+    width: 1.5rem;
+    place-items: center;
+    color: var(--ms-muted);
+  }
+  .kotbo-ac__row-label {
+    min-width: 0;
+    flex: 1;
+  }
+  .kotbo-ac .kotbo-ac__chevron {
+    color: var(--ms-muted);
+  }
+  .kotbo-ac__row:focus-visible,
+  .kotbo-ac__segmented button:focus-visible,
+  .kotbo-ac__logout:focus-visible {
+    outline: 2px solid var(--ms-accent);
+    outline-offset: -2px;
+  }
+  .kotbo-ac__logout {
+    display: flex;
+    width: 100%;
+    min-height: 2.75rem;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    border: 1px solid var(--ms-border);
+    border-radius: 0.75rem;
+    background: none;
+    color: var(--ms-ink);
+    font: inherit;
+    font-weight: 600;
+  }
+
+/* ui/mobile/MobileTabEditor.svelte */
+
+  .kotbo-ed {
+    color: var(--ms-ink);
+    padding-bottom: 0.5rem;
+  }
+  .kotbo-ed__preview {
+    display: grid;
+    grid-auto-columns: minmax(0, 1fr);
+    grid-auto-flow: column;
+    padding: 0.25rem;
+    border: 1px solid var(--ms-border);
+    border-radius: 1rem;
+    background: var(--ms-surface-2);
+  }
+  .kotbo-ed__tab {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.25rem;
+    padding: 0.375rem 0;
+    border-radius: 0.75rem;
+    transition: background-color 300ms ease;
+  }
+  .kotbo-ed__tab--fixed {
+    color: var(--ms-muted);
+    opacity: 0.6;
+  }
+  .kotbo-ed__tab--flash {
+    background: color-mix(in srgb, var(--ms-accent) 18%, transparent);
+  }
+  .kotbo-ed__tab-label {
+    max-width: 100%;
+    overflow: hidden;
+    font-size: 0.6875rem;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .kotbo-ed__heading {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    margin: 1rem 0 0.25rem;
+    padding: 0 0.5rem;
+  }
+  .kotbo-ed__label,
+  .kotbo-ed__group {
+    margin: 0;
+    color: var(--ms-muted);
+    font-size: 0.75rem;
+    font-weight: 600;
+  }
+  .kotbo-ed__label--spaced {
+    margin: 1rem 0 0.5rem;
+    padding: 0 0.5rem;
+  }
+  .kotbo-ed__group {
+    margin: 0.75rem 0 0.25rem;
+    padding: 0 0.5rem;
+  }
+  .kotbo-ed__count {
+    color: var(--ms-muted);
+    font-size: 0.75rem;
+  }
+  .kotbo-ed__slots,
+  .kotbo-ed__list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .kotbo-ed__slot {
+    display: flex;
+    min-height: 2.75rem;
+    align-items: center;
+    gap: 0.25rem;
+    padding: 0 0.25rem 0 0.5rem;
+  }
+  .kotbo-ed__icon {
+    display: grid;
+    width: 1.5rem;
+    flex: none;
+    place-items: center;
+    margin-right: 0.5rem;
+    color: var(--ms-muted);
+  }
+  .kotbo-ed__slot-label {
+    min-width: 0;
+    flex: 1;
+    overflow: hidden;
+    text-align: left;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .kotbo-ed__ghost {
+    display: grid;
+    width: 2.75rem;
+    height: 2.75rem;
+    flex: none;
+    place-items: center;
+    border: 0;
+    border-radius: 999px;
+    background: none;
+    color: var(--ms-ink);
+  }
+  .kotbo-ed__ghost:disabled {
+    opacity: 0.3;
+  }
+  .kotbo-ed__ghost:active:not(:disabled) {
+    background: var(--ms-surface-2);
+  }
+  .kotbo-ed__candidate {
+    display: flex;
+    width: 100%;
+    min-height: 2.75rem;
+    align-items: center;
+    padding: 0.375rem 0.75rem 0.375rem 0.5rem;
+    border: 0;
+    border-radius: 0.75rem;
+    background: none;
+    color: inherit;
+    font: inherit;
+  }
+  .kotbo-ed__candidate:active {
+    background: var(--ms-surface-2);
+  }
+  .kotbo-ed__ghost:focus-visible,
+  .kotbo-ed__candidate:focus-visible,
+  .kotbo-ed__reset:focus-visible {
+    outline: 2px solid var(--ms-accent);
+    outline-offset: -2px;
+  }
+  .kotbo-ed__search {
+    position: relative;
+    display: flex;
+    align-items: center;
+    margin-bottom: 0.5rem;
+  }
+  .kotbo-ed__search .kotbo-ed__search-icon {
+    position: absolute;
+    left: 0.875rem;
+    color: var(--ms-muted);
+    pointer-events: none;
+  }
+  .kotbo-ed__search input {
+    width: 100%;
+    height: 2.75rem;
+    padding: 0 1rem 0 2.5rem;
+    border: 1px solid var(--ms-border);
+    border-radius: 999px;
+    background: var(--ms-surface-2);
+    color: inherit;
+    font: inherit;
+    font-size: 1rem;
+  }
+  .kotbo-ed__search input:focus-visible {
+    outline: 2px solid var(--ms-accent);
+    outline-offset: 1px;
+  }
+  .kotbo-ed__notice {
+    margin: 0;
+    padding: 0.5rem;
+    color: var(--ms-muted);
+    font-size: 0.875rem;
+  }
+  .kotbo-ed__footer {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+  }
+  .kotbo-ed__hint {
+    margin: 0;
+    color: var(--ms-muted);
+    font-size: 0.75rem;
+  }
+  .kotbo-ed__reset {
+    display: inline-flex;
+    min-height: 2.75rem;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    border: 1px solid var(--ms-border);
+    border-radius: 0.75rem;
+    background: none;
+    color: var(--ms-ink);
+    font: inherit;
+    font-weight: 500;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .kotbo-ed__tab {
+      transition: none;
+    }
+  }
+
+/* analytics/KpiTile.svelte */
+
+  .kotbo-kpi-tile {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    min-width: 0;
+    padding: 1rem 1.125rem;
+    border-radius: 0.75rem;
+    border: 1px solid var(--color-outline-variant, var(--outline-variant));
+    background: var(--color-surface-container-low, var(--surface-container-low));
+  }
+
+  .kotbo-kpi-tile__label {
+    font-size: 0.8125rem;
+    color: var(--color-on-surface-variant, var(--on-surface-variant));
+  }
+
+  .kotbo-kpi-tile__value {
+    font-family: var(--font-headline, var(--display));
+    font-size: 1.625rem;
+    font-weight: 600;
+    line-height: 1.2;
+    color: var(--color-on-surface, var(--on-surface));
+    font-variant-numeric: tabular-nums;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .kotbo-kpi-tile__delta {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    font-size: 0.6875rem;
+    font-weight: 500;
+    color: var(--color-on-surface-variant, var(--on-surface-variant));
+  }
+
+  .kotbo-kpi-tile__delta--up {
+    color: var(--color-success, var(--ok, #16a34a));
+  }
+
+  .kotbo-kpi-tile__delta--down {
+    color: var(--color-error, var(--danger, #dc2626));
+  }
+
+/* analytics/TopList.svelte */
+
+  .kotbo-top-list {
+    container-type: inline-size;
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    min-width: 0;
+    padding: 1rem;
+    border-radius: 0.875rem;
+    border: 1px solid var(--color-outline-variant, var(--outline-variant));
+    background: var(--color-surface-container-lowest, var(--surface-container-lowest));
+  }
+
+  .kotbo-top-list--modal,
+  .kotbo-top-list--bare {
+    padding: 0;
+    border: none;
+    background: transparent;
+  }
+
+  .kotbo-top-list__header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 0.75rem;
+  }
+
+  .kotbo-top-list__title-wrap {
+    display: flex;
+    min-width: 0;
+    align-items: flex-start;
+    gap: 0.625rem;
+  }
+
+  .kotbo-top-list__title-text {
+    min-width: 0;
+  }
+
+  .kotbo-top-list__title {
+    margin: 0;
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: var(--color-on-surface, var(--on-surface));
+  }
+
+  .kotbo-top-list__desc {
+    margin: 0.125rem 0 0;
+    font-size: 0.8125rem;
+    color: var(--color-on-surface-variant, var(--on-surface-variant));
+  }
+
+  .kotbo-top-list__icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2rem;
+    height: 2rem;
+    flex-shrink: 0;
+    border-radius: 0.5rem;
+    background: var(--color-surface-container, var(--surface-container));
+    color: var(--color-on-surface-variant, var(--on-surface-variant));
+  }
+
+  .kotbo-top-list__empty {
+    padding: 1.5rem 0;
+    margin: 0;
+    text-align: center;
+    font-size: 0.8125rem;
+    color: var(--color-on-surface-variant, var(--on-surface-variant));
+  }
+
+  .kotbo-top-list__body {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    transition: opacity 150ms ease;
+  }
+
+  .kotbo-top-list__body--busy { opacity: 0.55; }
+
+  .kotbo-top-list__footer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    padding-top: 0.5rem;
+    border-top: 1px solid var(--color-outline-variant, var(--outline-variant));
+  }
+
+  .kotbo-top-list__total {
+    font-size: 0.8125rem;
+    color: var(--color-on-surface-variant, var(--on-surface-variant));
+  }
+
+  .kotbo-top-head {
+    display: flex;
+    gap: 0.75rem;
+    padding: 0 0.5rem 0 2.25rem;
+    font-size: 0.75rem;
+    color: var(--color-on-surface-variant, var(--on-surface-variant));
+  }
+
+  .kotbo-top-head__entity {
+    min-width: 0;
+    flex: 1;
+  }
+
+  .kotbo-top-head__value {
+    min-width: 3.5rem;
+    text-align: right;
+  }
+
+  .kotbo-top-head__delta {
+    min-width: 4.5rem;
+    text-align: right;
+  }
+
+  .kotbo-top-rows {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+  }
+
+  .kotbo-top-row-wrap {
+    position: relative;
+    isolation: isolate;
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    width: 100%;
+    min-height: 2.5rem;
+    padding: 0.3125rem 0.5rem;
+    border-radius: 0.5rem;
+    overflow: hidden;
+  }
+
+  .kotbo-top-row-wrap::before {
+    content: '';
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: var(--fill);
+    border-radius: 0.5rem;
+    background: color-mix(in srgb, var(--row-color) 14%, transparent);
+    z-index: -1;
+  }
+
+  .kotbo-top-row__rank {
+    width: 1.25rem;
+    flex-shrink: 0;
+    text-align: right;
+    font-size: 0.75rem;
+    font-variant-numeric: tabular-nums;
+    color: var(--color-on-surface-variant, var(--on-surface-variant));
+  }
+
+  .kotbo-top-row__ident {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-width: 0;
+    flex: 1;
+  }
+
+  .kotbo-top-row__name,
+  .kotbo-top-row__name-btn {
+    min-width: 0;
+    font-size: 0.875rem;
+    color: var(--color-on-surface, var(--on-surface));
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .kotbo-top-row__name-btn {
+    border: 0;
+    background: transparent;
+    padding: 0;
+    font-family: inherit;
+    text-align: left;
+    cursor: pointer;
+  }
+
+  .kotbo-top-row__name-btn:hover {
+    text-decoration: underline;
+  }
+
+  .kotbo-top-row__spark { flex-shrink: 0; }
+
+  .kotbo-top-row__value {
+    flex-shrink: 0;
+    min-width: 3.5rem;
+    text-align: right;
+    font-size: 0.875rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    color: var(--color-on-surface, var(--on-surface));
+  }
+
+  .kotbo-top-row__delta {
+    flex-shrink: 0;
+    min-width: 4.5rem;
+    text-align: right;
+    font-size: 0.75rem;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+    color: var(--color-on-surface-variant, var(--on-surface-variant));
+  }
+
+  .kotbo-icon-group {
+    display: inline-flex;
+    padding: 0.125rem;
+    gap: 0.125rem;
+    border-radius: 0.5rem;
+    border: 1px solid var(--color-outline-variant, var(--outline-variant));
+  }
+
+  .kotbo-icon-group__btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.875rem;
+    height: 1.625rem;
+    border: 0;
+    background: transparent;
+    border-radius: 0.375rem;
+    color: var(--color-on-surface-variant, var(--on-surface-variant));
+    cursor: pointer;
+  }
+
+  .kotbo-icon-group__btn:hover {
+    background: var(--color-surface-container, var(--surface-container));
+    color: var(--color-on-surface, var(--on-surface));
+  }
+
+  .kotbo-icon-group__btn[aria-pressed='true'] {
+    background: var(--color-surface-container-high, var(--surface-container-high));
+    color: var(--color-on-surface, var(--on-surface));
+  }
+
+  .kotbo-top-modal-body {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+
+  .kotbo-top-modal-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .kotbo-top-modal-search {
+    min-width: 0;
+    flex: 1;
+  }
+
+  .kotbo-top-modal-pager {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+  }
+
+  .kotbo-top-modal-page {
+    font-size: 0.8125rem;
+    color: var(--color-on-surface-variant, var(--on-surface-variant));
+    font-variant-numeric: tabular-nums;
+  }
+
+  @container (max-width: 26rem) {
+    .kotbo-top-row__spark { display: none; }
+  }
+
+  @container (max-width: 19rem) {
+    .kotbo-top-row__delta,
+    .kotbo-top-head__delta { display: none; }
+  }
+
+/* analytics/CohortTable.svelte */
+
+  .kotbo-cohort-wrap {
+    overflow-x: auto;
+    margin-top: 0.5rem;
+  }
+
+  .kotbo-cohort {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 2px;
+    font-size: 0.75rem;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .kotbo-cohort th,
+  .kotbo-cohort td {
+    padding: 0.375rem 0.4375rem;
+    white-space: nowrap;
+  }
+
+  .kotbo-cohort thead th {
+    font-weight: 500;
+    color: var(--color-on-surface-variant, var(--on-surface-variant));
+  }
+
+  .kotbo-cohort__head {
+    text-align: left;
+    font-weight: 500;
+    color: var(--color-on-surface, var(--on-surface));
+  }
+
+  .kotbo-cohort__num {
+    text-align: right;
+    color: var(--color-on-surface-variant, var(--on-surface-variant));
+  }
+
+  .kotbo-cohort__cell {
+    min-width: 2.75rem;
+    text-align: center;
+    border-radius: 0.25rem;
+    color: var(--color-on-surface, var(--on-surface));
+  }
+
+  .kotbo-cohort__avg th,
+  .kotbo-cohort__avg td {
+    border-top: 1px solid var(--color-outline-variant, var(--outline-variant));
+    font-weight: 600;
+    color: var(--color-on-surface, var(--on-surface));
+  }
+
+/* analytics/MetricTabs.svelte */
+
+  .kotbo-metric-tabs {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(10.5rem, 1fr));
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    border: 1px solid var(--color-outline-variant, var(--outline-variant));
+    border-radius: 0.75rem;
+    background: var(--color-surface-container-low, var(--surface-container-low));
+    overflow: hidden;
+  }
+
+  .kotbo-metric-tab {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    min-width: 0;
+    padding: 0.875rem 1rem;
+    text-align: left;
+    background: transparent;
+    border: 0;
+    border-right: 1px solid var(--color-outline-variant, var(--outline-variant));
+    border-bottom: 1px solid var(--color-outline-variant, var(--outline-variant));
+    margin: 0 -1px -1px 0;
+    cursor: pointer;
+    transition: background-color 120ms ease;
+  }
+
+  .kotbo-metric-tab::before {
+    content: '';
+    position: absolute;
+    inset: 0 0 auto 0;
+    height: 3px;
+    background: transparent;
+    z-index: 2;
+  }
+
+  .kotbo-metric-tab:hover {
+    background: var(--color-surface-container, var(--surface-container));
+  }
+
+  .kotbo-metric-tab[aria-checked='true'] {
+    background: var(--color-surface-container, var(--surface-container));
+  }
+
+  .kotbo-metric-tab[aria-checked='true']::before {
+    background: var(--metric-color);
+  }
+
+  .kotbo-metric-tab--static,
+  .kotbo-metric-tab--static:hover {
+    background: transparent;
+    cursor: default;
+  }
+
+  .kotbo-metric-tab:focus-visible {
+    outline: 2px solid var(--color-primary, var(--primary-color));
+    outline-offset: -2px;
+  }
+
+  .kotbo-metric-tab__label {
+    display: flex;
+    align-items: center;
+    gap: 0.375rem;
+    min-width: 0;
+    font-size: 0.8125rem;
+    color: var(--color-on-surface-variant, var(--on-surface-variant));
+    flex-wrap: wrap;
+    overflow-wrap: anywhere;
+  }
+
+  .kotbo-metric-tab__row {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 0.5rem;
+    min-width: 0;
+  }
+
+  .kotbo-metric-tab__value {
+    font-family: var(--font-headline, var(--display));
+    font-size: 1.5rem;
+    font-weight: 600;
+    line-height: 1.15;
+    color: var(--color-on-surface, var(--on-surface));
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    min-width: 0;
+  }
+
+  .kotbo-metric-tab__delta {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    font-size: 0.75rem;
+    font-weight: 500;
+    flex-wrap: wrap;
+  }
+
+  .kotbo-metric-tab__delta--success {
+    color: var(--color-success, var(--ok, #16a34a));
+  }
+
+  .kotbo-metric-tab__delta--error {
+    color: var(--color-error, var(--danger, #dc2626));
+  }
+
+  .kotbo-metric-tab__delta--muted,
+  .kotbo-metric-tab__delta-sub {
+    font-weight: 400;
+    color: var(--color-on-surface-variant, var(--on-surface-variant));
+  }
+
+/* analytics/AnalyticsChartCard.svelte */
+
+  .kotbo-chart-card {
+    display: flex;
+    flex-direction: column;
+    gap: var(--kotbo-chart-card-gap, 0.875rem);
+    min-width: 0;
+    padding: var(--kotbo-chart-card-padding, 1rem);
+    border-radius: var(--kotbo-chart-card-radius, 0.875rem);
+    border: 1px solid var(--color-outline-variant, var(--outline-variant));
+    background: var(--kotbo-chart-card-bg, var(--color-surface-container-lowest, var(--surface-container-lowest)));
+  }
+
+  .kotbo-chart-card__toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem 1rem;
+  }
+
+  .kotbo-chart-card__toolbar-left {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .kotbo-chart-card__tools {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .kotbo-chart-card__layers {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.375rem;
+  }
+
+  .kotbo-icon-group {
+    display: inline-flex;
+    padding: 0.125rem;
+    gap: 0.125rem;
+    border-radius: 0.5rem;
+    border: 1px solid var(--color-outline-variant, var(--outline-variant));
+  }
+
+  .kotbo-icon-group__btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2rem;
+    height: 1.75rem;
+    border: 0;
+    background: transparent;
+    border-radius: 0.375rem;
+    color: var(--color-on-surface-variant, var(--on-surface-variant));
+    cursor: pointer;
+  }
+
+  .kotbo-icon-group__btn:hover:not(:disabled) {
+    background: var(--color-surface-container, var(--surface-container));
+    color: var(--color-on-surface, var(--on-surface));
+  }
+
+  .kotbo-icon-group__btn[aria-pressed='true'] {
+    background: var(--color-surface-container-high, var(--surface-container-high));
+    color: var(--color-on-surface, var(--on-surface));
+  }
+
+  .kotbo-icon-group__btn:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+
+  .kotbo-chart-card__plot {
+    min-width: 0;
+    transition: opacity 150ms ease;
+  }
+
+  .kotbo-chart-card__plot--busy {
+    opacity: 0.55;
+  }
+
+  .kotbo-chart-card__table-wrap {
+    max-height: 22rem;
+    overflow: auto;
+  }
+
+  .kotbo-chart-card__table-wrap .kotbo-num {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .kotbo-chart-card__muted {
+    color: var(--color-on-surface-variant, var(--on-surface-variant));
+  }
+
+  .kotbo-facts {
+    margin: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+    gap: 0.5rem 1.5rem;
+    padding-top: var(--kotbo-facts-padding-top, 0.75rem);
+    border-top: 1px solid var(--color-outline-variant, var(--outline-variant));
+  }
+
+  .kotbo-facts__item {
+    display: flex;
+    flex-direction: column;
+    gap: 0.125rem;
+    min-width: 0;
+  }
+
+  .kotbo-facts__item--wide {
+    grid-column: 1 / -1;
+  }
+
+  .kotbo-facts__item dt {
+    font-size: 0.75rem;
+    color: var(--color-on-surface-variant, var(--on-surface-variant));
+  }
+
+  .kotbo-facts__item dd {
+    margin: 0;
+    font-size: var(--kotbo-fact-value-size, 0.9375rem);
+    font-weight: var(--kotbo-fact-value-weight, 600);
+    font-variant-numeric: tabular-nums;
+    color: var(--color-on-surface, var(--on-surface));
+  }
+
+  .kotbo-facts__val--success {
+    color: var(--color-success, var(--ok, #16a34a)) !important;
+  }
+
+  .kotbo-facts__val--error {
+    color: var(--color-error, var(--danger, #dc2626)) !important;
+  }
+
+  .kotbo-facts__sub {
+    margin-left: 0.25rem;
+    font-size: 0.75rem;
+    font-weight: 400;
+    color: var(--color-on-surface-variant, var(--on-surface-variant));
+  }
+
+.kotbo-modal[hidden], [role="tabpanel"][hidden] { display: none !important; }
+
+.kotbo-phone { display: none; }
+@media (max-width: 767px) {
+  .kotbo-phone { display: contents; }
+  .kotbo-dash-shell--mobile > .kotbo-dash-sidebar, .kotbo-dash-shell--mobile .kotbo-dash-topbar, .kotbo-dash-shell--mobile > .kotbo-dash-tabbar { display: none; }
+  .kotbo-dash-shell--mobile .kotbo-dash-main { padding-top: 1rem; padding-bottom: calc(4.25rem + env(safe-area-inset-bottom, 0px)); }
+}
+
+/* The library's `style` attributes, which the CSP refuses. The selector is repeated to
+   win over its classes as an attribute did, and a script's `node.style` still wins. */
+[data-kotbo-look="no-box"][data-kotbo-look="no-box"][data-kotbo-look="no-box"] { display: contents; }
+[data-kotbo-look="never-shrinks"][data-kotbo-look="never-shrinks"][data-kotbo-look="never-shrinks"] { flex: none; }
+[data-kotbo-look="no-margin"][data-kotbo-look="no-margin"][data-kotbo-look="no-margin"] { margin: 0; }
+[data-kotbo-look="small-top-margin"][data-kotbo-look="small-top-margin"][data-kotbo-look="small-top-margin"] { margin: 0.25rem 0 0; }
+[data-kotbo-look="round"][data-kotbo-look="round"][data-kotbo-look="round"] { border-radius: 50%; }
+[data-kotbo-look="wraps"][data-kotbo-look="wraps"][data-kotbo-look="wraps"] { flex-wrap: wrap; }
+[data-kotbo-look="pushed-right"][data-kotbo-look="pushed-right"][data-kotbo-look="pushed-right"] { margin-left: auto; }
+[data-kotbo-look="plain-link"][data-kotbo-look="plain-link"][data-kotbo-look="plain-link"] { text-decoration: none; }
+[data-kotbo-look="covers"][data-kotbo-look="covers"][data-kotbo-look="covers"] { object-fit: cover; }
+[data-kotbo-look="bottom-sheet"][data-kotbo-look="bottom-sheet"][data-kotbo-look="bottom-sheet"] { flex-direction: row; background: none; }
+[data-kotbo-look="tall-sheet"][data-kotbo-look="tall-sheet"][data-kotbo-look="tall-sheet"] { height: calc(100dvh - 2.5rem); }
+[data-kotbo-look="bare-button"][data-kotbo-look="bare-button"][data-kotbo-look="bare-button"] { border: 0; padding: 0; background: none; }
+[data-kotbo-look="sheet-in-page"][data-kotbo-look="sheet-in-page"][data-kotbo-look="sheet-in-page"] { position: static; z-index: auto; align-items: stretch; justify-content: flex-start; }
+[data-kotbo-look="ellipsis"][data-kotbo-look="ellipsis"][data-kotbo-look="ellipsis"] { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+[data-kotbo-look="field-icon"][data-kotbo-look="field-icon"][data-kotbo-look="field-icon"] { position: absolute; left: 0.875rem; display: flex; color: var(--ms-muted); pointer-events: none; }
+[data-kotbo-look="mark-image"][data-kotbo-look="mark-image"][data-kotbo-look="mark-image"] { position: relative; display: block; border-radius: 22%; }
+[data-kotbo-look="mark-halo"][data-kotbo-look="mark-halo"][data-kotbo-look="mark-halo"] { position: absolute; inset: -35%; border-radius: 9999px; background: radial-gradient(circle, color-mix(in srgb, var(--primary-color) 45%, transparent) 0%, transparent 70%); opacity: 0.55; }
+[data-kotbo-look="floating-panel"][data-kotbo-look="floating-panel"][data-kotbo-look="floating-panel"] { margin: 0; padding: 0; width: min(35rem, calc(100vw - 1rem)); max-height: calc(100vh - 1rem); overflow: auto; border: 1px solid var(--color-outline-variant); border-radius: 1rem; background: var(--color-surface-container-lowest); box-shadow: 0 12px 28px -6px rgba(0, 0, 0, 0.2); }
+[data-kotbo-look="sliding"][data-kotbo-look="sliding"][data-kotbo-look="sliding"] { position: relative; display: inline-grid; grid-auto-columns: 1fr; gap: 0; }
+[data-kotbo-look="sliding-stretched"][data-kotbo-look="sliding-stretched"][data-kotbo-look="sliding-stretched"] { position: relative; display: grid; width: 100%; grid-auto-columns: minmax(0, 1fr); gap: 0; }
+[data-kotbo-look="sliding-thumb"][data-kotbo-look="sliding-thumb"][data-kotbo-look="sliding-thumb"] { position: absolute; inset: 0; grid-column: 1 / 2; grid-row: 1 / 2; min-height: 0; padding: 0; transition: transform 0.36s cubic-bezier(0.3, 1.35, 0.5, 1); }
+[data-kotbo-look="sliding-option"][data-kotbo-look="sliding-option"][data-kotbo-look="sliding-option"] { grid-row: 1; position: relative; min-width: 0; background: transparent; box-shadow: none; }
+[data-kotbo-look="sliding-option-stacked"][data-kotbo-look="sliding-option-stacked"][data-kotbo-look="sliding-option-stacked"] { grid-row: 1; position: relative; min-width: 0; background: transparent; box-shadow: none; flex-direction: column; gap: 0.125rem; padding-block: 0.375rem; line-height: 1.15; }
+[data-kotbo-look="sliding-note"][data-kotbo-look="sliding-note"][data-kotbo-look="sliding-note"] { max-width: 100%; overflow: hidden; text-overflow: ellipsis; font-size: 0.6875rem; font-weight: 500; color: var(--on-surface-variant); }
+[data-kotbo-look="sliding-note-now"][data-kotbo-look="sliding-note-now"][data-kotbo-look="sliding-note-now"] { max-width: 100%; overflow: hidden; text-overflow: ellipsis; font-size: 0.6875rem; font-weight: 500; color: var(--primary-color); }
+[data-kotbo-look="sliding-dot"][data-kotbo-look="sliding-dot"][data-kotbo-look="sliding-dot"] { width: 5px; height: 5px; border-radius: 9999px; }
+[data-kotbo-look="sliding-dot-on"][data-kotbo-look="sliding-dot-on"][data-kotbo-look="sliding-dot-on"] { width: 5px; height: 5px; border-radius: 9999px; background: currentColor; }
+[data-kotbo-look="mark"][data-kotbo-look="mark"][data-kotbo-look="mark"] { position: relative; display: inline-flex; flex: none; }
+[data-kotbo-look="phone-colors"][data-kotbo-look="phone-colors"][data-kotbo-look="phone-colors"] { --ms-surface: var(--color-surface-container-lowest, var(--surface-container-lowest, var(--surface, #fff))); --ms-surface-2: var(--color-surface-container, var(--surface-container, var(--surface-muted, #f1f1f4))); --ms-border: var(--color-outline-variant, var(--outline-variant, var(--border, #d9d9e0))); --ms-ink: var(--color-on-surface, var(--on-surface, var(--ink, #14141a))); --ms-muted: var(--color-on-surface-variant, var(--on-surface-variant, var(--ink-muted, #62626e))); --ms-accent: var(--accent, var(--color-primary, var(--primary-color, #5865f2))); --ms-accent-ink: var(--accent-ink, var(--color-on-primary, var(--on-primary-color, #fff))); }
+/* Until `inline_styles.js` has read them. */
+[data-kotbo-style*="display: none"] { display: none !important; }
+svg[data-kotbo-icon] { flex-shrink: 0; }

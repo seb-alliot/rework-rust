@@ -25,7 +25,7 @@ const AUTOMOD: &str = "automod";
 
 /// Refuses a server where AutoMod is off, and a member the section is closed
 /// to.
-async fn check_read(db: &ADb, member: &InGuild) -> Result<(), Failure> {
+pub async fn check_read(db: &ADb, member: &InGuild) -> Result<(), Failure> {
     let rights = Sections::of(db, member, AUTOMOD).await?.rights(AUTOMOD);
     if member.access.can_manage_settings() || rights.can_view {
         Ok(())

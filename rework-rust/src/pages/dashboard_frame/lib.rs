@@ -26,6 +26,7 @@ pub mod old_addresses;
 pub mod people;
 mod routes;
 pub mod security;
+pub mod shared_components;
 pub mod staff;
 pub mod visit;
 

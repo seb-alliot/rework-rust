@@ -1,7 +1,7 @@
 name: Rust
 
-# Le serveur Rust (`rework-rust/`), a part de la Quality Gate du bot et du
-# dashboard : il ne tourne que si son code change.
+# Le serveur Rust (`rework-rust/`), a part de la Quality Gate du
+# bot : il ne tourne que si son code change.
 on:
   pull_request:
     paths:

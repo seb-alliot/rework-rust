@@ -142,6 +142,7 @@ pub(super) const ECONOMY: &[Page] = &[
         .of("economy")
         .hidden(),
     page("nav_rpg", "swords", "/rpg").of("economy"),
+    page("nav_archipelago", "sailboat", "/archipelago").of("archipelago"),
     page("nav_marketplace", "shopping-bag", "/marketplace").of("marketplace"),
     page("nav_quests", "compass", "/quests").of("quests"),
 ];

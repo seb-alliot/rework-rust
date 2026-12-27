@@ -49,6 +49,13 @@ const MODULE_SETTINGS: &[(&str, &str)] = &[
     ("fun", "/fun"),
 ];
 
+/// Whether `path`, without its server, is one of them.
+pub fn is_former(path: &str) -> bool {
+    let olds = MOVED.iter().chain(SECURITY).map(|(old, _)| *old);
+    olds.chain(["/module-settings", "/partnerships", "/daily-algo"])
+        .any(|old| path == old || path.starts_with(&format!("{old}/")))
+}
+
 #[derive(Deserialize)]
 pub struct InPath {
     guild_id: String,

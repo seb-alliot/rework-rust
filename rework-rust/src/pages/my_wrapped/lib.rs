@@ -20,7 +20,7 @@ use base_discord::server_content::server;
 use base_web::response::Failure;
 use base_writing::format::is_discord_id;
 use dashboard_frame::{entrance::turned_away, layout::page_frame::image_url, rendered};
-use frontend::{is_preview_crawler, serve_link_preview};
+use frontend::link_preview;
 use guild_core::user::{views::Reachable, wrapped::guild_status};
 use page_server_public_pages::wrapped::{SAID, TEXTS};
 use tools::{
@@ -96,9 +96,10 @@ pub async fn my_wrapped(
     member: Result<SignedIn, Response>,
     request: Request,
 ) -> Response {
-    if is_preview_crawler(request.headers()) {
-        return serve_link_preview(request).await;
-    }
+    let request = match link_preview(request).await {
+        Ok(preview) => return preview,
+        Err(request) => request,
+    };
     let session = match member {
         Ok(SignedIn(session)) => session,
         Err(refusal) => return turned_away(refusal, &uri),

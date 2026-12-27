@@ -1,56 +1,61 @@
-{# `logs`: a `DiscordLogsPage` of `pages/dashboard/moderation/discord_logs/mod.rs`. #}
+{# `logs`: a `DiscordLogsPage` of `pages/dashboard/moderation/discord_logs/lib.rs`. #}
 {% extends "layouts/dashboard.html" %}
 {% block title %}
     {{ logs.text.lg_page_title }} · {{ shell.guild.name }}
 {% endblock title %}
 {% block styles %}
-    <link rel="stylesheet" href='{% static "components/actions/filters.css" %}'>
-    <link rel="stylesheet" href='{% static "components/actions/tabs.css" %}'>
-    <link rel="stylesheet"
-          href='{% static "components/analytics/bar_list.css" %}'>
-    <link rel="stylesheet"
-          href='{% static "components/analytics/kpi_tile.css" %}'>
-    <link rel="stylesheet"
-          href='{% static "components/dashboard/journal_table.css" %}'>
-    <link rel="stylesheet" href='{% static "components/dashboard/table.css" %}'>
+    {% include "pages/dashboard/moderation/_transcript_window_styles.html" %}
+    <link rel="stylesheet" href='{% static "components/actions/segmented.css" %}'>
     <link rel="stylesheet" href='{% static "components/data/badge.css" %}'>
-        <link rel="stylesheet"
-          href='{% static "components/feedback/callout.css" %}'>
-    <link rel="stylesheet"
-          href='{% static "components/feedback/empty_state.css" %}'>
-    <link rel="stylesheet"
-          href='{% static "components/forms/bare_fields.css" %}'>
+    <link rel="stylesheet" href='{% static "components/data/booster_badge.css" %}'>
+    <link rel="stylesheet" href='{% static "components/dashboard/journal_table.css" %}'>
+    <link rel="stylesheet" href='{% static "components/feedback/callout.css" %}'>
+    <link rel="stylesheet" href='{% static "components/feedback/empty_state.css" %}'>
+    <link rel="stylesheet" href='{% static "components/forms/date_range.css" %}'>
     <link rel="stylesheet" href='{% static "components/forms/field.css" %}'>
-    <link rel="stylesheet"
-          href='{% static "components/forms/multi_select.css" %}'>
-    <link rel="stylesheet"
-          href='{% static "components/forms/role_rights.css" %}'>
-    <link rel="stylesheet" href='{% static "components/forms/save_bar.css" %}'>
-    <link rel="stylesheet"
-          href='{% static "components/forms/search_select.css" %}'>
-    <link rel="stylesheet"
-          href='{% static "components/forms/settings_row.css" %}'>
     <link rel="stylesheet" href='{% static "components/forms/toggle.css" %}'>
-    <link rel="stylesheet"
-          href='{% static "css/pages/dashboard/moderation/discord_logs.css" %}'>
+    <link rel="stylesheet" href='{% static "components/layout/bottom_sheet.css" %}'>
+    <link rel="stylesheet" href='{% static "components/layout/modal.css" %}'>
+    <link rel="stylesheet" href='{% static "components/layout/sheet_window.css" %}'>
+    <link rel="stylesheet" href='{% static "components/logs/page.css" %}'>
+    <link rel="stylesheet" href='{% static "components/logs/timeline.css" %}'>
 {% endblock styles %}
 {% block content %}
-    {{ <page_header title={logs.text.lg_page_title} description={logs.text.lg_page_desc} /> }}
-    {% include "pages/dashboard/moderation/_discord_logs_content.html" %}
+    {% set text = logs.text %}
+    {% set token %}{% csrf %}{% endset %}
+    {% if logs.is_off %}
+        {{ <page_header title={text.lg_page_title} /> }}
+        {{ <module_off title={text.mp_module_off_title} action={text.nav_modules} modules={logs.modules} /> }}
+    {% else %}
+        {% <page_header title={text.lg_page_title}> %}
+            {{ <logs_source_switch address={logs.address} sources={logs.sources} source={logs.source} target="#logs-content" text={text} /> }}
+            <div class="logs-tools" data-logs-tools-slot></div>
+            {% if logs.settings %}
+                <a class="btn btn-secondary btn-md logs-settings-link"
+                   href="{{ logs.settings }}"
+                   data-tip="{{ text.lgj_settings_tip }}"
+                   data-tip-pos="bend">{{ <icon name="sliders-horizontal" size={16} /> }}{{ text.lgj_settings }}</a>
+            {% endif %}
+        {% </page_header> %}
+        <div id="logs-content" data-page-part>
+            {{ <logs_page feed={logs.feed} text={text} token={token} /> }}
+        </div>
+        {{ <asked_dialog /> }}
+        {{ <sheet_window text={text} /> }}
+    {% endif %}
 {% endblock content %}
-{# Every tab: htmx opens the others without their page. #}
 {% block scripts %}
-    {# Before `search_select.js`, which reads the channels it adds. #}
+    {% include "pages/dashboard/moderation/_transcript_window_scripts.html" %}
     <script {% csp %}
             type="module"
-            src='{% static "js/pages/dashboard/moderation/event_routing.js" %}'></script>
+            src='{% static "components/layout/bottom_sheet.js" %}'></script>
     <script {% csp %}
             type="module"
-            src='{% static "components/forms/search_select.js" %}'></script>
+            src='{% static "components/layout/sheet_window.js" %}'></script>
     <script {% csp %}
             type="module"
-            src='{% static "components/forms/repeated_rows.js" %}'></script>
+            src='{% static "components/forms/date_range.js" %}'></script>
     <script {% csp %}
             type="module"
-            src='{% static "components/forms/multi_select.js" %}'></script>
+            src='{% static "components/logs/feed.js" %}'></script>
 {% endblock scripts %}

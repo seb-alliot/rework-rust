@@ -1,0 +1,58 @@
+{# `/dev/kotbo-ui`: the components of `shared_ui`, as its `examples/demo.html`, with the
+   sheets of the dashboard: what the two change in each other shows here. #}
+{% extends "layouts/public.html" %}
+{% block title %}
+    kotbo-ui
+{% endblock title %}
+{% block styles %}
+    <link rel="stylesheet" href="/kotbo-ui/kotbo.css">
+    <link rel="stylesheet" href='{% static "css/pages/kotbo_ui.css" %}'>
+{% endblock styles %}
+{% block content %}
+    <main class="shared-components">
+      {% <kotbo.callout variant="warning" title="Attention"> %}Le module d'accueil est désactivé.{% </kotbo.callout> %}
+      <div class="shared-components__tiles">
+        {{ <kotbo.stat_tile label="Membres" value={1284} icon="users"/> }}
+        {{ <kotbo.stat_tile label="Messages (7 j)" value="9 412" icon="chatcircledots"/> }}
+      </div>
+      {% <kotbo.section_card title="Activité" icon="chartlineup"> %}
+        {{ <kotbo.time_series label="Messages par jour" labels={["Lun", "Mar", "Mer", "Jeu", "Ven", "Sam", "Dim"]} main={ {"label": "Cette semaine", "values": [820, 932, 901, 1290, 1330, 1620, 1510]} } previous={ {"label": "Semaine précédente", "values": [700, 810, 860, 990, 1100, 1300, 1280]} }/> }}
+      {% </kotbo.section_card> %}
+      <div class="shared-components__tiles">
+        {% <kotbo.section_card title="Salons"> %}{{ <kotbo.bar_list items={[{"label": "#général", "value": 412}, {"label": "#aide", "value": 230}, {"label": "#annonces", "value": 61}]}/> }}{% </kotbo.section_card> %}
+        {% <kotbo.section_card title="Répartition"> %}{{ <kotbo.share_bar columns={1} segments={[{"label": "Humains", "value": 1201, "color": "var(--series-1)"}, {"label": "Bots", "value": 83, "color": "var(--series-2)"}]}/> }} {{ <kotbo.sparkline values={[3, 5, 4, 8, 7, 11]}/> }}{% </kotbo.section_card> %}
+        {% <kotbo.section_card title="Sanctions"> %}{{ <kotbo.chart label="Sanctions" type="doughnut" height={160} data={ {"labels": ["Avertissements", "Mutes", "Bans"], "datasets": [{"label": "Total", "data": [14, 6, 2]}]} }/> }}{% </kotbo.section_card> %}
+      </div>
+      {% <kotbo.section_card title="Réglages" icon="settings" description="Configuration du serveur"> %}
+        {{ <kotbo.tabs label="Sections" active="general" tabs={[{"id": "general", "label": "Général"}, {"id": "logs", "label": "Journaux"}]}/> }}
+        <div id="panel-general" role="tabpanel" aria-labelledby="tab-general" class="shared-components__stack">
+          {{ <kotbo.input name="prefix" label="Préfixe" value="!" hint="Utilisé pour les commandes texte"/> }}
+          {{ <kotbo.select name="lang" label="Langue" value="fr" options={[{"value": "fr", "label": "Français"}, {"value": "en", "label": "English"}]}/> }}
+          <div>{{ <kotbo.toggle label="Activer les journaux" name="logs" checked={true}/> }} {{ <kotbo.badge label="Actif" variant="success"/> }}</div>
+          <div>{% <kotbo.button variant="primary" data_kotbo_open="confirm" icon="check"> %}Enregistrer{% </kotbo.button> %}</div>
+        </div>
+        <div id="panel-logs" role="tabpanel" aria-labelledby="tab-logs" hidden>{{ <kotbo.empty_state title="Aucun journal"/> }}</div>
+      {% </kotbo.section_card> %}
+      {% <kotbo.section_card title="Formulaires"> %}
+        <form id="f" class="shared-components__stack">
+          {{ <kotbo.segmented name="periode" label="Période" value="7" options={[{"value": "7", "label": "7 j"}, {"value": "30", "label": "30 j"}]}/> }}
+          {{ <kotbo.searchable_select name="salon" label="Salon" options={[{"id": "1", "name": "général"}, {"id": "2", "name": "aide"}]}/> }}
+          {{ <kotbo.multi_select name="roles" label="Rôles" options={[{"id": "a", "name": "Modérateur"}, {"id": "b", "name": "Admin"}]} values={["a"]}/> }}
+          {{ <kotbo.date_range_picker name="plage" label="Dates" from="2026-12-01" to="2026-12-14"/> }}
+          {{ <kotbo.color_picker name="couleur" label="Couleur" value="#5865f2"/> }}
+        </form>
+      {% </kotbo.section_card> %}
+      {% <kotbo.list_group title="Listes"> %}{{ <kotbo.list_row label="Modération" icon="shieldcheck" href="/moderation"/> }}{% </kotbo.list_group> %}
+      {{ <kotbo.menu label="Actions" text="Actions" items={[{"label": "Exporter", "value": "export", "icon": "download"}]}/> }}
+      {{ <kotbo.kpi_tile label="Croissance" value="+4 %" delta={4.2} compare={true}/> }}
+      {{ <kotbo.top_list id="top" title="Top salons" items={[{"id": "1", "name": "général", "value": 412}, {"id": "2", "name": "aide", "value": 230}]}/> }}
+      {{ <kotbo.skeleton width="12rem" height="1rem"/> }}
+      {{ <kotbo.toast_container toasts={[{"message": "Réglages chargés", "type": "success", "duration": 0}]}/> }}
+      {% <kotbo.modal id="confirm" title="Confirmer"> %}Enregistrer les réglages ?{% </kotbo.modal> %}
+    </main>
+{% endblock content %}
+{% block scripts %}
+    <script {% csp %} src="/kotbo-ui/kotbo.js"></script>
+    <script {% csp %} src='{% static "js/vendor/chart.js" %}'></script>
+    <script {% csp %} src="/kotbo-ui/charts.js"></script>
+{% endblock scripts %}

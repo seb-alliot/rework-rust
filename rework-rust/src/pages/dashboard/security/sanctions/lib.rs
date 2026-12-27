@@ -158,7 +158,6 @@ async fn show(
     let id = visit.guild_id();
     let page_address = link_to(id, PATH);
     let here = address_of(tab, id);
-    let api = format!("/api/dashboard/guilds/{id}");
     let members = MemberFiles::of(visit, &state);
     let may_moderate = access.can_manage_settings() || state.may_moderate(MODULE);
     let is_admin = access.can_manage_settings();
@@ -238,12 +237,12 @@ async fn show(
                         .sanction_reports
                         .iter()
                         .find(|report| report.sanction_id.as_deref() == Some(&sanction.id));
-                    let offered = rules::enabled_rules(&saved.regulation_rules);
                     let reader = Reader {
                         id: viewer,
                         may_moderate,
                         is_admin,
                         may_configure,
+                        may_transcribe: state.may_transcribe(access),
                     };
                     page.dossier = Some(
                         Dossier::ask(
@@ -251,12 +250,12 @@ async fn show(
                             &members,
                             sanction,
                             report,
-                            &offered,
+                            &rules::enabled_rules(&saved.regulation_rules),
                             &reader,
                             asked.one("edit").is_some(),
                             asked.closed(&here),
                             asked.with(&here, "sanction", &sanction.id),
-                            &api,
+                            &format!("/api/dashboard/guilds/{id}"),
                             &zone,
                         )
                         .await

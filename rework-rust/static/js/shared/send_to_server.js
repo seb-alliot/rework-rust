@@ -9,6 +9,7 @@ export async function send(method, url, body) {
   const isForm = body instanceof FormData;
   const content = isForm ? body : JSON.stringify(body ?? {});
   const token = document.querySelector('input[name="csrf_token"]')?.value ?? '';
+  const startedAt = performance.now();
   const response = await fetch(url, {
     method,
     // Of a form, the browser writes the type itself, with its boundary.
@@ -21,6 +22,8 @@ export async function send(method, url, body) {
   // Said by the banner of the dashboard: `bot_state.js`.
   if (response.headers.has('X-Kotbo-Bot')) document.dispatchEvent(new Event('kotbo:bot-silent'));
   const answer = await response.json().catch(() => null);
+  // Counted by `page_usage.js`.
+  document.dispatchEvent(new CustomEvent('kotbo:answered', { detail: { method, status: response.status, ms: performance.now() - startedAt } }));
   if (!response.ok) {
     throw Object.assign(new Error(`${method} ${url}: ${response.status}`), { reason: answer?.error, explained: answer?.message, code: answer?.code, params: answer?.params ?? (answer?.detail === undefined ? undefined : { detail: answer.detail }) });
   }

@@ -1,4 +1,5 @@
 //! A notification as the inbox shows it.
+use chrono_tz::Tz;
 use runique::prelude::{serde_json::Value, *};
 
 use super::filters::GuildNames;
@@ -7,7 +8,10 @@ use entities_settings::notification::Model;
 use member_notifications::is_category;
 use tools::{
     page::{icon_names::category_icon, page_links::link_to},
-    writing::translated_texts::{ago, number, text, text_with},
+    writing::{
+        plain_messages::plain_message,
+        translated_texts::{ago, number, text, text_with},
+    },
 };
 
 #[derive(Serialize)]
@@ -38,7 +42,7 @@ pub(super) struct Decision {
 }
 
 impl Notification {
-    pub(super) fn of(entry: Model, names: &GuildNames) -> Self {
+    pub(super) fn of(entry: Model, names: &GuildNames, zone: &Tz) -> Self {
         let (icon, tone) = severity_look(&entry.notification_type);
         let category = if is_category(&entry.category) {
             entry.category.as_str()
@@ -63,8 +67,8 @@ impl Notification {
                 .and_then(|link| safe_link(&entry.guild_id, link)),
             asks_decision: Decision::asked_by(&entry).is_some(),
             id: entry.id,
-            title: entry.title,
-            message: entry.message,
+            title: plain_message(&entry.title, zone),
+            message: plain_message(&entry.message, zone),
         }
     }
 }
@@ -95,7 +99,7 @@ impl Decision {
 
 /// The page a notification opens, on its own server. A link that is neither a
 /// page of the dashboard nor `https` (`javascript:`…) isn't shown.
-fn safe_link(guild_id: &str, link: &str) -> Option<String> {
+pub(super) fn safe_link(guild_id: &str, link: &str) -> Option<String> {
     if link.starts_with('/') && !link.starts_with("//") && !link.contains('\\') {
         return Some(link_to(guild_id, link));
     }

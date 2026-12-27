@@ -1,0 +1,137 @@
+{# Toasts. À placer une fois, en fin de <body>. `toasts` = messages flash du serveur : {message, type?, duration?}. #}
+{% component kotbo.toast_container(toasts: array = [], close_label: string = "Fermer", undo_label: string = "Annuler", failed_label: string = "L'action a échoué.") -%}
+<div class="kotbo-toast-container" aria-live="polite" aria-relevant="additions" data-close-label="{{ close_label }}" data-undo-label="{{ undo_label }}" data-failed-label="{{ failed_label }}"></div>
+<template data-kotbo-toast-icons><span data-icon="success">{{ kotbo_icon(name="check_circle", size=16) }}</span><span data-icon="error">{{ kotbo_icon(name="error", size=16) }}</span><span data-icon="warning">{{ kotbo_icon(name="warning", size=16) }}</span><span data-icon="info">{{ kotbo_icon(name="info", size=16) }}</span><span data-icon="close">{{ kotbo_icon(name="close", size=14) }}</span></template>
+{%- for item in toasts %}
+<span hidden data-kotbo-flash="{% if item.type is defined %}{{ item.type }}{% else %}info{% endif %}" data-duration="{% if item.duration is defined %}{{ item.duration }}{% else %}5000{% endif %}">{{ item.message }}</span>
+{%- endfor %}
+{%- endcomponent kotbo.toast_container %}
+
+{# Message flash isolé : peut arriver n'importe où, y compris dans un fragment htmx. `duration` = 0 : persistant. #}
+{% component kotbo.flash(message: string, type: string = "info", duration: integer = 5000) -%}
+<span hidden data-kotbo-flash="{{ type }}" data-duration="{{ duration }}">{{ message }}</span>
+{%- endcomponent kotbo.flash %}
+
+{# Ouverture : <button data-kotbo-open="id">. Le corps (champs cachés, jeton CSRF) va dans le formulaire.
+   Les attributs supplémentaires (hx_post…) vont sur le <form>. #}
+{% component kotbo.confirm_modal(id: string, title: string = "Confirmation requise", description: string = "", confirm_label: string = "Confirmer", cancel_label: string = "Annuler", variant: string = "default", require_input: string = "", impacts: array = [], action: string = "", method: string = "post", impacts_title: string = "Conséquences de cette action", type_pre: string = "Saisis", type_post: string = "pour confirmer", ...attrs) -%}
+{#- L'enveloppe porte `hidden` : `.confirm-modal` impose `display: flex`. -#}
+<div id="{{ id }}" role="presentation" data-kotbo-confirm hidden>
+<div class="kotbo-confirm-modal" role="presentation">
+  <div class="kotbo-confirm-modal__backdrop" data-kotbo-close aria-hidden="true"></div>
+  <div role="dialog" aria-modal="true" aria-labelledby="{{ id }}-title"{% if description %} aria-describedby="{{ id }}-description"{% endif %} tabindex="-1" class="kotbo-confirm-modal__panel">
+    <form class="kotbo-confirm-modal__form"{% if action %} action="{{ action }}" method="{{ method }}"{% endif %}{% for key, value in attrs %} {{ key | replace(from="_", to="-") }}="{{ value }}"{% endfor %}>
+      <div class="kotbo-confirm-modal__head">
+        <span class="kotbo-confirm-modal__icon kotbo-confirm-modal__icon--{{ variant }}" aria-hidden="true">{% if variant == "default" %}{{ kotbo_icon(name="info", size=17) }}{% else %}{{ kotbo_icon(name="alert-triangle", size=17) }}{% endif %}</span>
+        <div class="kotbo-confirm-modal__head-text">
+          <h3 id="{{ id }}-title" class="kotbo-confirm-modal__title">{{ title }}</h3>
+          {%- if description %}<p id="{{ id }}-description" class="kotbo-confirm-modal__desc">{{ description }}</p>{% endif %}
+        </div>
+      </div>
+      {%- if impacts | length > 0 %}
+      <div class="kotbo-confirm-modal__impacts">
+        <p class="kotbo-confirm-modal__impacts-title">{{ impacts_title }}</p>
+        <ul class="kotbo-confirm-modal__impacts-list">
+        {%- for impact in impacts %}
+          <li class="kotbo-confirm-modal__impact"><span class="kotbo-confirm-modal__impact-arrow" aria-hidden="true">{{ kotbo_icon(name="arrow-right", size=13) }}</span><span>{{ impact }}</span></li>
+        {%- endfor %}
+        </ul>
+      </div>
+      {%- endif %}
+      {%- if require_input %}
+      <label class="kotbo-field kotbo-confirm-modal__require">
+        <span class="kotbo-confirm-modal__require-label">{{ type_pre }} <span class="kotbo-confirm-modal__require-token">{{ require_input }}</span> {{ type_post }}</span>
+        <input type="text" placeholder="{{ require_input }}" autocomplete="off" spellcheck="false" class="kotbo-input kotbo-confirm-modal__require-input" data-kotbo-require="{{ require_input }}" data-autofocus>
+      </label>
+      {%- endif %}
+      {%- if body is defined %}{{ body }}{% endif %}
+      <div class="kotbo-confirm-modal__actions">
+        <button type="button" class="kotbo-btn kotbo-btn-ghost" data-kotbo-close{% if not require_input and variant == "danger" %} data-autofocus{% endif %}>{{ cancel_label }}</button>
+        <button type="submit" class="kotbo-btn {% if variant == "danger" %}kotbo-btn-danger{% else %}kotbo-btn-primary{% endif %}"{% if require_input %} disabled{% elif variant != "danger" %} data-autofocus{% endif %}>{{ confirm_label }}</button>
+      </div>
+    </form>
+  </div>
+</div>
+</div>
+{%- endcomponent kotbo.confirm_modal %}
+
+{# `form` = id d'un formulaire à surveiller ; sans lui, piloter la barre avec `window.kotboUnsaved.register`. #}
+{% component kotbo.unsaved_changes_bar(form: string = "", title: string = "Modifications non enregistrées", subtitle: string = "", visible: bool = false, reset_label: string = "Réinitialiser", save_label: string = "Enregistrer", saving_label: string = "Enregistrement…") -%}
+<div class="kotbo-unsaved-bar" role="alertdialog" aria-label="{{ title }}" aria-live="polite" data-kotbo-unsaved="{{ form }}"{% if subtitle %} data-subtitle="{{ subtitle }}"{% endif %}{% if visible %} data-visible{% else %} hidden{% endif %}>
+  <div class="kotbo-unsaved-bar__inner">
+    <div class="kotbo-unsaved-bar__message">
+      <div class="kotbo-unsaved-bar__icon"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg></div>
+      <div>
+        <p class="kotbo-unsaved-bar__title">{{ title }}</p>
+        <p class="kotbo-unsaved-bar__subtitle"{% if not subtitle %} hidden{% endif %}>{{ subtitle }}</p>
+      </div>
+    </div>
+    <div class="kotbo-unsaved-bar__actions">
+      <button type="button" class="kotbo-unsaved-bar__btn kotbo-unsaved-bar__btn--reset" data-kotbo-unsaved-reset>{{ reset_label }}</button>
+      <button type="button" class="kotbo-unsaved-bar__btn kotbo-unsaved-bar__btn--save" data-kotbo-unsaved-save>
+        <span data-kotbo-look="no-box" data-kotbo-idle><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>{{ save_label }}</span>
+        <span data-kotbo-style="display: none" data-kotbo-saving><svg class="kotbo-unsaved-bar__spinner" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3" stroke-dasharray="40" stroke-dashoffset="10"/></svg>{{ saving_label }}</span>
+      </button>
+    </div>
+  </div>
+</div>
+{%- endcomponent kotbo.unsaved_changes_bar %}
+
+{% component kotbo.inline_feedback(message: string = "", error: string = "", idle_text: string = "") -%}
+{%- if error or message or idle_text -%}
+<div class="kotbo-inline-feedback{% if error %} kotbo-inline-feedback--error{% elif message %} kotbo-inline-feedback--success{% endif %}"><span>{% if error %}{{ error }}{% elif message %}{{ message }}{% else %}{{ idle_text }}{% endif %}</span></div>
+{%- endif -%}
+{%- endcomponent kotbo.inline_feedback %}
+
+{% component kotbo.skeleton(width: string = "100%", height: string = "1rem", rounded: string = "0.5rem", circle: bool = false, radius: string = "", class: string = "", style: string = "", ...attrs) -%}
+<div class="kotbo-skeleton{% if class %} {{ class }}{% endif %}" data-kotbo-style="border-radius: {% if circle %}9999px{% elif radius %}{{ radius }}{% else %}{{ rounded }}{% endif %}; width: {{ width }}; height: {{ height }}{% if style %}; {{ style }}{% endif %}" aria-hidden="true"{% for key, value in attrs %} {{ key | replace(from="_", to="-") }}="{{ value }}"{% endfor %}></div>
+{%- endcomponent kotbo.skeleton %}
+
+{% component kotbo.analytics_skeleton(compact: bool = false, rows: integer = 5) -%}
+{%- if compact -%}
+<div class="kotbo-anx-skel-compact" aria-busy="true">
+{%- for i in range(end=rows) %}
+  <div class="kotbo-anx-skel-compact__row">
+    {{ <kotbo.skeleton width="2rem" height="2rem"/> }}
+    <div class="kotbo-anx-skel-compact__lines">{{ <kotbo.skeleton height="0.75rem"/> }}{{ <kotbo.skeleton width="50%" height="0.5rem"/> }}</div>
+  </div>
+{%- endfor %}
+</div>
+{%- else -%}
+<div class="kotbo-anx-skel-page" aria-busy="true">
+  <div class="kotbo-anx-skel-kpis">
+  {%- for i in range(end=4) %}
+    <div class="kotbo-anx-skel-card">
+      <div class="kotbo-anx-skel-card__top">{{ <kotbo.skeleton width="2.5rem" height="2.5rem" rounded="0.75rem"/> }}{{ <kotbo.skeleton width="4rem" height="0.75rem"/> }}</div>
+      <div class="kotbo-anx-skel-card__bottom">{{ <kotbo.skeleton width="6rem" height="2rem"/> }}{{ <kotbo.skeleton width="8rem" height="0.75rem"/> }}</div>
+    </div>
+  {%- endfor %}
+  </div>
+  <div class="kotbo-anx-skel-main">
+    <div class="kotbo-anx-skel-chart">
+      <div class="kotbo-anx-skel-chart__head">
+        <div class="kotbo-anx-skel-chart__ident">
+          {{ <kotbo.skeleton width="3rem" height="3rem"/> }}
+          <div class="kotbo-anx-skel-compact__lines">{{ <kotbo.skeleton width="8rem" height="1.25rem"/> }}{{ <kotbo.skeleton width="6rem" height="0.75rem"/> }}</div>
+        </div>
+        {{ <kotbo.skeleton width="5rem" height="2rem" rounded="0.75rem"/> }}
+      </div>
+      {{ <kotbo.skeleton height="16rem" rounded="0.75rem"/> }}
+    </div>
+    <div class="kotbo-anx-skel-side">
+      <div class="kotbo-anx-skel-card">{{ <kotbo.skeleton height="10rem"/> }}{{ <kotbo.skeleton width="75%"/> }}{{ <kotbo.skeleton width="50%" height="0.75rem"/> }}</div>
+    </div>
+  </div>
+</div>
+{%- endif %}
+{%- endcomponent kotbo.analytics_skeleton %}
+
+{# L'icône tourne pendant une requête htmx portée par le bouton, ou via `window.kotboBusy(bouton, true)`. #}
+{% component kotbo.refresh_button(label: string = "Actualiser", aria_label: string = "Actualiser", loading: bool = false, class: string = "", icon_class: string = "", ...attrs) -%}
+<button type="button" aria-label="{{ aria_label }}" aria-busy="{{ loading }}" title="{{ label }}" class="kotbo-refresh-btn{% if class %} {{ class }}{% endif %}"{% for key, value in attrs %} {{ key | replace(from="_", to="-") }}="{{ value }}"{% endfor %}><span class="kotbo-refresh-btn__icon{% if loading %} kotbo-refresh-btn__icon--spin{% endif %}{% if icon_class %} {{ icon_class }}{% endif %}">{{ kotbo_icon(name="refresh-cw", size=16) }}</span></button>
+{%- endcomponent kotbo.refresh_button %}
+
+{% component kotbo.action_button(label: string, variant: string = "neutral", size: string = "md", type: string = "button", full_width: bool = false, disabled: bool = false, title: string = "", icon: string = "", class: string = "", ...attrs) -%}
+{%- set variant_class = {"primary": "kotbo-btn-primary", "neutral": "kotbo-btn-tonal", "success": "kotbo-btn-tonal", "warning": "kotbo-btn-tonal", "muted": "kotbo-btn-ghost", "danger": "kotbo-btn-danger"} -%}
+<button type="{{ type }}" class="kotbo-btn {{ variant_class[variant] }}{% if size == "sm" %} kotbo-btn-sm{% endif %}{% if full_width %} kotbo-btn-full{% endif %}{% if class %} {{ class }}{% endif %}"{% if disabled %} disabled{% endif %}{% if title %} title="{{ title }}"{% endif %}{% for key, value in attrs %} {{ key | replace(from="_", to="-") }}="{{ value }}"{% endfor %}>{% if icon %}{{ kotbo_icon(name=icon, size=size == "sm" and 13 or 15) }}{% endif %}{{ label }}</button>
+{%- endcomponent kotbo.action_button %}

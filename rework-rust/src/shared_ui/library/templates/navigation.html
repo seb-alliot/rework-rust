@@ -1,0 +1,362 @@
+{# Menu d'actions. `items` = liste de {label, description?, icon?, href?, value?}.
+   Une entrée sans `href` émet `kotbo:select` (detail.value = value, sinon label). #}
+{% component kotbo.menu(label: string, items: array, icon: string = "more-horizontal", text: string = "") -%}
+<span data-kotbo-look="no-box" data-kotbo-actions>
+<button type="button" class="kotbo-btn kotbo-btn-sm {% if text %}kotbo-btn-tonal{% else %}kotbo-btn-ghost kotbo-btn-icon{% endif %}" aria-label="{{ label }}" aria-haspopup="menu" aria-expanded="false" data-kotbo-actions-trigger>{{ kotbo_icon(name=icon, size=15) }}{% if text %} {{ text }}{% endif %}</button>
+<div role="menu" tabindex="-1" aria-label="{{ label }}" class="kotbo-menu" hidden>
+{%- for item in items %}
+  {% if item.href is defined and item.href %}<a href="{{ item.href }}" data-kotbo-look="plain-link"{% else %}<button type="button" data-kotbo-value="{% if item.value is defined %}{{ item.value }}{% else %}{{ item.label }}{% endif %}"{% endif %} role="menuitem" tabindex="-1" class="kotbo-menu__item">
+    {%- if item.icon is defined and item.icon %}<span class="kotbo-menu__icon">{{ kotbo_icon(name=item.icon, size=15) }}</span>{% endif -%}
+    <span class="kotbo-menu__text"><span class="kotbo-menu__label">{{ item.label }}</span>{% if item.description is defined and item.description %}<span class="kotbo-menu__desc">{{ item.description }}</span>{% endif %}</span>
+  {%- if item.href is defined and item.href %}</a>{% else %}</button>{% endif %}
+{%- endfor %}
+</div>
+</span>
+{%- endcomponent kotbo.menu %}
+
+{# Popover ancré au bouton, feuille du bas sur téléphone. Le corps est le contenu du panneau ;
+   un élément `data-kotbo-dismiss` le referme. #}
+{% component kotbo.adaptive_popover(id: string, label: string, title: string = "", trigger_class: string = "kotbo-btn kotbo-btn-tonal", align: string = "end", sheet_start: string = "full") -%}
+<div class="kotbo-adaptive-popover" data-kotbo-popover="{{ id }}" data-align="{{ align }}">
+  <button type="button" class="{{ trigger_class }}" aria-haspopup="dialog" aria-expanded="false" data-kotbo-popover-trigger><span class="truncate">{{ label }}</span><span class="kotbo-adaptive-popover__chevron" aria-hidden="true">{{ kotbo_icon(name="chevron-down", size=14) }}</span></button>
+</div>
+<div id="{{ id }}" hidden><div class="kotbo-adaptive-popover__panel" role="dialog" aria-label="{% if title %}{{ title }}{% else %}{{ label }}{% endif %}" tabindex="-1"><div data-kotbo-look="no-box" data-kotbo-popover-content>{% if body is defined %}{{ body }}{% endif %}</div></div></div>
+{%- set sheet_title = title or label %}
+{% <kotbo.bottom_sheet id={id ~ "-sheet"} title={sheet_title} start={sheet_start}> %}{% </kotbo.bottom_sheet> %}
+{%- endcomponent kotbo.adaptive_popover %}
+
+{# `items` = liste de {label, href?} ; `back` = {label, href} remplace la liste. #}
+{% component kotbo.breadcrumbs(items: array = [], back: map = {}, aria_label: string = "Fil d'Ariane") -%}
+{%- if back.href is defined -%}
+<nav class="kotbo-breadcrumbs" aria-label="{{ aria_label }}"><a href="{{ back.href }}" class="kotbo-breadcrumbs__back">{{ kotbo_icon(name="chevron-left", size=14) }} {{ back.label }}</a></nav>
+{%- elif items | length > 0 -%}
+<nav class="kotbo-breadcrumbs" aria-label="{{ aria_label }}"><ol class="kotbo-breadcrumbs__list">
+{%- set count = items | length %}
+{%- for item in items %}
+  <li class="kotbo-breadcrumbs__item">{% if not loop.first %}<span class="kotbo-breadcrumbs__sep" aria-hidden="true">/</span>{% endif %}
+  {%- if item.href is defined and item.href and loop.index < count %}<a href="{{ item.href }}" class="kotbo-breadcrumbs__link">{{ item.label }}</a>
+  {%- else %}<span class="kotbo-breadcrumbs__current"{% if loop.index == count %} aria-current="page"{% endif %}>{{ item.label }}</span>{% endif %}</li>
+{%- endfor %}
+</ol></nav>
+{%- endif %}
+{%- endcomponent kotbo.breadcrumbs %}
+
+{# Feuille du bas. Ouverture : <button data-kotbo-open="id">. `header` et `footer` sont du HTML
+   capturé avec {% set x %}…{% endset %}. Les styles en ligne neutralisent `.sheet` de DetailSheet. #}
+{% component kotbo.bottom_sheet(id: string, title: string, subtitle: string = "", start: string = "full", header: string = "", footer: string = "", close_label: string = "Fermer", resize_label: string = "Redimensionner la feuille") -%}
+<div id="{{ id }}" data-kotbo-sheet data-start="{{ start }}" hidden>
+<div class="kotbo-sheet" role="presentation" data-kotbo-look="bottom-sheet">
+  <button type="button" class="kotbo-sheet__scrim" aria-label="{{ close_label }}" data-kotbo-close></button>
+  <div class="kotbo-sheet__panel" role="dialog" aria-modal="true" aria-label="{{ title }}" tabindex="-1" data-kotbo-look="tall-sheet">
+    <div class="kotbo-sheet__head" data-grab>
+      <button type="button" class="kotbo-sheet__grabber" data-kotbo-look="bare-button" aria-label="{{ resize_label }}" data-kotbo-grabber></button>
+      <header class="kotbo-sheet__header">
+        <div class="kotbo-sheet__heading"><h2 class="kotbo-sheet__title" data-kotbo-look="no-margin">{{ title }}</h2>{% if subtitle %}<p class="kotbo-sheet__subtitle" data-kotbo-look="small-top-margin">{{ subtitle }}</p>{% endif %}</div>
+        {{ header }}
+        <button type="button" class="kotbo-sheet__close" data-kotbo-look="bare-button" aria-label="{{ close_label }}" data-kotbo-close>{{ kotbo_icon(name="x", size=18) }}</button>
+      </header>
+    </div>
+    <div class="kotbo-sheet__body">{% if body is defined %}{{ body }}{% endif %}</div>
+    {%- if footer | trim %}<footer class="kotbo-sheet__footer">{{ footer }}</footer>{% endif %}
+  </div>
+</div>
+</div>
+{%- endcomponent kotbo.bottom_sheet %}
+
+{# Fiche plein écran. Le corps porte les panneaux id="panel-<id>" quand `tabs` est donné.
+   `leading`, `badges`, `meta` et `actions` sont du HTML capturé. #}
+{% component kotbo.detail_sheet(id: string, title: string, subtitle: string = "", icon: string = "", banner_url: string = "", tabs: array = [], active: string = "", tabs_label: string = "", leading: string = "", badges: string = "", meta: string = "", actions: string = "", close_label: string = "Fermer") -%}
+<div class="kotbo-modal kotbo-modal--screen" id="{{ id }}" role="presentation" hidden>
+  <div class="kotbo-modal__backdrop" data-kotbo-close aria-hidden="true"></div>
+  <div role="dialog" aria-modal="true" aria-label="{{ title }}" tabindex="-1" class="kotbo-modal__panel kotbo-modal__panel--screen">
+    <div class="kotbo-modal__body kotbo-modal__body--flush">
+      <div class="kotbo-sheet" data-kotbo-look="sheet-in-page">
+        <header class="kotbo-sheet-header">
+          {%- if banner_url %}<img class="kotbo-sheet-banner" src="{{ banner_url }}" alt="" data-kotbo-look="covers">{% endif %}
+          <div class="kotbo-sheet-identity{% if banner_url %} kotbo-sheet-identity--with-banner{% endif %}">
+            {%- if leading | trim %}{{ leading }}{% elif icon %}<span class="kotbo-sheet-icon">{{ kotbo_icon(name=icon, size=24) }}</span>{% endif %}
+            <div class="kotbo-sheet-identity__text">
+              <div class="kotbo-sheet-title-row"><h2 class="kotbo-sheet-title">{{ title }}</h2>{{ badges }}</div>
+              {%- if meta | trim %}<div class="kotbo-sheet-subtitle-rich">{{ meta }}</div>{% elif subtitle %}<p class="kotbo-sheet-subtitle">{{ subtitle }}</p>{% endif %}
+            </div>
+            <div class="kotbo-sheet-actions">{{ actions }}<button type="button" class="kotbo-modal__close" aria-label="{{ close_label }}" data-kotbo-close>{{ kotbo_icon(name="x", size=14) }}</button></div>
+          </div>
+        </header>
+        {%- if tabs | length > 0 %}
+        <div class="kotbo-sheet-tabs">{% set label = tabs_label or title %}{{ <kotbo.tabs tabs={tabs} active={active} label={label}/> }}</div>
+        {%- endif %}
+        <div class="kotbo-sheet-body">{% if body is defined %}{{ body }}{% endif %}</div>
+      </div>
+    </div>
+  </div>
+</div>
+{%- endcomponent kotbo.detail_sheet %}
+
+{# Groupe de lignes `kotbo.list_row`. #}
+{% component kotbo.list_group(title: string = "", footer: string = "", id: string = "") -%}
+<section{% if id %} id="{{ id }}"{% endif %} class="kotbo-list-group"{% if title %} aria-label="{{ title }}"{% endif %}>
+  {%- if title %}<h2 class="kotbo-list-group__title">{{ title }}</h2>{% endif %}
+  <div class="kotbo-section-card-flush kotbo-list-rows">{% if body is defined %}{{ body }}{% endif %}</div>
+  {%- if footer %}<p class="kotbo-list-group__footer">{{ footer }}</p>{% endif %}
+</section>
+{%- endcomponent kotbo.list_group %}
+
+{# Lien avec `href`, bouton avec `button={true}` (ajoutez vos data-*), sinon bloc.
+   Le corps est le réglage de droite ; `media` remplace la pastille d'icône. #}
+{% component kotbo.list_row(label: string, description: string = "", icon: string = "", href: string = "", button: bool = false, external: bool = false, danger: bool = false, stacked: bool = false, media: string = "", ...attrs) -%}
+{%- set pressable = href or button -%}
+{%- if href %}<a href="{{ href }}"{% elif button %}<button type="button"{% else %}<div{% endif %}{% if external %} target="_blank" rel="noopener noreferrer"{% endif %} class="kotbo-list-row{% if pressable %} kotbo-list-row--pressable{% endif %}{% if stacked %} kotbo-list-row--stacked{% endif %}{% if danger %} kotbo-list-row--danger{% endif %}"
+{%- for key, value in attrs %} {{ key | replace(from="_", to="-") }}="{{ value }}"{% endfor %}>
+  <span class="kotbo-list-row__text">
+    {%- if media | trim %}{{ media }}{% elif icon %}<span class="kotbo-icon-disc" aria-hidden="true">{{ kotbo_icon(name=icon, size=16) }}</span>{% endif %}
+    <span class="kotbo-list-row__body"><span class="kotbo-list-row__label">{{ label }}</span>{% if description %}<span class="kotbo-list-row__desc">{{ description }}</span>{% endif %}</span>
+  </span>
+  {%- if body is defined and body | trim %}<span class="kotbo-list-row__control">{{ body }}</span>
+  {%- elif pressable %}<span class="kotbo-list-row__chevron">{% if external %}{{ kotbo_icon(name="external-link", size=15) }}{% else %}{{ kotbo_icon(name="chevron-right", size=15) }}{% endif %}</span>{% endif %}
+{% if href %}</a>{% elif button %}</button>{% else %}</div>{% endif %}
+{%- endcomponent kotbo.list_row %}
+
+{% component kotbo.settings_group(title: string = "", description: string = "", actions: string = "") -%}
+<section class="kotbo-settings-group">
+  {%- if title or actions | trim %}
+  <header class="kotbo-settings-group__header">
+    <div class="kotbo-settings-group__lead"><h3 class="kotbo-settings-group__title">{{ title }}</h3>{% if description %}<p class="kotbo-settings-group__description">{{ description }}</p>{% endif %}</div>
+    {%- if actions | trim %}<div class="kotbo-settings-group__actions">{{ actions }}</div>{% endif %}
+  </header>
+  {%- endif %}
+  {% if body is defined %}{{ body }}{% endif %}
+</section>
+{%- endcomponent kotbo.settings_group %}
+
+{% component kotbo.settings_row(label: string = "", description: string = "", label_for: string = "", stacked: bool = false) -%}
+<div class="kotbo-settings-row{% if stacked %} kotbo-settings-row--stacked{% endif %}">
+  <div class="kotbo-settings-row__text">
+    {%- if label_for %}<label class="kotbo-settings-row__label" for="{{ label_for }}">{{ label }}</label>{% else %}<p class="kotbo-settings-row__label">{{ label }}</p>{% endif %}
+    {%- if description %}<p class="kotbo-settings-row__description">{{ description }}</p>{% endif %}
+  </div>
+  <div class="kotbo-settings-row__control">{% if body is defined %}{{ body }}{% endif %}</div>
+</div>
+{%- endcomponent kotbo.settings_row %}
+
+{# Segmented à pastille glissante. `options` = liste de {value, label, icon?, sub?, title?, now?, dot?}.
+   Avec `name`, la valeur part avec le formulaire. #}
+{% component kotbo.sliding_tabs(options: array, value: string, label: string, name: string = "", stretch: bool = false, stacked: bool = false) -%}
+{%- set_global selected = -1 -%}
+{%- for option in options %}{% if option.value == value %}{% set_global selected = loop.index0 %}{% endif %}{% endfor -%}
+<div class="kotbo-segmented sliding" role="radiogroup" aria-label="{{ label }}" data-kotbo-sliding data-kotbo-look="sliding{% if stretch %}-stretched{% endif %}">
+  <span class="kotbo-segmented__option" aria-checked="true" aria-hidden="true" data-kotbo-thumb data-kotbo-look="sliding-thumb" data-kotbo-style="transform: translateX({% if selected < 0 %}0{% else %}{{ selected * 100 }}{% endif %}%){% if selected < 0 %}; visibility: hidden{% endif %}"></span>
+{%- for option in options %}
+  <button type="button" role="radio" aria-checked="{{ loop.index0 == selected }}" tabindex="{% if loop.index0 == selected or (selected < 0 and loop.first) %}0{% else %}-1{% endif %}" data-value="{{ option.value }}" class="kotbo-segmented__option"{% if option.title is defined %} title="{{ option.title }}"{% endif %} data-kotbo-look="sliding-option{% if stacked %}-stacked{% endif %}" data-kotbo-style="grid-column: {{ loop.index }}">
+    {%- if option.icon is defined %}{{ kotbo_icon(name=option.icon, size=13) }}{% endif -%}
+    <span data-kotbo-look="ellipsis">{{ option.label }}</span>
+    {%- if option.sub is defined %}<span data-kotbo-look="sliding-note{% if option.now is defined and option.now %}-now{% endif %}">{{ option.sub }}</span>{% endif %}
+    {%- if option.dot is defined %}<span aria-hidden="true" data-kotbo-look="sliding-dot{% if option.dot %}-on{% endif %}"></span>{% endif -%}
+  </button>
+{%- endfor %}
+</div>
+{%- if name %}<input type="hidden" name="{{ name }}" value="{{ value }}">{% endif %}
+{%- endcomponent kotbo.sliding_tabs %}
+
+{# Le logo en grand ; `halo` ajoute une lueur qui respire (arrêtée si les animations sont réduites). #}
+{% component kotbo.kotbo_mark(size: integer = 64, halo: bool = false, src: string = "/favicon.svg", alt: string = "Kotbo", class: string = "") -%}
+<span{% if class %} class="{{ class }}"{% endif %} data-kotbo-look="mark" data-kotbo-style="width: {{ size }}px; height: {{ size }}px">
+  {%- if halo %}<span aria-hidden="true" data-kotbo-halo data-kotbo-look="mark-halo"></span>{% endif %}
+  <img src="{{ src }}" alt="{{ alt }}" width="{{ size }}" height="{{ size }}" data-kotbo-look="mark-image">
+</span>
+{%- endcomponent kotbo.kotbo_mark %}
+
+{# ── Coque téléphone, appelée par `kotbo.shell` quand `mobile` est donné. ── #}
+
+{% component kotbo.mobile_vars() -%}
+--ms-surface: var(--color-surface-container-lowest, var(--surface-container-lowest, var(--surface, #fff))); --ms-surface-2: var(--color-surface-container, var(--surface-container, var(--surface-muted, #f1f1f4))); --ms-border: var(--color-outline-variant, var(--outline-variant, var(--border, #d9d9e0))); --ms-ink: var(--color-on-surface, var(--on-surface, var(--ink, #14141a))); --ms-muted: var(--color-on-surface-variant, var(--on-surface-variant, var(--ink-muted, #62626e))); --ms-accent: var(--accent, var(--color-primary, var(--primary-color, #5865f2))); --ms-accent-ink: var(--accent-ink, var(--color-on-primary, var(--on-primary-color, #fff)))
+{%- endcomponent kotbo.mobile_vars %}
+
+{% component kotbo.mobile_topbar(config: map, title: string, avatar_url: string) -%}
+<div class="kotbo-phone" data-kotbo-look="phone-colors">
+<header class="kotbo-topbar">
+  {%- if config.back is defined %}<a class="kotbo-topbar__lead" href="{{ config.back.href }}" aria-label="Retour à {{ config.back.label }}">{{ kotbo_icon(name="arrow-left", size=20) }}</a>{% endif %}
+  <div class="kotbo-topbar__heading"><h1 class="kotbo-topbar__title">{{ title }}</h1>{% if config.context is defined %}<p class="kotbo-topbar__context">{{ config.context }}</p>{% endif %}</div>
+  <div class="kotbo-topbar__trailing"><button type="button" class="kotbo-topbar__avatar" aria-haspopup="dialog" aria-label="Ouvrir le compte" data-kotbo-open="kotbo-account-sheet"><img src="{{ avatar_url }}" alt="" referrerpolicy="no-referrer" width="30" height="30"></button></div>
+</header>
+<div class="kotbo-topbar-spacer" aria-hidden="true"></div>
+</div>
+{%- endcomponent kotbo.mobile_topbar %}
+
+{% component kotbo.mobile_entry(item: map, cls: string, size: integer, active: bool, hidden: bool = false) -%}
+{%- if item.href is defined and item.href %}<a href="{{ item.href }}" data-kotbo-look="plain-link"{% if hidden %} data-kotbo-style="display: none"{% endif %}{% else %}<button type="button"{% if hidden %} data-kotbo-style="display: none"{% endif %}{% endif %} class="{{ cls }}{% if active and cls == "kotbo-tabbar__tab" %} kotbo-tabbar__tab--active{% endif %}{% if item.off is defined and item.off and cls == "kotbo-ns__row" %} kotbo-ns__row--off{% endif %}" data-kotbo-nav="{{ item.id }}"{% if active %} aria-current="page"{% endif %}>
+{%- set badge = item.badge | default(value=0) %}
+{%- if cls == "kotbo-tabbar__tab" %}<span class="kotbo-tabbar__glyph">{% if item.icon is defined %}{{ kotbo_icon(name=item.icon, size=size) }}{% else %}{{ kotbo_icon(name="circle", size=size) }}{% endif %}{% if badge > 0 %}<span class="kotbo-tabbar__badge" aria-hidden="true">{% if badge > 9 %}9+{% else %}{{ badge }}{% endif %}</span>{% endif %}</span><span class="kotbo-tabbar__label">{% if item.short_label is defined %}{{ item.short_label }}{% else %}{{ item.label }}{% endif %}</span>{% if badge > 0 %}<span class="kotbo-sr-only">{{ badge }}</span>{% endif %}
+{%- else %}<span class="kotbo-ns__icon">{% if item.icon is defined %}{{ kotbo_icon(name=item.icon, size=size) }}{% else %}{{ kotbo_icon(name="circle", size=size) }}{% endif %}</span><span class="kotbo-ns__label">{{ item.label }}</span>{% if item.off is defined and item.off %}<span class="kotbo-ns__sr">Module désactivé</span>{% endif %}{% if body is defined %}{{ body }}{% endif %}{% if badge > 0 %}<span class="kotbo-ns__count">{% if badge > 99 %}99+{% else %}{{ badge }}{% endif %}</span>{% endif %}{% endif %}
+{%- if item.href is defined and item.href %}</a>{% else %}</button>{% endif %}
+{%- endcomponent kotbo.mobile_entry %}
+
+{# Ligne de la feuille de navigation. #}
+{% component kotbo.mobile_row(item: map, active: string, pinned: array, pinnable: bool, context: string = "", section: string = "", keywords: string = "") -%}
+{%- set current = item.id == active %}
+<li class="kotbo-ns__item{% if current %} kotbo-ns__item--active{% endif %}" data-kotbo-item="{{ item.id }}"{% if section %} data-kotbo-section="{{ section }}"{% endif %}{% if section == "results" %} data-search="{{ item.label }} {{ keywords }}"{% endif %}{% if section == "results" or (section == "pinned" and not (item.id in pinned)) %} data-kotbo-style="display: none"{% endif %}>
+  {% <kotbo.mobile_entry item={item} cls="kotbo-ns__row" size={20} active={current}> %}{% if context %}<span class="kotbo-ns__context">{{ context }}</span>{% endif %}{% </kotbo.mobile_entry> %}
+  {%- if pinnable %}<button type="button" class="kotbo-ns__pin{% if item.id in pinned %} kotbo-ns__pin--on{% endif %}" aria-pressed="{{ item.id in pinned }}" aria-label="Épingler {{ item.label }}" data-kotbo-pin="{{ item.id }}">{{ kotbo_icon(name="star", size=16) }}</button>{% endif %}
+</li>
+{%- endcomponent kotbo.mobile_row %}
+
+{# `config` = {groups: [{id, label, icon?, flat?, items: [{id, label, short_label?, icon?, href?, badge?,
+   keywords?, off?, hidden?}]}], active?, pinned?, pinnable?, tabs?, back?, context?}.
+   `tabs` = false (barre figée) ou {slots?, default_ids?, key?}. #}
+{% component kotbo.mobile_dock(config: map, username: string, role: string, avatar_url: string, links: array, theme: string, logout_url: string, csrf: map) -%}
+{%- set vars %}{{ <kotbo.mobile_vars/> }}{% endset -%}
+{%- set active = config.active | default(value="") -%}
+{%- set pinned = config.pinned | default(value=[]) -%}
+{%- set pinnable = config.pinnable | default(value=false) -%}
+{%- set_global editable = true -%}
+{%- set_global slots = 4 -%}
+{%- set_global defaults = [] -%}
+{%- set_global storage = "kotbo_mobile_tabs" -%}
+{%- if config.tabs is defined %}
+  {%- if config.tabs == false %}{% set_global editable = false %}
+  {%- else %}
+    {%- set_global slots = config.tabs.slots | default(value=4) %}
+    {%- set_global defaults = config.tabs.default_ids | default(value=[]) %}
+    {%- set_global storage = config.tabs.key | default(value="kotbo_mobile_tabs") %}
+  {%- endif %}
+{%- endif %}
+<div class="kotbo-phone" data-kotbo-look="phone-colors">
+<nav class="kotbo-tabbar" aria-label="Navigation mobile" data-kotbo-tabbar data-slots="{{ slots }}" data-defaults="{{ defaults | kotbo_json }}" data-storage="{{ storage }}" data-editable="{{ editable }}">
+{%- set_global shown = 0 %}
+{%- for group in config.groups %}{% for item in group.items %}{% if not (item.hidden | default(value=false)) %}
+  {%- set_global shown = shown + 1 %}
+  {% set current = item.id == active %}{% set over = shown > slots %}{{ <kotbo.mobile_entry item={item} cls="kotbo-tabbar__tab" size={20} active={current} hidden={over}/> }}
+{%- endif %}{% endfor %}{% endfor %}
+  <button type="button" class="kotbo-tabbar__tab" aria-haspopup="dialog" aria-expanded="false" data-kotbo-open="kotbo-nav-sheet" data-kotbo-more><span class="kotbo-tabbar__glyph">{{ kotbo_icon(name="menu", size=20) }}</span><span class="kotbo-tabbar__label">Plus</span></button>
+</nav>
+</div>
+
+{%- set nav_header %}{% if editable %}<button type="button" class="kotbo-ns__shortcuts" data-kotbo-look="phone-colors" aria-haspopup="dialog" data-kotbo-switch="kotbo-tabs-sheet">{{ kotbo_icon(name="tune", size=16) }}<span>Barre du bas</span></button>{% endif %}{% endset %}
+{% <kotbo.bottom_sheet id="kotbo-nav-sheet" title="Parcourir" header={nav_header}> %}
+<div class="kotbo-ns" data-kotbo-look="phone-colors" data-kotbo-nav-sheet>
+  <div class="kotbo-ns__search">
+    <div class="kotbo-ns__field">
+      <span class="kotbo-ns__field-icon" aria-hidden="true" data-kotbo-look="field-icon">{{ kotbo_icon(name="search", size=16) }}</span>
+      <input type="search" inputmode="search" enterkeyhint="go" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="Rechercher une page" aria-label="Rechercher une page" data-kotbo-search>
+      <button type="button" class="kotbo-ns__clear" aria-label="Effacer" data-kotbo-clear data-kotbo-style="display: none">{{ kotbo_icon(name="x", size=16) }}</button>
+    </div>
+    <button type="button" class="kotbo-ns__cancel" data-kotbo-cancel data-kotbo-style="display: none">Annuler</button>
+  </div>
+
+  <div data-kotbo-searching hidden>
+    <ul class="kotbo-ns__list" aria-label="Résultats de la recherche">
+    {%- for group in config.groups %}{% for item in group.items %}{% if not (item.hidden | default(value=false)) %}
+      {%- set context = "" %}{% if not (group.flat | default(value=false)) %}{% set context = group.label %}{% endif %}
+      {%- set words = item.keywords | default(value=[]) | join(sep=" ") %}
+      {{ <kotbo.mobile_row item={item} active={active} pinned={pinned} pinnable={pinnable} context={context} section="results" keywords={words}/> }}
+    {%- endif %}{% endfor %}{% endfor %}
+    </ul>
+    <p class="kotbo-ns__empty" role="status" data-kotbo-empty hidden>Aucune page trouvée</p>
+    <section class="ns__group" data-kotbo-suggestions>
+      <h3 class="kotbo-ns__group-title">{% if pinned | length > 0 %}Épinglées{% else %}Suggestions{% endif %}</h3>
+      <ul class="kotbo-ns__list">
+      {%- for group in config.groups %}{% for item in group.items %}{% if not (item.hidden | default(value=false)) %}
+        {%- set wanted = item.id in pinned %}{% if pinned | length == 0 %}{% set wanted = group.flat | default(value=false) %}{% endif %}
+        {%- if wanted %}{{ <kotbo.mobile_row item={item} active={active} pinned={pinned} pinnable={pinnable}/> }}{% endif %}
+      {%- endif %}{% endfor %}{% endfor %}
+      </ul>
+    </section>
+  </div>
+
+  <div data-kotbo-browsing>
+    <section class="ns__group" data-kotbo-pinned{% if pinned | length == 0 %} hidden{% endif %}>
+      <h3 class="kotbo-ns__group-title">Épinglées</h3>
+      <ul class="kotbo-ns__list">
+      {%- for group in config.groups %}{% for item in group.items %}{% if not (item.hidden | default(value=false)) %}
+        {{ <kotbo.mobile_row item={item} active={active} pinned={pinned} pinnable={pinnable} section="pinned"/> }}
+      {%- endif %}{% endfor %}{% endfor %}
+      </ul>
+    </section>
+    {%- for group in config.groups %}{% if group.flat | default(value=false) %}
+    <ul class="kotbo-ns__list" aria-label="{{ group.label }}">
+      {%- for item in group.items %}{% if not (item.hidden | default(value=false)) %}{{ <kotbo.mobile_row item={item} active={active} pinned={pinned} pinnable={pinnable}/> }}{% endif %}{% endfor %}
+    </ul>
+    {%- endif %}{% endfor %}
+    <div class="kotbo-ns__spaces">
+    {%- for group in config.groups %}{% if not (group.flat | default(value=false)) %}
+      {%- set_global current_space = false %}
+      {%- for item in group.items %}{% if item.id == active %}{% set_global current_space = true %}{% endif %}{% endfor %}
+      <button type="button" class="kotbo-ns__space{% if current_space %} kotbo-ns__space--current{% endif %}" aria-expanded="{{ current_space }}" aria-controls="ns-space-{{ group.id }}" data-kotbo-space>{% if group.icon is defined %}<span class="kotbo-ns__icon">{{ kotbo_icon(name=group.icon, size=20) }}</span>{% endif %}<span class="kotbo-ns__label">{{ group.label }}</span><span class="kotbo-ns__chevron{% if current_space %} kotbo-ns__chevron--open{% endif %}" aria-hidden="true">{{ kotbo_icon(name="chevron-down", size=16) }}</span></button>
+      <ul id="ns-space-{{ group.id }}" class="kotbo-ns__list kotbo-ns__thread"{% if not current_space %} hidden{% endif %}>
+      {%- for item in group.items %}{% if not (item.hidden | default(value=false)) %}
+        <li class="kotbo-ns__item{% if item.id == active %} kotbo-ns__item--active{% endif %}" data-kotbo-item="{{ item.id }}">
+          {% set current = item.id == active %}{% if item.href is defined and item.href %}<a href="{{ item.href }}" data-kotbo-look="plain-link"{% else %}<button type="button"{% endif %} class="kotbo-ns__row{% if item.off | default(value=false) %} kotbo-ns__row--off{% endif %}" data-kotbo-nav="{{ item.id }}"{% if current %} aria-current="page"{% endif %}><span class="kotbo-ns__label">{{ item.label }}</span>{% if item.off | default(value=false) %}<span class="kotbo-ns__sr">Module désactivé</span>{% endif %}{% if item.badge | default(value=0) > 0 %}<span class="kotbo-ns__count">{% if item.badge > 99 %}99+{% else %}{{ item.badge }}{% endif %}</span>{% endif %}{% if item.href is defined and item.href %}</a>{% else %}</button>{% endif %}
+          {%- if pinnable %}<button type="button" class="kotbo-ns__pin{% if item.id in pinned %} kotbo-ns__pin--on{% endif %}" aria-pressed="{{ item.id in pinned }}" aria-label="Épingler {{ item.label }}" data-kotbo-pin="{{ item.id }}">{{ kotbo_icon(name="star", size=16) }}</button>{% endif %}
+        </li>
+      {%- endif %}{% endfor %}
+      </ul>
+    {%- endif %}{% endfor %}
+    </div>
+  </div>
+</div>
+{% </kotbo.bottom_sheet> %}
+
+{%- set account_footer %}
+  {%- if logout_url %}<form method="post" action="{{ logout_url }}" data-kotbo-look="no-margin">{% if csrf.name is defined %}<input type="hidden" name="{{ csrf.name }}" value="{{ csrf.value }}">{% endif %}<button type="submit" class="kotbo-ac__logout" data-kotbo-look="phone-colors">{{ kotbo_icon(name="log-out", size=16) }}<span>Déconnexion</span></button></form>{% endif %}
+{%- endset %}
+{% <kotbo.bottom_sheet id="kotbo-account-sheet" title="Compte" footer={account_footer}> %}
+<div class="kotbo-ac" data-kotbo-look="phone-colors">
+  <div class="kotbo-ac__identity"><img src="{{ avatar_url }}" alt="" referrerpolicy="no-referrer" width="40" height="40"><span class="kotbo-ac__identity-text"><span class="kotbo-ac__name">{{ username }}</span>{% if role %}<span class="kotbo-ac__hint">{{ role }}</span>{% endif %}</span></div>
+  {%- if theme %}
+  <h3 class="kotbo-ac__label">Affichage</h3>
+  <div class="kotbo-ac__setting"><span>Thème</span><div class="kotbo-ac__segmented" role="group" aria-label="Thème d'affichage">
+    {%- for option in [{"value": "auto", "label": "Auto"}, {"value": "light", "label": "Clair"}, {"value": "dark", "label": "Sombre"}] %}
+    <button type="button" class="{% if option.value == theme %}kotbo-ac__segment--on{% endif %}" aria-pressed="{{ option.value == theme }}" data-kotbo-theme-set="{{ option.value }}">{{ option.label }}</button>
+    {%- endfor %}
+  </div></div>
+  {%- endif %}
+  <ul class="kotbo-ac__list">
+    {%- if editable %}<li><button type="button" class="kotbo-ac__row" aria-haspopup="dialog" data-kotbo-switch="kotbo-tabs-sheet"><span class="kotbo-ac__icon">{{ kotbo_icon(name="tune", size=20) }}</span><span class="kotbo-ac__row-label">Barre du bas</span></button></li>{% endif %}
+    {%- for link in links %}
+    {%- set out = link.external | default(value=false) or link.href is starting_with(pat="http") %}
+    <li><a class="kotbo-ac__row" href="{{ link.href }}"{% if out %} target="_blank" rel="noopener noreferrer"{% endif %}><span class="kotbo-ac__icon">{% if link.icon is defined %}{{ kotbo_icon(name=link.icon, size=20) }}{% endif %}</span><span class="kotbo-ac__row-label">{{ link.label }}</span>{% if out %}<span class="kotbo-ac__chevron">{{ kotbo_icon(name="external-link", size=16) }}</span>{% endif %}</a></li>
+    {%- endfor %}
+  </ul>
+</div>
+{% </kotbo.bottom_sheet> %}
+
+{%- if editable %}
+{%- set editor_footer %}<div class="kotbo-ed__footer" data-kotbo-look="phone-colors"><p class="kotbo-ed__hint">Les changements sont enregistrés sur cet appareil.</p><button type="button" class="kotbo-ed__reset" data-kotbo-reset data-kotbo-style="display: none">{{ kotbo_icon(name="refresh-cw", size=16) }}<span>Rétablir les raccourcis par défaut</span></button></div>{% endset %}
+{%- set editor_subtitle = "Choisis jusqu'à " ~ slots ~ " raccourcis" %}
+{% <kotbo.bottom_sheet id="kotbo-tabs-sheet" title="Barre du bas" subtitle={editor_subtitle} footer={editor_footer}> %}
+<div class="kotbo-ed" data-kotbo-look="phone-colors" data-kotbo-editor>
+  <div class="kotbo-ed__preview" aria-hidden="true">
+  {%- for group in config.groups %}{% for item in group.items %}{% if not (item.hidden | default(value=false)) %}
+    <span class="kotbo-ed__tab" data-kotbo-preview="{{ item.id }}">{% if item.icon is defined %}{{ kotbo_icon(name=item.icon, size=18) }}{% else %}{{ kotbo_icon(name="circle", size=18) }}{% endif %}<span class="kotbo-ed__tab-label">{% if item.short_label is defined %}{{ item.short_label }}{% else %}{{ item.label }}{% endif %}</span></span>
+  {%- endif %}{% endfor %}{% endfor %}
+    <span class="kotbo-ed__tab kotbo-ed__tab--fixed">{{ kotbo_icon(name="menu", size=18) }}<span class="kotbo-ed__tab-label">Plus</span></span>
+  </div>
+  <div class="kotbo-ed__heading"><h3 class="kotbo-ed__label">Raccourcis choisis</h3><span class="kotbo-ed__count" role="status" data-kotbo-count></span></div>
+  <ul class="kotbo-ed__slots">
+  {%- for group in config.groups %}{% for item in group.items %}{% if not (item.hidden | default(value=false)) %}
+    <li class="kotbo-ed__slot" data-kotbo-slot="{{ item.id }}"><span class="kotbo-ed__icon">{% if item.icon is defined %}{{ kotbo_icon(name=item.icon, size=20) }}{% else %}{{ kotbo_icon(name="circle", size=20) }}{% endif %}</span><span class="kotbo-ed__slot-label">{{ item.label }}</span>
+      <button type="button" class="kotbo-ed__ghost" aria-label="Déplacer {{ item.label }} vers la gauche" data-kotbo-move="-1">{{ kotbo_icon(name="arrow-left", size=16) }}</button>
+      <button type="button" class="kotbo-ed__ghost" aria-label="Déplacer {{ item.label }} vers la droite" data-kotbo-move="1">{{ kotbo_icon(name="arrow-right", size=16) }}</button>
+      <button type="button" class="kotbo-ed__ghost" aria-label="Retirer {{ item.label }} de la barre" data-kotbo-remove>{{ kotbo_icon(name="minus", size=16) }}</button>
+    </li>
+  {%- endif %}{% endfor %}{% endfor %}
+  </ul>
+  <h3 class="kotbo-ed__label kotbo-ed__label--spaced">Ajouter un raccourci</h3>
+  <p class="kotbo-ed__notice" data-kotbo-full hidden>La barre est pleine ({{ slots }}). Retire un raccourci pour en ajouter.</p>
+  <div data-kotbo-adding>
+    <div class="kotbo-ed__search"><span class="kotbo-ed__search-icon" aria-hidden="true" data-kotbo-look="field-icon">{{ kotbo_icon(name="search", size=16) }}</span><input type="search" inputmode="search" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="Rechercher une page" aria-label="Rechercher une page" data-kotbo-editor-search></div>
+    {%- for group in config.groups %}
+    <div data-kotbo-group>
+      <h4 class="kotbo-ed__group">{{ group.label }}</h4>
+      <ul class="kotbo-ed__list">
+      {%- for item in group.items %}{% if not (item.hidden | default(value=false)) %}
+        <li data-kotbo-candidate="{{ item.id }}" data-search="{{ item.label }} {{ item.keywords | default(value=[]) | join(sep=" ") }}"><button type="button" class="kotbo-ed__candidate" aria-label="Ajouter {{ item.label }} à la barre" data-kotbo-add><span class="kotbo-ed__icon">{% if item.icon is defined %}{{ kotbo_icon(name=item.icon, size=20) }}{% else %}{{ kotbo_icon(name="circle", size=20) }}{% endif %}</span><span class="kotbo-ed__slot-label">{{ item.label }}</span>{{ kotbo_icon(name="plus", size=16) }}</button></li>
+      {%- endif %}{% endfor %}
+      </ul>
+    </div>
+    {%- endfor %}
+    <p class="kotbo-ed__notice" role="status" data-kotbo-empty hidden>Aucune page trouvée</p>
+  </div>
+</div>
+{% </kotbo.bottom_sheet> %}
+{%- endif %}
+{%- endcomponent kotbo.mobile_dock %}

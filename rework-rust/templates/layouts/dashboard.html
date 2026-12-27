@@ -11,6 +11,7 @@
             {% endblock title %}
         · Kotbo</title>
         <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+        {% include "includes/installed_app.html" %}
         {# No style injected, nothing evaluated: the CSP allows neither. #}
         <meta name="htmx-config" content='{"allowEval":false,"includeIndicatorStyles":false,"historyCacheSize":0,"refreshOnHistoryMiss":true}'>
         {% include "includes/import_map.html" %}
@@ -47,14 +48,21 @@
               href='{% static "components/forms/channel_select.css" %}'>
         <link rel="stylesheet"
               href='{% static "components/feedback/feedback_dialog.css" %}'>
-        {% if messages %}
+        <link rel="stylesheet"
+              href='{% static "components/navigation/keyboard_shortcuts.css" %}'>
+        {% if messages or shell.payment_alert %}
             <link rel="stylesheet" href='{% static "components/feedback/callout.css" %}'>
+        {% endif %}
+        {% if shell.payment_alert %}
+            <link rel="stylesheet"
+                  href='{% static "components/feedback/payment_alert.css" %}'>
         {% endif %}
         {% block styles %}
         {% endblock styles %}
     </head>
     <body class="dashboard"
           data-guild="{{ shell.guild_id }}"
+          {% if shell.counted_page %}data-counted-page="{{ shell.counted_page | json_encode }}"{% endif %}
           data-save-failed="{{ shell.text.save_failed }}"
           data-undo-label="{{ shell.text.d7_cancel }}"
           data-select-no-result="{{ shell.text.e6_searchable_select_no_results }}"
@@ -73,6 +81,11 @@
                  hx-trigger="{% if bot_state.is_uncertain %}load delay:1s, {% endif %}every 15s, kotbo:bot-changed"
                  hx-swap="innerHTML">{% include "includes/bot_state.html" %}</div>
             <main class="dashboard__main" id="main-content" tabindex="-1">
+                {% if shell.payment_alert %}
+                    <div hx-get="{{ shell.payment_alert }}"
+                         hx-trigger="load"
+                         hx-swap="outerHTML"></div>
+                {% endif %}
                 {# Those of `success!`: a form sent without htmx. #}
                 {% if messages %}
                     <div class="stack dashboard__messages">
@@ -88,6 +101,7 @@
         {{ <channel_select_parts text={shell.text} /> }}
         {{ <notices text={shell.text} /> }}
         {{ <command_palette text={shell.text} /> }}
+        {{ <keyboard_shortcuts text={shell.text} /> }}
         {{ <wrapped_invite text={shell.text} guild_name={shell.guild.name} /> }}
         <script {% csp %}
                 type="module"
@@ -122,7 +136,22 @@
                 src='{% static "components/feedback/bot_state.js" %}'></script>
         <script {% csp %}
                 type="module"
+                src='{% static "js/shared/notification_sounds.js" %}'></script>
+        <script {% csp %}
+                type="module"
+                src='{% static "js/shared/notification_alerts.js" %}'></script>
+        <script {% csp %}
+                type="module"
                 src='{% static "components/feedback/feedback_dialog.js" %}'></script>
+        <script {% csp %}
+                type="module"
+                src='{% static "components/navigation/keyboard_shortcuts.js" %}'></script>
+        <script {% csp %}
+                type="module"
+                src='{% static "components/seasonal/seasonal_skin.js" %}'></script>
+        <script {% csp %}
+                type="module"
+                src='{% static "js/shared/page_usage.js" %}'></script>
         {% block scripts %}
         {% endblock scripts %}
         <script {% csp %}

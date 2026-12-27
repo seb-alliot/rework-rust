@@ -1,0 +1,22 @@
+{# `archipelago`: an `ArchipelagoPage` of `pages/dashboard/economy/archipelago/lib.rs`. #}
+<div id="archipelago-explorers"
+     {% if archipelago.is_part %}hx-swap-oob="true"{% endif %}>
+    {% if archipelago.sea %}
+        {% set text = archipelago.text %}
+        {% <section_card title={text.arcp_top_title} description={text.arcp_top_desc} icon="award"> %}
+        {% if archipelago.explorers %}
+            <ol class="archipelago__explorers">
+                {% for explorer in archipelago.explorers %}
+                    <li>
+                        <span class="archipelago__rank">{{ loop.index }}</span>
+                        {{ <user name={explorer.name} avatar_url={explorer.avatar_url} size="sm" /> }}
+                        <strong>{{ explorer.renown }}</strong>
+                    </li>
+                {% endfor %}
+            </ol>
+        {% else %}
+            <p class="archipelago__none">{{ text.arcp_top_empty }}</p>
+        {% endif %}
+        {% </section_card> %}
+    {% endif %}
+</div>

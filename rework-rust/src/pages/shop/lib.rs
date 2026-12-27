@@ -13,7 +13,7 @@ use runique::{
 use base_bot::relay::read_from_bot;
 use base_web::request::GuildInPath;
 use base_writing::format::grouped_number;
-use frontend::{is_preview_crawler, serve_link_preview};
+use frontend::link_preview;
 
 const TEMPLATE: &str = "pages/shop.html";
 const DEFAULT_ACCENT: &str = "#818cf8";
@@ -96,9 +96,10 @@ struct OfferCard {
 }
 
 pub async fn shop_page(Path(path): Path<GuildInPath>, request: Request) -> Response {
-    if is_preview_crawler(request.headers()) {
-        return serve_link_preview(request).await;
-    }
+    let request = match link_preview(request).await {
+        Ok(preview) => return preview,
+        Err(request) => request,
+    };
     let (parts, body) = request.into_parts();
     let shop = match path.guild_id {
         Some(id) => read_from_bot::<Shop>(&parts, &format!("/api/public/shop/{id}")).await,

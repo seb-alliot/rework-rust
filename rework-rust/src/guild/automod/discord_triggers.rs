@@ -4,14 +4,14 @@ use runique::prelude::Serialize;
 use std::cmp::Reverse;
 
 use runique::prelude::serde_json::{Value, json};
-use runique::prelude::*;
+use runique::{prelude::*, utils::aliases::ADb};
 
-use super::check_read;
+pub use super::check_read;
 use base_database::{db::now, whole_row::whole_row};
 use base_discord_people::identities::{self, Identity};
 use base_web::response::Failure;
 use base_writing::sent_values::leading_number;
-use entities_protection::discord_auto_mod_event::{Column, Entity};
+use entities_protection::discord_auto_mod_event::{Column, Entity, Model};
 use guild_core::access::InGuild;
 
 const USUAL_DAYS: i64 = 7;
@@ -53,6 +53,33 @@ fn triggers_since(guild_id: &str, start: NaiveDateTime, asked: &Asked) -> Select
         events = events.filter(Column::RuleId.eq(rule_id));
     }
     events
+}
+
+/// The events between two instants, the latest first, `most` at the most. They are
+/// read over the last 90 days only.
+pub async fn between(
+    db: &ADb,
+    guild_id: &str,
+    (from, to): (DateTime<Utc>, DateTime<Utc>),
+    most: u64,
+) -> Result<Vec<Model>, DbErr> {
+    let oldest = now() - chrono::TimeDelta::days(MOST_DAYS);
+    Entity::find()
+        .filter(Column::GuildId.eq(guild_id))
+        .filter(Column::CreatedAt.gte(from.naive_utc().max(oldest)))
+        .filter(Column::CreatedAt.lt(to.naive_utc()))
+        .order_by_desc(Column::CreatedAt)
+        .order_by_desc(Column::Id)
+        .limit(most)
+        .all(db)
+        .await
+}
+
+/// The event `id` of the server.
+pub async fn find(db: &ADb, guild_id: &str, id: &str) -> Result<Option<Model>, DbErr> {
+    search!(Entity => Id eq id, GuildId eq guild_id)
+        .first(db)
+        .await
 }
 
 /// Someone nobody knows keeps their identifier for a name.

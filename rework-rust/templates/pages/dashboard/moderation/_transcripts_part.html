@@ -1,0 +1,21 @@
+{# `transcripts`: a `Part` of `pages/dashboard/moderation/transcripts/lib.rs`: what htmx
+   asks for alone, by its `kind`. #}
+{% set text = transcripts.text %}
+{% set token %}{% csrf %}{% endset %}
+{% if transcripts.kind == "page" %}
+    {% if transcripts.content %}{{ <transcripts_tab transcripts={transcripts.content} text={text} /> }}{% endif %}
+    {# The tools of the source left, which `feed.js` put in the header. #}
+    <div hx-swap-oob="innerHTML:[data-logs-tools-slot]"></div>
+{% elif transcripts.kind == "list" %}
+    {{ <transcript_list transcripts={transcripts.content} text={text} /> }}
+{% elif transcripts.kind == "creation" %}
+    {{ <transcript_creation creation={transcripts.content} text={text} token={token} /> }}
+{% elif transcripts.kind == "viewer" %}
+    {{ <transcript_viewer transcript={transcripts.content} text={text} token={token} /> }}
+{% elif transcripts.kind == "edit" %}
+    {{ <transcript_edit transcript={transcripts.content} text={text} token={token} /> }}
+{% elif transcripts.kind == "entries" %}
+    {{ <transcript_entries entries={transcripts.content} text={text} token={token} /> }}
+{% elif transcripts.kind == "link" %}
+    {{ <transcript_share_link share={transcripts.content} text={text} token={token} /> }}
+{% endif %}

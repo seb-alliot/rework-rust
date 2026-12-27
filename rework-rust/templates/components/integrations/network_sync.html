@@ -1,0 +1,28 @@
+{# What a server attached to a network shares with the main one. `id`: its own; `groups`: a list of
+   `{name, label, is_synced}`; `address` takes the `group`, and the `mode` picked to share
+   it again: `merge` can't be undone, so the switch only shows the choice. `token`: what `set token` captured of the csrf tag. #}
+{% component network_sync(id: string, groups, address: string, text, token = "") %}
+<details class="network-sync" id="network-sync-{{ id }}">
+    <summary>{{ text.network_sync_title }}</summary>
+    <p>{{ text.network_sync_desc }}</p>
+    {% for group in groups %}
+        <form method="post"
+              action="{{ address }}"
+              hx-post="{{ address }}"
+              hx-disabled-elt="find input[type=checkbox], find button"
+              data-asks-bot
+              {% if group.is_synced %}data-submits-on-change{% endif %}>
+            {{ token }}
+            <input type="hidden" name="group" value="{{ group.name }}">
+            <label><span>{{ group.label }}</span>{{ <toggle name="synced" label={group.label} checked={group.is_synced} /> }}</label>
+            {% if not group.is_synced %}
+                <div class="network-sync__modes">
+                    <button class="btn btn-secondary btn-sm" type="submit" name="mode" value="fresh">{{ text.network_sync_fresh }}</button>
+                    <button class="btn btn-secondary btn-sm" type="submit" name="mode" value="merge">{{ text.network_sync_merge }}</button>
+                    <button class="btn btn-ghost btn-sm" type="reset">{{ text.network_sync_cancel }}</button>
+                </div>
+            {% endif %}
+        </form>
+    {% endfor %}
+</details>
+{% endcomponent network_sync %}

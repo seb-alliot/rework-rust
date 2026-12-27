@@ -1,0 +1,89 @@
+{# `archipelago`: an `ArchipelagoPage` of `pages/dashboard/economy/archipelago/lib.rs`. #}
+{% extends "layouts/dashboard.html" %}
+{% block title %}
+    {{ archipelago.text.nav_archipelago }} · {{ shell.guild.name }}
+{% endblock title %}
+{% block styles %}
+    <link rel="stylesheet" href='{% static "components/archipelago/chart.css" %}'>
+    <link rel="stylesheet" href='{% static "components/archipelago/purse.css" %}'>
+    <link rel="stylesheet" href='{% static "components/data/stat.css" %}'>
+    <link rel="stylesheet" href='{% static "components/feedback/empty_state.css" %}'>
+    <link rel="stylesheet" href='{% static "components/forms/choice_cards.css" %}'>
+    <link rel="stylesheet" href='{% static "components/forms/field.css" %}'>
+    <link rel="stylesheet" href='{% static "components/forms/member_search.css" %}'>
+    <link rel="stylesheet" href='{% static "components/forms/save_bar.css" %}'>
+    <link rel="stylesheet" href='{% static "components/forms/search_select.css" %}'>
+    <link rel="stylesheet" href='{% static "css/pages/dashboard/economy/archipelago.css" %}'>
+{% endblock styles %}
+{% block content %}
+    {% set text = archipelago.text %}
+    {{ <page_header title={text.nav_archipelago} description={text.arcp_desc} /> }}
+    {% if archipelago.is_off %}
+        {{ <module_off title={text.mp_module_off_title} action={text.nav_modules} modules={archipelago.modules} /> }}
+    {% elif not archipelago.settings %}
+        {% <section_card flush={true}> %}
+        {% <empty_state title={text.arcp_load_error} icon="route"> %}{{ <button label={text.arcp_retry} href={archipelago.address} icon="refresh-cw" size="sm" /> }}{% </empty_state> %}
+        {% </section_card> %}
+    {% else %}
+        {% set settings = archipelago.settings %}
+        <div class="stack">
+            {% include "pages/dashboard/economy/_archipelago_sea.html" %}
+            {% <section_card title={text.arcp_settings_title} description={text.arcp_settings_desc} icon="settings"> %}
+            <form class="archipelago__settings"
+                  method="post"
+                  action="{{ archipelago.address }}/settings"
+                  hx-post="{{ archipelago.address }}/settings"
+                  hx-target="#archipelago-closing"
+                  hx-swap="outerHTML show:none"
+                  hx-disabled-elt="find button[type=submit]"
+                  data-saved="{{ text.arcp_saved }}"
+                  data-guards
+                  data-asks-bot>
+                {% csrf %}
+                <fieldset class="archipelago__fields" {% if not archipelago.may_manage %}disabled{% endif %}>
+                    {{ <choice_cards name="size" label={text.arcp_size_label} options={settings.sizes} value={settings.size} hint={text.arcp_size_hint} /> }}
+                    <div class="archipelago__channel">
+                        {% <field id="arc-channel" label={text.arcp_channel_label} hint={text.arcp_channel_hint}> %}
+                        {{ <searchable_select
+                            id="arc-channel"
+                            name="channel"
+                            options={settings.channels}
+                            value={settings.channel}
+                            placeholder={text.arcp_channel_none}
+                            described_by="arc-channel-help"
+                            disabled={not archipelago.may_manage}
+                        /> }}
+                        {% </field> %}
+                    </div>
+                </fieldset>
+                {{ <save_bar label={text.common_save} refused={text.common_reason_no_permission} may_save={archipelago.may_manage} /> }}
+            </form>
+            {% </section_card> %}
+            {% if archipelago.may_manage %}
+                {% set token %}{% csrf %}{% endset %}
+                {% <section_card title={text.arcp_purse_title} description={text.arcp_purse_desc} icon="coins"> %}
+                {{ <archipelago_purse address={archipelago.address ~ "/purse"} most={archipelago.most_doubloons} amount_hint={archipelago.amount_hint} text={text} token={token} /> }}
+                {% </section_card> %}
+            {% endif %}
+            {% include "pages/dashboard/economy/_archipelago_explorers.html" %}
+        </div>
+    {% endif %}
+{% endblock content %}
+{% block scripts %}
+    {% if archipelago.settings and not archipelago.is_off %}
+        <script {% csp %}
+                type="module"
+                src='{% static "components/archipelago/chart.js" %}'></script>
+        <script {% csp %}
+                type="module"
+                src='{% static "components/forms/search_select.js" %}'></script>
+        {% if archipelago.may_manage %}
+            <script {% csp %}
+                    type="module"
+                    src='{% static "components/forms/member_search.js" %}'></script>
+            <script {% csp %}
+                    type="module"
+                    src='{% static "components/archipelago/purse.js" %}'></script>
+        {% endif %}
+    {% endif %}
+{% endblock scripts %}

@@ -19,7 +19,7 @@ use runique::{
 
 use super::rendered;
 use base_web::response::Failure;
-use frontend::{is_preview_crawler, serve_link_preview};
+use frontend::link_preview;
 use guild_community_site::old_addresses;
 use tools::{
     answers::route_answers::{query_in, read_answer},
@@ -138,9 +138,10 @@ async fn open_public_page(
     if !is_server_id(guild_id) {
         return Err(StatusCode::NOT_FOUND.into_response());
     }
-    if is_preview_crawler(request.headers()) {
-        return Err(serve_link_preview(request).await);
-    }
+    let request = match link_preview(request).await {
+        Ok(preview) => return Err(preview),
+        Err(request) => request,
+    };
     if let Some(kind) = old_as
         && let Some(path) = path_on_site(engine, guild_id, kind).await
     {

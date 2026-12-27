@@ -2,13 +2,12 @@
 use chrono_tz::Tz;
 use runique::prelude::*;
 
-use super::Tab;
 use dashboard_frame::visit::member_visit::Visit;
 use guild_automod::discord_triggers;
 use tools::{
     answers::route_answers::{query_in, read_answer},
     figures::tiles::BarShare,
-    page::{filter_links::FilterLink, page_links::link_to},
+    page::filter_links::FilterLink,
     writing::translated_texts::{day_and_time, number, text, text_with},
 };
 
@@ -87,17 +86,7 @@ struct Row {
 }
 
 impl AutomodTriggers {
-    pub async fn ask(visit: &Visit, asked: &Asked, zone: &Tz) -> Option<Self> {
-        Self::ask_at(
-            visit,
-            asked,
-            zone,
-            link_to(visit.guild_id(), Tab::Automod.path()),
-        )
-        .await
-    }
-
-    /// The same, on the page at `page`: Security > Multi-accounts shows it too.
+    /// On the page at `page`: Security, or Analytics.
     pub async fn ask_at(visit: &Visit, asked: &Asked, zone: &Tz, page: String) -> Option<Self> {
         let (days, _) = PERIODS
             .into_iter()

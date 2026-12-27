@@ -39,6 +39,7 @@
           hx-target="#log-type-settings"
           hx-swap="outerHTML show:none"
           hx-disabled-elt="find .save-bar button"
+          data-asks-bot
           data-guards
           data-saved="{{ text.lg_events_saved }}">
         {{ token }}
@@ -90,6 +91,7 @@
             formaction="{{ test_address }}"
             hx-post="{{ test_address }}"
             hx-swap="none"
+            data-asks-bot
             aria-label="{{ row.test_label }}"
             data-tests>{{ <icon name="send" size={16} /> }}</button>
     <input class="toggle" id="log-type-{{ row.type }}" type="checkbox" role="switch" name="on_{{ row.type }}" aria-label="{{ row.switch_label }}" {% if row.is_on %}checked{% endif %}>
